@@ -148,6 +148,16 @@ user's client and resolves with its JSON-serialisable return value. `game.users.
 This replaces the socket protocol, the `turnTakable` lock, the "Updating…" curtain and the `createChatMessage`
 appliers (D1, D5): the player awaits one call, the GM client validates and applies, the promise resolves when it is done.
 
+#### 3.1.1 Lost connections (WP-026)
+
+- The server pings every 20 s and allows 600 s for the answer, so a connection that dies in silence goes unnoticed for up to about ten
+  minutes (read in the installed source).
+- After a noticed drop core tries 10 times, about 0.5 s apart, then leaves for an error page (read). It reloads after a drop of 5 s or more;
+  after a shorter one the page goes on without what it missed (✔ obs).
+- `src/net/connection.mjs` replaces both. `game.socket.io.reconnectionAttempts()` and `reconnectionDelayMax()` can be set on the live
+  socket, and `game.socket.io.engine.close()` starts the reconnection (✔ obs).
+- `<prose-mirror>.isDirty()` stays true after its value was reset, as in the chat input (✔ obs).
+
 ### 3.2 Combatant and Combat data models ✔ obs
 
 Turn state becomes explicit data (`combatant.system.turnState: "waiting" | "acted" | "idle"`, `system.actedOrder`)

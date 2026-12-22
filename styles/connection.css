@@ -1,0 +1,24 @@
+/* Provisional: states of the connection to the server (src/net/connection.mjs). */
+@layer animaprime.components {
+  #animaprime-connection {
+    position: fixed;
+    inset-block-start: var(--ap-space-4);
+    inset-inline: 0;
+    z-index: var(--z-index-notification);
+    display: flex;
+    align-items: center;
+    gap: var(--ap-space-3);
+    inline-size: fit-content;
+    max-inline-size: 80vw;
+    margin-inline: auto;
+    padding: var(--ap-space-2) var(--ap-space-4);
+    border: 2px solid var(--color-level-warning-border);
+    border-radius: var(--ap-radius);
+    background: var(--color-level-warning-bg);
+    color: var(--color-dark-1);
+
+    button {
+      inline-size: auto;
+    }
+  }
+}

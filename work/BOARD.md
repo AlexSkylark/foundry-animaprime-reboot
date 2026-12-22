@@ -5,7 +5,7 @@ changes state. Details of each package: [ROADMAP.md](ROADMAP.md); briefs and res
 
 States: `ready` (can start now) · `blocked` (says on what) · `in progress` · `in gate` · `done`
 
-_Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 018, 020 and 021 done; 013, 025 and 026 in progress. The system has loaded in Foundry 14.371._
+_Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 018, 020 and 021 done; 024, 025 and 026 in progress. The system has loaded in Foundry 14.371._
 
 ## Waiting on the owner
 
@@ -37,10 +37,10 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 018, 020 and 021 done;
 | 010 | Strike and achievement rules | engine | done | [WP-010](packages/WP-010-strike-and-achievement-rules.md) |
 | 011 | Turn-order state machine | engine | done | [WP-011](packages/WP-011-turn-order.md) |
 | 012 | Data hardening, compendium normalisation | engine | done | [WP-012](packages/WP-012-data-hardening.md) |
-| 013 | Query layer | engine | in gate | [WP-013](packages/WP-013-query-layer.md); third round done with WP-026, in its third gate |
-| 014 | Action pipeline, reroll, commit | engine | blocked: 013, 015, 023, 025 | |
+| 013 | Query layer | engine | done | [WP-013](packages/WP-013-query-layer.md) |
+| 014 | Action pipeline, reroll, commit | engine | blocked: 015, 023, 025 | |
 | 015 | Chat message sub-types | engine | ready | |
-| 016 | Combat and Combatant documents | engine | blocked: 013, 025 | |
+| 016 | Combat and Combatant documents | engine | blocked: 025 | |
 | 017 | Actor and token lifecycle | engine | blocked: 025 | |
 | 018 | Script blocks: format, interpreter, converter | engine | done | [WP-018](packages/WP-018-script-blocks.md) |
 | 019 | Boosts and condition effects | engine | blocked: 014, 016 | |
@@ -49,8 +49,8 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 018, 020 and 021 done;
 | 022 | Scripts in the action pipeline | engine | blocked: 014 | |
 | 023 | Apply the owner's rule decisions, round 3 | engine | ready | Range, goals, voided bonus dice, minimum threat |
 | 024 | More script blocks, from the effect catalogue | engine | in progress | [WP-024](packages/WP-024-more-script-blocks.md); first half accepted, second half (fields, rules) next |
-| 025 | Tokens, actors and sides | engine | in gate | [WP-025](packages/WP-025-tokens-actors-and-sides.md); owner's request. Code accepted; its query and Foundry part wait for 013 |
-| 026 | Recovering from a lost connection | engine | in gate | [WP-026](packages/WP-026-connection-recovery.md); owner's request |
+| 025 | Tokens, actors and sides | engine | in progress | [WP-025](packages/WP-025-tokens-actors-and-sides.md); owner's request. Code accepted; its query and Foundry part are next |
+| 026 | Recovering from a lost connection | engine | in progress | [WP-026](packages/WP-026-connection-recovery.md); owner's request. Works; follow-ups K1–K7 being fixed |
 | 027 | Cards that fire by themselves, last, ask, or change turns | engine | blocked: 016, 022, 024 | |
 | 028 | Recommended cost | engine | blocked: 024, owner | Owner's request; [design](../docs/recommended-cost.md) written, waiting for the owner's approval |
 

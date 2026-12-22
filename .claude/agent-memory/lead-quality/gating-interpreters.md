@@ -13,3 +13,8 @@ allows, made saved scripts throw. The lead's evolution test added only a text fi
 which no key-by-key review shows.
 **How to apply:** treat "can be extended" as a claim to run. Build whole sentences from the localization templates. Ask on which
 client a legacy script ran: `before` ran on the roller's, and target changes were kept only for a GM. See [[gating-pure-rules]].
+
+For "saved scripts keep their meaning" (WP-024): generate the scripts from the *old* registry in a `git archive` copy, run old
+and new, and give the context the *new* data too (strengths, sides, round). Only that showed the remove-then-add difference.
+Then probe what fuzzing from a registry never makes: fields left behind after an edit, values above their maximum, and stored
+context that is `null` or the wrong type. All three gave findings where 1.1 million random runs gave none.

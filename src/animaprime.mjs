@@ -9,6 +9,8 @@ import { actorModels, trackableAttributes } from "./data/actor-models.mjs";
 import { itemModels } from "./data/item-models.mjs";
 import { AnimaPrimeActor } from "./documents/actor.mjs";
 import { AnimaPrimeItem } from "./documents/item.mjs";
+import { explainReload, watchConnection } from "./net/connection.mjs";
+import { registerQueries, startAnswering } from "./net/queries.mjs";
 import * as rules from "./rules/index.mjs";
 
 Hooks.once("init", () => {
@@ -22,6 +24,8 @@ Hooks.once("init", () => {
   CONFIG.Actor.trackableAttributes = trackableAttributes;
 
   registerStatusEffects();
+  registerQueries({});
+  watchConnection();
 
   const { Actors, Items } = foundry.documents.collections;
   Actors.registerSheet(SYSTEM_ID, PlaceholderActorSheet, {
@@ -32,4 +36,9 @@ Hooks.once("init", () => {
     makeDefault: true,
     label: "ANIMAPRIME.Sheet.Placeholder",
   });
+});
+
+Hooks.once("ready", () => {
+  explainReload();
+  startAnswering();
 });

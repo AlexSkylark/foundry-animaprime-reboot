@@ -1,3 +1,6 @@
 - [Gating pure rules](gating-pure-rules.md) — oracle, mutations and a spec-only implementation; watch for N = 2 test inputs
 - [Driving Foundry v14](driving-foundry-v14.md) — rescan packages without a restart, second user, traps that fake a pass or a failure
 - [Gating state machines](gating-state-machines.md) — run unmodified legacy classes, exhaustive search, probe what test exclusions hide
+- [Gating networked code](gating-networked-code.md) — many users at once, drops, hand-over, partial batches; what found defects in WP-013
+- [Gating interpreters and formats](gating-interpreters.md) — second interpreter, vm oracle, extend the registry, assemble the texts
+- [Foundry client classes in Node](foundry-client-in-node.md) — run real v14 documents and modifyBatch without opening Foundry; its limits

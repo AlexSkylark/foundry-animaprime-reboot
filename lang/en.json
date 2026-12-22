@@ -24,6 +24,23 @@
       "Placeholder": "Placeholder sheet",
       "PlaceholderNotice": "Temporary sheet. The real one is not built yet."
     },
+    "Connection": {
+      "Silent": "The server is not answering. Waiting…",
+      "Lost": "The connection to the server was lost. Reconnecting…",
+      "Outdated": "You are connected again, but this page is out of date. Save what you are writing, then reload.",
+      "Reload": "Reload now",
+      "Reloaded": "The connection had been lost, so the page reloaded to catch up. If you were in the middle of an action, check whether it went through."
+    },
+    "Query": {
+      "NoConnection": "There is no connection to the server, or this page is out of date. Nothing was done: try again once the page has reloaded.",
+      "Moved": "Another Gamemaster client took over while the request waited, so nothing was done. Try again.",
+      "NoGM": "No Gamemaster is connected, so nothing was done.",
+      "NotPermitted": "Your user role may not send requests to the Gamemaster. Ask them to allow \"Query Users\" in the permission configuration.",
+      "NoAnswer": "The Gamemaster's client did not answer. The request may still have gone through: check the result before trying again.",
+      "Failed": "The Gamemaster's client hit an error while handling the request, so it may be missing or incomplete. The details are in their browser console.",
+      "NotFound": "The document this refers to was not found. It may have been deleted.",
+      "NotOwner": "You may not act for this document."
+    },
     "Condition": {
       "burning": "Burning",
       "bleeding": "Bleeding",

@@ -20,7 +20,7 @@ src/
   data/               TypeDataModels: the only definition of stored data; migrations
   scripting/          the action-script interpreter (ADR-0005)
   documents/          Actor, Item, Combat, Combatant, ChatMessage classes: thin, delegate to rules
-  net/                queries: everything that must run with GM authority
+  net/                queries: everything that must run with GM authority; the connection watchdog, sole user of game.socket
   apps/               ApplicationV2 UI: sheets, tracker, HUDs, dialogs, chat card rendering
 styles/               CSS: tokens → base → components → apps, in cascade layers
 templates/            Handlebars, logic-free
