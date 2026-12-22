@@ -257,7 +257,7 @@ First half, pure, in `src/scripting`: items 2, 3, 4, 6, 7, 8, 9 and 10 of the ca
 
 Beside a card's cost field the system shows a recommended cost with its breakdown: effects raise it, limitations lower it, never below 0. It is
 worked out from the card's own fields and blocks; what cannot be read there (how often a reaction comes up, an effect in text) the GM adds from short
-lists. An adversity has a category (common, sub-boss, boss, major boss) that gives a discount. **Advice only:** the GM writes whatever cost they want, and
+lists. An adversity has a category (common, sub-boss, boss, major boss) that gives a discount. Power scale is no part of it (rules-spec Q36). **Advice only:** the GM writes whatever cost they want, and
 nothing is refused or changed. Based on the owner's own cost calculator, a separate project of theirs, improved by Fable.
 
 A pure function in `src/rules` or `src/scripting`, a category field on the adversity model, the GM's additions on the action model; GM only.
