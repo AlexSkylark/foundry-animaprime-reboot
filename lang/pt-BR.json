@@ -182,6 +182,11 @@
       "NoProgress": "{target}: nenhum progresso",
       "Hampered": "{target}: −{count} progresso",
       "NotHampered": "{target}: nada foi atrapalhado.",
+      "Skipped": {
+        "gone": "{target} não está mais em jogo: nada foi aplicado.",
+        "completed": "{target} foi concluído nesse meio-tempo: nada foi aplicado.",
+        "owner": "A unidade que rolou não está mais em jogo: ela não ganhou nada."
+      },
       "ConditionEnded": "Terminou.",
       "ConditionThreat": "+{count} ameaça",
       "Die": {

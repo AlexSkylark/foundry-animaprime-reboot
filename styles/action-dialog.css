@@ -1,0 +1,33 @@
+/* The dialog before an action: only its fields scroll, so the button is always in reach. Looks come with WP-037. */
+@layer animaprime.apps {
+  .animaprime.action-dialog {
+    /* Of the form Foundry makes. */
+    .dialog-form {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-block-size: 0;
+    }
+
+    .dialog-content {
+      flex: 1;
+      min-block-size: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .action-dialog__refusal,
+    .form-footer {
+      flex: none;
+    }
+
+    .action-dialog__refusal {
+      margin: 0;
+      padding: var(--ap-space-2);
+      border: 1px solid var(--color-level-warning-border);
+      border-radius: var(--ap-radius);
+      background: var(--color-level-warning-bg);
+      color: var(--color-dark-1);
+    }
+  }
+}

@@ -17,6 +17,7 @@ import { SKILL_DIFFICULTIES } from "../rules/skill.mjs";
 import {
   ACHIEVEMENT_DICE,
   MOST_TARGETS,
+  SKIPPED,
   STRIKE_DICE,
   readAchievement,
   readManeuver,
@@ -79,6 +80,9 @@ const worldActor = () => new DocumentUUIDField({ required: false, nullable: fals
  * did not see the being: `nameOnCard` tells who may read it.
  */
 const being = () => ({ unit: new DocumentUUIDField(), actor: worldActor(), name: text() });
+
+/** Why the commit gave this being nothing of the outcome. Missing when it did. */
+const skipped = () => new StringField({ required: false, choices: SKIPPED, initial: undefined });
 
 class CardModel extends TypeDataModel {
   static defineSchema() {
@@ -149,7 +153,9 @@ export class ManeuverCardModel extends ActionCardModel {
       ...super.defineSchema(),
       style: choice(MANEUVER_STYLES, "regular"),
       /** Of the styles that need one. `hampering` is for a goal. */
-      target: new SchemaField({ ...being(), hampering: flag() }, { nullable: true, initial: null }),
+      target: new SchemaField({ ...being(), hampering: flag(), skipped: skipped() }, { nullable: true, initial: null }),
+      /** The one who rolled: only what it gains. */
+      skipped: skipped(),
       /** The gain table, faces 1 to 6. */
       gain: listOf(integer({ choices: Object.values(GAIN) }), 6, { initial: () => Array(6).fill(GAIN.FAIL) }),
       /** How many successes dazed takes, 0 without it. */
@@ -190,6 +196,7 @@ export class StrikeCardModel extends ActionCardModel {
           extraWounds: optional({ min: 0 }),
           /** What conditions added to the target's defense. Only while it may be rolled again: see `settleStrike`. */
           defenseChange: optional(),
+          skipped: skipped(),
           outcome: new SchemaField({ wounds: optional({ min: 0 }), threatGain: optional({ min: 0 }) }),
         }),
         MOST_TARGETS,
@@ -213,6 +220,7 @@ export class AchievementCardModel extends ActionCardModel {
         faces: faces(),
         modifier: count(),
         hampering: flag(),
+        skipped: skipped(),
         outcome: new SchemaField({ completed: flag(), progressDelta: integer() }),
       }),
     };

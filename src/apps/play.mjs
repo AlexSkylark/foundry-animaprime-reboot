@@ -3,7 +3,7 @@
  * says (docs/architecture.md §2). Nothing is spent before the choice is made, nor when the dialog is closed.
  */
 import { actingUnitOf, distinctUnits, unitOfToken, uuidOfUnit } from "../documents/units.mjs";
-import { checkAction } from "../net/action-checks.mjs";
+import { checkAction, checkChoices } from "../net/action-checks.mjs";
 import { describeBeing, describeCard } from "../net/beings.mjs";
 import { QueryError, askGM } from "../net/queries.mjs";
 import { optionsOf, skillOptions } from "./action-options.mjs";
@@ -58,8 +58,10 @@ function releaseTargets() {
 }
 
 /**
- * @param {(options: import("./action-options.mjs").Options) => Promise<object|null>} chooseOptions  Asks the user, and
- *   answers with what `readOptions` gives, or null to stop.
+ * @param {(options: import("./action-options.mjs").Options,
+ *          check?: (chosen: object) => import("../net/action-checks.mjs").Notice|null) => Promise<object|null>} chooseOptions
+ *   Asks the user, and answers with what `readOptions` gives, or null to stop. `check` tells what speaks against a choice;
+ *   such a one is not to be answered, but shown and corrected.
  */
 export function createPlay(chooseOptions) {
   /**
@@ -104,7 +106,7 @@ export function createPlay(chooseOptions) {
     const refused = checkAction(action);
     if (refused) return warn(refused);
 
-    const chosen = choices ?? (await chooseOptions(optionsOf(action)));
+    const chosen = choices ?? (await chooseOptions(optionsOf(action), (chosen) => checkChoices(action, chosen)));
     if (!chosen) return null;
     const answer = await request("useAction", {
       unit: uuidOfUnit(unit),

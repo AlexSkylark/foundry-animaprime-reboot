@@ -75,6 +75,7 @@ One pipeline for every action type, replacing the legacy split between roller, c
 - A card names each unit by its token and, unless it is a copy, by its world actor, which stands in when the token is gone.
 - A unit whose token is hidden, characters aside, has no name in the message, the speaker included. `nameOnCard` finds it for the GM and its owners; others read "Unknown".
 - The luck roll (rules-spec §2) is a query of its own, `rollLuck`, like the skill check: verify, roll, write one message.
+- What a commit could not apply, because the being is gone or the goal was completed meanwhile, is marked on the card (`skipped`), and the card says so. A refund must look at it.
 - A roll is named by its message and by how often it was rolled again. So a reroll or commit asked twice is recognised, and nobody commits a roll they have not seen.
 - Handlers run one at a time and tolerate repeats: a query that timed out may still have been applied.
 - If no GM is connected, step 3 fails with a clear message and nothing changes.
@@ -119,8 +120,8 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 
 | Measure | Budget | Legacy |
 |---|---|---|
-| What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (54.0 kB on 2026-12-22) | ~180 kB unminified, 27 requests |
-| `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (11.7 kB on 2026-12-22) | in the above |
+| What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (56.0 kB on 2026-12-22) | ~180 kB unminified, 27 requests |
+| `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (11.2 kB on 2026-12-22) | in the above |
 | `src/scripting` as its own file, loaded on demand by the GM's client | ≤ 30 kB | in the above |
 | `animaprime.css`, production build | ≤ 40 kB | 88 kB |
 | Runtime npm dependencies | 0 | 0 (plus 2 modules) |

@@ -1,6 +1,6 @@
 /**
- * What can be said against an action before the player has chosen anything, and what there is to choose from. The player's
- * client asks before it shows a dialog, the GM's client before it rolls (action-logic.mjs).
+ * What can be said against an action, before the player has chosen anything and after, and what there is to choose from.
+ * The player's client asks around its dialog, the GM's client before it rolls (action-logic.mjs).
  *
  * Pure.
  *
@@ -41,7 +41,7 @@
 import { MOST_TARGETS } from "../data/roll-record.mjs";
 import { chargeCost } from "../rules/conditions.mjs";
 import { availableStyles } from "../rules/maneuver.mjs";
-import { diceBudget } from "../rules/strike.mjs";
+import { diceBudget, isWithinBudget } from "../rules/strike.mjs";
 import {
   hasCompletedGoal,
   validateAchievementTargets,
@@ -98,3 +98,53 @@ export function checkAction({ card, owner, targets }) {
 /** What the owner may add from its pools to a strike or achievement. */
 export const budgetOf = (card, { type, pools }) =>
   diceBudget({ type, strikeDice: pools.strikeDice, focusDice: pools.actionDice }, card.strikeDiceLimit);
+
+/** Limits of what a request may ask, against nonsense; no rule of the game. */
+const MOST_CHOSEN = 99;
+const LONGEST_DAMAGE = 200;
+
+/**
+ * What was chosen for one target, with what the card says where nothing was chosen.
+ * @returns {object|null} null when it is not what a dialog can send
+ */
+function readChoice(choice, card) {
+  const { strikeDice = 0, focusDice = 0, bonusDice = 0, weakness = false } = choice ?? {};
+  // A minus on the card counts as 0, as in the legacy system.
+  const { modifier = Math.max(0, card.roll.modifier), damage = card.damage ?? "" } = choice ?? {};
+  const counts = [strikeDice, focusDice, bonusDice, modifier];
+  const isSound =
+    counts.every((count) => Number.isInteger(count) && count >= 0) &&
+    Math.max(bonusDice, modifier) <= Math.max(MOST_CHOSEN, card.roll.modifier) &&
+    typeof weakness === "boolean" &&
+    typeof damage === "string" &&
+    damage.length <= Math.max(LONGEST_DAMAGE, card.damage?.length ?? 0);
+  return isSound ? { strikeDice, focusDice, bonusDice, modifier, weakness, damage } : null;
+}
+
+/**
+ * What was chosen for the targets of a strike or achievement.
+ * @returns {{ refused: Notice } | { chosen: object[], paid: { strikeDice: number, focusDice: number } }}
+ */
+export function readChoices(choices, card, owner) {
+  const chosen = choices.map((choice) => readChoice(choice, card));
+  if (chosen.includes(null)) return { refused: refusal("BadChoice") };
+  const budget = budgetOf(card, owner);
+  if (!isWithinBudget(chosen, budget)) return { refused: refusal("Budget", budget) };
+  const total = (kind) => chosen.reduce((sum, choice) => sum + choice[kind], 0);
+  return { chosen, paid: { strikeDice: total("strikeDice"), focusDice: total("focusDice") } };
+}
+
+/**
+ * What speaks against the choices themselves. The player's client asks it while its dialog is still open.
+ * @param {{ card: Card, owner: Being, targets: Being[] }} action  One that `checkAction` let pass.
+ * @param {{ style?: string, targets?: object[] }} chosen
+ * @returns {Notice|null} why not
+ */
+export function checkChoices(action, chosen) {
+  const { card, owner } = action;
+  if (card.type === "maneuver") return checkStyle(action, chosen.style ?? "regular");
+  if (card.type === "strike" || card.type === "achievement") {
+    return readChoices(chosen.targets, card, owner).refused ?? null;
+  }
+  return null;
+}

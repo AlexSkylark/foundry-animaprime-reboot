@@ -65,6 +65,13 @@ describe("a card refuses what no roll can give", () => {
     expect(at("strike.targets.element.faces").validate(Array(201))).toBe(false);
   });
 
+  it("another reason for taking nothing than those there are, and leaves it out when there is none", () => {
+    for (const path of ["maneuver", "maneuver.target", "strike.targets.element", "achievement.target"]) {
+      const { required, choices, initial } = at(`${path}.skipped`);
+      expect([required, choices, initial]).toEqual([false, ["gone", "completed"], undefined]);
+    }
+  });
+
   it("finds the fields it talks about", () => {
     expect(listed.length).toBeGreaterThan(6);
     expect(numbers.length).toBeGreaterThan(15);

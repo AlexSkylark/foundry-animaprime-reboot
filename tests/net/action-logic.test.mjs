@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkAction } from "../../src/net/action-checks.mjs";
+import { checkAction, checkChoices } from "../../src/net/action-checks.mjs";
 import {
   commitCard,
   prepareAction,
@@ -659,6 +659,89 @@ describe("rolling again", () => {
     expect(key(hero, [null])).toBe("ANIMAPRIME.Action.UnitGone");
     const tried = use(achievementCard(), hero, [goal("ritual")]);
     expect(key(hero, [goal("ritual", { pools: { completed: true } })], tried)).toBe("ANIMAPRIME.Target.completed");
+  });
+});
+
+describe("a card that is committed says who took nothing, and why", () => {
+  const hero = unit("hero", { pools: { reroll: 1 } });
+  const foes = ["a", "b", "c"].map((id) => unit(id, { type: "adversity" }));
+  const open = goal("ritual");
+  const done = goal("ritual", { pools: { completed: true } });
+
+  it("for each target of a strike", () => {
+    const rolled = use(strikeCard({ maxTargets: 3 }), hero, foes);
+    const { system } = commitCard(waiting(rolled, hero, [foes[0], null, foes[2]]));
+    expect(system.targets.map(({ skipped }) => skipped)).toEqual([undefined, "gone", undefined]);
+    expect(system.targets[1]).toEqual({ ...rolled.system.targets[1], skipped: "gone" });
+    expect(Object.keys(system)).toEqual(["state", "targets"]);
+  });
+
+  it("for the target of an achievement and of a style, and keeps the rest of its record", () => {
+    for (const [card, options] of [
+      [achievementCard(), {}],
+      [maneuverCard(), { style: "methodical" }],
+    ]) {
+      const rolled = use(card, hero, [open], options);
+      const targetAfter = (now) => commitCard(waiting(rolled, hero, [now])).system.target;
+      expect(targetAfter(null)).toEqual({ ...rolled.system.target, skipped: "gone" });
+      expect(targetAfter(done)).toEqual({ ...rolled.system.target, skipped: "completed" });
+    }
+  });
+
+  it("for who made a maneuver", () => {
+    const rolled = use(maneuverCard(), hero, [foes[0]], { style: "cunning" });
+    expect(commitCard(waiting(rolled, null, [foes[0]])).system).toEqual({ state: "committed", skipped: "gone" });
+    // The others give their owner nothing.
+    const strike = use(strikeCard(), hero, [foes[0]]);
+    expect(commitCard(waiting(strike, null, [foes[0]])).system).not.toHaveProperty("skipped");
+  });
+
+  it("when the last reroll commits it", () => {
+    const rolled = use(maneuverCard(), hero, [open], { style: "methodical" });
+    const { roll } = prepareReroll(waiting(rolled, after(hero, rolled), [done]));
+    expect(roll.finish([[1, 1, 1]]).system).toMatchObject({ rerolls: 1, target: { skipped: "completed" } });
+  });
+
+  it("and not a word more when all took theirs", () => {
+    for (const owner of [hero, unit("hero")]) {
+      for (const [card, aimed, options] of [
+        [strikeCard({ maxTargets: 3 }), foes, {}],
+        [achievementCard(), [open], {}],
+        [maneuverCard(), [open], { style: "methodical" }],
+        [maneuverCard(), [foes[0]], {}],
+      ]) {
+        const rolled = use(card, owner, aimed, options);
+        const { system } = commitCard(waiting(rolled, owner, rolled.type === "strike" ? foes : aimed));
+        expect(JSON.stringify([rolled.system, system])).not.toContain("skipped");
+        if (rolled.type !== "strike") expect(system).toEqual({ state: "committed" });
+      }
+    }
+  });
+});
+
+describe("choices, while they can still be corrected", () => {
+  const owner = unit("hero");
+  const [a, b] = ["a", "b"].map((id) => unit(id, { type: "adversity" }));
+  const key = (card, targets, chosen) => checkChoices({ card, owner, targets }, chosen)?.key.split(".").pop();
+
+  it("may not take more dice than there are, all targets together", () => {
+    const card = strikeCard({ maxTargets: 2, strikeDiceLimit: 3 });
+    const share = (...dice) => ({ targets: dice.map((strikeDice) => ({ strikeDice })) });
+    expect(key(card, [a, b], share(2, 1))).toBeUndefined();
+    expect(key(card, [a, b], share(2, 2))).toBe("Budget");
+    expect(checkChoices({ card, owner, targets: [a, b] }, share(2, 2)).data.strikeDice).toBe(3);
+    expect(key(achievementCard(), [goal("ritual")], share(99))).toBe("Budget");
+    expect(key(card, [a, b], share(1.5, 0))).toBe("BadChoice");
+  });
+
+  it("must be a style that goes with the targets", () => {
+    expect(key(maneuverCard(), [a], { style: "cunning" })).toBeUndefined();
+    expect(key(maneuverCard(), [a], { style: "supportive" })).toBe("wrongType");
+    expect(key(maneuverCard(), [a], {})).toBeUndefined();
+  });
+
+  it("are none for the other actions", () => {
+    expect(checkChoices({ card: otherCard("power"), owner, targets: [a] }, {})).toBeNull();
   });
 });
 

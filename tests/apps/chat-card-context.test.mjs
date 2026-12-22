@@ -51,6 +51,34 @@ function maneuverCard({ style = "regular", hampering = false, faces = [1, 3, 6],
 }
 const resultsOf = (view) => view.rolls.flatMap(({ results }) => results);
 
+describe("what was not applied", () => {
+  const skip = (system, skipped) => ({ ...system, target: { ...system.target, skipped } });
+
+  it("is said in place of what the roll would have done, and the dice stay", () => {
+    const hit = strikeCard({ defense: 1 });
+    const system = { ...hit, targets: [{ ...hit.targets[0], skipped: "gone" }] };
+    for (const isGM of [true, false]) {
+      const view = show("strike", system, { isGM });
+      expect(resultsOf(view)).toEqual(["Drone is no longer there: nothing was applied."]);
+      expect(view.rolls[0].dice).toHaveLength(4);
+    }
+    const completed = ["Drone was completed in the meantime: nothing was applied."];
+    expect(resultsOf(show("achievement", skip(achievementCard(1, [6]), "completed")))).toEqual(completed);
+  });
+
+  it("of a maneuver may be the part of its target or of its owner", () => {
+    const system = maneuverCard({ style: "methodical" });
+    expect(resultsOf(show("maneuver", skip(system, "completed")))).toEqual([
+      ...["Strike dice: +1", "Charge dice: +1", "Drone was completed in the meantime: nothing was applied."],
+    ]);
+    expect(resultsOf(show("maneuver", { ...system, skipped: "gone" }))).toEqual([
+      ...["The unit that rolled is no longer there: it gained nothing.", "Drone: +1 progress"],
+    ]);
+    const defensive = maneuverCard({ style: "defensive" });
+    expect(resultsOf(show("maneuver", { ...defensive, skipped: "gone" }))).toHaveLength(1);
+  });
+});
+
 describe("a strike", () => {
   it("does not tell a player how many wounds, while the defense is secret", () => {
     const system = strikeCard({ scale: 2, defense: 3 });
@@ -139,6 +167,11 @@ cards.push(
   ["maneuver", maneuverCard({ faces: [1] })],
   ["maneuver", maneuverCard({ dazed: 1 })],
   ["achievement", achievementCard(1, [6])],
+  ...["gone", "completed"].map((skipped) => {
+    const system = achievementCard(1, [6]);
+    return ["achievement", { ...system, target: { ...system.target, skipped } }];
+  }),
+  ["maneuver", { ...maneuverCard(), skipped: "gone" }],
   ["achievement", achievementCard(5, [6])],
   ["achievement", achievementCard(5, [1])],
   ["achievement", achievementCard(5, [6], true)],

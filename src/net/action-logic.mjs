@@ -45,51 +45,10 @@ import { ownerAfterRoll, targetAfterRoll } from "../rules/payment.mjs";
 import { mayReroll } from "../rules/rerolls.mjs";
 import { hasSecretDefense, isHampering } from "../rules/sides.mjs";
 import { SKILL_DIFFICULTIES, resolveSkillCheck, skillPoolSize } from "../rules/skill.mjs";
-import {
-  achievementPool,
-  defenseChange,
-  isWithinBudget,
-  powerScaleFactor,
-  resistanceAgainst,
-  strikePool,
-} from "../rules/strike.mjs";
+import { achievementPool, defenseChange, powerScaleFactor, resistanceAgainst, strikePool } from "../rules/strike.mjs";
 import { hasCompletedGoal } from "../rules/targets.mjs";
 import { addWounds, poolsAfterStrike } from "../rules/wounds.mjs";
-import { asTarget, budgetOf, checkAction, checkStyle, refusal } from "./action-checks.mjs";
-
-/** Limits of what a request may ask, against nonsense; no rule of the game. */
-const MOST_CHOSEN = 99;
-const LONGEST_DAMAGE = 200;
-
-/**
- * What was chosen for one target, with what the card says where nothing was chosen.
- * @returns {object|null} null when it is not what a dialog can send
- */
-function readChoice(choice, card) {
-  const { strikeDice = 0, focusDice = 0, bonusDice = 0, weakness = false } = choice ?? {};
-  // A minus on the card counts as 0, as in the legacy system.
-  const { modifier = Math.max(0, card.roll.modifier), damage = card.damage ?? "" } = choice ?? {};
-  const counts = [strikeDice, focusDice, bonusDice, modifier];
-  const isSound =
-    counts.every((count) => Number.isInteger(count) && count >= 0) &&
-    Math.max(bonusDice, modifier) <= Math.max(MOST_CHOSEN, card.roll.modifier) &&
-    typeof weakness === "boolean" &&
-    typeof damage === "string" &&
-    damage.length <= Math.max(LONGEST_DAMAGE, card.damage?.length ?? 0);
-  return isSound ? { strikeDice, focusDice, bonusDice, modifier, weakness, damage } : null;
-}
-
-const isSameDamage = (one, other = "") => one.trim().toLowerCase() === other.trim().toLowerCase();
-
-/** @returns {{ refused: Notice } | { chosen: object[], paid: { strikeDice: number, focusDice: number } }} */
-function readChoices(choices, card, owner) {
-  const chosen = choices.map((choice) => readChoice(choice, card));
-  if (chosen.includes(null)) return { refused: refusal("BadChoice") };
-  const budget = budgetOf(card, owner);
-  if (!isWithinBudget(chosen, budget)) return { refused: refusal("Budget", budget) };
-  const total = (kind) => chosen.reduce((sum, choice) => sum + choice[kind], 0);
-  return { chosen, paid: { strikeDice: total("strikeDice"), focusDice: total("focusDice") } };
-}
+import { asTarget, checkAction, checkStyle, readChoices, refusal } from "./action-checks.mjs";
 
 /* -------------------------------------------- */
 /*  Running numbers                             */
@@ -134,6 +93,8 @@ const named = (being) => ({ ...actedBy(being), name: being.isHidden ? "" : being
 /* -------------------------------------------- */
 /*  Each kind of roll                           */
 /* -------------------------------------------- */
+
+const isSameDamage = (one, other = "") => one.trim().toLowerCase() === other.trim().toLowerCase();
 
 /**
  * A `prepare…` answers `{ refused }`, or what is rolled and what the roll costs:
@@ -246,10 +207,12 @@ const prepareWithoutRoll = (card, _owner, targets) => ({
 /* -------------------------------------------- */
 
 const ACTION = "ANIMAPRIME.Action.";
-/** Told by the name on the card, which is empty for a being the players did not see. */
-const gone = (name) => (name ? { key: `${ACTION}UnitGone`, data: { name } } : { key: `${ACTION}UnknownGone` });
-const alreadyCompleted = (name) =>
-  name ? { key: `${ACTION}GoalCompleted`, data: { name } } : { key: `${ACTION}UnknownCompleted` };
+/** Told by the name on the card, which is empty for a being the players did not see. @type {Record<string, Function>} */
+const SKIPPED = {
+  gone: (name) => (name ? { key: `${ACTION}UnitGone`, data: { name } } : { key: `${ACTION}UnknownGone` }),
+  completed: (name) =>
+    name ? { key: `${ACTION}GoalCompleted`, data: { name } } : { key: `${ACTION}UnknownCompleted` },
+};
 
 /**
  * Applies what the card says came of the roll to the numbers as they are now. A being that is gone takes nothing, nor
@@ -259,19 +222,22 @@ const alreadyCompleted = (name) =>
  * @param {object} system
  * @param {Being|null} owner
  * @param {(Being|null)[]} targets  In the order of the card.
- * @returns {Notice[]}
+ * @returns {(import("../data/roll-record.mjs").Skipped|undefined)[]} why targets took nothing, in the same order
  */
 function applyOutcome(ledger, type, system, owner, targets) {
-  const notices = [];
-  const onGoal = (goal, name, change) => {
-    if (ledger.pools(goal).completed) notices.push(alreadyCompleted(name));
+  const skipped = [];
+  const onGoal = (goal, change) => {
+    if (ledger.pools(goal).completed) skipped[0] = "completed";
     else ledger.change(goal, change({ ...ledger.pools(goal), repeatable: goal.repeatable }));
   };
 
   if (type === "strike") {
     system.targets.forEach((record, i) => {
       const target = targets[i];
-      if (!target) return notices.push(gone(record.name));
+      if (!target) {
+        skipped[i] = "gone";
+        return;
+      }
       const outcome = readStrike(record);
       const pools = ledger.pools(target);
       const after = poolsAfterStrike(pools, outcome);
@@ -287,10 +253,9 @@ function applyOutcome(ledger, type, system, owner, targets) {
   }
 
   if (type === "achievement") {
-    const { name } = system.target;
     const outcome = readAchievement(system.target);
-    if (targets[0]) onGoal(targets[0], name, (goal) => goalAfterAchievement(goal, outcome));
-    else notices.push(gone(name));
+    if (targets[0]) onGoal(targets[0], (goal) => goalAfterAchievement(goal, outcome));
+    else skipped[0] = "gone";
   }
 
   if (type === "maneuver") {
@@ -298,22 +263,37 @@ function applyOutcome(ledger, type, system, owner, targets) {
     // Only a GM can commit for a unit that is gone, and knows it is.
     if (owner) ledger.change(owner, ownerAfterManeuver(ledger.pools(owner), outcome));
     if (system.target) {
-      const { name, hampering } = system.target;
+      const { hampering } = system.target;
       const [target] = targets;
       const change = (pools) => targetAfterManeuver(pools, outcome.targetEffect, hampering);
-      if (!target) notices.push(gone(name));
-      else if (target.type === "goal") onGoal(target, name, change);
+      if (!target) skipped[0] = "gone";
+      else if (target.type === "goal") onGoal(target, change);
       else ledger.change(target, change(ledger.pools(target)));
     }
   }
-  return notices;
+  return skipped;
 }
 
-/** What a card keeps once it cannot be rolled again. */
-const settled = (type, system) => ({
-  state: "committed",
-  ...(type === "strike" && { targets: system.targets.map(settleStrike) }),
-});
+/**
+ * Applies the outcome and ends the wait of the card, which keeps what it needs from then on: for those who took nothing,
+ * why.
+ * @returns {{ system: object, notices: Notice[] }}  Of the card, the fields that change.
+ */
+function settle(ledger, type, system, owner, targets) {
+  const skipped = applyOutcome(ledger, type, system, owner, targets);
+  const records = targetsOf(type, system).map((record, i) =>
+    skipped[i] ? { ...record, skipped: skipped[i] } : record,
+  );
+  return {
+    system: {
+      state: "committed",
+      ...(type === "strike" && { targets: records.map(settleStrike) }),
+      ...(type !== "strike" && skipped.length && { target: records[0] }),
+      ...(type === "maneuver" && !owner && { skipped: "gone" }),
+    },
+    notices: Object.entries(skipped).map(([i, why]) => SKIPPED[why](records[i].name)),
+  };
+}
 
 /** Whether this unit could still roll again, after what the ledger has taken. */
 const canStillReroll = (ledger, owner) => mayReroll({ type: owner.type, reroll: ledger.pools(owner).reroll });
@@ -355,8 +335,8 @@ export function prepareAction({ card, owner, targets, choices }) {
           return { type, system, changes: ledger.changes(), notices: [] };
         }
         const aimed = type === "maneuver" && !system.target ? [] : targets;
-        const notices = applyOutcome(ledger, type, system, owner, aimed);
-        return { type, system: { ...system, ...settled(type, system) }, changes: ledger.changes(), notices };
+        const settled = settle(ledger, type, system, owner, aimed);
+        return { ...settled, type, system: { ...system, ...settled.system }, changes: ledger.changes() };
       },
     },
   };
@@ -468,7 +448,7 @@ export function prepareReroll({ type, system, owner, targets }) {
   // Its defense is not written down, so there is nothing to roll against.
   if (type === "strike" || type === "achievement") {
     const missing = targets.findIndex((target) => !target);
-    if (missing >= 0) return { refused: gone(targetsOf(type, system)[missing].name) };
+    if (missing >= 0) return { refused: SKIPPED.gone(targetsOf(type, system)[missing].name) };
     if (hasCompletedGoal(targets.map(asTarget))) return { refused: { key: "ANIMAPRIME.Target.completed" } };
   }
   return {
@@ -480,9 +460,8 @@ export function prepareReroll({ type, system, owner, targets }) {
         ledger.change(owner, { reroll: owner.pools.reroll - 1 });
         const update = { rerolls: system.rerolls + 1, ...REROLL[type](system, faces, targets) };
         if (canStillReroll(ledger, owner)) return { system: update, changes: ledger.changes(), notices: [] };
-        const rolled = { ...system, ...update };
-        const notices = applyOutcome(ledger, type, rolled, owner, targets);
-        return { system: { ...update, ...settled(type, rolled) }, changes: ledger.changes(), notices };
+        const settled = settle(ledger, type, { ...system, ...update }, owner, targets);
+        return { ...settled, system: { ...update, ...settled.system }, changes: ledger.changes() };
       },
     },
   };
@@ -495,6 +474,5 @@ export function prepareReroll({ type, system, owner, targets }) {
  */
 export function commitCard({ type, system, owner, targets }) {
   const ledger = openLedger([owner, ...targets]);
-  const notices = applyOutcome(ledger, type, system, owner, targets);
-  return { system: settled(type, system), changes: ledger.changes(), notices };
+  return { ...settle(ledger, type, system, owner, targets), changes: ledger.changes() };
 }

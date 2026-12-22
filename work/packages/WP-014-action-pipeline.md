@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Lead** | lead-engine |
-| **State** | committed (`cf96d13`), gate passed; its follow-ups F1 to F4 and F6 the luck roll and the owner's answers built; waiting for Foundry (K1 to K14) |
+| **State** | committed (`cf96d13`), gate passed; its follow-ups F1 to F4 and F6, the luck roll and the owner's answers built; run in Foundry (K1 to K14). Its findings D1 to D3 fixed; waiting for K15 to K17 |
 | **Base commit** | `5d552d1` |
 | **Branch** | shared working tree on `main`; the orchestrator commits |
 | **Depends on** | WP-010, 013, 023, 024 (done); WP-015, 025 (code in, Foundry part open) · **Blocks** WP-016 (partly), 019, 022, 032, 037, 039, 040 |
@@ -475,5 +475,23 @@ Two others (`reading 'position'`, `setting 'hidden'`) came up during the first s
 - K7. A real drag with the mouse in K3: the simulated one did not start, so the drop went through Foundry's own handlers with the entry's drag data.
 - That each action is one request to the server: seen here was one update for each being and one message; the single `applyChanges` call is from the gate above.
 - Chrome only; Firefox, which remembers a failed import by its address, was not tried. No second GM. K2 to K6, K8, K9 and K11 to K14 in the production build.
+
+### After the Foundry part (D1 to D3)
+
+- **D1:** only the fields of the dialog scroll (`styles/action-dialog.css`); the button stands below them. While it is open it follows the height of the page, because Foundry places a window only when it is drawn or moved.
+- **D3:** the dialog asks `checkChoices` (`src/net/action-checks.mjs`, the same code as the GM's client) before it closes, and otherwise stays open with the reason above the button. `DialogV2.input` always answers and closes, so the dialog is made with
+  `closeOnSubmit: false` and a `submit` of its own. A dialog of WP-037 gets the check as the second argument of `chooseOptions`. The GM's client checks again, against the numbers of that moment; such a refusal still comes after the dialog has closed.
+- **D2:** a commit marks who took nothing, as `skipped: "gone"` or `"completed"` at the target, or on the card for the owner of a maneuver. The card then says that in place of the result; the dice stay. Nothing is written in the ordinary case. For WP-040: a refund must look at `skipped`.
+- *Checked:* `npm run check` (1960 tests); 26 mutations with a passing control, 1 unnoticed at first, test added; the new field with Foundry's own `common`. The dialog with Foundry's real `DialogV2` and stylesheet in headless Chrome, the rest of Foundry imitated: 1 to 40 targets on pages 400 to 1400 px
+  high, wheel, a page made lower, refusal, correction, Enter, Escape. Not run in Foundry itself.
+- *Size:* 56,035 bytes for every client (limit 60 kB), `gm.mjs` 11,222.
+
+**Steps (K15 to K17).** Set-up as for K1, *Token Vision* off on the scene. Reload both pages first; `documentTypes` did not change.
+
+16. **K15:** as the player mark A1 and A2, `await wp014.api.useItem(wp014.item("slash"))` on a page 934 px high: the cost is on top, the wheel reaches the last field, *Use* is always in sight. Make the page about 500 px high while it is open: *Use* is still there. For five targets the GM copies A2 three
+    times on the scene and sets `system.targets` of *slash* to 5.
+17. **K16:** in that dialog 3 strike dice at the first and 3 at the last target, another damage type, a weakness ticked; *Use*: it stays open, "More dice than allowed" above the button, everything as it was; `nums()` as before. Correct it, *Use*: the card as chosen. Once more, and Escape after the refusal: closed, nothing spent.
+18. **K17:** step 7 (K6) again. The cards now say, on both pages and after a reload, "G1 was completed in the meantime: nothing was applied." and "A2 is no longer there: nothing was applied."; the hero's own gain stays on the first. Then `prepare()`, the player uses *dance*, the GM deletes H1, H2 and the hero's actor and presses *Accept*:
+    "The unit that rolled is no longer there: it gained nothing." An ordinary strike at five targets is as long as before (`JSON.stringify(message.toObject()).length`, 2,022).
 
 ## Acceptance by the orchestrator

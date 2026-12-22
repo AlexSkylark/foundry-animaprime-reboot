@@ -182,6 +182,11 @@
       "NoProgress": "{target}: no progress",
       "Hampered": "{target}: −{count} progress",
       "NotHampered": "{target} was not hampered.",
+      "Skipped": {
+        "gone": "{target} is no longer there: nothing was applied.",
+        "completed": "{target} was completed in the meantime: nothing was applied.",
+        "owner": "The unit that rolled is no longer there: it gained nothing."
+      },
       "ConditionEnded": "It ends.",
       "ConditionThreat": "+{count} threat",
       "Die": {

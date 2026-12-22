@@ -45,13 +45,20 @@ const VIEWS = {
     if (system.style !== "regular") facts.push(say(`${KEY}Style`, { style: say(`${KEY}StyleName.${system.style}`) }));
     if (bonusStrike) facts.push(say(`${KEY}BonusStrike`, { count: bonusStrike }));
     const results = [];
-    if (strike) results.push(say(`${KEY}GainStrike`, { count: strike }));
-    if (charge) results.push(say(`${KEY}GainCharge`, { count: charge }));
-    if (!strike && !charge) results.push(say(`${KEY}GainNothing`));
-    if (ownerThreatDelta) results.push(say(`${KEY}OwnThreat.${ownerThreatDelta > 0 ? "more" : "less"}`));
+    if (system.skipped) {
+      results.push(say(`${KEY}Skipped.owner`));
+    } else {
+      if (strike) results.push(say(`${KEY}GainStrike`, { count: strike }));
+      if (charge) results.push(say(`${KEY}GainCharge`, { count: charge }));
+      if (!strike && !charge) results.push(say(`${KEY}GainNothing`));
+      if (ownerThreatDelta) results.push(say(`${KEY}OwnThreat.${ownerThreatDelta > 0 ? "more" : "less"}`));
+    }
     if (system.target) {
       const effect = system.style === "methodical" && system.target.hampering ? "hampering" : system.style;
-      results.push(say(`${KEY}StyleEffect.${effect}`, { target: nameOf(system.target) }));
+      const { skipped } = system.target;
+      results.push(
+        say(KEY + (skipped ? `Skipped.${skipped}` : `StyleEffect.${effect}`), { target: nameOf(system.target) }),
+      );
     }
     const views = dice.map(({ source, face, gain, cancelledBy }) =>
       die({ kind: source, face, success: gain, voidedBy: cancelledBy }, say),
@@ -62,13 +69,17 @@ const VIEWS = {
   strike(system, reader) {
     const { say, nameOf } = reader;
     const rolls = system.outcomes.map((outcome, i) => {
-      const { secret, damage } = system.targets[i];
+      const { secret, damage, skipped } = system.targets[i];
       const name = nameOf(system.targets[i]);
       const facts = [say(`${KEY}Successes`, outcome)];
       if (outcome.modifier) facts.push(say(`${KEY}Modifier`, outcome));
       if (outcome.scaleBonus) facts.push(say(`${KEY}ScaleBonus`, outcome));
       if (damage !== undefined) facts.push(say(`${KEY}Damage${damage ? "Chosen" : "None"}`, { damage }));
-      const results = [strikeResult(outcome, name, secret && !reader.isGM, say)];
+      const results = [
+        skipped
+          ? say(`${KEY}Skipped.${skipped}`, { target: name })
+          : strikeResult(outcome, name, secret && !reader.isGM, say),
+      ];
       return { target: name, dice: diceOf(outcome, say), facts, results };
     });
     return { rolls };
@@ -76,13 +87,14 @@ const VIEWS = {
 
   achievement(system, { say, nameOf }) {
     const [outcome] = system.outcomes;
-    const { hampering } = system.target;
+    const { hampering, skipped } = system.target;
     const name = nameOf(system.target);
     const facts = [say(`${KEY}Successes`, outcome)];
     if (outcome.modifier) facts.push(say(`${KEY}Modifier`, outcome));
     const count = Math.abs(outcome.progressDelta);
     let result = hampering ? "Hampered" : "Progress";
-    if (outcome.completed) result = "Completed";
+    if (skipped) result = `Skipped.${skipped}`;
+    else if (outcome.completed) result = "Completed";
     else if (!count) result = hampering ? "NotHampered" : "NoProgress";
     const results = [say(`${KEY}${result}`, { target: name, count })];
     return { rolls: [{ target: name, dice: diceOf(outcome, say), facts, results }] };

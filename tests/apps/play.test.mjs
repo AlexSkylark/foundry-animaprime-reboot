@@ -89,6 +89,13 @@ describe("useItem", () => {
     expect(setTargets).toHaveBeenCalledExactlyOnceWith([]);
   });
 
+  it("gives the dialog what tells a choice that cannot be, with the reason", async () => {
+    await play.useItem(itemOf(hero, "strike"));
+    const [, check] = chooseOptions.mock.calls[0];
+    expect(check({ targets: [{ strikeDice: 0 }] })).toBeNull();
+    expect(check({ targets: [{ strikeDice: 98 }] }).key).toBe("ANIMAPRIME.Refusal.Budget");
+  });
+
   it("acts with the token it is told, or the one that is in a fight", async () => {
     const [one, two] = ["a", "b"].map((id) => ({ ...tokenOf(hero), uuid: `Token.${id}` }));
     hero.getDependentTokens = () => [one, two];

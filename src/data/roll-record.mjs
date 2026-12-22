@@ -17,6 +17,12 @@ export const ACHIEVEMENT_DICE = DIE_KINDS.filter((kind) => !["threat", "conditio
 /** Most targets a card records. A limit against damaged or malicious requests, far above anything in play. */
 export const MOST_TARGETS = 100;
 
+/**
+ * Why somebody took nothing of a committed roll. Written down only then, as `skipped`.
+ * @typedef {typeof SKIPPED[number]} Skipped
+ */
+export const SKIPPED = /** @type {const} */ (["gone", "completed"]);
+
 /** Against a defense of 0 the rules answer infinitely many wounds, which JSON cannot hold. */
 export const MOST_WOUNDS = 999;
 

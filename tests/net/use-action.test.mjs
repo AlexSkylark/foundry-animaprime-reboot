@@ -703,6 +703,7 @@ describe("a card that waits", () => {
     documents.delete(foe.uuid);
     await expectRefusal(reroll(0), "foe (f1) is no longer there and takes nothing from this roll.");
     expect((await commit(0)).notices).toEqual([{ key: "ANIMAPRIME.Action.UnitGone", data: { name: "foe (f1)" } }]);
+    expect(message(answer).system.targets[0]).toMatchObject({ name: "foe (f1)", skipped: "gone" });
   });
 });
 
