@@ -83,7 +83,9 @@
         "Button": "Restaurar ações básicas",
         "Replaced": "Estas ações básicas de {name} serão excluídas:",
         "Added": "Estas serão adicionadas:"
-      }
+      },
+      "CardSheet": "Janela de carta",
+      "TraitSheet": "Janela de traços e resistências"
     },
     "Window": {
       "NotLoaded": "Não foi possível carregar a janela. Verifique a conexão e abra de novo."
@@ -853,6 +855,125 @@
       "Reactions": "Reações",
       "Notes": "Anotações",
       "LongTab": "Ações compartilhadas pelo grupo inteiro"
+    },
+    "Item": {
+      "Preview": "Como fica na ficha",
+      "EditIcon": "Trocar a imagem",
+      "OnlyGM": "Só o Mestre vê esta aba.",
+      "SaveCard": "Salvar carta",
+      "Save": "Salvar",
+      "Cancel": "Cancelar",
+      "NotSaved": "Ainda não foi salvo.",
+      "LockedMeanwhile": "A ficha foi trancada nesse meio-tempo. O que você escreveu não foi salvo, mas volta a aparecer aqui se ela for liberada de novo.",
+      "Refused": "A alteração foi recusada e continua só nesta janela.",
+      "IsBasic": "Ação básica",
+      "IsBasicManeuver": "Esta é a manobra básica, a única que tem estilos. Isso não se muda aqui.",
+      "Times": "{times} ({per})",
+      "Face": "Face {face}: {gain}. Clique para trocar.",
+      "Tab": {
+        "card": "Carta",
+        "script": "Automação",
+        "cost": "Custo"
+      },
+      "Field": {
+        "name": "Nome",
+        "cost": "Custo de carga",
+        "rating": "Valor",
+        "trigger": "Gatilho",
+        "actionTypes": "Reforça estas ações",
+        "description": "Texto da carta",
+        "effect": "Efeito",
+        "additionalEffect": "Além disso (efeito adicional)",
+        "roll": "Dados",
+        "sdl": "Limite de dados de golpe",
+        "targets": "Alvos",
+        "gain": "O que cada face do dado dá (clique para trocar)",
+        "range": "Alcance",
+        "damage": "Tipo de dano",
+        "key": "Palavra-chave",
+        "times": "Limite de usos",
+        "per": "Por",
+        "basic": "Ação básica: aparece na aba Ações Básicas",
+        "raisesFallen": "Pode mirar em quem está a nocaute, e a cura dela traz a pessoa de volta"
+      },
+      "Hint": {
+        "actionTypes": "Nenhuma marcada: qualquer ação.",
+        "roll": "Por exemplo, 2d ou 2d+1.",
+        "targets": "99 quer dizer todos.",
+        "key": "Uma anotação de vocês; a carta não a mostra.",
+        "times": "Vazio: sem limite."
+      },
+      "Gain": {
+        "nothing": "Nada",
+        "strike": "Golpe",
+        "charge": "Carga"
+      },
+      "Wrong": {
+        "Name": "Falta o nome.",
+        "Roll": "Isto não é uma rolagem. Escreva como 2d ou 2d+1.",
+        "Number": "Escreva um número inteiro, a partir de {least}.",
+        "NumberOrNone": "Escreva um número inteiro, a partir de {least}, ou deixe vazio."
+      },
+      "Theirs": {
+        "Value": "Alterado por outra pessoa nesse meio-tempo: {value}. Ao salvar, fica o seu.",
+        "Other": "Alterado por outra pessoa nesse meio-tempo. Ao salvar, fica o seu.",
+        "Nothing": "(vazio)",
+        "Take": "Usar o da outra pessoa"
+      },
+      "Forget": {
+        "Title": "Fechar sem salvar?",
+        "Text": "O que você mudou em {name} ainda não foi salvo.",
+        "Yes": "Descartar",
+        "No": "Continuar editando"
+      },
+      "Script": {
+        "Later": "Aqui você vai montar, com blocos, o que a carta faz sozinha. Essa parte ainda está em construção.",
+        "Old": "Há um script antigo guardado nesta carta. Ele não faz nada até ser convertido."
+      },
+      "Cost": {
+        "Title": "Custo recomendado",
+        "Show": "Ver a conta",
+        "Again": "Tentar de novo",
+        "Before": "{cost} para os demais; {category}: −{discount}",
+        "Guesses": "Linhas que são só um palpite: {count}. Confira.",
+        "Guess": "Palpite: só se sabe em jogo",
+        "NoScript": "Esta carta não tem automação, então só os números dela entram na conta.",
+        "Drawback": "desvantagem",
+        "NotCounted": "não conta: outra linha acontece no lugar",
+        "Corrected": "corrigida por você",
+        "Then": "dá {total}",
+        "Total": "Total",
+        "Rounded": "{points}, arredondado para {cost}",
+        "Use": "Usar custo {cost}",
+        "Correct": "Corrigir",
+        "CorrectLine": "Corrigir: {line}",
+        "Amount": "Quantidade",
+        "Side": "Para o lado de quem usa, é",
+        "Often": "Acontece quando",
+        "AsRead": "como foi lido da carta",
+        "As": {
+          "gain": "um ganho",
+          "drawback": "uma desvantagem"
+        },
+        "Who": {
+          "self": "quem usa",
+          "target": "o alvo"
+        },
+        "WrongNumber": "Este número não serve aqui.",
+        "Advice": "Conselhos",
+        "RemoveCorrection": "Remover a correção",
+        "Unseen": "O que a automação não mostra",
+        "NotKept": "Marcações, correções e somas ainda não são salvas: valem até esta janela ser fechada.",
+        "Moment": "Com que frequência chega o momento dela",
+        "Targets": "Quantos alvos ela alcança",
+        "Add": "Somar algo à mão",
+        "Added": "Somado à mão, {number}",
+        "What": "O quê",
+        "For": "Para quem",
+        "Note": "Anotação",
+        "EveryTarget": "Para cada alvo",
+        "Remove": "Remover"
+      }
     }
   }
 }

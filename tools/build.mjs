@@ -40,7 +40,7 @@ const WINDOWS = {
     code: ["character-sheet", "hotbar-row", "options-dialog", "placeholder-sheet"],
     styles: ["unit-sheet", "hotbar-row", "options-dialog", "placeholder-sheet"],
   },
-  office: { code: ["gallery"], styles: ["gallery"] },
+  office: { code: ["gallery", "item-sheet", "card-cost"], styles: ["gallery", "office"] },
 };
 
 const STATIC_DIRS = ["templates", "lang", "assets"];
@@ -121,6 +121,12 @@ function loadedBy(outputs, file, found = new Set()) {
   return found;
 }
 
+/** How much of these files is code of one folder, in bytes. */
+const codeOf = (folder, outputs, files) =>
+  [...files]
+    .flatMap((file) => Object.entries(outputs[file].inputs))
+    .reduce((bytes, [path, { bytesInOutput }]) => bytes + (path.startsWith(folder) ? bytesInOutput : 0), 0);
+
 /** What the budgets of docs/architecture.md §6 are about, in bytes. */
 function measure({ outputs }) {
   const sum = (files) => [...files].reduce((bytes, file) => bytes + outputs[file].bytes, 0);
@@ -132,11 +138,15 @@ function measure({ outputs }) {
   const styles = ({ styles: names }) => sum(names.map((name) => `${rel(DIST)}/windows/${name}.css`));
   const { play, office } = WINDOWS;
   const played = besides(modules(play), everyone);
+  const inOffice = besides(modules(office), everyone.union(played));
+  // Scripting and the recommended cost have limits of their own, but share files with the views that show them.
+  const scripting = codeOf("src/scripting/", outputs, inOffice);
   return {
     everyone: { js: sum(everyone), css: sum([`${rel(DIST)}/animaprime.css`]) },
     "the GM's queries": { js: sum(besides(["gm.mjs"], everyone)) },
     "the windows of a player": { js: sum(played), css: styles(play) },
-    "the back office": { js: sum(besides(modules(office), everyone.union(played))), css: styles(office) },
+    "the back office": { js: sum(inOffice) - scripting, css: styles(office) },
+    "the recommended cost": { js: codeOf("src/scripting/cost/", outputs, inOffice) },
   };
 }
 

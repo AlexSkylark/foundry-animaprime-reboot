@@ -7,7 +7,7 @@ import { connectHotbar } from "./apps/hotbar.mjs";
 import { createPlay, request } from "./apps/play.mjs";
 import { addTurnControls } from "./apps/turn-controls.mjs";
 import { loadWindow, openWindow, sheetOnDemand } from "./apps/windows.mjs";
-import { SYSTEM_ID } from "./config/constants.mjs";
+import { ACTION_TYPES, SYSTEM_ID } from "./config/constants.mjs";
 import { registerStatusEffects } from "./config/status-effects.mjs";
 import { actorModels, trackableAttributes } from "./data/actor-models.mjs";
 import { chatModels } from "./data/chat-models.mjs";
@@ -79,7 +79,6 @@ Hooks.once("init", () => {
   const { Actors, Items } = foundry.documents.collections;
   const CharacterSheet = sheetOnDemand("CharacterSheet", "character-sheet", "unit-sheet");
   const ActorSheet = sheetOnDemand("PlaceholderActorSheet", "placeholder-sheet");
-  const ItemSheet = sheetOnDemand("PlaceholderItemSheet", "placeholder-sheet");
   const label = "ANIMAPRIME.Sheet.Placeholder";
   Actors.registerSheet(SYSTEM_ID, CharacterSheet, {
     types: ["character"],
@@ -93,7 +92,13 @@ Hooks.once("init", () => {
     makeDefault: true,
     label,
   });
-  Items.registerSheet(SYSTEM_ID, ItemSheet, { makeDefault: true, label });
+  for (const [id, types] of Object.entries({ CardSheet: [...ACTION_TYPES], TraitSheet: ["skill", "resistance"] }))
+    Items.registerSheet(SYSTEM_ID, sheetOnDemand(id, "item-sheet", "office"), {
+      types,
+      makeDefault: true,
+      label: `ANIMAPRIME.Sheet.${id}`,
+      themes: null,
+    });
 });
 
 Hooks.once("ready", () => {
