@@ -74,6 +74,9 @@ A **power** takes the turn, so the first 3 points of dice, charge, focus or thre
 free: that is what a maneuver would have given. A reaction is priced like a power, without those free points. The result
 is rounded, .5 upwards, and never goes below 0.
 
+A **strike on several targets** multiplies its first die too, which is free only against one target: 1 die costs 1 at two
+or three targets and 2 at everyone.
+
 The strongest limitation has a name, **Last Breath**: the card can be used only while one more wound would defeat its
 user and its threat is at or above its defense. It comes up on about one turn in twenty: × 0.2.
 

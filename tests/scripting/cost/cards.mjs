@@ -79,7 +79,7 @@ export const EXAMPLES = {
       targetsAtMost(1),
     ),
   ],
-  Unleash: [8, unleash()],
+  Unleash: [9, unleash()],
   "Unleash, once per fight": [5, unleash({ useLimit: { times: 1, per: "fight" } })],
   "Tribute or Wrath": [
     2,
@@ -150,7 +150,7 @@ export const CATALOGUE = {
   ],
   "A2 Feint of Weakness": [0, power([gain("self", "strike", 5), gain("self", "threat", 2)])],
   "A2 Overclock": [
-    2,
+    1,
     power([
       pool("self", "set", math(stat("self", "focusMax"), "add", n(2)), "focus"),
       condition("self", "add", "hexed"),

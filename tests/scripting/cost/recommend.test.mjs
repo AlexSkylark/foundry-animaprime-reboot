@@ -109,12 +109,12 @@ describe("the tables of the document", () => {
       ...rest
     } = recommendCost(EXAMPLES["Unleash, once per fight"][1], { category: "boss" });
     expect(lines.map(({ id, points: of, total: after }) => [id, of ?? after])).toEqual([
-      ["numbers", 10.5],
+      ["numbers", 12.5],
       ["roll.dice", 9],
-      ["needs.self.immobilized", 7.8],
-      ["oncePerFight", 4.68],
+      ["needs.self.immobilized", 8.6],
+      ["oncePerFight", 5.16],
     ]);
-    expect(exact).toBe(4.68);
+    expect(exact).toBe(5.16);
     expect(rest).toMatchObject({ recommended: 5, cost: 3, discount: 2, category: "boss" });
   });
   it("1 shows Shake It Off as in the second", () => {
@@ -166,7 +166,12 @@ describe("what is priced", () => {
     expect(points(strike({ sdl: 5 }))).toBe(0.8);
     expect(points(strike({ sdl: 1, roll: "2d" }))).toBe(0.6);
     expect(points(strike({ range: "long" }))).toBe(0.4);
-    expect([1, 2, 3, 4, 99].map((targets) => points(strike({ roll: "2d", targets })))).toEqual([1, 1.5, 2, 3, 3]);
+    expect([1, 2, 3, 4, 99].map((targets) => points(strike({ roll: "2d", targets })))).toEqual([1, 2, 3, 5, 5]);
+    // Dice × targets, less the one of a basic strike, which is free against one target only.
+    const single = [1, 2, 3, 4, 99].map((targets) => recommendCost(strike({ targets })));
+    expect(single.map((each) => each.points)).toEqual([0, 0.5, 1, 2, 2]);
+    expect(single.map((each) => each.recommended)).toEqual([0, 1, 1, 2, 2]);
+    expect(points(strike({ roll: "0d", targets: 99 }))).toBe(0);
     const faces = (...gains) => Object.fromEntries(gains.map((face, i) => [`r${i + 1}`, face]));
     const maneuver = (roll, ...gains) => ({
       type: "maneuver",
@@ -177,7 +182,10 @@ describe("what is priced", () => {
     expect(points(maneuver("6d", 0, 0, 1, 2, 2, 2))).toBe(1);
     expect(points(maneuver("7d", 0, 0, 1, 1, 1, 1))).toBe(0.2);
     expect(lineOf(strike({ sdl: 2 }), "numbers")).toMatchObject({ kind: "drawback", points: -0.2 });
-    expect(lineOf(strike({ sdl: 2, targets: 99 }), "numbers").points).toBe(-0.2);
+    // What it gives up counts once: 3 − 1 for the die, less 0.2. Two points fewer at two targets: 0.5 − 0.4.
+    expect(lineOf(strike({ sdl: 2, targets: 99 }), "numbers")).toMatchObject({ kind: "gain", points: 1.8 });
+    expect(lineOf(strike({ sdl: 1, targets: 2 }), "numbers").points).toBe(0.1);
+    expect(lineOf(strike({ sdl: 0, targets: 2 }), "numbers")).toMatchObject({ kind: "drawback", points: -0.1 });
     expect(
       points({
         ...maneuver("8d", 0, 0, 1, 1, 1, 2),
@@ -290,7 +298,11 @@ describe("what is priced", () => {
   it("2.5 to 2.7 every factor as the document has it", () => {
     const ticked = (type, id) =>
       points({
-        ...card(type, { after: [gain("target", "edge", 10)] }, { system: { roll: "1d", actionTypes: ["strike"] } }),
+        ...card(
+          type,
+          { after: [gain("target", "edge", 10)] },
+          { system: { roll: "1d", targets: 1, actionTypes: ["strike"] } },
+        ),
         costing: { ticked: [id] },
       });
     const base = { strike: 14, power: 10, boost: 14, reaction: 10 };
@@ -323,7 +335,7 @@ describe("what is priced", () => {
     );
     expect(stats).toEqual({
       ...{ strike: 3, charge: 2, focus: 1, threat: 2, wounds: 1, progress: 2 },
-      ...{ focusMax: 3, woundsMax: 2, defense: 5, difficulty: 8, rerolls: 1, counter: 2, countdown: 3 },
+      ...{ focusMax: 2, woundsMax: 2, defense: 5, difficulty: 8, rerolls: 1, counter: 2, countdown: 3 },
     });
     expect([amount(stat("self", "edge")), amount(stat("self", "guard"))]).toEqual([0, 0]);
     expect(["successes", "wounds"].map((result) => amount({ type: "roll", result }))).toEqual([3, 1]);
@@ -374,6 +386,7 @@ describe("what is priced", () => {
             {
               system: {
                 roll: type === "maneuver" ? "6d" : "1d",
+                targets: 1,
                 basicManeuver: true,
                 gain: { r3: 1, r4: 1, r5: 1, r6: 2 },
                 actionTypes: ["strike"],
@@ -408,7 +421,8 @@ describe("what is priced", () => {
     expect(points({ ...power(forEach(lose("target", "charge"))), costing: { targets: 2 } })).toBe(1.5);
     // Bonus dice are for every roll of a strike, in a loop or not; a boost has no targets of its own.
     for (const block of [changeRoll("dice", 2), forEach(changeRoll("dice", 2))]) {
-      expect(points(strike({ targets: 3 }, { before: [block] }))).toBe(4);
+      // 3 dice for each of three targets, less the basic one.
+      expect(points(strike({ targets: 3 }, { before: [block] }))).toBe(5);
       expect(points(card("boost", { before: [block] }, { system: { actionTypes: ["strike"] } }))).toBe(2);
     }
   });
@@ -428,7 +442,7 @@ describe("what is priced", () => {
           },
         ),
       );
-    expect([of("strike"), of("achievement"), of("maneuver")]).toEqual([6, 2, 1.4]);
+    expect([of("strike"), of("achievement"), of("maneuver")]).toEqual([8, 2, 1.4]);
     expect(
       points(card("achievement", { after: [forEach(gain("target", "edge"))] }, { system: { roll: "1d", targets: 9 } })),
     ).toBe(1.4);
@@ -609,7 +623,7 @@ describe("how a script is read", () => {
     expect(points(reaction(when(has("self", "marked"), [], [stop]), give))).toBe(2.8);
     expect(points(reaction(stop, give))).toBe(0);
     expect(points(reaction(when(has("self", "marked"), [stop], [stop]), give))).toBe(0);
-    expect(points(card("strike", { before: [stop], after: [give] }, { system: { roll: "1d" } }))).toBe(5.6);
+    expect(points(card("strike", { before: [stop], after: [give] }, { system: { roll: "1d", targets: 1 } }))).toBe(5.6);
   });
   it("tests: not, all, any", () => {
     const [marked, isGoal] = [has("target", "marked"), { type: "isType", who: "target", actorType: "goal" }];

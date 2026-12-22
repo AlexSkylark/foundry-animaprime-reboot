@@ -144,13 +144,13 @@ export const FREQUENCIES = ["always", "anyCondition", "ownCondition", "sometimes
 /** 2.7 How often the moment of a reaction comes, and the limitation it is. */
 export const MOMENTS = { often: null, sometimes: "momentSometimes", rarely: "momentRarely" };
 
-/** 3 What a number that is only known in play usually is. Those after the blank line of each group are not in the document. */
+/** 3 What a number that is only known in play usually is. */
 export const TYPICAL = {
   stats: {
     ...{ strike: 3, charge: 2, focus: 1, threat: 2, wounds: 1, progress: 2 },
 
     ...{
-      focusMax: 3,
+      focusMax: 2,
       woundsMax: 2,
       defense: 5,
       difficulty: 8,

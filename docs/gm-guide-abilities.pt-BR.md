@@ -74,6 +74,9 @@ Um **poder** gasta o turno, então os 3 primeiros pontos de dados, carga, foco o
 lado saem de graça: é o que uma manobra teria rendido. Uma reação tem o preço de um poder, sem esses pontos grátis. O
 resultado é arredondado, com ,5 para cima, e nunca fica abaixo de 0.
 
+Um **golpe em vários alvos** multiplica também o primeiro dado, que só é grátis contra um alvo: 1 dado custa 1 com dois ou
+três alvos e 2 com todos.
+
 A limitação mais forte tem nome, **Último Suspiro**: a carta só pode ser usada enquanto mais um ferimento derrotaria
 quem a usa e a ameaça dessa unidade é igual ou maior que a defesa dela. Isso acontece em mais ou menos um turno a cada
 vinte: × 0,2.

@@ -122,6 +122,7 @@ Readings of cases the document leaves open:
 - A test that only asks whether the card can do its work is no limitation: there is as much as it takes, room for what it gives, the numbers it moves are not in order yet, a goal
   for a change of progress. So "wounds of at least 1" costs a heal nothing, and "4 threat or more" limits a card that sheds 2.
 - A card without a word about how many targets it may have is taken to reach all of them where it says "for each target". Bonus dice of a strike are for every one of its rolls, in a loop or not.
+- The basic die of a strike is free against one target only: with more, it counts for each of them. What the card gives up counts once.
 - What happens to the user inside a loop happens once for each round of it, drawbacks too.
 - If a requirement asks for the target's side, that decides whether a line is a gain. A loop over allies or enemies does the same.
 - What follows an `if` that may `stop` is read as its other way. A requirement inside an `if` is not read as a limitation.

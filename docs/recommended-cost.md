@@ -24,9 +24,10 @@ surcharge, no discount, and the enemy categories of section 4 do not stand in fo
 **Decided by the author so far:** the flat modifier at 1.5 a point; enemy categories as a flat discount (section 4); what
 Last Breath and "made into an object" mean (2.6); reactions priced as powers (2.7); *Ramming* changed
 so that every basic action is honestly worth 0 (5.1); and the wound rule of Q37, which takes the victim's strike dice.
-The 3 free points of a power (2.4) were approved last, the same day. Nothing is open.
+The 3 free points of a power (2.4) were approved the same day, and so were the last three answers (section 6): the basic die
+of a strike counts for each target, and the typical focus maximum and number of enemies. Nothing is open.
 
-**Can the balance of the old tool be improved?** Yes: 5.3 lists eleven faults, and all can be mended while keeping its shape
+**Can the balance of the old tool be improved?** Yes: 5.3 lists twelve faults, and all can be mended while keeping its shape
 and most of its prices. The largest: drawbacks can no longer pay for a whole card, each condition has its own price, and a power
 gets credit for the turn it takes. All figures in this document were computed with one scratch model of the method, so
 they agree with each other; none was tried at a table.
@@ -57,11 +58,11 @@ What the GM sees is the list. For *Unleash* in the hands of a boss (`card-effect
 
 | Line | Points |
 |---|---|
-| Roll 3d+1: two dice above the basic strike, modifier +1 | 3.5 |
-| 3 bonus dice | 3 |
-| Against every target: × 3 | 19.5 |
-| Needs a condition that the user's own card applies: × 0.4 | 7.8 |
-| Once per fight: × 0.6 | 4.68 |
+| Roll 3d+1 against every target: 4.5 for the dice and the modifier, × 3, less 1 for the basic die | 12.5 |
+| 3 bonus dice against every target: 3 × 3 | 9 |
+| *Together* | 21.5 |
+| Needs a condition that the user's own card applies: × 0.4 | 8.6 |
+| Once per fight: × 0.6 | 5.16 |
 | **Recommended cost** | **5** |
 | Boss: −2 | **3** |
 
@@ -102,6 +103,7 @@ lines about use limits and about drawbacks. The author wants it so.
 | | Flat modifier × **1.5** | **C; the tool says 0.7.** See below |
 | | Strike-dice limit: +0.4 for each point above 3, −0.2 for each below | T. C agrees: +0.2 to +0.4 a point above, −0.2 below |
 | | Long range +0.4 | T |
+| | A strike on several targets: (what stands above + the basic die) × targets (2.5), less 1 for the basic die | Decided by the author. See below |
 | Power, extra, boost, reaction | 0: only their lines count | T |
 
 **The flat modifier is the one price where I would overrule the tool.** One point of modifier is one sure success, and a
@@ -109,6 +111,11 @@ die succeeds two times in three, so a point is worth 1.5 dice by plain arithmeti
 defenses 4 to 6, and 2.96 for +2. It stays that stable because it does not depend on the fight. At 0.7 a 1d+2 strike costs
 1 and beats a 3d strike that costs 2. The author agreed (2026-12-22). *Ramming* as first
 shipped then came out at 1 instead of its printed 0, and the author changed the card (5.1).
+
+**The basic die counts for each target.** One die against one target is the *Basic Attack*, worth 0. The same die against
+several targets is more than that, so it is multiplied like the others, and only one basic die is taken off: a plain 1d
+strike comes to 0.5 at two targets, 1 at three and 2 at four or more, which recommends 1, 1 and 2. What a strike gives up
+(a strike-dice limit below 3) counts once, whatever the number of targets.
 
 ### 2.2 Gains
 
@@ -195,8 +202,8 @@ both at 0. With the allowance both come out at 0. It covers only **R** lines: th
 ### 2.5 Targets and enhancements
 
 **Targets** multiply each line that reaches every target: the card's roll always does; a script line does when it sits
-inside "for each target". The factor stands on the line, not on the card: in the *Unleash* example of section 1 it is
-shown once because every line takes it. A card that says "for each target" and nowhere how many is read as reaching all
+inside "for each target". The factor stands on the line, not on the card, as in the *Unleash* example of section 1. The
+roll of a strike counts its basic die too (2.1). A card that says "for each target" and nowhere how many is read as reaching all
 of them; the GM can give the number.
 
 | Targets | Enemies | Own side |
@@ -273,7 +280,7 @@ The sources are those of the lines used (2.1 to 2.7). Changing a variable change
 | Effect | Read as | Cost |
 |---|---|---|
 | A1 Trick Maneuver | The maneuver's numbers for D dice, plus a rider: X charge on a roll test, Y threat on N targets, or Z focus | 0 |
-| A2 Pay for Power | A gain of X, mostly **R**, less a drawback of Y | 0; Overclock 2 at a focus maximum of 3 (section 6), Recalibrate 3 |
+| A2 Pay for Power | A gain of X, mostly **R**, less a drawback of Y | 0; Overclock 1, Recalibrate 3 |
 | A3 Hand-off | X dice or charge to an ally, less the same paid by the user | 0 |
 | A4 Rally | (X of a pool + Y threat off) × N allies, on a power | Rally 2, Cheer 0, Command 1, Orders! 1 |
 | A5 Building Rage | A counter point as a rider; later M bonus dice less M points | +1 on the builder; 0 |
@@ -309,7 +316,7 @@ The sources are those of the lines used (2.1 to 2.7). Changing a variable change
 | E6 Grit Your Teeth | A heal; × 0.65 on the user; a revival 6 | Self 3, ally 4, revive 6, Ward 3, Devour 1 |
 | F1 Rising Tempo | Bonus dice at a typical round (3); Enrage Timer × 0.5 | 2; 1 |
 | F2 Swarm | Bonus dice at the typical count (2) | 2 |
-| F3 Gather the Storm, Unleash | The strike's numbers and dice × all targets × 0.4 | 8; 5 with a use limit of once per fight |
+| F3 Gather the Storm, Unleash | The strike's numbers and dice × all targets × 0.4 | 9; 5 with a use limit of once per fight |
 | F4 Act Again | An extra turn for an ally (**R**) | Baton Pass 3 |
 | G1 Tribute or Wrath | X strike dice lost: the dearer of its two branches | 2 |
 | G2 Tall Poppies | X threat × targets × 0.75 for its test | 3 |
@@ -360,7 +367,7 @@ pools held; J for the rest):
 
 | Of | Typical value |
 |---|---|
-| A unit | strike dice held 3, charge 2, focus 1, threat 2, wounds taken 1, counter 2, rerolls 1, edge and guard dice 0; maximum wounds 2, defense 5, focus maximum 3 (open, section 6) |
+| A unit | strike dice held 3, charge 2, focus 1, threat 2, wounds taken 1, counter 2, rerolls 1, edge and guard dice 0; maximum wounds 2, defense 5, focus maximum 2, that of a new character |
 | A goal | difficulty 8, countdown 3 |
 | A roll | 4.5 dice, 3 successes, 2 progress, 1 wound; a maneuver gains 3 strike dice and 1 charge |
 | The fight | targets 1, round 3; beside the user 2 allies, so 3 on a side; 4 enemies, 7 units in all; 1 unit of a group under any named condition |
@@ -480,7 +487,7 @@ Strike* 2, *Supercharge Engine* 2 and *Attack Support* 1.
 | Study the Mechanism (2d achievement; progress made becomes strike dice) | 0 | 3 | 2 | Strike dice at 0.7; the 2d roll alone is 1 |
 | Afterburner (boost: 3 dice, 2 threat on the user) | 1 | 0 | 1 | The tool multiplies the drawback by 1.4 |
 | Brace (reaction: 2 guard dice) | 1 | 2 | 2 | |
-| Unleash (3d+1 on all, 3 more dice, needs the user's own flag) | 2 | 8 | 8 | 5 with a use limit of once per fight, and 2 for a major boss: limit and category together do what my guess did |
+| Unleash (3d+1 on all, 3 more dice, needs the user's own flag) | 2 | 8 | 9 | The basic die counts for each target (2.1). 5 with a use limit of once per fight, and 2 for a major boss: limit and category together do what my guess did |
 | Tribute or Wrath (power: the target loses 2 strike dice, or gains threat) | 1 | 2 | 2 | |
 | Pack Tactics (minion's 1d strike, limit 2, about 2 bonus dice) | 0 | 3 | 2 | The tool adds the dice as riders (× 1.4). See "minions" in section 4 |
 | Bristling Hide (fires alone: the attacker gains 1 threat) | 0 | 1 | 1 | 0 for a sub-boss or above, since it has a use limit |
@@ -505,10 +512,12 @@ cards. I take that as a point for the tool's numbers.
 
 11. **A reaction is cheaper than the same power** (× 0.9) though it is free of the turn. Now it costs the same; no cost
     of a shipped or catalogue card moved.
+12. **A 1-die strike on every target costs 0**, though it beats the Basic Attack: 0 points times any number is 0. Now the
+    basic die is multiplied too (2.1), and such a strike costs 1 or 2.
 
 ### 5.4 What changed, plainly
 
-- **Improved**: points 1 to 9 and 11 above. **Added**: the enemy categories, which the author applied by hand as a flat discount
+- **Improved**: points 1 to 9, 11 and 12 above. **Added**: the enemy categories, which the author applied by hand as a flat discount
   and the tool did not have.
 - **Kept as they were**: the shape (numbers, plus lines, times enhancements, times limitations, rounded); the price of a
   die, of charge, of removing dice and threat, of healing, of a reroll; the strike-dice limit and range; riders at × 1.4;
@@ -535,13 +544,8 @@ cards. I take that as a point for the tool's numbers.
 | "Made into an object" | The effect lives in a token the enemies can destroy; × 0.5 (2.6) |
 | A wound (Q37) | Takes threat, conditions, strike dice, the counter, edge and guard dice. Charge, focus and rerolls stay. A card's wound may keep any of it, or everything (WP-024) |
 | The turn of a power | Its first 3 points of resources to the own side are free (2.4) |
-
-**Open: only the author can decide these**
-
-| # | Question | Recommendation |
-|---|---|---|
-| 1 | **A 1-die strike against several targets recommends 0**, though it beats the Basic Attack: the basic die is worth 0 points, and 0 times any number of targets is 0. The old tool has the same gap | Count the basic die in the targets factor (dice × factor, less 1): such a strike then costs 1 at two or three targets and 2 at all of them, and *Unleash* goes from 8 to 9 (still 5 with its use limit) |
-| 2 | **The typical focus maximum.** The calculation uses 3; a new character has 2. *Overclock* costs 2 with 3 and 1 with 2 | Use 2, the number of a new character |
-| 3 | **The typical number of enemies** for cards that count them (*Underdog*): the calculation uses 4, against 3 on the user's side | Keep 4: three against four is an ordinary fight, and nothing else depends on it |
+| A strike on several targets | Its basic die counts for each target: dice × targets, less 1. A 1d strike costs 1 at two or three targets and 2 at all; *Unleash* went from 8 to 9, still 5 with its use limit (2.1) |
+| Typical focus maximum | 2, the number of a new character. *Overclock* went from 2 to 1 (section 3) |
+| Typical number of enemies | 4, for cards that count them, such as *Underdog* (section 3) |
 
 None of the numbers has been tested at a table yet.

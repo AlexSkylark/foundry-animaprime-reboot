@@ -309,6 +309,8 @@ function ownNumbers(type, system, boosted, targets, advice) {
   const prices = PRICES.OWN_NUMBERS[type];
   if (!prices) return null;
   let points;
+  // The dice a basic card has too: free against one target, but against more they count for each of them.
+  let basic = 0;
   const source = {};
   if (type === "boost") {
     const more = (boosted.length || prices.any) - 1;
@@ -317,6 +319,7 @@ function ownNumbers(type, system, boosted, targets, advice) {
   } else {
     const { dice, modifier } = rollOf(system.roll, prices, advice);
     points = (dice - prices.baseDice) * prices.dice;
+    basic = Math.min(dice, prices.baseDice) * prices.dice;
     source.roll = textOf(system.roll);
     if (type === "maneuver") points += gainTable(system.gain ?? {}, prices);
     else {
@@ -325,13 +328,13 @@ function ownNumbers(type, system, boosted, targets, advice) {
       if (system.range === "long") points += prices.longRange;
     }
   }
-  if (Math.abs(points) < 1e-9) return null;
-  // A roll against several targets is worth more; what it gives up is not multiplied.
-  const factor = type === "strike" && points > 0 ? targets.enemy : 1;
+  const factor = type === "strike" ? targets.enemy : 1;
+  // What the card gives up is not multiplied.
+  const value = (points > 0 ? points * factor : points) + basic * (factor - 1);
+  if (Math.abs(value) < 1e-9) return null;
   const id = targets.number ? "targets" : "allTargets";
-  const value = points * factor;
   return {
-    ...{ ...PLAIN, id: "numbers", kind: points < 0 ? "drawback" : "gain", source, points: round(value), value },
+    ...{ ...PLAIN, id: "numbers", kind: value < 0 ? "drawback" : "gain", source, points: round(value), value },
     factors: factor === 1 ? [] : [{ id, data: { number: targets.number }, factor }],
   };
 }

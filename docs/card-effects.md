@@ -196,8 +196,8 @@ Gain X of one thing by paying Y of another that hurts: strike dice, threat on yo
 charge); **Feint of Weakness** (power: gain 5 strike dice and 2 threat); **Overclock** (power: focus becomes its maximum
 plus 2, the user is hexed); **Emergency Reserves** (power: with 2 charge or less, gain 3); **Ramming** (the shipped card:
 a 2d strike, then 1 threat on the user); **Recalibrate** (*small*: gain 1 reroll). *Fun:* the price is the decision, and
-the other side can punish it. *Watch:* row 1: never print a conversion and its reverse. *Cost:* 0, except Overclock 2
-(at a focus maximum of 3) and Recalibrate 3.
+the other side can punish it. *Watch:* row 1: never print a conversion and its reverse. *Cost:* 0, except Overclock 1
+and Recalibrate 3.
 
 **A3 · Hand-off** — player, ally · reaction, extra or maneuver, one target · **today**
 Give the target up to X of your own strike dice or charge; as a maneuver, everything the roll gains goes to the target.
@@ -434,7 +434,7 @@ killed weakens the rest; the last one standing gets dangerous. *Watch:* row 6. *
 A power marks the user as charging (a free flag) with a note for the table. A strong strike is usable only while charging,
 removes the mark and adds X dice against every target. *Variables:* X 3 (2–4); the strike 3d+1, limit 3. *Fun:* a wound
 clears conditions and strike dice, so wounding the boss in between cancels the storm: the rules already do the interrupt. An unprepared
-character is wounded 35% of the time, one already under 2 threat 74% **[c]**. *Watch:* row 6. *Cost:* the pair 8; with a
+character is wounded 35% of the time, one already under 2 threat 74% **[c]**. *Watch:* row 6. *Cost:* the pair 9; with a
 use limit of once per fight 5, which the category discount takes to 4, 3 or 2.
 
 **F4 · Act Again** — both · power, or a number on the unit · **engine**

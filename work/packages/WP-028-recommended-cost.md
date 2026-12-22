@@ -197,8 +197,19 @@ Not among the 13, though a choice as well: a boost that names no type counts as 
 - **Size** of a file of its own, bundled in memory beside the entry and the interpreter: 25.8 kB (gzip 10.5). What it shares with them stays in shared files.
 - **Checks** on the shared tree afterwards: lint, format, boundaries, i18n and all 1918 tests pass. Undoing F1, F2 or F5 in a copy fails tests. No build, no Foundry.
 - **If the owner decides the open questions** of the document's section 6: 2 and 3 are one number each in `prices.mjs`; 1 (the basic die counts in the targets factor) is a small
-  change in `ownNumbers` too.
+  change in `ownNumbers` too. Decided the same day, see below.
 
 ## Acceptance by the orchestrator
 
 2026-12-22: accepted. The gate passed; F1, F2, F3 and F5 are fixed, F4 is noted for WP-035, and the document was corrected to agree with itself. Its own file and budget line: architecture §6, added with the WP-014 follow-ups. Open for the owner: recommended-cost §6. Nothing shows it yet.
+
+## The owner's three answers (2026-12-22)
+
+He took all three recommendations of section 6. Calculation, tests, `recommended-cost.md` (2, 3, 5, 6 and the example of section 1), `card-effects.md` and both GM guides are in step.
+
+1. The basic die of a strike counts for each target. 1d comes to 1, 1 and 2 at two, three and all targets. What a card gives up still counts once.
+2. The typical focus maximum is 2.
+3. The typical number of enemies stays 4.
+
+Of the 108 example and catalogue cards, three changed their points and two their cost: *Unleash* 8 to 9 (7.8 to 8.6), *Overclock* 2 to 1 (2 to 0.5);
+*Unleash* once per fight stays 5 (4.68 to 5.16). All 13 shipped cards come out as printed.
