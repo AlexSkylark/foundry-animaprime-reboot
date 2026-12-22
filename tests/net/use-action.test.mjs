@@ -19,8 +19,11 @@ const TEXTS = en.ANIMAPRIME;
 const GM = { id: "gm", name: "GM", isGM: true };
 const PLAYER = { id: "player", name: "Player", isGM: false };
 const OTHER = { id: "other", name: "Other", isGM: false };
+const SECOND_GM = { id: "gm2", name: "Assistant", isGM: true };
 
 let documents;
+/** By id. The one named "scene" is active. */
+let scenes;
 let asker;
 /** One entry for each write to the server. */
 let writes;
@@ -86,11 +89,27 @@ function addActor(id, type, { owners = [], system, uuid = `Actor.${id}`, ...data
   return Object.assign(actor, data);
 }
 
-function addToken(id, actor, { hidden = false, disposition = actor.prototypeToken.disposition } = {}) {
-  const scene = { id: "scene" };
-  return new FakeDocument("Token", `Scene.scene.Token.${id}`, {
+/** A scene with those who may see it. */
+class FakeScene {
+  constructor(id, viewers = []) {
+    Object.assign(this, { id, viewers, active: id === "scene", tokens: [] });
+  }
+
+  testUserPermission(user, level) {
+    return user.isGM || (level === "LIMITED" && this.viewers.includes(user.id));
+  }
+}
+
+function addToken(id, actor, { hidden = false, disposition = actor.prototypeToken.disposition, on = "scene" } = {}) {
+  const scene = (scenes[on] ??= new FakeScene(on));
+  const token = new FakeDocument("Token", `Scene.${on}.Token.${id}`, {
     ...{ name: `${actor.name} (${id})`, hidden, disposition, actor, baseActor: actor, parent: scene },
+    owners: actor.owners,
   });
+  scene.tokens.push(token);
+  actor.getDependentTokens = () =>
+    [...documents.values()].filter((one) => one.documentName === "Token" && one.actor === actor);
+  return token;
 }
 
 /** An unlinked token, with an actor of its own. */
@@ -141,7 +160,7 @@ class FakeMessage extends FakeDocument {
     const author = [GM, PLAYER, OTHER].find(({ id }) => id === data.author);
     const system = { rerolls: 0, ...copy(data.system) };
     Object.defineProperty(system, "toObject", { value: () => copy(system) });
-    Object.assign(this, data, { author, system });
+    Object.assign(this, { whisper: [], blind: false }, data, { author, system });
   }
 }
 
@@ -186,7 +205,9 @@ let foeToken;
 
 beforeEach(async () => {
   documents = new Map();
+  scenes = {};
   asker = PLAYER;
+  for (const user of [GM, PLAYER, OTHER]) user.viewedScene = "scene";
   writes = [];
   warnings = [];
   faces = [];
@@ -197,7 +218,7 @@ beforeEach(async () => {
     (readPath(en, key) ?? key).replace(/\{(\w+)\}/g, (_match, name) => String(data[name]));
   vi.stubGlobal("game", {
     user: gm,
-    users: { activeGM: { query: query(() => asker) } },
+    users: { activeGM: { query: query(() => asker) }, filter: (test) => [GM, PLAYER, SECOND_GM].filter(test) },
     i18n: { localize, format: localize },
     messages: { get: (id) => documents.get(`ChatMessage.${id}`) },
   });
@@ -321,6 +342,7 @@ describe("using a card", () => {
     const answer = await ask("useAction", strikeAt(slash, a, b));
     expect([a, b, { actor: foe }].map(({ actor }) => actor.system.health.value)).toEqual([1, 1, 1]);
     expect(message(answer).system.targets.map(({ unit }) => unit)).toEqual([a.uuid, b.uuid]);
+    expect(message(answer).system.targets[0]).not.toHaveProperty("actor");
   });
 
   it("lets a being strike itself, and act without a token", async () => {
@@ -360,6 +382,64 @@ describe("using a card", () => {
   });
 });
 
+describe("who is shown a card", () => {
+  const GMS = ["gm", "gm2"];
+  it.each([
+    [undefined, [], false],
+    ["public", [], false],
+    ["ic", [], false],
+    ["gm", [...GMS, "player"], false],
+    ["blind", GMS, true],
+    ["self", ["player"], false],
+    ["ofSomeModule", [...GMS, "player"], false],
+    [{ public: true }, [...GMS, "player"], false],
+  ])("with the chat set to %s", async (mode, whisper, blind) => {
+    const requests = [
+      ["useAction", { ...strikeAt(addStrike(hero), foeToken), mode }],
+      ["useAction", { unit: heroToken.uuid, item: addItem(hero, "focus", "power").uuid, mode }],
+      ["checkSkill", { unit: heroToken.uuid, item: null, difficulty: 3, mode }],
+    ];
+    for (const [name, data] of requests) {
+      const answer = await ask(name, data);
+      expect(message(answer)).toMatchObject({ whisper, blind, author: GM, system: { user: "player" } });
+      expect(answer.notices).toEqual(blind ? [{ key: "ANIMAPRIME.Action.Blind" }] : []);
+    }
+    // What it does is the same.
+    expect(foe.system.health.value).toBe(1);
+  });
+
+  it("names a GM once, and tells them nothing of a blind card, for they see it", async () => {
+    asker = GM;
+    const data = { unit: heroToken.uuid, item: null, difficulty: 3 };
+    expect(message(await ask("checkSkill", { ...data, mode: "gm" })).whisper).toEqual(GMS);
+    expect((await ask("checkSkill", { ...data, mode: "blind" })).notices).toEqual([]);
+  });
+
+  it("stays as it was through reroll and commit, which are for those who see the roll", async () => {
+    hero.system.reroll = 3;
+    const data = { ...strikeAt(addStrike(hero), foeToken), mode: "gm" };
+    const secret = await ask("useAction", data);
+    await ask("rerollCard", { message: secret.message, rerolls: 0 });
+    await ask("commitCard", { message: secret.message, rerolls: 1 });
+    expect(message(secret)).toMatchObject({ whisper: [...GMS, "player"], system: { state: "committed" } });
+
+    const own = await ask("useAction", { ...data, mode: "self" });
+    asker = GM;
+    expect(await ask("commitCard", { message: own.message, rerolls: 0 })).toMatchObject({ state: "committed" });
+    asker = PLAYER;
+    const blind = await ask("useAction", { ...data, mode: "blind" });
+    expect(blind.state).toBe("pending");
+    writes = [];
+    for (const name of ["rerollCard", "commitCard"]) {
+      await expectRefusal(ask(name, { message: blind.message, rerolls: 0 }), TEXTS.Query.NotFound);
+    }
+    asker = GM;
+    expect(await ask("rerollCard", { message: blind.message, rerolls: 0 })).toMatchObject({ state: "pending" });
+    expect(await ask("commitCard", { message: blind.message, rerolls: 1 })).toMatchObject({ state: "committed" });
+    expect(message(blind)).toMatchObject({ whisper: GMS, blind: true });
+  });
+});
+
 describe("refusing to use a card", () => {
   let slash;
   beforeEach(() => (slash = addStrike(hero)));
@@ -385,6 +465,52 @@ describe("refusing to use a card", () => {
     await expectRefusal(ask("useAction", strikeAt(slash, foeToken)), TEXTS.Query.NotFound);
     asker = GM;
     await expect(ask("useAction", strikeAt(slash, foeToken))).resolves.toBeTruthy();
+  });
+
+  describe("on a scene that is not active", () => {
+    let prepared;
+    beforeEach(() => (prepared = addToken("f2", foe, { on: "cellar" })));
+    const strike = () => ask("useAction", strikeAt(slash, prepared));
+
+    it("unless the player may see it, or was brought there", async () => {
+      await expectRefusal(strike(), TEXTS.Query.NotFound);
+      // What a page claims to show is not enough.
+      PLAYER.viewedScene = "cellar";
+      await expectRefusal(strike(), TEXTS.Query.NotFound);
+      addToken("h2", hero, { on: "cellar" });
+      PLAYER.viewedScene = "scene";
+      await expectRefusal(strike(), TEXTS.Query.NotFound);
+      PLAYER.viewedScene = "cellar";
+      await strike();
+      expect(writes).toHaveLength(1);
+      prepared.hidden = true;
+      writes = [];
+      await expectRefusal(strike(), TEXTS.Query.NotFound);
+    });
+
+    it("with the permission of the scene, whatever is in view", async () => {
+      scenes.cellar.viewers.push("player");
+      await expect(strike()).resolves.toBeTruthy();
+    });
+
+    it("does not matter to who aims at the active one", async () => {
+      PLAYER.viewedScene = "cellar";
+      await expect(ask("useAction", strikeAt(slash, foeToken))).resolves.toBeTruthy();
+    });
+
+    it("as a GM", async () => {
+      asker = GM;
+      await expect(strike()).resolves.toBeTruthy();
+    });
+
+    it("together with a target on another scene, for a player", async () => {
+      scenes.cellar.viewers.push("player");
+      const other = addToken("o1", addActor("other", "adversity"));
+      const both = strikeAt(slash, prepared, other);
+      await expectRefusal(ask("useAction", both), TEXTS.Query.NotFound);
+      asker = GM;
+      await expect(ask("useAction", both)).resolves.toBeTruthy();
+    });
   });
 
   it.each([
@@ -502,6 +628,7 @@ describe("a card that waits", () => {
     await expectRefusal(commit(0), TEXTS.Query.NotOwner);
     asker = PLAYER;
     documents.delete(heroToken.uuid);
+    documents.delete(hero.uuid);
     await expectRefusal(commit(0), TEXTS.Query.NotOwner);
     asker = GM;
     await expectRefusal(reroll(0), TEXTS.Refusal.OwnerGone);
@@ -516,13 +643,57 @@ describe("a card that waits", () => {
     for (const name of ["rerollCard", "commitCard"]) {
       await expectRefusal(ask(name, { message: forged.uuid, rerolls: 0 }), TEXTS.Query.NotFound);
     }
+    // A card of a type that never waits does not begin to because it says so.
+    const system = { ...message(answer).system.toObject(), targets: [] };
+    const other = new FakeMessage({ _id: newId(), author: "gm", type: "action", system });
+    await expectRefusal(ask("rerollCard", { message: other.uuid, rerolls: 0 }), TEXTS.Query.NotFound);
+    await expectRefusal(ask("commitCard", { message: other.uuid, rerolls: 0 }), TEXTS.Query.NotFound);
     const chat = new FakeMessage({ _id: newId(), author: "gm", type: "base", system: {} });
     await expectRefusal(ask("commitCard", { message: chat.uuid, rerolls: 0 }), TEXTS.Query.NotFound);
     await expectRefusal(ask("commitCard", { message: hero.uuid, rerolls: 0 }), TEXTS.Query.NotFound);
   });
 
+  it("is not rolled again by who names a roll that has not been made", async () => {
+    await expectRefusal(reroll(1), TEXTS.Refusal.RolledAgain);
+    await expectRefusal(commit(1), TEXTS.Refusal.RolledAgain);
+    await reroll(0);
+    writes = [];
+    await expectRefusal(reroll(2), TEXTS.Refusal.RolledAgain);
+    await expectRefusal(reroll(undefined), TEXTS.Refusal.RolledAgain);
+  });
+
+  it("goes on for linked actors whose tokens are gone", async () => {
+    documents.delete(heroToken.uuid);
+    documents.delete(foeToken.uuid);
+    faces = [3, 1, 1];
+    expect(await reroll(0)).toMatchObject({ state: "pending", notices: [] });
+    expect(hero.system.reroll).toBe(1);
+    expect(await commit(1)).toMatchObject({ state: "committed", notices: [] });
+    expect(foe.system.threatDice).toBe(1);
+  });
+
+  it("gives the gain of a maneuver to the character whose token is gone", async () => {
+    faces = [5, 5, 6];
+    answer = await ask("useAction", { unit: heroToken.uuid, item: addManeuver(hero).uuid });
+    documents.delete(heroToken.uuid);
+    const { strikeDice } = hero.system;
+    expect((await commit(0)).notices).toEqual([]);
+    expect(hero.system.strikeDice + hero.system.chargeDice).toBeGreaterThan(strikeDice + 4);
+  });
+
+  it("does not take the actor of a copy for the copy", async () => {
+    const copied = addCopy("g1", foe);
+    faces = [1, 3, 3];
+    answer = await ask("useAction", strikeAt(slash, copied));
+    documents.delete(copied.uuid);
+    documents.delete(copied.actor.uuid);
+    expect((await commit(0)).notices).toHaveLength(1);
+    expect(foe.system.threatDice).toBe(0);
+  });
+
   it("tells the asker of a target that is gone", async () => {
     documents.delete(foeToken.uuid);
+    documents.delete(foe.uuid);
     await expectRefusal(reroll(0), "foe (f1) is no longer there and takes nothing from this roll.");
     expect((await commit(0)).notices).toEqual([{ key: "ANIMAPRIME.Action.UnitGone", data: { name: "foe (f1)" } }]);
   });
@@ -549,12 +720,68 @@ describe("a skill check", () => {
   });
 });
 
+describe("a luck roll", () => {
+  const roll = (data) => ask("rollLuck", { unit: heroToken.uuid, ...data });
+
+  it("posts one die and changes nobody, rerolls or not, as visible as the chat is set", async () => {
+    hero.system.reroll = 2;
+    faces = [4];
+    const answer = await roll({ mode: "gm" });
+    expect(answer).toMatchObject({ state: "committed", notices: [] });
+    expect(message(answer)).toMatchObject({
+      ...{ type: "luck", sound: "dice.wav", whisper: ["gm", "gm2", "player"], speaker: { alias: "hero (h1)" } },
+      system: { face: 4, outcome: "positive", user: "player", unit: heroToken.uuid },
+    });
+    expect(writes).toEqual([[expect.objectContaining({ action: "create" })]]);
+    writes = [];
+    await expectRefusal(ask("rerollCard", { message: answer.message, rerolls: 0 }), TEXTS.Query.NotFound);
+  });
+
+  it("is made once for a request, and only for a unit of one's own", async () => {
+    const id = newId();
+    const data = { unit: heroToken.uuid };
+    const answer = await ask("rollLuck", data, id);
+    await restartGM();
+    expect(await ask("rollLuck", data, id)).toEqual(answer);
+    expect(writes).toHaveLength(1);
+    writes = [];
+    await expectRefusal(roll({ unit: foeToken.uuid }), TEXTS.Query.NotOwner);
+    await expectRefusal(roll({ unit: "Scene.scene.Token.nobody" }), TEXTS.Query.NotFound);
+    await expectRefusal(ask("rollLuck", null), TEXTS.Query.NotFound);
+  });
+});
+
+describe("a unit that players do not see", () => {
+  it("is nowhere named in the message, whether it acts or is aimed at", async () => {
+    asker = GM;
+    foe.name = foeToken.name = "Secret";
+    foeToken.hidden = true;
+    const claw = addStrike(foe);
+    const aimed = await ask("useAction", strikeAt(addStrike(hero), foeToken));
+    const acts = await ask("useAction", { unit: foeToken.uuid, item: claw.uuid, targets: [{ unit: heroToken.uuid }] });
+    const luck = await ask("rollLuck", { unit: foeToken.uuid });
+    for (const answer of [acts, aimed, luck]) {
+      const { author, ...data } = message(answer);
+      expect(author).toBe(GM);
+      expect(JSON.stringify(data)).not.toContain("Secret");
+    }
+    expect(message(acts).speaker).toEqual({ alias: "" });
+    expect(message(aimed).speaker.alias).toBe("hero (h1)");
+    expect(message(acts).system.unit).toBe(foeToken.uuid);
+  });
+
+  it("is named when it is a character, whom everybody knows", async () => {
+    heroToken.hidden = true;
+    expect(message(await ask("rollLuck", { unit: heroToken.uuid })).speaker.alias).toBe("hero (h1)");
+  });
+});
+
 describe("describeBeing", () => {
   it("takes what can be written as it is stored, and what is only read with its effects", async () => {
     const { describeBeing } = await import("../../src/net/beings.mjs");
     const stored = { strikeDice: 1, health: { value: 1, max: 2 }, counter: { value: 3 }, defense: 4, powerScale: 0 };
     const actor = {
-      ...{ type: "adversity", name: "foe", appliedEffects: [], _source: { system: stored } },
+      ...{ type: "adversity", name: "foe", uuid: "Actor.foe", appliedEffects: [], _source: { system: stored } },
       system: {
         ...stored,
         strikeDice: 9,
@@ -569,7 +796,11 @@ describe("describeBeing", () => {
       ],
     };
     const token = { uuid: "Token.foe", name: "The foe" };
-    expect(describeBeing({ id: "Actor.foe", actor, token, side: "hostile", role: "adversity" })).toEqual({
+    const unit = { id: "Actor.foe", actor, token, side: "hostile", role: "adversity" };
+    expect(describeBeing({ ...unit, actor: { ...actor, isToken: true } }).actor).toBeNull();
+    expect(describeBeing({ ...unit, token: null }).actor).toBeNull();
+    expect(describeBeing(unit)).toEqual({
+      ...{ actor: "Actor.foe", isHidden: false },
       ...{ id: "Actor.foe", unit: "Token.foe", name: "The foe", type: "adversity", side: "hostile", role: "adversity" },
       ...{ pools: { strikeDice: 1, wounds: 1, counter: 3 }, conditions: {} },
       ...{ defense: 8, powerScale: 1, maxWounds: 5, resistances: [{ name: "Fire", rating: 2 }] },

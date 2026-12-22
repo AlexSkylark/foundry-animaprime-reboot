@@ -2,7 +2,9 @@
  * Build script. Produces a self-contained system folder in ./dist:
  *
  *   dist/system.json        manifest (version injected from package.json)
- *   dist/animaprime.mjs     single bundled ES module
+ *   dist/animaprime.mjs     what every client loads, with the chunk it shares with gm.mjs
+ *   dist/gm.mjs             what only the GM's client runs, loaded on demand
+ *   dist/chunk-*.mjs        code that both use, so that it is there once; esbuild makes it
  *   dist/animaprime.css     single bundled stylesheet
  *   dist/templates|lang|assets   copied as-is
  *   dist/packs/<name>       LevelDB compendia compiled from ./packs-src
@@ -71,11 +73,13 @@ async function copyStatic() {
 function bundleOptions() {
   return {
     absWorkingDir: ROOT,
-    entryPoints: { animaprime: "src/animaprime.mjs", "animaprime-css": "styles/animaprime.css" },
+    entryPoints: { animaprime: "src/animaprime.mjs", gm: "src/gm.mjs", "animaprime-css": "styles/animaprime.css" },
     entryNames: "[name]",
     outdir: DIST,
     outExtension: { ".js": ".mjs" },
     bundle: true,
+    splitting: true,
+    metafile: true,
     format: "esm",
     target: "es2023",
     minify: PROD,
@@ -86,6 +90,22 @@ function bundleOptions() {
     external: ["*.svg", "*.png", "*.webp", "*.jpg", "*.woff2"],
     logLevel: "info",
   };
+}
+
+/** The files an output loads as it starts, itself included. @returns {Set<string>} */
+function loadedBy(outputs, file, found = new Set()) {
+  if (found.has(file)) return found;
+  found.add(file);
+  for (const { path: next, kind } of outputs[file].imports)
+    if (kind === "import-statement") loadedBy(outputs, next, found);
+  return found;
+}
+
+/** What the budgets of docs/architecture.md §6 are about, in bytes. */
+function measure({ outputs }) {
+  const sum = (files) => [...files].reduce((bytes, file) => bytes + outputs[file].bytes, 0);
+  const [entry, gm] = ["animaprime.mjs", "gm.mjs"].map((file) => loadedBy(outputs, `${rel(DIST)}/${file}`));
+  return { everyone: sum(entry), gm: sum([...gm].filter((file) => !entry.has(file))) };
 }
 
 /** esbuild names the CSS entry after its key; give it the manifest's name. */
@@ -107,7 +127,7 @@ async function buildOnce() {
   const started = performance.now();
   await emptyDist();
   await Promise.all([writeManifest(), copyStatic()]);
-  await esbuild.build(bundleOptions());
+  const { metafile } = await esbuild.build(bundleOptions());
   await renameCss();
   if (PACKS) {
     try {
@@ -117,10 +137,11 @@ async function buildOnce() {
       console.warn("! packs not rebuilt: the compendium databases are locked (is Foundry running a world?)");
     }
   }
-  const size = async (f) => ((await fs.stat(path.join(DIST, f))).size / 1024).toFixed(1) + " kB";
+  const { everyone, gm } = measure(metafile);
+  const css = (await fs.stat(path.join(DIST, "animaprime.css"))).size;
   console.log(
     `built ${rel(DIST)} in ${Math.round(performance.now() - started)} ms` +
-      ` — js ${await size("animaprime.mjs")}, css ${await size("animaprime.css")}`,
+      ` — bytes of js for everyone ${everyone}, for the GM besides ${gm}; css ${css}`,
   );
 }
 

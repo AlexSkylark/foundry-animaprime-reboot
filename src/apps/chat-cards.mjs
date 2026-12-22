@@ -1,7 +1,7 @@
 /** Draws the chat cards. Plain structure until WP-038 dresses them. */
 import { templatePath } from "../config/constants.mjs";
 import { chatModels } from "../data/chat-models.mjs";
-import { findActingUnit } from "../documents/units.mjs";
+import { nameOnCard, unitOfCard } from "../documents/units.mjs";
 import { cardActions, cardContext } from "./chat-card-context.mjs";
 import { request } from "./play.mjs";
 
@@ -14,10 +14,11 @@ function textsOf(uuid) {
   }
 }
 
-function actionsOf({ state, unit }) {
+function actionsOf(system) {
+  const { state } = system;
   // Spares Foundry building the actors of all the copies in the log.
   if (state !== "pending") return [];
-  const actor = findActingUnit(unit)?.actor;
+  const actor = unitOfCard(system)?.actor;
   const owner = actor ? { type: actor.type, reroll: actor.system.reroll } : null;
   return cardActions({ state, owner, isOwner: Boolean(actor?.isOwner), isGM: game.user.isGM });
 }
@@ -46,7 +47,7 @@ async function renderCard(message) {
   const { type, system } = message;
   const say = (key, values) => game.i18n.localize(key, values);
   const { isGM } = game.user;
-  const context = cardContext(type, system, textsOf(system.item), { say, isGM }, actionsOf(system));
+  const context = cardContext(type, system, textsOf(system.item), { say, isGM, nameOf: nameOnCard }, actionsOf(system));
   const html = await foundry.applications.handlebars.renderTemplate(templatePath("chat/card.hbs"), context);
   const card = foundry.utils.parseHTML(html);
   activateButtons(card, message);

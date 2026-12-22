@@ -19,3 +19,6 @@ a unit that is owner and target, several targets of which one is the owner. The 
 
 My mutation script fooled me twice there: copies without `assets/` fail unchanged, so every mutation looked caught; and a pattern that also occurs in a JSDoc line
 changes only the comment. Run the unchanged copy first and refuse a pattern that occurs twice.
+
+For a calculation from tables (WP-028): work out ~50 cards by hand before running, then try the same card with its independent blocks in every order (a ceiling filled in script order
+gave two costs), and compare the lead's "n of m match" with every figure of the document: the ones left out of the tests were the ones that did not match.

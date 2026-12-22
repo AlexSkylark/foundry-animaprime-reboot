@@ -1,3 +1,5 @@
+import { nameOnCard } from "./units.mjs";
+
 /**
  * Chat cards are drawn from `message.system` each time they are shown (ADR-0007). `content` stays empty.
  *
@@ -8,6 +10,15 @@
 export class AnimaPrimeChatMessage extends foundry.documents.ChatMessage {
   /** By message type, filled by the entry point. Types that are not here are left to Foundry. */
   static cardRenderers = /** @type {Record<string, CardRenderer>} */ ({});
+
+  /**
+   * The name in the header. The card of a hidden unit has a speaker without any, where Foundry would name the GM.
+   * @inheritDoc
+   */
+  get alias() {
+    const { unit, actor } = this.system ?? {};
+    return unit && !this.speaker.alias ? nameOnCard({ unit, actor }) : super.alias;
+  }
 
   /** @inheritDoc */
   async renderHTML(options = {}) {

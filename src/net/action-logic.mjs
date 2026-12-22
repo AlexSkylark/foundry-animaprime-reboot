@@ -39,6 +39,7 @@ import {
 import { CONDITIONS, chargeCost, conditionStrength } from "../rules/conditions.mjs";
 import { MAX_POOL_DICE } from "../rules/dice.mjs";
 import { goalAfterAchievement } from "../rules/goals.mjs";
+import { resolveLuck } from "../rules/luck.mjs";
 import { STYLE_TARGETS, maneuverPool, ownerAfterManeuver, targetAfterManeuver } from "../rules/maneuver.mjs";
 import { ownerAfterRoll, targetAfterRoll } from "../rules/payment.mjs";
 import { mayReroll } from "../rules/rerolls.mjs";
@@ -77,6 +78,8 @@ function readChoice(choice, card) {
     damage.length <= Math.max(LONGEST_DAMAGE, card.damage?.length ?? 0);
   return isSound ? { strikeDice, focusDice, bonusDice, modifier, weakness, damage } : null;
 }
+
+const isSameDamage = (one, other = "") => one.trim().toLowerCase() === other.trim().toLowerCase();
 
 /** @returns {{ refused: Notice } | { chosen: object[], paid: { strikeDice: number, focusDice: number } }} */
 function readChoices(choices, card, owner) {
@@ -123,6 +126,11 @@ function openLedger(beings) {
   };
 }
 
+/** The unit whose card it is; `name` is that of the item there. */
+const actedBy = ({ unit, actor }) => ({ unit, ...(actor && { actor }) });
+/** How a card names a being it is aimed at. No name goes to the players of one they do not see. */
+const named = (being) => ({ ...actedBy(being), name: being.isHidden ? "" : being.name });
+
 /* -------------------------------------------- */
 /*  Each kind of roll                           */
 /* -------------------------------------------- */
@@ -156,11 +164,11 @@ const PREPARE = {
         targets: targets.map((target, i) =>
           recordStrike(
             {
-              unit: target.unit,
-              name: target.name,
+              ...named(target),
               secret: hasSecretDefense(target.side),
               pool: pools[i],
               faces: faces[i],
+              damage: isSameDamage(chosen[i].damage, card.damage) ? undefined : chosen[i].damage,
               modifier: chosen[i].modifier,
               scale: powerScaleFactor(owner.powerScale, target.powerScale),
               weakened: conditionStrength("weakened", owner.conditions.weakened),
@@ -192,9 +200,10 @@ const PREPARE = {
         ledger.end(owner, ["supported"]);
       },
       record([faces]) {
-        const { unit, name, difficulty } = goal;
         const { modifier } = chosen[0];
-        return { target: recordAchievement({ unit, name, pool, faces, modifier, hampering }, difficulty) };
+        return {
+          target: recordAchievement({ ...named(goal), pool, faces, modifier, hampering }, goal.difficulty),
+        };
       },
     };
   },
@@ -216,8 +225,7 @@ const PREPARE = {
         ...recordManeuver({ pool, faces, gain: card.gain, style, dazed: conditionStrength("dazed", dazed) }),
         target: target
           ? {
-              unit: target.unit,
-              name: target.name,
+              ...named(target),
               hampering: target.type === "goal" && isHampering(owner.side, target.side),
             }
           : null,
@@ -230,15 +238,18 @@ const PREPARE = {
 const prepareWithoutRoll = (card, _owner, targets) => ({
   pools: [],
   pay() {},
-  record: () => ({ actionType: card.type, targets: targets.map(({ unit, name }) => ({ unit, name })) }),
+  record: () => ({ actionType: card.type, targets: targets.map(named) }),
 });
 
 /* -------------------------------------------- */
 /*  Applying outcomes                           */
 /* -------------------------------------------- */
 
-const gone = (name) => ({ key: "ANIMAPRIME.Action.UnitGone", data: { name } });
-const alreadyCompleted = (name) => ({ key: "ANIMAPRIME.Action.GoalCompleted", data: { name } });
+const ACTION = "ANIMAPRIME.Action.";
+/** Told by the name on the card, which is empty for a being the players did not see. */
+const gone = (name) => (name ? { key: `${ACTION}UnitGone`, data: { name } } : { key: `${ACTION}UnknownGone` });
+const alreadyCompleted = (name) =>
+  name ? { key: `${ACTION}GoalCompleted`, data: { name } } : { key: `${ACTION}UnknownCompleted` };
 
 /**
  * Applies what the card says came of the roll to the numbers as they are now. A being that is gone takes nothing, nor
@@ -339,7 +350,7 @@ export function prepareAction({ card, owner, targets, choices }) {
         ledger.change(owner, { chargeDice: owner.pools.chargeDice - charge });
         pay(ledger);
         const { uuid: item, name, img } = card;
-        const system = { state: "pending", unit: owner.unit, item, name, img, charge, ...record(faces) };
+        const system = { state: "pending", ...actedBy(owner), item, name, img, charge, ...record(faces) };
         if (pools.length && canStillReroll(ledger, owner)) {
           return { type, system, changes: ledger.changes(), notices: [] };
         }
@@ -375,7 +386,7 @@ export function prepareSkillCheck({ owner, skill, difficulty, help = false }) {
         type: "skill",
         system: {
           state: mayReroll({ type: owner.type, reroll: owner.pools.reroll }) ? "pending" : "committed",
-          unit: owner.unit,
+          ...actedBy(owner),
           item: skill?.uuid ?? null,
           name: skill?.name ?? "",
           img: skill?.img ?? null,
@@ -384,6 +395,27 @@ export function prepareSkillCheck({ owner, skill, difficulty, help = false }) {
           faces,
           outcome: resolveSkillCheck(faces, difficulty).outcome,
         },
+        changes: [],
+        notices: [],
+      }),
+    },
+  };
+}
+
+/**
+ * A luck roll: no turn, no cost, no choice, no reroll, and nothing to apply.
+ * @param {{ owner: Being }} luck
+ * @returns {{ refused: Notice } | { roll: Roll }}
+ */
+export function prepareLuckRoll({ owner }) {
+  if (owner.type === "goal") return { refused: refusal("GoalsDoNotAct") };
+  return {
+    roll: {
+      dice: [1],
+      cut: 0,
+      finish: ([[face]]) => ({
+        type: "luck",
+        system: { state: "committed", ...actedBy(owner), face, outcome: resolveLuck(face) },
         changes: [],
         notices: [],
       }),

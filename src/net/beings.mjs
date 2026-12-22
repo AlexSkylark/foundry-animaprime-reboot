@@ -1,6 +1,6 @@
 /** Units as the plain values src/net/action-logic.mjs works with, and its answer back as what `applyChanges` writes. */
 import { conditionsOf } from "../data/actor-models.mjs";
-import { uuidOfUnit } from "../documents/units.mjs";
+import { nameOf, uuidOfUnit, worldActorOf } from "../documents/units.mjs";
 
 /** Where each number is stored, below `system`. An actor has only some of them. */
 const FIELDS = {
@@ -32,7 +32,10 @@ export function describeBeing(unit) {
   return {
     id,
     unit: uuidOfUnit(unit),
-    name: token?.name ?? actor.name,
+    actor: worldActorOf(unit),
+    name: nameOf(unit),
+    // Everybody knows the characters, seen or not.
+    isHidden: type !== "character" && Boolean(token?.hidden),
     type,
     side,
     role,

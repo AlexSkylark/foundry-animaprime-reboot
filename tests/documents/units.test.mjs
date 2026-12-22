@@ -8,9 +8,11 @@ import {
   goalsInFight,
   sideOnSheet,
   turnUnits,
+  unitOfCard,
   unitOfCombatant,
   unitOfToken,
   uuidOfUnit,
+  worldActorOf,
 } from "../../src/documents/units.mjs";
 
 // Plain objects with the few properties the module reads, shaped after the source of Foundry 14.371: a linked token's
@@ -364,6 +366,38 @@ describe("the unit that acts", () => {
     expect(findActingUnit(token.uuid)).toMatchObject({ id: hero.uuid, token });
     expect(findActingUnit(hero.uuid)).toMatchObject({ id: hero.uuid, token: null, side: "friendly" });
     for (const uuid of [token.uuid, hero.uuid]) expect(uuidOfUnit(findActingUnit(uuid))).toBe(uuid);
+  });
+
+  it("stays the same being for a card when the token of a linked actor goes, not when a copy does", () => {
+    const [hero, goblin] = [addActor("hero", "character", 1), addActor("goblin", "adversity")];
+    asActor(hero, true);
+    // The link is the token's own: that new tokens would be copies does not matter.
+    asActor(goblin, false);
+    const scene = addScene("s");
+    const [a, b] = ["a", "b"].map((id) => addToken(scene, id, hero, linked(1)));
+    const boss = addToken(scene, "boss", goblin, linked(-1));
+    const copy = addToken(scene, "copy", goblin);
+    const cardOf = (token) => ({ unit: token.uuid, actor: worldActorOf(unitOfToken(token)) });
+    expect([a, boss, copy].map((token) => cardOf(token).actor)).toEqual([hero.uuid, goblin.uuid, null]);
+    expect(worldActorOf({ token: null, actor: hero })).toBeNull();
+
+    lookup(hero, goblin, a, b, boss, copy);
+    expect(unitOfCard(cardOf(b))).toMatchObject({ id: hero.uuid, token: b });
+    const cards = [a, boss, copy].map(cardOf);
+    scene.tokens = [b];
+    lookup(hero, goblin, b);
+    const [ofHero, ofBoss, ofCopy] = cards.map(unitOfCard);
+    expect(ofHero).toMatchObject({ id: hero.uuid, token: b });
+    expect(ofBoss).toMatchObject({ id: goblin.uuid, token: null });
+    expect(ofCopy).toBeNull();
+    lookup();
+    expect(cards.map(unitOfCard)).toEqual([null, null, null]);
+    // Foundry is not asked for what a card does not name.
+    stubLookup((uuid) => {
+      if (!uuid) throw new Error("Not a uuid");
+      return null;
+    });
+    expect(unitOfCard(cards[2])).toBeNull();
   });
 
   it("is never an actor whose tokens are copies, but a character may roll without any", () => {

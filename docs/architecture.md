@@ -15,6 +15,7 @@ Target design of the reboot. Decisions with lasting consequences have an ADR in 
 ```
 src/
   animaprime.mjs      entry point: registration only
+  gm.mjs              second entry point: what only the GM's client runs, loaded on demand
   rules/              pure game rules. No Foundry, no DOM. Numbers and plain objects in, plain objects out.
   config/             constants, status-effect and setting registration
   data/               TypeDataModels: the only definition of stored data; migrations
@@ -67,6 +68,13 @@ One pipeline for every action type, replacing the legacy split between roller, c
 - The order of payment, scripts, roll and results is in rules-spec §4: the charge is paid and `before` runs ahead of the player's choice, the dice are
   paid when the roll is made, and a commit resolves from what the roll fixed, never from current numbers. Without scripts there is nothing to do before
   the choice, so the charge is paid with the roll and closing the dialog costs nothing. A card with a `before` gets a request of its own ahead of step 2 (WP-022).
+- What a player may aim at: tokens that are not hidden, all on one scene, which is active, or which they have permission to see, or which they view while
+  one of their tokens is on it. What walls, light and fog hide is not checked: only the player's own client works that out.
+- The card is shown to whom the asker chose in the chat (`messageMode`, sent as `mode`). The GM who writes it always sees it. Nobody but a GM can reroll or commit
+  a card they are not shown, so a blind roll that waits is decided by the GM.
+- A card names each unit by its token and, unless it is a copy, by its world actor, which stands in when the token is gone.
+- A unit whose token is hidden, characters aside, has no name in the message, the speaker included. `nameOnCard` finds it for the GM and its owners; others read "Unknown".
+- The luck roll (rules-spec §2) is a query of its own, `rollLuck`, like the skill check: verify, roll, write one message.
 - A roll is named by its message and by how often it was rolled again. So a reroll or commit asked twice is recognised, and nobody commits a roll they have not seen.
 - Handlers run one at a time and tolerate repeats: a query that timed out may still have been applied.
 - If no GM is connected, step 3 fails with a clear message and nothing changes.
@@ -111,7 +119,8 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 
 | Measure | Budget | Legacy |
 |---|---|---|
-| `animaprime.mjs`, production build, the file every client loads | ≤ 60 kB | ~180 kB unminified, 27 requests |
+| What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (54.0 kB on 2026-12-22) | ~180 kB unminified, 27 requests |
+| `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (11.7 kB on 2026-12-22) | in the above |
 | `src/scripting` as its own file, loaded on demand by the GM's client | ≤ 30 kB | in the above |
 | `animaprime.css`, production build | ≤ 40 kB | 88 kB |
 | Runtime npm dependencies | 0 | 0 (plus 2 modules) |
@@ -120,6 +129,11 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 | Stored size of one roll message | ordinary strike at up to 5 targets ≤ 2 kB; everything at once at 3 targets about 2 kB | tens of kB |
 | Timers used for sequencing | 0 | 5 |
 | Re-render on an unrelated actor update | none | whole tracker and HUD |
+
+**The GM's part is a file of its own** (2026-12-22, WP-014). With the action pipeline in it, the entry had 19 bytes left. Handlers of queries run on
+the GM's client only, so `src/gm.mjs` holds them and nothing the entry imports may import them statically (a test guards it). What both need is in
+a chunk that esbuild makes, and counts for everyone. `npm run build:prod` prints both sums. How it is loaded, and what happens when it is not:
+`src/net/README.md`.
 
 **Scripting is a file of its own** (2026-12-22). With all of `src/scripting` in it, the entry measured 61.9 kB before there was a pipeline, a
 sheet or a tracker; without it, 37.8 kB. Scripts run on the GM's client only (ADR-0008) and only the GM edits them, so players never need this code.

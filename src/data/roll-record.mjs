@@ -56,10 +56,12 @@ const strikeOutcome = (record, defense) =>
  * One target of a strike.
  * @param {object} roll
  * @param {string} roll.unit      Uuid of the target's token.
+ * @param {string} [roll.actor]   Uuid of the world actor it stands for, unless it is a copy.
  * @param {string} roll.name
  * @param {boolean} roll.secret   From `hasSecretDefense`: what would give its defense away is for the GM only.
  * @param {import("../rules/strike.mjs").Pool} roll.pool
  * @param {number[]} roll.faces
+ * @param {string} [roll.damage]  The damage type, when another than the card's was chosen.
  * @param {number} [roll.modifier]
  * @param {number} [roll.scale]
  * @param {number} [roll.weakened]       How many successes it takes, 0 without the condition.
@@ -68,11 +70,13 @@ const strikeOutcome = (record, defense) =>
  * @param {number} defense  The target's own, without its conditions. Used here and not written down.
  */
 export function recordStrike(roll, defense) {
-  const { unit, name, secret, pool, faces, modifier = 0, scale = 1 } = roll;
+  const { unit, actor, name, secret, pool, faces, damage, modifier = 0, scale = 1 } = roll;
   const { weakened = 0, extraWounds = 0, defenseChange = 0 } = roll;
   const { pool: counts, guarded, resisted } = recordPool(pool, STRIKE_DICE);
   const changes = { guarded, resisted, modifier: Math.max(0, modifier), weakened, extraWounds, defenseChange };
-  return rerollStrike({ unit, name, secret, pool: counts, scale, ...withoutZeros(changes) }, faces, defense);
+  const target = { unit, ...(actor && { actor }), name };
+  const record = { ...target, secret, pool: counts, scale, ...(damage !== undefined && { damage }) };
+  return rerollStrike({ ...record, ...withoutZeros(changes) }, faces, defense);
 }
 
 /** The same roll with new faces. Not for a settled record, which no longer has all it takes. */
@@ -112,9 +116,10 @@ const achievementOutcome = (record, difficulty) =>
  * @param {object} roll  As for `recordStrike`, with `hampering` in place of what only strikes have.
  * @param {number} difficulty  Used here and not written down.
  */
-export function recordAchievement({ unit, name, pool, faces, modifier = 0, hampering = false }, difficulty) {
+export function recordAchievement({ unit, actor, name, pool, faces, modifier = 0, hampering = false }, difficulty) {
   const { pool: counts } = recordPool(pool, ACHIEVEMENT_DICE);
-  const record = { unit, name, pool: counts, modifier: Math.max(0, modifier), hampering };
+  const target = { unit, ...(actor && { actor }), name };
+  const record = { ...target, pool: counts, modifier: Math.max(0, modifier), hampering };
   return rerollAchievement(record, faces, difficulty);
 }
 

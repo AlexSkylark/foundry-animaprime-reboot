@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { checkAction } from "../../src/net/action-checks.mjs";
-import { commitCard, prepareAction, prepareReroll, prepareSkillCheck, targetsOf } from "../../src/net/action-logic.mjs";
+import {
+  commitCard,
+  prepareAction,
+  prepareLuckRoll,
+  prepareReroll,
+  prepareSkillCheck,
+  targetsOf,
+} from "../../src/net/action-logic.mjs";
 import { CONDITIONS } from "../../src/rules/conditions.mjs";
 import { MANEUVER_STYLES } from "../../src/rules/maneuver.mjs";
 import { achievementCard, goal, maneuverCard, otherCard, strikeCard, unit } from "./action-helpers.mjs";
@@ -241,10 +248,12 @@ describe("what a maneuver costs and does", () => {
     });
   });
 
-  it("supportive on itself adds up", () => {
+  it("supportive is refused for the unit itself, whichever of its tokens is aimed at", () => {
     const owner = unit("hero");
-    const result = use(maneuverCard(), owner, [owner], { style: "supportive", faces: 3 });
-    expect(result.changes).toEqual([{ id: "hero", pools: { strikeDice: 9 }, ended: [] }]);
+    for (const target of [owner, { ...owner, unit: "Token.other" }]) {
+      expect(use(maneuverCard(), owner, [target], { style: "supportive" }).refused.key).toBe("ANIMAPRIME.Target.self");
+    }
+    expect(use(maneuverCard(), owner, [owner], { style: "aggressive" }).refused).toBeUndefined();
   });
 
   it("ignores what is targeted when the style needs nobody", () => {
@@ -369,6 +378,105 @@ describe("refusals", () => {
     expect(checkAction({ card: strikeCard(), owner: hero, targets: [] }).key).toBe("ANIMAPRIME.Target.none");
     expect(checkAction({ card: strikeCard(), owner: hero, targets: [foe] })).toBeNull();
     expect(checkAction({ card: maneuverCard(), owner: hero, targets: [] })).toBeNull();
+  });
+});
+
+describe("whom a card names", () => {
+  const of = (being) => ({ ...being, actor: `Actor.${being.id}` });
+  const [hero, foe, gate] = [unit("hero"), unit("foe", { type: "adversity" }), goal("gate")].map(of);
+
+  it.each([
+    ["strike", strikeCard(), foe],
+    ["achievement", achievementCard(), gate],
+    ["maneuver", maneuverCard(), gate, "methodical"],
+    ["power", otherCard("power"), foe],
+  ])("%s: the world actor too, of those that are one", (_type, card, target, style) => {
+    const aimedAt = ({ system }) => system.targets?.[0] ?? system.target;
+    const result = use(card, hero, [target], { style });
+    expect(result.system).toMatchObject({ unit: hero.unit, actor: hero.actor });
+    expect(aimedAt(result)).toMatchObject({ unit: target.unit, actor: target.actor, name: target.name });
+    const copies = use(card, { ...hero, actor: null }, [{ ...target, actor: null }], { style });
+    for (const record of [copies.system, aimedAt(copies)]) expect(record).not.toHaveProperty("actor");
+  });
+
+  it("a skill check: the same", () => {
+    const { roll } = prepareSkillCheck({ owner: hero, skill: null, difficulty: 3 });
+    expect(roll.finish([[1, 1]]).system).toMatchObject({ unit: hero.unit, actor: hero.actor });
+  });
+});
+
+describe("a being that players do not see", () => {
+  const foe = unit("foe", { type: "adversity", isHidden: true });
+
+  it("is not named on any card", () => {
+    const gate = goal("gate", { isHidden: true });
+    const hero = unit("hero", { pools: { reroll: 1 } });
+    const cards = [
+      use(strikeCard(), hero, [foe]),
+      use(achievementCard(), hero, [gate]),
+      use(maneuverCard(), hero, [foe], { style: "cunning" }),
+      use(otherCard("power"), hero, [foe]),
+    ];
+    for (const { system } of cards) {
+      const target = system.targets?.[0] ?? system.target;
+      expect(target.name).toBe("");
+      expect(target.unit).toMatch(/^Token\./);
+    }
+  });
+
+  it("is told of without a name when it is gone, or completed", () => {
+    const hero = unit("hero", { pools: { reroll: 1 } });
+    const rolled = use(strikeCard(), hero, [foe]);
+    expect(commitCard(waiting(rolled, hero, [null])).notices).toEqual([{ key: "ANIMAPRIME.Action.UnknownGone" }]);
+    const gate = goal("gate", { isHidden: true });
+    const aimed = use(achievementCard(), hero, [gate]);
+    const done = { ...gate, pools: { ...gate.pools, completed: true } };
+    expect(commitCard(waiting(aimed, hero, [done])).notices).toEqual([{ key: "ANIMAPRIME.Action.UnknownCompleted" }]);
+  });
+});
+
+describe("the damage type on the card", () => {
+  const foe = unit("foe", { type: "adversity" });
+  const written = (damage, card = strikeCard({ damage: "Fire" })) =>
+    use(card, unit("hero"), [foe], { chosen: [{ damage }] }).system.targets[0];
+
+  it("is there only when another was chosen", () => {
+    expect(written("ice").damage).toBe("ice");
+    expect(written("").damage).toBe("");
+    for (const same of [undefined, "Fire", " fire "]) expect(written(same)).not.toHaveProperty("damage");
+    expect(written("", strikeCard({ damage: undefined }))).not.toHaveProperty("damage");
+  });
+
+  it("stays through reroll and commit", () => {
+    const hero = unit("hero", { pools: { reroll: 2 } });
+    const rolled = use(strikeCard(), hero, [foe], { chosen: [{ damage: "ice" }], faces: FAIL });
+    const again = prepareReroll(waiting(rolled, hero, [foe])).roll.finish([[1, 1]]);
+    expect(again.system.targets[0].damage).toBe("ice");
+    expect(commitCard(waiting(rolled, hero, [foe])).system.targets[0].damage).toBe("ice");
+  });
+});
+
+describe("a luck roll", () => {
+  it("is one die, whatever the unit has, and changes nothing", () => {
+    const owner = unit("hero", {
+      actor: "Actor.hero",
+      conditions: { empowered: true, supported: true, hexed: true },
+      pools: { reroll: 3, edgeDice: 2, chargeDice: 0 },
+    });
+    const { roll } = prepareLuckRoll({ owner });
+    expect(roll).toMatchObject({ dice: [1], cut: 0 });
+    const card = (face, outcome) => ({
+      type: "luck",
+      system: { state: "committed", unit: "Token.hero", actor: "Actor.hero", face, outcome },
+      changes: [],
+      notices: [],
+    });
+    expect(roll.finish([[3]])).toEqual(card(3, "negative"));
+    expect(roll.finish([[4]])).toEqual(card(4, "positive"));
+  });
+
+  it("is not for goals", () => {
+    expect(prepareLuckRoll({ owner: goal("gate") }).refused.key).toBe("ANIMAPRIME.Refusal.GoalsDoNotAct");
   });
 });
 

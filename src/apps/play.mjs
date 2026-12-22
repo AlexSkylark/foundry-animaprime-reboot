@@ -47,6 +47,9 @@ export async function request(name, data) {
   }
 }
 
+/** Who may see the card, as chosen above the chat's text field. It goes with the request. */
+const chatMode = () => game.settings.get("core", "messageMode");
+
 /** Forget the targets once they were used, as the legacy system does. */
 function releaseTargets() {
   // Targets are what this user marked on the scene in view, whoever acts.
@@ -75,7 +78,8 @@ export function createPlay(chooseOptions) {
     const chosen = choices ?? (await chooseOptions(skillOptions(name)));
     if (!chosen) return null;
     const { difficulty, help } = chosen;
-    return request("checkSkill", { unit: uuidOfUnit(unit), item: item?.uuid ?? null, difficulty, help });
+    const data = { unit: uuidOfUnit(unit), item: item?.uuid ?? null, difficulty, help, mode: chatMode() };
+    return request("checkSkill", data);
   }
 
   /**
@@ -107,10 +111,23 @@ export function createPlay(chooseOptions) {
       item: item.uuid,
       style: chosen.style,
       targets: units.map((target, i) => ({ ...chosen.targets?.[i], unit: uuidOfUnit(target) })),
+      mode: chatMode(),
     });
     if (answer && !aimed) releaseTargets();
     return answer;
   }
 
-  return { useItem, checkSkill };
+  /**
+   * Roll one die for luck (rules-spec §2). There is nothing to choose.
+   * @param {Actor} actor
+   * @param {{ token?: TokenDocument }} [options]  Which of the actor's tokens rolls.
+   * @returns {Promise<ActionAnswer|null>} null when nothing came of it; the user knows why
+   */
+  async function rollLuck(actor, { token } = {}) {
+    const unit = token ? unitOfToken(token) : actingUnitOf(actor);
+    if (!unit) return warn({ key: "ANIMAPRIME.Refusal.NoUnit" });
+    return request("rollLuck", { unit: uuidOfUnit(unit), mode: chatMode() });
+  }
+
+  return { useItem, checkSkill, rollLuck };
 }

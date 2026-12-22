@@ -15,10 +15,17 @@ import { AnimaPrimeActor } from "./documents/actor.mjs";
 import { AnimaPrimeChatMessage, placeCards } from "./documents/chat-message.mjs";
 import { AnimaPrimeItem } from "./documents/item.mjs";
 import { explainReload, watchConnection } from "./net/connection.mjs";
+import { onDemand } from "./net/on-demand.mjs";
 import { registerQueries, startAnswering } from "./net/queries.mjs";
 import { changeSide } from "./net/sides.mjs";
-import { actionQueries } from "./net/use-action.mjs";
 import * as rules from "./rules/index.mjs";
+
+/** src/gm.mjs, which has the same place next to this file in the build. */
+async function loadActionQueries(attempt) {
+  const file = new URL(attempt ? `./gm.mjs?attempt=${attempt}` : "./gm.mjs", import.meta.url);
+  return (await import(file.href)).actionQueries();
+}
+const actions = onDemand(["useAction", "checkSkill", "rollLuck", "rerollCard", "commitCard"], loadActionQueries);
 
 Hooks.once("init", () => {
   // Public surface for macros, modules and the browser console.
@@ -36,7 +43,7 @@ Hooks.once("init", () => {
   placeCards();
 
   registerStatusEffects();
-  registerQueries({ changeSide, ...actionQueries() });
+  registerQueries({ changeSide, ...actions.handlers });
   watchConnection();
 
   const { Actors, Items } = foundry.documents.collections;
@@ -53,4 +60,5 @@ Hooks.once("init", () => {
 Hooks.once("ready", () => {
   explainReload();
   startAnswering();
+  if (game.user.isGM) actions.preload();
 });

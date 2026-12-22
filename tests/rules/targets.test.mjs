@@ -88,6 +88,15 @@ describe("validateStyleTargets (rules-spec §3)", () => {
   const styleTargets = (roles, style) => validateStyleTargets(withRoles(roles), style);
   const ROLES = ["character", "ally", "adversity", "vehicle", "goal"];
 
+  it("supportive takes nobody but others (Q41)", () => {
+    const itself = { role: "character", isSelf: true };
+    expect(validateStyleTargets([itself], "supportive")).toEqual({ valid: false, reason: "self" });
+    expect(validateStyleTargets([{ ...itself, isSelf: false }], "supportive")).toEqual(VALID);
+    // The others stay as they are, whether they ask for a target or not.
+    expect(validateStyleTargets([{ role: "vehicle", isSelf: true }], "cunning")).toEqual(VALID);
+    expect(validateStyleTargets([itself], "aggressive")).toEqual(VALID);
+  });
+
   it.each([
     ["cunning", ["adversity", "vehicle"]],
     ["methodical", ["goal"]],

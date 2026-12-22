@@ -7,7 +7,9 @@
  * @typedef {object} Being      A unit or goal as plain values. src/net/beings.mjs makes them.
  * @property {string} id        One for each being: two tokens of a linked actor have the same.
  * @property {string} unit      The uuid it is named by in the card.
+ * @property {string|null} [actor]  The world actor it is, which finds it when its token is gone; null for a copy.
  * @property {string} name
+ * @property {boolean} [isHidden]  Players do not see it, so its card must not name it.
  * @property {string} type      Actor type: what the being has.
  * @property {"friendly"|"hostile"} side
  * @property {string} role      What it counts as, see `roleOf`.
@@ -65,7 +67,9 @@ export function checkStyle({ card, owner, targets }, style) {
   if (!availableStyles({ ownerType: owner.type, isBasicManeuver: card.isBasicManeuver }).includes(style)) {
     return refusal("Style");
   }
-  return targetRefusal(validateStyleTargets(targets.map(asTarget), style), 1);
+  const { id: ownId } = owner;
+  const aimed = targets.map(({ id, ...target }) => ({ ...asTarget(target), isSelf: id === ownId }));
+  return targetRefusal(validateStyleTargets(aimed, style), 1);
 }
 
 /**

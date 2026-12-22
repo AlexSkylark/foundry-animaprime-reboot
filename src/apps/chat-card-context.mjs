@@ -4,11 +4,12 @@
  * @typedef {object} Reader
  * @property {(key: string, values?: object) => string} say  Localizes a key and fills in its values.
  * @property {boolean} isGM
+ * @property {(named: { unit: string, name: string }) => string} nameOf  The name this reader may know a being by.
  *
  * @typedef {object} DieView
  * @property {string} kind
  * @property {string} face    For dice that were not rolled, how many: "×3".
- * @property {string} result  "none", "success", "strike", "charge" or "voided"
+ * @property {string} result  "none", "success", "strike", "charge", "positive", "negative" or "voided"
  * @property {string} label   The same in words.
  *
  * @typedef {object} RollView
@@ -33,7 +34,12 @@ const VIEWS = {
     return { facts, rolls: [{ dice, results: [say(`${KEY}SkillOutcome.${system.outcome}`)] }] };
   },
 
-  maneuver(system, { say }) {
+  luck({ face, outcome }, { say }) {
+    const dice = [die({ kind: "luck", face, success: outcome }, say)];
+    return { rolls: [{ dice, results: [say(`${KEY}LuckOutcome.${outcome}`)] }] };
+  },
+
+  maneuver(system, { say, nameOf }) {
     const [{ dice, strike, charge, bonusStrike, ownerThreatDelta }] = system.outcomes;
     const facts = [];
     if (system.style !== "regular") facts.push(say(`${KEY}Style`, { style: say(`${KEY}StyleName.${system.style}`) }));
@@ -45,7 +51,7 @@ const VIEWS = {
     if (ownerThreatDelta) results.push(say(`${KEY}OwnThreat.${ownerThreatDelta > 0 ? "more" : "less"}`));
     if (system.target) {
       const effect = system.style === "methodical" && system.target.hampering ? "hampering" : system.style;
-      results.push(say(`${KEY}StyleEffect.${effect}`, { target: system.target.name }));
+      results.push(say(`${KEY}StyleEffect.${effect}`, { target: nameOf(system.target) }));
     }
     const views = dice.map(({ source, face, gain, cancelledBy }) =>
       die({ kind: source, face, success: gain, voidedBy: cancelledBy }, say),
@@ -54,21 +60,24 @@ const VIEWS = {
   },
 
   strike(system, reader) {
-    const { say } = reader;
+    const { say, nameOf } = reader;
     const rolls = system.outcomes.map((outcome, i) => {
-      const { name, secret } = system.targets[i];
+      const { secret, damage } = system.targets[i];
+      const name = nameOf(system.targets[i]);
       const facts = [say(`${KEY}Successes`, outcome)];
       if (outcome.modifier) facts.push(say(`${KEY}Modifier`, outcome));
       if (outcome.scaleBonus) facts.push(say(`${KEY}ScaleBonus`, outcome));
+      if (damage !== undefined) facts.push(say(`${KEY}Damage${damage ? "Chosen" : "None"}`, { damage }));
       const results = [strikeResult(outcome, name, secret && !reader.isGM, say)];
       return { target: name, dice: diceOf(outcome, say), facts, results };
     });
     return { rolls };
   },
 
-  achievement(system, { say }) {
+  achievement(system, { say, nameOf }) {
     const [outcome] = system.outcomes;
-    const { name, hampering } = system.target;
+    const { hampering } = system.target;
+    const name = nameOf(system.target);
     const facts = [say(`${KEY}Successes`, outcome)];
     if (outcome.modifier) facts.push(say(`${KEY}Modifier`, outcome));
     const count = Math.abs(outcome.progressDelta);
@@ -79,7 +88,7 @@ const VIEWS = {
     return { rolls: [{ target: name, dice: diceOf(outcome, say), facts, results }] };
   },
 
-  action: (system) => ({ results: [], facts: [], targets: system.targets.map(({ name }) => name) }),
+  action: (system, { nameOf }) => ({ results: [], facts: [], targets: system.targets.map((target) => nameOf(target)) }),
 
   condition(system, { say }) {
     const rolls = system.conditions.map(({ id, face, ended, threatGain }) => ({

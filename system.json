@@ -53,6 +53,7 @@
     },
     "ChatMessage": {
       "skill": {},
+      "luck": {},
       "maneuver": {},
       "strike": {},
       "achievement": {},

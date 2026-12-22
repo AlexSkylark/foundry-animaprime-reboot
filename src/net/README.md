@@ -7,6 +7,12 @@ on behalf of another user. May import from `rules`, `config`, `data`, `scripting
 |---|---|
 | `queries.mjs` | `registerQueries`, `startAnswering`, `askGM`, `QueryRefusal`, `QueryError` |
 | `documents.mjs` | For handlers: `findDocument`, `mayActFor`, `requireOwner`, `applyChanges` |
+| `on-demand.mjs` | Handlers that are registered in `init` and loaded when first used |
+| `use-action.mjs` | The queries `useAction`, `checkSkill`, `rollLuck`, `rerollCard`, `commitCard`: fetch, ask the logic, write once. GM's client only |
+| `action-logic.mjs` | What an action costs and does, from plain numbers and faces. No Foundry; the place for every such decision. GM's client only |
+| `action-checks.mjs` | What speaks against an action before anything is chosen; asked on both clients. No Foundry |
+| `beings.mjs` | Units as plain numbers, and changes back into updates |
+| `sides.mjs` | The query `changeSide` |
 | `window.mjs` | Picks one window when a GM has Foundry open more than once |
 | `connection.mjs` | Notices a lost connection, gets it back, reloads the page. The only file that may use `game.socket` (a test guards it) |
 | `logic.mjs` | Queue, repeat guard, deadline, heartbeat, grouping of updates: no Foundry, unit-tested |
@@ -15,7 +21,7 @@ on behalf of another user. May import from `rules`, `config`, `data`, `scripting
 
 ```js
 const id = foundry.utils.randomID();
-const result = await askGM("useAction", { item: item.uuid, choices }, { id });
+const result = await askGM("useAction", { unit: token.uuid, item: item.uuid, targets: [{ unit, strikeDice: 1 }] }, { id });
 ```
 
 `askGM` rejects with a `QueryError` whose `message` is localized. Show it; nothing else will. Its `code` is:
@@ -41,6 +47,11 @@ refusal needs a new id, or it is refused again.
 - `user` is the asker, vouched for by the server.
 - The same request id from the same user for the same query runs once. The last 500 per user are remembered, in memory:
   reloading the GM's client forgets them, as does a change of active GM or window.
+
+Handlers that no player's client needs go into `src/gm.mjs`, a file of its own in the build. `src/animaprime.mjs` registers them in `init` by
+name through `onDemand`, and a GM's client starts loading the file in `ready`. When it does not come within 5 s, or at all, the request is refused
+(`ANIMAPRIME.Query.NotLoaded`: nothing was done), and the next one loads it anew, under another address, since some browsers remember
+a failure. So nothing in `src/gm.mjs` or what only it imports may hold state: there may be two copies.
 
 What a handler must do:
 

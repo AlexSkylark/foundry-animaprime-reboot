@@ -11,6 +11,7 @@
 import { ACTION_TYPES } from "../config/constants.mjs";
 import { CONDITIONS } from "../rules/conditions.mjs";
 import { MAX_LISTED_DICE, MAX_POOL_DICE } from "../rules/dice.mjs";
+import { LUCK_OUTCOMES } from "../rules/luck.mjs";
 import { GAIN, MANEUVER_DICE, MANEUVER_STYLES } from "../rules/maneuver.mjs";
 import { SKILL_DIFFICULTIES } from "../rules/skill.mjs";
 import {
@@ -70,8 +71,14 @@ const unrolled = () => optional({ min: 0, validate: atMost(MAX_POOL_DICE) });
 /** `pending` waits for a reroll or the commit, and has changed nothing but what the roll cost. */
 export const CARD_STATES = /** @type {const} */ (["pending", "committed", "cancelled"]);
 
-/** A being the card is about: the uuid of its token, and its name in case the token is gone. */
-const being = () => ({ unit: new DocumentUUIDField(), name: text() });
+/** The world actor of a linked token. It finds the being when that token is gone; a copy is gone with its token. */
+const worldActor = () => new DocumentUUIDField({ required: false, nullable: false, initial: undefined });
+
+/**
+ * A being the card is about: the uuid of its token, and its name in case the being is gone. The name is empty when players
+ * did not see the being: `nameOnCard` tells who may read it.
+ */
+const being = () => ({ unit: new DocumentUUIDField(), actor: worldActor(), name: text() });
 
 class CardModel extends TypeDataModel {
   static defineSchema() {
@@ -81,6 +88,7 @@ class CardModel extends TypeDataModel {
       user: new ForeignDocumentField(foundry.documents.BaseUser, { idOnly: true }),
       /** The acting unit: the uuid of its token, or of its actor when it acts without one. */
       unit: new DocumentUUIDField(),
+      actor: worldActor(),
     };
   }
 }
@@ -124,6 +132,17 @@ export class SkillCardModel extends PlayedCardModel {
   }
 }
 
+/** One die and what it says. It was not played from a card, waits for nothing and changes nothing. */
+export class LuckCardModel extends CardModel {
+  static defineSchema() {
+    return {
+      ...super.defineSchema(),
+      face: integer({ min: 1, max: 6, initial: 1 }),
+      outcome: choice(LUCK_OUTCOMES, "negative"),
+    };
+  }
+}
+
 export class ManeuverCardModel extends ActionCardModel {
   static defineSchema() {
     return {
@@ -160,6 +179,8 @@ export class StrikeCardModel extends ActionCardModel {
           /** Dice of the pool that were not rolled: the last ones to a resistance, those before them to guard dice. */
           resisted: unrolled(),
           guarded: unrolled(),
+          /** The damage type chosen for this target, when it is another than the card's. Empty: none. */
+          damage: new StringField({ required: false, blank: true, initial: undefined }),
           faces: faces(),
           modifier: optional({ min: 0 }),
           scale: new NumberField({ required: true, nullable: false, positive: true, initial: 1 }),
@@ -241,6 +262,7 @@ export class ConditionCardModel extends CardModel {
 
 export const chatModels = {
   skill: SkillCardModel,
+  luck: LuckCardModel,
   maneuver: ManeuverCardModel,
   strike: StrikeCardModel,
   achievement: AchievementCardModel,

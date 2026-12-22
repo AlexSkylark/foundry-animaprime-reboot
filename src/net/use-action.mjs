@@ -1,8 +1,8 @@
 /**
- * The queries that use a card, check a skill, roll again and commit (rules-spec §4 and §9). A handler fetches, asks
+ * The queries that use a card, check a skill, roll for luck, roll again and commit (rules-spec §4 and §9). A handler fetches, asks
  * src/net/action-logic.mjs what happens, and writes it in one go; nothing is decided here.
  *
- * All four are safe to repeat, also when this client has forgotten the request: a new card has the id of the request, and
+ * All are safe to repeat, also when this client has forgotten the request: a new card has the id of the request, and
  * a waiting card says itself how far it has come.
  *
  * @typedef {object} ActionAnswer
@@ -11,8 +11,15 @@
  * @property {import("./action-checks.mjs").Notice[]} notices  What the asker should be told.
  */
 import { MOST_TARGETS } from "../data/roll-record.mjs";
-import { distinctUnits, findActingUnit, findUnit } from "../documents/units.mjs";
-import { commitCard, prepareAction, prepareReroll, prepareSkillCheck, targetsOf } from "./action-logic.mjs";
+import { distinctUnits, findActingUnit, findUnit, nameOf, unitOfCard } from "../documents/units.mjs";
+import {
+  commitCard,
+  prepareAction,
+  prepareLuckRoll,
+  prepareReroll,
+  prepareSkillCheck,
+  targetsOf,
+} from "./action-logic.mjs";
 import { describeBeing, describeCard, writesFor } from "./beings.mjs";
 import { applyChanges, findDocument, mayActFor, requireOwner } from "./documents.mjs";
 import { QueryRefusal } from "./queries.mjs";
@@ -33,8 +40,8 @@ const ROLL_CARDS = ["skill", "maneuver", "strike", "achievement"];
 export function actionQueries({ mayActNow = () => null, armedBoost = () => null } = {}) {
   return {
     /**
-     * @param {{ unit: string, item: string, style?: string, targets?: { unit: string }[] }} data  Each target with what
-     *   was chosen for it, see `readChoice` in action-logic.mjs.
+     * @param {{ unit: string, item: string, style?: string, targets?: { unit: string }[], mode?: string }} data  Each
+     *   target with what was chosen for it, see `readChoice` in action-logic.mjs. For `mode` see `audienceOf`.
      * @returns {Promise<ActionAnswer>}
      */
     async useAction(data, context) {
@@ -51,11 +58,12 @@ export function actionQueries({ mayActNow = () => null, armedBoost = () => null 
         targets: targets.map(describeBeing),
         choices: { style: data.style, targets: choices },
       });
-      return post(prepared, [unit, ...targets], context, { boost: armedBoost(unit) });
+      return post(prepared, [unit, ...targets], context, data.mode, { boost: armedBoost(unit) });
     },
 
     /**
-     * @param {{ unit: string, item: string|null, difficulty: number, help: boolean }} data  `item` null without a trait.
+     * @param {{ unit: string, item: string|null, difficulty: number, help: boolean, mode?: string }} data  `item` null
+     *   without a trait. For `mode` see `audienceOf`.
      * @returns {Promise<ActionAnswer>}
      */
     async checkSkill(data, context) {
@@ -65,7 +73,19 @@ export function actionQueries({ mayActNow = () => null, armedBoost = () => null 
       if (item && item.type !== "skill") throw new QueryRefusal("ANIMAPRIME.Query.NotFound");
       const skill = item && { uuid: item.uuid, name: item.name, img: item.img, rating: item.system.rating };
       const { difficulty, help } = data;
-      return post(prepareSkillCheck({ owner: describeBeing(unit), skill, difficulty, help }), [unit], context);
+      const prepared = prepareSkillCheck({ owner: describeBeing(unit), skill, difficulty, help });
+      return post(prepared, [unit], context, data.mode);
+    },
+
+    /**
+     * @param {{ unit: string, mode?: string }} data  For `mode` see `audienceOf`.
+     * @returns {Promise<ActionAnswer>}
+     */
+    async rollLuck(data, context) {
+      const known = answerIfKnown(context);
+      if (known) return known;
+      const { unit } = findPlayed({ unit: data?.unit, item: null }, context.user);
+      return post(prepareLuckRoll({ owner: describeBeing(unit) }), [unit], context, data.mode);
     },
 
     /**
@@ -114,17 +134,34 @@ function findPlayed(data, user) {
 }
 
 /**
+ * Whether a user could have marked this token on their screen. A player sees the scenes Foundry's navigation offers
+ * them, and the one a GM or a teleporter has pulled them to: there they have a token of theirs to look through.
+ * `viewedScene` is what the player's own client reports, so it is not enough by itself.
+ *
+ * What walls, light and fog hide is known on the player's client alone and not checked, nor is the level in view.
+ */
+function mayAimAt(user, { hidden, parent: scene }) {
+  if (user.isGM) return true;
+  if (hidden) return false;
+  if (scene.active || scene.testUserPermission(user, "LIMITED")) return true;
+  return user.viewedScene === scene.id && scene.tokens.some((token) => token.testUserPermission(user, "OBSERVER"));
+}
+
+/**
  * The beings aimed at, each once, with what was chosen for each. Of two tokens of one being the first counts.
- * A player aims at nothing that is hidden: not even that it is there may be told.
+ * What a player cannot aim at is refused like what does not exist: not even that it is there may be told.
  */
 function findTargets(asked = [], user) {
   if (!Array.isArray(asked)) throw new QueryRefusal("ANIMAPRIME.Query.NotFound");
   if (asked.length > MOST_TARGETS) throw new QueryRefusal("ANIMAPRIME.Target.tooMany", { most: MOST_TARGETS });
   const found = asked.map((choice) => {
     const unit = findUnit(choice?.unit);
-    if (!unit || (unit.token.hidden && !user.isGM)) throw new QueryRefusal("ANIMAPRIME.Query.NotFound");
+    if (!unit || !mayAimAt(user, unit.token)) throw new QueryRefusal("ANIMAPRIME.Query.NotFound");
     return { unit, choice };
   });
+  // Targets are marked on the scene in view, and there is only one.
+  const scenes = new Set(found.map(({ unit }) => unit.token.parent));
+  if (scenes.size > 1 && !user.isGM) throw new QueryRefusal("ANIMAPRIME.Query.NotFound");
   const targets = distinctUnits(found.map(({ unit }) => unit));
   return { targets, choices: targets.map((target) => found.find(({ unit }) => unit === target).choice) };
 }
@@ -132,16 +169,20 @@ function findTargets(asked = [], user) {
 /** Players own the messages they create, so only a GM's message is a card (ADR-0008). */
 const isCard = (message) => Boolean(message.author?.isGM && message.type !== "base" && message.system?.unit);
 
+/** Nobody decides about a roll they are not shown: of a blind one, that leaves the GM. */
+const maySee = (user, { whisper }) => user.isGM || !whisper.length || whisper.includes(user.id);
+
 /** A card that waits, for whoever may act for its unit. When that is gone, only a GM can still end it. */
 function findCard(data, user) {
   const message = findDocument(data?.message, "ChatMessage");
-  if (!isCard(message) || !ROLL_CARDS.includes(message.type)) throw new QueryRefusal("ANIMAPRIME.Query.NotFound");
+  if (!isCard(message) || !ROLL_CARDS.includes(message.type) || !maySee(user, message))
+    throw new QueryRefusal("ANIMAPRIME.Query.NotFound");
   const { type } = message;
   const system = message.system.toObject();
-  const unit = findActingUnit(system.unit);
+  const unit = unitOfCard(system);
   if (!(unit ? mayActFor(user, unit.actor) : user.isGM)) throw new QueryRefusal("ANIMAPRIME.Query.NotOwner");
 
-  const targets = targetsOf(type, system).map((target) => findUnit(target.unit));
+  const targets = targetsOf(type, system).map(unitOfCard);
   const describe = (one) => one && describeBeing(one);
   return {
     message,
@@ -183,23 +224,45 @@ function answerIfKnown({ user, requestId }) {
   return answerFor(message);
 }
 
+/**
+ * Who is shown a new card, by the visibility its asker has chosen for the chat. Foundry's own `applyMode` would take the
+ * GM, who writes the message, for the one who rolls. That GM sees every card, "self" included, as its author.
+ * @param {User} user    The asker.
+ * @param {string} [mode]  A key of `CONFIG.ChatMessage.modes`. In character is public, as for Foundry's own rolls. One
+ *   that a module has added is not known here, so it is shown to no more than the asker and the GMs.
+ */
+function audienceOf(user, mode = "public") {
+  if (mode === "public" || mode === "ic") return { whisper: [], blind: false };
+  if (mode === "self") return { whisper: [user.id], blind: false };
+  const gms = game.users.filter(({ isGM }) => isGM).map(({ id }) => id);
+  return mode === "blind" ? { whisper: gms, blind: true } : { whisper: [...new Set([...gms, user.id])], blind: false };
+}
+
+/** Without a name, a token or an actor when players do not see the unit: `AnimaPrimeChatMessage#alias` does the rest. */
+function speakerOf(unit) {
+  if (describeBeing(unit).isHidden) return { alias: "" };
+  return unit.token ? foundry.documents.ChatMessage.getSpeaker({ token: unit.token }) : { alias: nameOf(unit) };
+}
+
 /** Writes a new card together with all it changes. */
-async function post(prepared, units, { user, requestId }, extra) {
-  const [{ token, actor }] = units;
-  const name = token?.name ?? actor.name;
+async function post(prepared, units, { user, requestId }, mode, extra) {
+  const [unit] = units;
+  const name = nameOf(unit);
   const { type, system, changes, notices } = roll(prepared, name);
-  const { ChatMessage } = foundry.documents;
   const data = {
     _id: requestId,
     type,
     author: game.user.id,
-    speaker: token ? ChatMessage.getSpeaker({ token }) : { alias: name },
-    sound: ROLL_CARDS.includes(type) ? CONFIG.sounds.dice : null,
+    speaker: speakerOf(unit),
+    ...audienceOf(user, mode),
+    sound: prepared.roll.dice.length ? CONFIG.sounds.dice : null,
     system: { ...system, ...extra, user: user.id },
   };
   const create = { action: "create", documentName: "ChatMessage", parent: null, data: [data], keepId: true };
   const writes = writesFor(changes, units);
   await applyChanges(writes.changes, [...writes.others, create]);
+  // The asker's page shows nothing at all of a blind card.
+  if (data.blind && !user.isGM) notices.push({ key: "ANIMAPRIME.Action.Blind" });
   return { message: `ChatMessage.${requestId}`, state: system.state, notices };
 }
 

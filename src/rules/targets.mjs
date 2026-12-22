@@ -7,10 +7,11 @@ export const STRIKE_TARGET_GROUPS = /** @type {const} */ ([["character", "ally"]
  * @typedef {object} Target
  * @property {string} role  From `roleOf`, not the bare actor type: a friendly adversity is an "ally" here.
  * @property {boolean} [completed]  Of a goal, always: whether it is completed.
+ * @property {boolean} [isSelf]     Whether it is the unit that acts. Only the styles ask.
  *
  * @typedef {object} TargetCheck
  * @property {boolean} valid
- * @property {null | "none" | "wrongType" | "mixedSides" | "tooMany" | "completed"} reason
+ * @property {null | "none" | "wrongType" | "mixedSides" | "tooMany" | "completed" | "self"} reason
  */
 
 /**
@@ -51,6 +52,7 @@ export function validateStyleTargets(targets, style) {
   if (!roles) return { valid: true, reason: null };
   if (!targets.length) return refuse("none");
   if (!targets.every((target) => roles.includes(target.role))) return refuse("wrongType");
+  if (style === "supportive" && targets.some(({ isSelf }) => isSelf)) return refuse("self");
   if (hasCompletedGoal(targets)) return refuse("completed");
   if (targets.length > 1) return refuse("tooMany");
   return { valid: true, reason: null };

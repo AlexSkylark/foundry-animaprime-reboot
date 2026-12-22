@@ -67,6 +67,7 @@ beforeEach(() => {
   vi.stubGlobal("canvas", { tokens: { setTargets } });
   vi.stubGlobal("game", {
     user: { targets: new Set([{ document: foe }]) },
+    settings: { get: (scope, key) => `${scope}.${key}` },
     combats: { contents: [] },
     i18n: { localize: (key) => key },
   });
@@ -82,7 +83,8 @@ describe("useItem", () => {
     expect(await play.useItem(strike)).toBe(ANSWER);
     expect(chooseOptions).toHaveBeenCalledOnce();
     expect(JSON.stringify(chooseOptions.mock.calls)).not.toContain("99");
-    const data = { unit: hero.uuid, item: strike.uuid, style: undefined, targets: [{ unit: foe.uuid, strikeDice: 1 }] };
+    const targets = [{ unit: foe.uuid, strikeDice: 1 }];
+    const data = { unit: hero.uuid, item: strike.uuid, style: undefined, targets, mode: "core.messageMode" };
     expect(askGM).toHaveBeenCalledExactlyOnceWith("useAction", data, { id: "id1" });
     expect(setTargets).toHaveBeenCalledExactlyOnceWith([]);
   });
@@ -135,12 +137,22 @@ describe("useItem", () => {
     await play.useItem(skill);
     expect(askGM.mock.lastCall.slice(0, 2)).toEqual([
       "checkSkill",
-      { unit: hero.uuid, item: skill.uuid, difficulty: 4, help: true },
+      { unit: hero.uuid, item: skill.uuid, difficulty: 4, help: true, mode: "core.messageMode" },
     ]);
     await play.checkSkill(hero);
     expect(askGM.mock.lastCall[1].item).toBeNull();
     expect(setTargets).not.toHaveBeenCalled();
   });
+});
+
+it("rollLuck asks for one, with the token it is told or finds", async () => {
+  await play.rollLuck(hero);
+  expect(askGM.mock.lastCall.slice(0, 2)).toEqual(["rollLuck", { unit: hero.uuid, mode: "core.messageMode" }]);
+  await play.rollLuck(hero, { token: { ...tokenOf(hero), uuid: "Token.b" } });
+  expect(askGM.mock.lastCall[1].unit).toBe("Token.b");
+  expect(chooseOptions).not.toHaveBeenCalled();
+  expect(await play.rollLuck(hero, { token: { baseActor: null } })).toBeNull();
+  expect(told).toEqual(["ANIMAPRIME.Refusal.NoUnit"]);
 });
 
 describe("request", () => {
@@ -171,15 +183,24 @@ describe("request", () => {
 
 it("has a text in both languages for every reason and notice", () => {
   const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
-  const source = ["net/action-checks.mjs", "net/action-logic.mjs", "net/use-action.mjs", "apps/play.mjs"].map((path) =>
-    read(`src/${path}`),
-  );
+  const source = [
+    "net/action-checks.mjs",
+    "net/action-logic.mjs",
+    "net/use-action.mjs",
+    "net/on-demand.mjs",
+    "apps/play.mjs",
+  ].map((path) => read(`src/${path}`));
   const named = [...source.join("").matchAll(/refusal\("(\w+)"/g)].map(([, key]) => `Refusal.${key}`);
-  const reasons = ["none", "wrongType", "mixedSides", "tooMany", "completed"].map((reason) => `Target.${reason}`);
+  const reasons = ["none", "wrongType", "mixedSides", "tooMany", "completed", "self"].map(
+    (reason) => `Target.${reason}`,
+  );
+  const whole = [...source.join("").matchAll(/"ANIMAPRIME\.(\w+\.\w+)"/g)].map(([, key]) => key);
   expect(named.length).toBeGreaterThan(5);
+  const actions = ["UnitGone", "UnknownGone", "GoalCompleted", "UnknownCompleted"].map((key) => `Action.${key}`);
+  expect(whole).toEqual(expect.arrayContaining(["Query.NotLoaded", "Action.Blind", "Query.NotFound"]));
   for (const language of ["en", "pt-BR"]) {
     const texts = JSON.parse(read(`lang/${language}.json`)).ANIMAPRIME;
-    for (const key of [...named, ...reasons]) {
+    for (const key of [...named, ...reasons, ...whole, ...actions]) {
       const [group, name] = key.split(".");
       expect(texts[group][name], `${language} ${key}`).toBeTruthy();
     }

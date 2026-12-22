@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Lead** | lead-engine |
-| **State** | built, checks pass; waiting for the gate and for Foundry (K1 to K6) |
+| **State** | committed (`cf96d13`), gate passed; its follow-ups F1 to F4 and F6 the luck roll and the owner's answers built; waiting for Foundry (K1 to K14) |
 | **Base commit** | `5d552d1` |
 | **Branch** | shared working tree on `main`; the orchestrator commits |
 | **Depends on** | WP-010, 013, 023, 024 (done); WP-015, 025 (code in, Foundry part open) · **Blocks** WP-016 (partly), 019, 022, 032, 037, 039, 040 |
@@ -118,15 +118,14 @@ of making one, and `prepareAction` is told not to take the charge again. Cancell
 - **Conditions given by an item** end with the item, not with a wound or a roll: the effect is part of the card. An effect that also holds something else, such as *dead*, loses only the condition.
 - **Limits against nonsense**, no rule: 99 bonus dice and 99 extra successes chosen, 200 letters of damage type.
 
-### Size: the entry is at its limit
+### Size
 
-Production build of the entry, measured in a scratch folder: **59,987 bytes** of 60,000 (59,981 at the last run; 38,003 at `5d552d1`), the unfinished WP-026 included. The next line of code breaks the budget, before there is a sheet, a tracker or a HUD.
-**Recommended, before WP-016 or 031:** load what only the GM's client runs on demand, as architecture §6 already has it for the scripts. The code is cut for it: a player's page needs `action-checks.mjs` but not `use-action.mjs` or `action-logic.mjs`.
-Tried in the scratch folder with esbuild's `splitting` and one dynamic `import()`: 51.8 kB for everyone and 10.5 kB for the GM. It changes `tools/build.mjs` and the budget table, so it is the orchestrator's to decide.
+Production build, 2026-12-22, luck roll and all follow-ups included: every client loads 53,983 bytes (`animaprime.mjs` and the chunk it shares with `gm.mjs`; limit 60 kB), the
+GM's client 11,707 bytes more (`gm.mjs`; limit 25 kB), the CSS has 6,043 bytes. `npm run build:prod` prints these numbers.
 
 ### Verified
 
-- `npm run lint`, `format:check`, `check:boundaries`, `check:i18n`: clean. `npx vitest run`: 36 files, 1875 tests pass, the unfinished work of others included.
+- `npm run lint`, `format:check`, `check:boundaries`, `check:i18n`: clean. `npx vitest run`: 36 files, 1875 tests pass, the unfinished work of others included. After the follow-ups `npm run check` as a whole passes: 38 files, 1944 tests.
 - WP-023's cases on plain data: wounded by its own action, wounded while pending, two pending rolls in both orders, a strike at itself with and without a hit, two tokens of one being, wounds without limit, a goal completed meanwhile.
 - The whole channel with imitated documents: one write for each request, repeats under the same id also after the modules were loaded anew, refusals without a write, forged messages.
 - **With the installed client classes of 14.371 in Node**, an imitation server in place of the real one: actors, unlinked copies, effects, items, messages and `modifyBatch` are Foundry's. Every action type, a strike at two copies, reroll, commit, refusals, a strike at itself. The numbers in K1 and K4
@@ -137,7 +136,7 @@ Tried in the scratch folder with esbuild's `splitting` and one dynamic `import()
 
 ### Not verified
 
-- Anything in Foundry: the dialog on screen, the buttons, targets on the canvas, two clients, reloads (K1 to K6 below). `npm run check` as a whole, because the build was in use.
+- Anything in Foundry: the dialog on screen, the buttons, targets on the canvas, two clients, reloads (K1 to K14 below).
 - `gmOnlyFields` was read in the server's code, not run: on creation by a player the mark is dropped, on an update by a player the whole update is refused.
 - Many targets with full pools: up to 100 times 200 dice are possible, which makes a message of about 60 kB. Nothing in play comes near.
 
@@ -146,39 +145,54 @@ Tried in the scratch folder with esbuild's `splitting` and one dynamic `import()
 - **WP-016:** pass `mayActNow(unit, item)` to `actionQueries({ … })`; it answers null or `{ key, data }`. Use limits belong in the same place. The defeat mark, and whether a fallen unit may act or be aimed at, are not checked yet. Reuse
   `writesFor` for changes to beings.
 - **WP-019:** `armedBoost(unit)` answers `{ item, name }` or null, and lands on the card. Cancel and refund read `charge` and the dice of the pool.
+- **WP-016, 019, 022:** name a being in a message or notice through `named` and draw it with `nameOnCard`, or a hidden unit is given away; queries only the GM needs go into `src/gm.mjs`.
 - **WP-022:** the Plan says where `before` and `after` go. A card's own bonus dice, factor for the ability dice, ignored resistance and extra wounds are already inputs of the rules; `readChoice` and `recordStrike` are where they enter.
+- **WP-032:** the luck button calls `rollLuck(actor, { token })` of the API.
 - **WP-032, 036, 039:** call `useItem(item, { token })` with the token of the sheet or HUD. Nothing else is needed.
 - **WP-035:** show the mark `basicManeuver` to the reader and never offer it for editing.
 - **WP-037:** replace `chooseOptions(options)`; what it gets and gives is in `action-options.mjs`. It gets no defense or difficulty. To show the total needed where that is allowed, add it to `optionsOf` behind `hasSecretDefense`.
 - **WP-038, 044:** buttons are `[data-card-action]`. A card has no `rolls`, so nothing animates dice yet.
 - **WP-017, 053:** copies of the basic maneuver that actors already have lack the mark, and so does one a player drags from the compendium themselves. Let the GM's client set it, or have actors receive their basic cards from there.
 
-### For the owner
+### For the owner (all three answered on 2026-12-22, see "After the gate")
 
 1. **Damage type and extra successes** can be changed by the player in the dialog for each target, as in the old system. The card shows the extra successes, but not that the damage type was changed. Should it?
 2. **Supportive on oneself:** the rules only ask for a character, ally or vehicle as the target, so a character can support itself and get +1 strike die, the same as *aggressive*. Allowed until you say otherwise.
-3. **A hidden unit that acts** posts its card with its name for everybody. Is that right, or should the name stay hidden?
+3. **A hidden unit that acts** posts its card with its name for everybody, unless the GM has set the chat to private. Is that right, or should it be private by itself?
 
-### Text for `src/net/README.md`
+### After the gate
 
-For the table of files, once WP-026 is closed:
+- **F2 · Split.** `src/gm.mjs` holds the action queries. They are registered in `init` as before (`src/net/on-demand.mjs`); the GM's client loads the file in `ready`, or with the first request. No file within 5 s, or an error: refused with
+  *NotLoaded*, nothing done, and the next request loads again under another address. Run in headless Chrome with the production build and a stand-in for Foundry: loaded once; after a failed load, and after one that never
+  answered, the request ended in the refusal, and a later one worked without a reload.
+- **F1 · Targets.** In the legacy system a player's targets were the tokens they had marked on the scene in view, of any kind and side. So for a player: not hidden, all on one scene, and the scene is active, or they have LIMITED
+  permission for it, or they view it and one of their tokens (OBSERVER) is on it. The last is for scenes a GM or a teleporter has pulled them to. `viewedScene` alone would not do: the player's own client reports it.
+  Everything else is refused as *NotFound*. *Limits:* walls, light, fog and levels are not checked, because only the player's client knows them. A player who, from the console, opens a scene the GM is preparing, where their
+  token already stands, can aim there. A player pulled to a scene where nobody of theirs stands cannot, until the GM gives permission or activates it.
+- **F3 · Visibility.** The request carries `mode`, the asker's `core.messageMode`, and the GM's client fills in who sees the card. Legacy rolls went through `Roll#toMessage`, which follows that setting (known from v11, not run). Legacy powers, boosts,
+  reactions and extras did not; here they follow it too, since a private card with a public power would tell what was to be hidden. In character counts as public, as for Foundry's rolls; a mode of a module as private to the GMs and the asker.
+  *Two differences from a roll of one's own:* the GM whose client writes the card sees it even with "self", and a player sees nothing of a blind card instead of "???", so a notice tells them.
+  **A blind roll that waits** is decided by the GM alone: the player is refused, as nobody decides about a roll they are not shown. The same holds for a co-owner the card was not shown to.
+- **F4 · Deleted tokens.** A card also stores the world actor of a linked unit (`actor`, beside `unit`, missing for copies and in older cards). When the token is gone the actor stands in, for the one who acts and for targets. A copy is gone with its token, as before.
+- **F6 · Tests** for a reroll or commit that names a roll not made yet, and for cards of a type that never waits.
+- *Checked:* 43 mutations of the new code with a passing control, 8 unnoticed at first, tests added, none now. The gate's harness (client classes of 14.371 in Node) with the new cases: targets, visibility and deleted tokens as in K6, K8 and K9; each request asked twice writes once.
 
-```
-| `use-action.mjs` | The queries `useAction`, `checkSkill`, `rerollCard`, `commitCard`: fetch, ask the logic, write once |
-| `action-checks.mjs` | What speaks against an action before anything is chosen; asked on both clients. No Foundry |
-| `action-logic.mjs` | What an action costs and does, from plain numbers and faces. No Foundry; the place for every such decision |
-| `beings.mjs` | Units as plain numbers, and changes back into updates |
-| `sides.mjs` | The query `changeSide` |
-```
+**New from the owner, 2026-12-22**
 
-and in the example of "Asking": `await askGM("useAction", { unit: token.uuid, item: item.uuid, targets: [{ unit, strikeDice: 1 }] }, { id })`.
+- **Luck roll** (rules-spec §2): query `rollLuck` `{ unit, mode }`, on the API `rollLuck(actor, { token })` beside `checkSkill`; card type `luck` with `face` and `outcome`. One message, nothing else; goals are refused. For the button of WP-032.
+- **Damage type:** the card shows it at the target where the player changed it. Only a real difference counts, not capitals or spaces around it.
+- **Supportive on oneself** is refused with a text, any token of the same linked unit included.
+- **Hidden units:** a unit whose token is hidden has no name in the message, speaker and notices included; the GM and owners of the unit read it, others "Unknown". So for adversities, allies, vehicles and goals; characters keep their name, because the players know them.
+  It stays "Unknown" for players once the unit is revealed. When an unlinked token is deleted, the GM reads "Unknown" too.
+  *Still readable from the console:* the token's id in the message, which leads to its name in the player's own copy of the world. The name, picture and text of the card it used are on the card for all to read, as before.
+- *Checked:* 26 mutations of this code with a passing control, 1 unnoticed at first, a test added; the harness above with the cases of K11 to K14.
 
-### Steps for Foundry (K1 to K6)
+### Steps for Foundry (K1 to K14)
 
 A world with this system, a GM and one player in two browser profiles, and a second player for K5 if possible. `documentTypes` changed, so restart the world after `npm run build`. Paste the script on every page, again after each reload.
 In `nums()` a being is: strike, charge, focus, threat, edge, guard, wounds, rerolls, conditions; the goal: progress, completed.
 
-1. As GM: `await wp014.setup(game.users.getName("<player>").id)`. Expect `H1: 6 9 2 0 2 0 0 0 supported`, `A1` and `A2`: `2 0 - 1 0 1 0 0 shielded`, `G1: 1 false`. All dice now show 5.
+1. As GM: `await wp014.setup(game.users.getName("<player>").id)`. Expect `H1: 6 9 2 0 2 0 0 0 supported`, `A1` and `A2`: `2 0 - 1 0 1 0 0 shielded`, `G1: 1 false`, `C1` as A1. All dice now show 5, and the scene *WP014* is active.
 2. **K1:** as the player `await wp014.types()`. Expect, row by row, and in the log one card for each `createChatMessage`:
 
    | Row | State | Changed | Seen |
@@ -209,8 +223,26 @@ In `nums()` a being is: strike, charge, focus, threat, edge, guard, wounds, rero
 6. **K5:** as the player, `ask("useAction", { unit: <A1>, item: <its claw>, targets: [] })`: `ANIMAPRIME.Query.NotOwner`. As the second player, `rerollCard` and `commitCard` for a card that waits: the same. As the player, copy such a card as one's own:
    `own = await ChatMessage.implementation.create({ ...(await fromUuid(message)).toObject(), _id: undefined, author: game.user.id })`, then `commitCard` with `own.uuid`: `ANIMAPRIME.Query.NotFound`. `nums()` never changes.
 7. **K6:** as GM reopen the goal (`wp014.token("G1").actor.update({ "system.completed": false })`), `prepare()`. The player uses *move* as *methodical* at G1; the GM sets `completed: true`; *Accept*: a notice, and G1 does not change, the hero gets the dice. Then a strike at A2 that waits;
-   the GM deletes token A2: *Roll again* is refused with a text, *Accept* tells that A2 is gone. Last a maneuver that waits while the GM deletes H1: the player has no buttons after a reload and is refused; the GM can accept.
-8. As GM `await wp014.cleanup()`.
+   the GM deletes token A2: *Roll again* is refused with a text, *Accept* tells that A2 is gone. Last, as GM `prepare()`, the player uses *dance*, and the GM deletes H1, then H2 too: after a reload the player still has both buttons, *Accept* answers without a notice, and the hero has more strike dice (the actor's own; `nums()` shows them).
+8. **K8:** fresh `cleanup()` and `setup()`; everybody views *WP014*. As the player, with `aim = () => wp014.step("cellar", () => wp014.api.useItem(wp014.item("slash"), { token: wp014.token("H1"), targets: [wp014.token("C1")], choices: { targets: [{}] } }))`:
+   - `aim()`: refused with a text, nothing changed, nothing seen;
+   - `await game.scenes.get(wp014.id("cellar")).view()`, then `aim()`: refused. Go back to *WP014*;
+   - the GM runs `await wp014.enter()`: the hero also stands in the cellar. `aim()`: refused. View the cellar, `aim()`: committed, H1 one charge less, C1 changed;
+   - back on *WP014*, the GM runs `await game.scenes.get(wp014.id("cellar")).update({ "ownership.default": 1 })`: `aim()` is committed. With `targets: [C1, A1]`: refused. As GM the same with both: committed.
+9. **K9:** as the player `await wp014.modes()`, then as every user `wp014.shown()`, the last cards, oldest first: *public* and *ic* are shown to all; *gm* to the GM and this player; *blind* to the GM only, and the player got a notice; *self* to this
+   player and the GM. As GM the same: *gm*, *blind* and *self* are shown to no player. Then GM `prepare()`, the player sets the chat to blind and runs `r = await wp014.strike()`: pending, no card in the player's log, two buttons for the GM.
+   `ask("commitCard", { message: r.answer.message, rerolls: 0 })` as the player: `ANIMAPRIME.Query.NotFound`. The GM presses both. Again with the chat private to the GM: the player has the buttons, the second player sees nothing before or after.
+10. **K10:** on each page `performance.getEntriesByType("resource").filter(({ name }) => name.includes("/gm.mjs")).length`: 1 for the GM, 0 for players. Rename `dist/gm.mjs`, reload the GM's page, use *extra* as the player: refused, "could not load a part of the system",
+   charge as before. Name it back and use it again without a reload: committed.
+11. **K11:** the GM sets `wp014.face(3)`. As the player `luck = () => wp014.step("luck", () => wp014.api.rollLuck(game.actors.get(wp014.id("hero")), { token: wp014.token("H1") }))`, with rerolls left (`prepare()`): *Negative*, seen only 1 `createChatMessage`, nothing
+   changed, no buttons. `wp014.face(4)`: *Positive*. The same as GM, and in a fight on somebody else's turn. As the player `await wp014.ask("rollLuck", { unit: wp014.token("A1").uuid })`: `ANIMAPRIME.Query.NotOwner`.
+12. **K12:** `cleanup()` and `setup()`. As the player `await wp014.step("ice", () => wp014.api.useItem(wp014.item("slash"), { token: wp014.token("H1"), targets: [wp014.token("A1"), wp014.token("A2")], choices: { targets: [{ damage: "Ice" }, {}] } }))`: the card says
+   "Damage type chosen: Ice" at A1 and nothing at A2, and A1's resistance to fire took no die. Again in the dialog, with the field emptied for one target: "none" there.
+13. **K13:** as the player, for H1 and then H2 as `target`: `await wp014.step("self", () => wp014.api.useItem(wp014.item("move"), { token: wp014.token("H1"), targets: [target], choices: { style: "supportive" } }))`: refused with a text, nothing changed, nothing seen. The GM makes A1
+   friendly (`wp014.token("A1").update({ disposition: 1 })`); at A1: committed, A1 one strike die more. Set it back to -1.
+14. **K14:** the GM runs `await wp014.token("A1").update({ name: "Zorvath", hidden: true })`, then lets it strike as in the last point of step 5. The player reads "Unknown" ("Desconhecido") in the card's header, the GM "Zorvath". As GM the hero strikes A1 (`slash`): the player reads
+   "Unknown" as the target. On both pages `game.messages.contents.slice(-2).some((m) => JSON.stringify(m).includes("Zorvath"))` is `false`. Reveal A1: the player still reads "Unknown" on both cards.
+15. As GM `await wp014.cleanup()`.
 
 ```js
 globalThis.wp014 = {
@@ -241,15 +273,16 @@ globalThis.wp014 = {
           items: [item("fire", "resistance", { rating: 1 }), item("claw", "strike", { roll: "3d", targets: 1 })].map((one) => ({ ...one, name: one.name.replace("WP014 fire", "Fire") })) },
         { _id: id("gate"), name: "WP014 gate", type: "goal", prototypeToken: { actorLink: true, disposition: 1 }, system: { difficulty: 8, progressDice: 1 } },
       ],
-      scene: { _id: id("scene"), name: "WP014", tokens: [token("H1", "hero", true, 1, 1), token("H2", "hero", true, 1, 2),
+      scene: { _id: id("scene"), name: "WP014", active: true, tokens: [token("H1", "hero", true, 1, 1), token("H2", "hero", true, 1, 2),
         token("A1", "gob", false, -1, 3), token("A2", "gob", false, -1, 4), token("G1", "gate", true, 1, 5)] },
+      cellar: { _id: id("cellar"), name: "WP014 cellar", tokens: [token("C1", "gob", false, -1, 3)] },
     };
   },
   /** GM. */
   async setup(player) {
-    const { actors, scene } = this.data(player);
+    const { actors, scene, cellar } = this.data(player);
     await Actor.implementation.createDocuments(actors, { keepId: true });
-    await Scene.implementation.create(scene, { keepId: true, keepEmbeddedIds: true });
+    await Scene.implementation.createDocuments([scene, cellar], { keepId: true, keepEmbeddedIds: true });
     this.face(5);
     return this.nums();
   },
@@ -258,12 +291,14 @@ globalThis.wp014 = {
     this.chance ??= CONFIG.Dice.randomUniform;
     CONFIG.Dice.randomUniform = value ? () => 1 - (value - 0.5) / 6 : this.chance;
   },
-  token(name) { return game.scenes.get(this.id("scene")).tokens.get(this.id(name)); },
-  item(name) { return this.token("H1").actor.items.get(this.id(name)); },
+  token(name) { return ["scene", "cellar"].map((scene) => game.scenes.get(this.id(scene)).tokens.get(this.id(name))).find(Boolean); },
+  item(name) { return game.actors.get(this.id("hero")).items.get(this.id(name)); },
   /** Strike, charge, focus, threat, edge, guard, wounds, rerolls, conditions; of the goal progress and whether it is completed. */
   nums() {
-    return Object.fromEntries(["H1", "A1", "A2", "G1"].map((name) => {
-      const { type, system: s, statuses } = this.token(name).actor;
+    return Object.fromEntries(["H1", "A1", "A2", "G1", "C1"].map((name) => {
+      const actor = name === "H1" ? game.actors.get(this.id("hero")) : this.token(name)?.actor;
+      if (!actor) return [name, "gone"];
+      const { type, system: s, statuses } = actor;
       if (type === "goal") return [name, `${s.progressDice} ${s.completed}`];
       return [name, [s.strikeDice, s.chargeDice, s.actionDice ?? "-", s.threatDice, s.edgeDice, s.guardDice, s.health.value, s.reroll, ...statuses].join(" ")];
     }));
@@ -311,11 +346,29 @@ globalThis.wp014 = {
     const { api } = this;
     return this.step("strike", () => api.useItem(this.item("slash"), { token: this.token("H1"), targets: [this.token("A2")], choices: { targets: [{ strikeDice: 3 }] }, ...options }));
   },
+  /** GM: a token of the hero in the cellar. */
+  enter() {
+    const token = { ...this.data().scene.tokens[0], _id: this.id("H3"), name: "H3" };
+    return game.scenes.get(this.id("cellar")).createEmbeddedDocuments("Token", [token], { keepId: true });
+  },
+  /** One free skill check for each visibility of the chat; then the one chosen before. */
+  async modes() {
+    const before = game.settings.get("core", "messageMode");
+    for (const mode of ["public", "ic", "gm", "blind", "self"]) {
+      await game.settings.set("core", "messageMode", mode);
+      await this.api.useItem(this.item("trait"), { token: this.token("H1"), choices: { difficulty: 3, help: false } });
+    }
+    await game.settings.set("core", "messageMode", before);
+  },
+  /** Which of the last five cards this user is shown, and to whom they are addressed. */
+  shown() {
+    return game.messages.contents.slice(-5).map((m) => ({ shown: m.isContentVisible, blind: m.blind, to: m.whisper.map((id) => game.users.get(id).name).join() }));
+  },
   /** GM. */
   async cleanup() {
     this.face();
     await ChatMessage.implementation.deleteDocuments(game.messages.filter(({ system }) => String(system?.unit).includes("wp014")).map(({ id }) => id));
-    await game.scenes.get(this.id("scene"))?.delete();
+    for (const scene of ["scene", "cellar"]) await game.scenes.get(this.id(scene))?.delete();
     await Actor.implementation.deleteDocuments(["hero", "gob", "gate"].map(this.id));
   },
 };

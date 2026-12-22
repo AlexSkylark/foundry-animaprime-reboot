@@ -84,6 +84,37 @@ export function actingUnitOf(actor) {
 /** The uuid that `findActingUnit` finds this unit by. */
 export const uuidOfUnit = ({ token, actor }) => (token ?? actor).uuid;
 
+/** @param {Unit} unit */
+export const nameOf = ({ token, actor }) => token?.name ?? actor.name;
+
+/** The world actor a unit is itself, or null for a copy: what a card keeps so that `unitOfCard` finds it again. */
+export const worldActorOf = ({ token, actor }) => (token && !actor.isToken ? actor.uuid : null);
+
+/**
+ * The unit a chat card names, as it is now. The token of a linked actor may be gone, but the being is not: it is its
+ * actor, with whatever other token it has.
+ * @param {{ unit: string|null, actor?: string|null }} named
+ * @returns {Unit|null}
+ */
+export function unitOfCard({ unit, actor }) {
+  const found = findActingUnit(unit);
+  if (found || !actor) return found;
+  const being = foundry.utils.fromUuidSync(actor);
+  return being ? makeUnit(being, tokensOf(being)[0] ?? null) : null;
+}
+
+/**
+ * The name this user may read on a card. A card leaves out the name of a unit that players did not see when it was made,
+ * for every client receives every card whole. Whoever may know it reads it from the unit, as long as that is there.
+ * @param {{ unit: string|null, actor?: string|null, name?: string }} named
+ */
+export function nameOnCard(named) {
+  if (named.name) return named.name;
+  const unit = unitOfCard(named);
+  if (unit && (game.user.isGM || unit.actor.isOwner)) return nameOf(unit);
+  return game.i18n.localize("ANIMAPRIME.Card.Unknown");
+}
+
 /**
  * @param {Combatant} combatant
  * @returns {Unit|null} null when its token or actor is gone. `combatant.actor` would then be the actor the token was

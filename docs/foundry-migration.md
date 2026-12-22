@@ -201,6 +201,17 @@ Read in the installed 14.371 source for WP-015, not run:
 - `TypedObjectField` stores only the keys it is given, and `new NumberField({ required: false, initial: undefined })` nothing when it has no value
   (✔ obs in Node, with Foundry's own `common`).
 
+Read in the installed 14.371 source for WP-014, and the first point observed in Node with its client classes:
+
+- `ChatMessage.applyMode(data, mode)` takes `game.user` for the roller: "self" whispers to them, "gm" to the GMs without them. Whoever writes a message for
+  somebody else has to fill `whisper` and `blind` itself. `game.settings.get("core", "messageMode")` is a client setting: `public`, `gm`, `blind`,
+  `self`, `ic`, or a module's. Rolls treat `ic` as public.
+- A message without `rolls` that is whispered to others is not in the log at all, where a roll shows "rolled privately".
+- `Scene#view` asks for no permission. Navigation offers a scene that is active, in view, or has `navigation` and LIMITED permission; a GM or a teleporter can pull
+  anyone to any scene. `user.viewedScene` is what that user's client says of itself; the server passes it on unchecked.
+- A dynamic `import()` that failed is fetched again on the next call in Chrome and Edge (✔ obs), but older rules let a browser remember the failure for the
+  address until the page reloads: use another address, such as `?attempt=1`.
+
 Documents created together come back in arbitrary order (✔ obs, 14.371: scenes, actors, tokens and items; 7 to 9 of 12 runs differed). Never match a
 result to its input by position.
 

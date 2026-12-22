@@ -44,6 +44,9 @@ Goals have `progressDice` against `difficulty` in the role threat plays against 
 - Outcome: 0 successes failure · 1 partial · 2+ success · **three or more sixes** critical (see Q1).
 - No turn, combat or resource requirement.
 
+**Luck roll** ✅ `luck.mjs` (owner, 2026-12-22; new, the old system had none; Q41): for events that come purely from chance. One die: **1 to 3 is negative,
+4 to 6 positive**. It costs nothing and changes nothing on any sheet; nothing adds dice to it, it cannot be rolled again, and it needs no turn. Units roll it, goals do not.
+
 ## 3. Maneuvers ✅ `maneuver.mjs`
 
 - Notation `"<N>d"`. Pool = N, **+2** reckless style, **+1** quickened, **+1** supported, plus bonus dice from scripts and boosts, plus all
@@ -64,7 +67,7 @@ Goals have `progressDice` against `difficulty` in the role threat plays against 
 | reckless | +2 dice; owner +1 threat | — |
 | cunning | target +1 threat | exactly one adversity or vehicle |
 | methodical | goal ±1 progress: + if the goal is on the owner's side, − otherwise (min 0) | exactly one goal |
-| supportive | target +1 strike die | exactly one character, ally or vehicle |
+| supportive | target +1 strike die | exactly one **other** character, ally or vehicle; never the owner itself (Q42) |
 
 - **Dazed** voids one successful die, strike or charge. Dazed and defensive each take the first eligible die in roll order that is not
   voided yet, dazed first: base dice, then reckless, quickened, supported, bonus and edge ones, which are eligible too (Q2).
@@ -165,6 +168,15 @@ One exception (owner, 2026-12-22): a strike card shows every die rolled, the tar
 cards also go on telling the threat a unit gains, from a strike or a condition, and the dice its guard or resistance removed, for enemies too.
 Known limit: a player's browser still receives the number, and the console can show it (ADR-0008).
 
+Players see neither an enemy's **power scale** nor how strong *shielded* or *unguarded* is on it (owner, 2026-12-22; Q46). The card of a strike goes on saying that
+scale changed its result.
+
+**A hidden unit is not named to players** (owner, 2026-12-22; Q44). A card on which it acts or is aimed at calls it "Unknown"; the GM, and an owner of the unit, read the
+name. This holds for every unit whose token was hidden when the card was made, except characters (lead's reading), and it stays so after the unit is revealed. The name is
+not in the message at all. Known limit: the message names the token by its id, and from the console that id leads to the name in the player's own copy of the world.
+
+**A damage type the player changed** for a target is shown on the card, for that target (owner, 2026-12-22; Q43).
+
 ## 5. Achievements ✅ `strike.mjs`, `targets.mjs`, `goals.mjs`
 
 Same machinery as strikes against a **goal**: progress dice instead of threat, `difficulty` instead of defense.
@@ -252,7 +264,8 @@ What players see of **hostile** units is a coarse readout, not numbers:
 - Threat ÷ defense: 0 guarded · ≤0.2 cautious · ≤0.6 exposed · ≤0.85 vulnerable · ≤1.1 defenseless · above, fatal opening.
 - Health by wounds remaining: untouched; then grazed / injured (3 left) / wounded (2) / critical (1), compressed for
   units with only 2 or 3 wounds.
-- Hostile goals show progress as a percentage of difficulty only.
+- Hostile goals show progress as a percentage of difficulty only. The progress dice a roll adds to one or takes from it stay visible on the chat card,
+  one by one (owner, 2026-12-22; Q45), though both together give the difficulty away.
 
 ## 9. Rerolls ✅ `rerolls.mjs`, `src/net/action-logic.mjs`
 
@@ -308,3 +321,9 @@ For the game's author. Each has a recommendation, or the owner's decision once t
 | Q38 | Do bonus dice count when hampering a goal? | No | **Decided 2026-12-22:** no, as it is. Edge dice do not count either and are not spent there. Implemented. |
 | Q39 | *Ramming* was stronger than *Basic Attack* at the same cost of 0. | 2d+1, dice limit 4, 2 threat on the rammer | **Decided 2026-12-22:** 2d, limit 3, 1 threat on the rammer. The owner's principle: basic actions must cost nothing and be balanced. Implemented in the shipped card; its threat is still text (WP-022). Three shipped cards marked basic keep their cost (*Power Strike* 2, *Supercharge Engine* 2, *Attack Support* 1; owner, same day): the principle is about basic actions that take the turn. |
 | Q40 | New with the effect catalogue: edge dice, guard dice, *unguarded* and the strength of conditions. | None of them exists | **Decided 2026-12-22** by the orchestrator, following the owner's wish that every number be variable: edge goes into the next roll with a pool, maneuvers included, and counts for each target of a strike, as bonus dice do; guard takes dice from the end of the next strike's pool; *unguarded* is −2 defense and adds up with *shielded*; all three pools end with the fight. Implemented in the rules. **To confirm:** skill checks do not take edge dice, and of several effects with the same condition the strongest counts. |
+| Q41 | The luck roll of the proofs (*Roll Luck*). | It does not exist | **Decided 2026-12-22**, a new rule: one die, 1 to 3 negative, 4 to 6 positive, for events that come purely from chance (§2). Implemented. |
+| Q42 | May a unit use the supportive style on itself? | Not checked | **Decided 2026-12-22:** no. It is refused and nothing is spent. Any token of the same linked unit counts as itself. Implemented. |
+| Q43 | A player changes the damage type of a strike in the dialog. Do the others learn it? | Not shown | **Decided 2026-12-22:** yes, on the card. Implemented. |
+| Q44 | Does the card of a hidden enemy give its name? | Yes | **Decided 2026-12-22:** no, players read "Unknown" (§4). Implemented for every hidden unit but characters, hidden allies included (lead's reading). |
+| Q45 | A roll at a hostile goal shows its progress dice one by one, while the goal itself shows a percentage. | Shown | **Decided 2026-12-22:** they stay visible. |
+| Q46 | May players see an enemy's power scale, and how strong *shielded* or *unguarded* is on it? | Not settled | **Decided 2026-12-22:** no, neither. For the sheets, the tracker and the dialogs (visual-identity G38). |

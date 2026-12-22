@@ -26,14 +26,15 @@ const sayIn = (language) => (key, values) => {
     return values[name];
   });
 };
+const nameOf = ({ name }) => name || "Unknown";
 const show = (type, system, { isGM = false, language = "en", texts = null } = {}) =>
-  cardContext(type, system, texts, { say: sayIn(language), isGM });
+  cardContext(type, system, texts, { say: sayIn(language), isGM, nameOf });
 
 const card = { state: "pending", name: "Laser", img: "laser.webp", rerolls: 0, boost: null };
 const target = { unit: "Scene.a.Token.b", name: "Drone", secret: true };
 
-function strikeCard({ defense = 4, secret = true, scale = 1, faces = [6, 6, 6, 6], ...pool }) {
-  const roll = { ...target, secret, scale, pool: strikePool({ abilityDice: 4, ...pool }), faces };
+function strikeCard({ defense = 4, secret = true, scale = 1, faces = [6, 6, 6, 6], damage, ...pool }) {
+  const roll = { ...target, secret, scale, damage, pool: strikePool({ abilityDice: 4, ...pool }), faces };
   const targets = [recordStrike(roll, defense)];
   return { ...card, targets, outcomes: targets.map(readStrike) };
 }
@@ -132,6 +133,8 @@ cards.push(
       { ...card, name: i ? "Pilot" : "", faces: [face], difficulty: 3 + ((i >> 2) % 4), help: i % 2 === 0, outcome },
     ]),
   ...MANEUVER_STYLES.map((style) => ["maneuver", maneuverCard({ style })]),
+  ["luck", { state: "committed", face: 3, outcome: "negative" }],
+  ["luck", { state: "committed", face: 4, outcome: "positive" }],
   ["maneuver", maneuverCard({ style: "methodical", hampering: true })],
   ["maneuver", maneuverCard({ faces: [1] })],
   ["maneuver", maneuverCard({ dazed: 1 })],
@@ -152,6 +155,38 @@ cards.push(
     },
   ],
 );
+
+describe("what else a card tells", () => {
+  it("a damage type that was chosen, for the target it was chosen for", () => {
+    const facts = (damage) => show("strike", strikeCard({ damage })).rolls[0].facts.slice(1);
+    expect([facts("ice"), facts(""), facts(undefined)]).toEqual([
+      ["Damage type chosen: ice"],
+      ["Damage type chosen: none"],
+      [],
+    ]);
+  });
+
+  it("the outcome of luck, in words and not by the die alone", () => {
+    const { kind, name, rolls } = show("luck", { state: "committed", face: 4, outcome: "positive" });
+    expect({ kind, name }).toEqual({ kind: "Luck roll", name: "" });
+    const label = "Luck die: positive";
+    expect(rolls).toEqual([{ dice: [{ kind: "luck", face: "4", result: "positive", label }], results: ["Positive"] }]);
+  });
+
+  it("the name each reader may know, wherever a card names a being", () => {
+    const hidden = { ...target, name: "" };
+    const strike = strikeCard({});
+    const power = { ...card, actionType: "power", targets: [hidden] };
+    const views = [
+      show("strike", { ...strike, targets: strike.targets.map((one) => ({ ...one, name: "" })) }),
+      show("maneuver", { ...maneuverCard({ style: "cunning" }), target: { ...hidden, hampering: false } }),
+      show("achievement", { ...achievementCard(1, [6]), target: { ...achievementCard(1, [6]).target, name: "" } }),
+      show("action", power),
+    ];
+    expect([views[0].rolls[0].target, views[2].rolls[0].target, views[3].targets[0]]).toEqual(Array(3).fill("Unknown"));
+    for (const view of views.slice(0, 3)) expect(resultsOf(view).at(-1)).toContain("Unknown");
+  });
+});
 
 describe("the buttons of a card that waits", () => {
   const owner = { type: "character", reroll: 1 };
@@ -175,7 +210,7 @@ describe("the buttons of a card that waits", () => {
 
 describe.each(["en", "pt-BR"])("in %s", (language) => {
   it("has a name for every button", () => {
-    const reader = { say: sayIn(language), isGM: false };
+    const reader = { say: sayIn(language), isGM: false, nameOf };
     const { actions } = cardContext("maneuver", maneuverCard({}), null, reader, ["reroll", "commit"]);
     expect(actions.map(({ id }) => id)).toEqual(["reroll", "commit"]);
   });

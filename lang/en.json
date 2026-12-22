@@ -20,6 +20,7 @@
     },
     "ChatMessage": {
       "skill": "Trait check",
+      "luck": "Luck roll",
       "maneuver": "Maneuver",
       "strike": "Strike",
       "achievement": "Achievement",
@@ -49,6 +50,7 @@
       "NotPermitted": "Your user role may not send requests to the Gamemaster. Ask them to allow \"Query Users\" in the permission configuration.",
       "NoAnswer": "The Gamemaster's client did not answer. The request may still have gone through: check the result before trying again.",
       "Failed": "The Gamemaster's client hit an error while handling the request, so it may be missing or incomplete. The details are in their browser console.",
+      "NotLoaded": "The Gamemaster's client could not load a part of the system, so nothing was done. Try again. If it happens again, the Gamemaster should reload the page.",
       "NotFound": "The document this refers to was not found. It may have been deleted.",
       "NotOwner": "You may not act for this document.",
       "SideNotGM": "Only a Gamemaster may change sides.",
@@ -65,6 +67,7 @@
     },
     "Target": {
       "completed": "This goal is already completed. The Gamemaster can reopen it.",
+      "self": "A unit cannot support itself: this style needs somebody else.",
       "none": "This action needs a target. Mark one first.",
       "wrongType": "This action cannot be aimed at that target.",
       "mixedSides": "All targets must be on the same side.",
@@ -100,13 +103,17 @@
       "NoAnswerTitle": "No answer",
       "AskAgain": "The Gamemaster's client did not answer. Ask again? It will not be done twice.",
       "UnitGone": "{name} is no longer there and takes nothing from this roll.",
+      "UnknownGone": "A target that players did not see is no longer there and takes nothing from this roll.",
       "GoalCompleted": "{name} was completed in the meantime, so this roll changes nothing for it.",
+      "UnknownCompleted": "A goal that players did not see was completed in the meantime, so this roll changes nothing for it.",
+      "Blind": "Blind roll: only the Gamemaster sees the card and decides about it.",
       "DiceCut": "{name}: {count} dice were left out, because no roll has more than 200 at one target."
     },
     "Card": {
       "NotByGM": "Not shown: only a GM can make a card.",
       "Broken": "This card cannot be shown. The details are in the browser console.",
       "Untrained": "Untrained",
+      "Unknown": "Unknown",
       "Boosted": "With {name}",
       "Rerolled": "Rerolled: {count}",
       "State": {
@@ -131,8 +138,14 @@
         "success": "Success",
         "critical": "Critical success!"
       },
+      "LuckOutcome": {
+        "negative": "Negative",
+        "positive": "Positive"
+      },
       "Successes": "Successes: {successes}",
       "Modifier": "From the action: +{modifier}",
+      "DamageChosen": "Damage type chosen: {damage}",
+      "DamageNone": "Damage type chosen: none",
       "ScaleBonus": "Of these, from power scale: {scaleBonus}",
       "Style": "Style: {style}",
       "StyleName": {
@@ -173,6 +186,7 @@
       "ConditionThreat": "+{count} threat",
       "Die": {
         "ability": "Ability die",
+        "luck": "Luck die",
         "strike": "Strike die",
         "focus": "Focus die",
         "threat": "Threat die",
@@ -190,7 +204,9 @@
         "none": "nothing",
         "success": "success",
         "strike": "strike",
-        "charge": "charge"
+        "charge": "charge",
+        "negative": "negative",
+        "positive": "positive"
       },
       "VoidedBy": {
         "resistance": "not rolled, resisted",
@@ -217,6 +233,87 @@
       "diseased": "Diseased",
       "immobilized": "Immobilized",
       "marked": "Marked"
+    },
+    "Cost": {
+      "decimalMark": ".",
+      "Line": {
+        "roll": "the card's own roll and numbers ({roll})",
+        "moreTypes": "more types of action it may ride on: {count}",
+        "turn": "the turn it takes pays for part of this",
+        "needs": "{factor}: {about}",
+        "byHand": "{effect}: {amount}",
+        "note": "{text} ({note})"
+      },
+      "Effect": {
+        "cleanse": "conditions removed",
+        "dice": "bonus dice for the roll",
+        "modifier": "flat modifier",
+        "boost": "an armed boost is lost",
+        "revive": "bring back a defeated unit, wounds healed",
+        "lostTurn": "turns lost by the target",
+        "extraTurn": "extra turns",
+        "weakness": "weakness to a damage type",
+        "resistance": "resistance to a damage type",
+        "cheaperCard": "another card costs less by",
+        "damageType": "changes the damage type",
+        "diceLimit": "raises the strike dice limit by",
+        "other": "something else, in points"
+      },
+      "Factor": {
+        "targets": "against or for {number} targets",
+        "allTargets": "against or for every target",
+        "units": "for a whole group",
+        "beside": "it comes on top of the roll",
+        "extra": "on an extra, which takes no turn",
+        "boost": "on a boost, which takes no turn",
+        "chance": "the chance of the die",
+        "roll": "depends on the roll",
+        "ownCondition": "needs a condition that only the user's cards give",
+        "anyCondition": "needs a condition that anyone may give",
+        "sometimes": "needs something that is sometimes true",
+        "seldom": "needs something that is seldom true",
+        "lastBreath": "Last Breath",
+        "onlySelf": "only for the user, though others could use it",
+        "onlyKind": "only for one kind of target",
+        "noStyles": "a maneuver without styles",
+        "oncePerFight": "once per fight",
+        "always": "no limitation",
+        "notSelf": "cannot target the user",
+        "noThreat": "the strike leaves no threat",
+        "noFriendlyReactions": "does not set off friendly reactions",
+        "defeatsUser": "defeats its user",
+        "object": "made into an object that enemies can destroy",
+        "focusPaidByOther": "someone else pays its focus",
+        "oneDamageType": "for one damage type only",
+        "later": "its effect comes later",
+        "oneTurn": "lasts one turn only",
+        "momentSometimes": "its moment comes sometimes",
+        "momentRarely": "its moment comes about once a fight",
+        "anyWeakness": "its damage type finds any weakness",
+        "noHostileReactions": "does not set off hostile reactions",
+        "longReach": "reaches a long range"
+      },
+      "Advice": {
+        "drawbacks": "Drawbacks pay for more than half of this card. Check that they really hurt whoever will use it.",
+        "held": "Limitations were held at × {factor}. More conditions than that make a card rare, not free.",
+        "endless": "A free card at cost 0 can be used without end in a turn. Consider a use limit.",
+        "loop": "This card gives the pool it costs.",
+        "notRead": "Not read: a note ({text}). Add its worth by hand.",
+        "badScript": "The script has problems, so its effects are not in this number.",
+        "badRoll": "The roll could not be read, so it counts as that of a basic card.",
+        "unused": "A correction fits no line any more ({line})."
+      },
+      "Category": {
+        "common": "Common",
+        "subBoss": "Sub-boss",
+        "boss": "Boss",
+        "majorBoss": "Major boss"
+      },
+      "Moment": {
+        "often": "Most rounds",
+        "sometimes": "Sometimes",
+        "rarely": "About once a fight"
+      }
     },
     "Script": {
       "Slot": {
@@ -528,87 +625,6 @@
       "Pick": {
         "smaller": "smaller",
         "larger": "larger"
-      }
-    },
-    "Cost": {
-      "decimalMark": ".",
-      "Line": {
-        "roll": "the card's own roll and numbers ({roll})",
-        "moreTypes": "more types of action it may ride on: {count}",
-        "turn": "the turn it takes pays for part of this",
-        "needs": "{factor}: {about}",
-        "byHand": "{effect}: {amount}",
-        "note": "{text} ({note})"
-      },
-      "Effect": {
-        "cleanse": "conditions removed",
-        "dice": "bonus dice for the roll",
-        "modifier": "flat modifier",
-        "boost": "an armed boost is lost",
-        "revive": "bring back a defeated unit, wounds healed",
-        "lostTurn": "turns lost by the target",
-        "extraTurn": "extra turns",
-        "weakness": "weakness to a damage type",
-        "resistance": "resistance to a damage type",
-        "cheaperCard": "another card costs less by",
-        "damageType": "changes the damage type",
-        "diceLimit": "raises the strike dice limit by",
-        "other": "something else, in points"
-      },
-      "Factor": {
-        "targets": "against or for {number} targets",
-        "allTargets": "against or for every target",
-        "units": "for a whole group",
-        "beside": "it comes on top of the roll",
-        "extra": "on an extra, which takes no turn",
-        "boost": "on a boost, which takes no turn",
-        "chance": "the chance of the die",
-        "roll": "depends on the roll",
-        "ownCondition": "needs a condition that only the user's cards give",
-        "anyCondition": "needs a condition that anyone may give",
-        "sometimes": "needs something that is sometimes true",
-        "seldom": "needs something that is seldom true",
-        "lastBreath": "Last Breath",
-        "onlySelf": "only for the user, though others could use it",
-        "onlyKind": "only for one kind of target",
-        "noStyles": "a maneuver without styles",
-        "oncePerFight": "once per fight",
-        "always": "no limitation",
-        "notSelf": "cannot target the user",
-        "noThreat": "the strike leaves no threat",
-        "noFriendlyReactions": "does not set off friendly reactions",
-        "defeatsUser": "defeats its user",
-        "object": "made into an object that enemies can destroy",
-        "focusPaidByOther": "someone else pays its focus",
-        "oneDamageType": "for one damage type only",
-        "later": "its effect comes later",
-        "oneTurn": "lasts one turn only",
-        "momentSometimes": "its moment comes sometimes",
-        "momentRarely": "its moment comes about once a fight",
-        "anyWeakness": "its damage type finds any weakness",
-        "noHostileReactions": "does not set off hostile reactions",
-        "longReach": "reaches a long range"
-      },
-      "Advice": {
-        "drawbacks": "Drawbacks pay for more than half of this card. Check that they really hurt whoever will use it.",
-        "held": "Limitations were held at × {factor}. More conditions than that make a card rare, not free.",
-        "endless": "A free card at cost 0 can be used without end in a turn. Consider a use limit.",
-        "loop": "This card gives the pool it costs.",
-        "notRead": "Not read: a note ({text}). Add its worth by hand.",
-        "badScript": "The script has problems, so its effects are not in this number.",
-        "badRoll": "The roll could not be read, so it counts as that of a basic card.",
-        "unused": "A correction fits no line any more ({line})."
-      },
-      "Category": {
-        "common": "Common",
-        "subBoss": "Sub-boss",
-        "boss": "Boss",
-        "majorBoss": "Major boss"
-      },
-      "Moment": {
-        "often": "Most rounds",
-        "sometimes": "Sometimes",
-        "rarely": "About once a fight"
       }
     }
   }
