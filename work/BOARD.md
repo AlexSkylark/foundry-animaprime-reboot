@@ -16,9 +16,9 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 020 and 021 done; 013 
 | O3 | Visual proofs | yes | 2026-12-22: still to come |
 | O4 | Keep id `animaprime`? (ADR-0002) | yes | 2026-12-22: no. New id `animaprime-reboot`; legacy worlds need a converter (WP-053) |
 | O5 | Script language (ADR-0005) | yes | 2026-12-22: visual blocks with control flow, GM only |
-| O6 | Rule questions Q1–Q28 | yes | 2026-12-22: Q13–Q16, Q18–Q22, Q24, Q28 answered; Q26 and Q27 left as they are. Q1–Q3, Q5, Q6, Q10–Q12, Q25 and Q29 answered; Q4 waits for them, with the design opinion they asked for (Fable: keep). Not brought: Q7, Q9, Q17, Q23 |
+| O6 | Rule questions Q1–Q28 | yes | 2026-12-22: Q13–Q16, Q18–Q22, Q24, Q28 answered; Q26 and Q27 left as they are. Q1–Q6, Q10–Q12, Q25 and Q29 answered; Not brought: Q7, Q9, Q17, Q23 |
 | O7 | Icon source / licence | no | |
-| O8 | Hosting for releases | yes | 2026-12-22: GitHub, `FoundryVTT-AnimaPrimeReboot`; created private and empty. First push and public visibility still to be confirmed |
+| O8 | Hosting for releases | yes | 2026-12-22: GitHub, `FoundryVTT-AnimaPrimeReboot`; private; first push 2026-12-22 (`be45d0e`), full history. Later pushes and public visibility are still asked |
 | O10 | Six conversion questions from WP-003 (end of its Result) | no | needed by WP-053; question 3 by WP-018 |
 | O9 | Standing permission to commit | yes | 2026-12-22: yes, each accepted package. Pushing is still asked |
 

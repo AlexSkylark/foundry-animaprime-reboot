@@ -141,6 +141,8 @@ structural template now; styling in WP-038). Size test: a 3-target strike messag
 
 Note: a strike's `dice[]` lists every resisted die, where the legacy card showed at most as many as were rolled.
 
+An enemy's defense is always secret (rules-spec §4): a strike message holds the outcome, never the defense or the total needed.
+
 **Accept:** messages persist and re-render after reload; `migrateData` in place; nothing rendered is stored in `content`.
 
 ### WP-016 · Combat and Combatant documents
@@ -291,10 +293,13 @@ tracker or its menus, and the two teams must be recognisable at a glance (not by
 **Depends** WP-014 · Skill difficulty; maneuver style with target hint (the marked basic maneuver only; any other maneuver rolls without
 asking); strike/achievement allocation as **one**
 dialog for all targets with a shared strike/focus budget (replaces the per-target windows and polling, D5).
+Show the total needed ("completes on 4+", "hits on 5+") only when the user may know it: never a player against a hostile unit, nor
+the difficulty of a hostile goal.
 
 ### WP-038 · Chat cards
 **Depends** WP-015, WP-031 · Renderers per card kind: dice grouped by kind with voided dice marked, result line,
-reroll/commit controls with correct visibility per user.
+reroll/commit controls with correct visibility per user. Name a tie in
+words ("held", "completed"); never show an enemy's defense to a player, not even in the DOM (rules-spec §4).
 
 ### WP-039 · Action HUD
 **Depends** WP-014, WP-031 · Frameless ApplicationV2 showing the acting unit's actions to its owner; re-renders only
