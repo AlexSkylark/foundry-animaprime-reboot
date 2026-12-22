@@ -22,6 +22,9 @@ Used in WP-013 (2026-12-22), Foundry 14.371.
   `game.socket.io.opts.path` to a wrong path and restore it later. Keep a log in `sessionStorage`: it survives the reloads.
 - A Chrome tab counts as hidden about 20 s after the last browser tool call on it, and is then really throttled (one timer a minute). Any
   call on it makes it visible again, so schedule events inside the page and read the log afterwards.
+- Slow upload: queue `ws.send` and define `bufferedAmount` on the socket object. Ended login: open `/join` in another tab during a drop.
+  Lost session: feed `game.socket.onpacket({ type: 2, nsp: "/", data: ["session", null] })`, then type 1.
+- Always run a control where the fault does harm (as with the drain hidden in WP-026), or a pass proves nothing.
 - Keep a `browser_batch` under a minute: one of about 100 s lost the extension's connection and all its output.
 
 See also [[foundry-common-runs-in-node]].

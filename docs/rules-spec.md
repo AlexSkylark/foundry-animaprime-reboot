@@ -21,11 +21,19 @@ Terminology: *unit* = character, adversity, ally or vehicle. *Owner* = the unit 
 | Focus | `actionDice` (characters only) | refills to `actionDiceMax` at combat start and by *Focus Mind* | up to 2 per strike/achievement |
 | Threat | `threatDice` | being struck without being wounded; several conditions and styles | reset to 0 when the unit is wounded, and at combat start/end |
 | Rerolls | `reroll` (characters, vehicles) | granted by the GM | one per reroll |
+| Edge | `edgeDice` | cards | **all** of it goes into the unit's next maneuver, strike or advancing achievement; reset to 0 when wounded (Q37) and when the fight ends |
+| Guard | `guardDice` | cards | **all** of it removes dice from the next strike against the unit; reset to 0 when wounded (Q37) and when the fight ends |
+| Counter | `counter.value` | whatever the GM's cards count; the GM names it (`counter.name`) | cards; reset to 0 when wounded (Q37) and when the fight ends. The name stays |
 
 **A wound takes all momentum** (Q37), whatever causes it, a strike or a card, and whatever the type of the unit: threat and strike dice go
-to 0, every condition ends (Q3), and the counter, edge dice and guard dice go to 0 too once units have them (WP-024). Charge, focus and
+to 0, every condition ends (Q3), and the counter, edge dice and guard dice go to 0 too. Charge, focus and
 rerolls stay. The strike that wounds first uses up the victim's guard dice, as any strike does. What a card gives after the wound, in the same
-action, stays. The unit that wounds loses nothing by it. ✅ `wounds.mjs`; ⬜ applied in WP-014, WP-024.
+action, stays. The unit that wounds loses nothing by it. ✅ `wounds.mjs`, and applied by the scripts of cards; ⬜ by strikes in WP-014.
+
+**Edge and guard dice** (Q40) exist only through cards: units start without any and no action of the basic packs but *Attack Support* gives some. Neither is
+chosen by the player: the next roll that takes them takes them all, wanted or not. Skill checks do not take edge dice, and a hampering achievement
+neither uses nor spends them (Q38). Guard dice are used up by one strike even if there were fewer dice to remove. In a strike at several
+targets each target uses its own.
 
 Goals have `progressDice` against `difficulty` in the role threat plays against defense.
 
@@ -38,7 +46,8 @@ Goals have `progressDice` against `difficulty` in the role threat plays against 
 
 ## 3. Maneuvers ✅ `maneuver.mjs`
 
-- Notation `"<N>d"`. Pool = N, **+2** reckless style, **+1** quickened, **+1** supported.
+- Notation `"<N>d"`. Pool = N, **+2** reckless style, **+1** quickened, **+1** supported, plus bonus dice from scripts and boosts, plus all
+  the owner's edge dice, rolled in this order. For quickened, supported and dazed, 1 is the rules' own strength (§6). The limit of 200 dice holds here too (§4).
 - Each die is looked up in the action's gain table (`r1`…`r6` → fail / strike / charge). There is no 3+ rule here.
 - Owner gains the tallied strike and charge dice. Cost is paid when the maneuver is rolled.
 - **Only the basic maneuver has styles** (owner, 2026-12-22; a rule the legacy never implemented). Specialized maneuver cards are
@@ -58,7 +67,7 @@ Goals have `progressDice` against `difficulty` in the role threat plays against 
 | supportive | target +1 strike die | exactly one character, ally or vehicle |
 
 - **Dazed** voids one successful die, strike or charge. Dazed and defensive each take the first eligible die in roll order that is not
-  voided yet, dazed first: base dice, then reckless, quickened and supported ones, which are eligible too (Q2).
+  voided yet, dazed first: base dice, then reckless, quickened, supported, bonus and edge ones, which are eligible too (Q2).
 - **Supported** is consumed by the roll.
 
 ## 4. Strikes ✅ `strike.mjs`, `targets.mjs`
@@ -74,21 +83,31 @@ of one linked actor are one target; unlinked copies are each their own.
 
 | Kind | Count |
 |---|---|
-| ability | N, **doubled** if the target is weak to the strike |
+| ability | N, **doubled** if the target is weak to the strike; a script may name another factor, and the larger of the two counts |
 | strike | chosen, ≤ min(owner `strikeDice`, action `sdl`) |
 | focus | chosen, ≤ min(2, owner `actionDice`); characters only |
 | threat | **all** of the target's `threatDice` — always, never optional |
 | bonus | chosen in the dialog, plus any from scripts/boosts |
-| condition | 1 if the owner is empowered |
+| edge | **all** of the owner's `edgeDice` |
+| condition | 1 if the owner is empowered (its strength, §6) |
 
-With several targets, strike and focus dice are one budget shared across them.
+With several targets, strike and focus dice are one budget shared across them. Edge dice are not shared: they are bonus dice, and bonus dice count for each
+target, so all of them are rolled against each one and spent once.
 
 **Resistance.** If the target has a resistance item whose *name* occurs in the strike's damage type (case-insensitive),
-remove `rating` dice from the **end** of the pool before rolling — i.e. condition dice first, then bonus, threat,
+remove `rating` dice from the **end** of the pool before rolling — i.e. condition dice first, then edge, bonus, threat,
 focus, strike and ability dice last. Only the first matching resistance counts. It never removes more dice than the
-pool holds (Q14).
+pool holds (Q14). A script may ignore points of it, never below 0.
 
-**Successes** = dice showing 3+, **−1** if the owner is weakened (minimum 0), then scaled:
+**Guard.** Then the target's `guardDice` remove as many dice from the end of what is left, whatever the damage type (Q40).
+
+**At most 200 dice** are rolled against one target; more are cut from the end after resistance and guard, and the GM is told. This is no rule of the
+game but a technical limit (`MAX_POOL_DICE`): it keeps a script that multiplies dice from freezing the table. For the same reason
+the pool lists at most 200 dice removed by resistance and 200 by guard, though all are counted.
+
+**Modifier.** What scripts add goes to M before scaling. A negative sum counts as 0.
+
+**Successes** = dice showing 3+, **−1** if the owner is weakened (its strength, §6; minimum 0), then scaled:
 
 - `scale = 2 ^ (owner.powerScale − target.powerScale)`.
 - `successes = floor(successes × scale)`; `modifier = floor(M × scale)`.
@@ -96,7 +115,7 @@ pool holds (Q14).
 **Voided successes.** The successes lost on the way are voided on specific dice, always the last unvoided success in
 the pool, so natural dice (ability, strike, focus) go last:
 
-1. weakened voids one;
+1. weakened voids one, or as many as its strength;
 2. then, when `scale < 1`, the lower scale voids successes until `floor(remaining × scale)` are left.
 
 So up to equal scale the unvoided successes are exactly `successes`. A higher scale voids nothing.
@@ -104,13 +123,14 @@ So up to equal scale the unvoided successes are exactly `successes`. A higher sc
 **Outcome.** With `total = successes + modifier`:
 
 - `total > target.defense` → **hit**: the target takes `1` wound — or `floor(total / defense)` wounds when
-  `scale > 1` — and loses its threat, strike dice, conditions, counter, edge and guard dice, as after any wound
+  `scale > 1` — plus the extra wounds of scripts, and loses its threat, strike dice, conditions, counter, edge and guard dice, as after any wound
   (§1, Q3, Q37).
 - otherwise → the target gains **threat** equal to the unvoided successes on natural dice — multiplied by `scale` when
   `scale > 1` — capped at `floor((abilityDice + 1) × scale)`. `abilityDice` is the number of ability dice rolled: it
   includes the weakness doubling, excludes resisted dice, and is not lowered by voided successes (Q16). The cap is never
-  below 1, so an unvoided success on a natural die always causes threat, however low the scale (Q25). Threat, bonus
-  and condition dice never generate threat.
+  below 1, so an unvoided success on a natural die always causes threat, however low the scale (Q25). Threat, bonus,
+  edge and condition dice never generate threat. `defense` is the effective one, with shielded and unguarded (§6). At a higher scale against
+  defense 0 the wounds are without limit; they stop at the unit's maximum.
 - No hit and zero `successes` → the strike is a **miss**, and causes no threat (Q13).
 
 Example: a weakened owner rolls ability dice 5, 5, 1 at equal scale and does not hit. The second 5 is voided; the target
@@ -123,17 +143,19 @@ gains 1 threat.
 1. The owner pays the card's charge. Whether it is hexed is read here.
 2. What happens *before* the roll: the boost's part first, then the action's. The player chooses dice from the pools as this leaves them, so a
    strike die gained here can be used at once.
-3. The player chooses. The strike and focus dice chosen, and all edge dice (WP-024), are paid when the roll is made, so the same dice are never on two pending rolls. For the
-   same reason supported ends now, and the guard dice of each target (WP-024) are used up now.
-4. The roll, for all targets at once. Everything the outcome depends on is fixed now and kept: dice by kind, scale, modifier, defense, weakened,
-   supported, hampering and so on. A reroll replaces faces only. What happens to a unit later does not change a roll that is already made.
-5. On commit: the results of all targets are worked out first, from what was kept, then applied to the pools as they are at that time, wounds included. Wounds
+3. The player chooses. The strike and focus dice chosen, and all edge dice, are paid when the roll is made, so the same dice are never on two pending rolls. For the
+   same reason supported ends now, and the guard dice of each target are used up now. ✅ `payment.mjs` for the pools.
+4. The roll, for all targets at once. Everything the outcome depends on is fixed now and kept: dice by kind, scale, modifier, weakened,
+   supported, hampering and so on, and the outcome for each target. What happens to a unit later does not change a roll that is already made. Only the
+   defense, or a goal's difficulty, is not kept, because every player receives the message. A reroll replaces the faces, reads the target's defense again
+   and adds what conditions had changed in it at the first roll. ✅ `roll-record.mjs`.
+5. On commit: the outcomes in the card are applied as they are, for all targets, to the pools as they are at that time, wounds included. Wounds
    stop at the unit's maximum. A goal that was completed while the roll was pending takes nothing from it, and nothing is refunded.
 6. What happens *after* the roll: the boost's part first, then the action's.
 
 So a unit wounded in its own action, or while its roll is pending, loses what it kept and gained until then, owes nothing for what it had spent, and
-keeps what it gains afterwards. Open for WP-014, with cases, in the [result of WP-023](../work/packages/WP-023-rule-decisions.md#order-for-wp-014-q9-q37): where the
-kept defense stays out of players' sight, and dice that a *before* rolls by itself.
+keeps what it gains afterwards. Open for WP-014, with cases, in the [result of WP-023](../work/packages/WP-023-rule-decisions.md#order-for-wp-014-q9-q37): dice that a
+*before* rolls by itself.
 
 **An enemy's defense is always secret** (owner, 2026-12-22). No player ever sees the defense of a hostile unit, nor the total needed to
 hit it: not in dialogs, chat cards, tooltips, the tracker or a sheet, and it is not stored in the chat message. The GM may see both.
@@ -149,32 +171,39 @@ Differences:
 - Exactly one target, a goal.
 - Completion needs `total >= difficulty` (a strike needs strictly more than defense — Q4).
 - No weakness, damage type, resistance, power scale, empowered or weakened.
-- **Supported** adds one bonus die and is consumed. Hampering consumes it without adding a die.
+- All the owner's edge dice are rolled after the bonus dice. Guard dice, extra wounds, ignored resistance and a factor for the ability dice do nothing here.
+- **Supported** adds one bonus die, or as many as its strength, and is consumed. Hampering consumes it without adding a die.
 - **Advancing vs. hampering** (`isHampering` in `sides.mjs`): a unit advances the goals of its own side and hampers those of the other. Sides
   are compared, not raw dispositions: a goal with a neutral or secret token is hostile (Q34).
   - same → advancing: on completion progress resets to 0 (Q5); otherwise progress += gain.
   - different → **hampering**: only natural dice are rolled; the goal can never be completed by this roll;
-    progress −= gain, minimum 0. Bonus dice do not count, whatever gives them, nor will edge dice (WP-024), which are not spent on it (Q38).
+    progress −= gain, minimum 0. Bonus dice do not count, whatever gives them, nor do edge dice, which are not spent on it (Q38).
 - A goal is **one-time** (the default) or **repeatable** (Q5). Completing a one-time goal marks it completed: it can no longer be
   a target of any action, the methodical style included, until the GM reopens it. Completing a repeatable goal leaves it open and counts
   the completion.
 
 ## 6. Conditions ✅ data + DoT/cost in `conditions.mjs` · strike and achievement effects in `strike.mjs` · ⬜ the rest applied in WP-014/016
 
-| Condition | Effect |
-|---|---|
-| burning | At the start of the unit's turn roll 1d6: on **6** it ends; otherwise +1 threat |
-| bleeding | Same, ends on **2** |
-| poisoned | Same, ends on **1** |
-| doomed | +2 threat at the start of the unit's turn |
-| dazed | Maneuvers lose one successful die |
-| quickened | Maneuvers roll +1 die |
-| empowered | Strikes roll +1 die |
-| weakened | Strikes lose one success |
-| hexed | Actions with a charge cost cost +1 |
-| shielded | +2 defense |
-| supported | The next maneuver or achievement rolls +1 die, then the condition ends |
-| diseased, immobilized, marked | No automation |
+| Condition | Effect at the rules' own strength | Own strength |
+|---|---|---|
+| burning | At the start of the unit's turn roll 1d6: on **6** it ends; otherwise +1 threat | 1 threat |
+| bleeding | Same, ends on **2** | 1 threat |
+| poisoned | Same, ends on **1** | 1 threat |
+| doomed | +2 threat at the start of the unit's turn | 2 threat |
+| dazed | Maneuvers lose one successful die | 1 die |
+| quickened | Maneuvers roll +1 die | 1 die |
+| empowered | Strikes roll +1 die | 1 die |
+| weakened | Strikes lose one success | 1 success |
+| hexed | Actions with a charge cost cost +1 | 1 charge |
+| shielded | +2 defense | 2 defense |
+| unguarded | −2 defense (Q40) | 2 defense |
+| supported | The next maneuver or achievement rolls +1 die, then the condition ends | 1 die |
+| diseased, immobilized, marked | No automation | none |
+
+**Strength** (Q40). A card may give a condition another strength than the rules' own, always a whole number above 0; below 1 the condition is not added. The strength
+replaces the number in the last column, nothing else: the die that ends a burn and the face it ends on stay. If several effects give a unit the same
+condition, they do not add up: the strongest counts. Shielded and unguarded are two conditions, and both count at once. Effective
+defense is never below 0. ✅ `conditionStrength`, `heldConditions`
 
 A wound removes every condition of the unit, good and bad (Q3, Q37). ⬜ WP-014. All temporary effects are removed when combat ends.
 
@@ -184,7 +213,10 @@ A wound removes every condition of the unit, good and bad (Q3, Q37). ⬜ WP-014.
 - **Reactions** may be used on someone else's turn. Everything else requires it to be the owner's turn.
 - A **boost** stays armed for its owner until their next action resolves. While armed, only actions of the boost's
   `actionTypes` may be used; the boost's before-resolve effect is combined with that action's. Cancelling the turn, or
-  retracting the boost, disarms it (Q6: the charge is not refunded).
+  retracting the boost, disarms it (Q6: the charge is refunded).
+- **Use limit.** The GM may limit how often a unit can use a card: so many times per turn, per round or per fight (`useLimit`). Without a number there is no limit, and no
+  shipped card has one. It is a tool, not a rule of balance (Q35). ⬜ Counted in WP-014 and WP-016; until then the field does nothing. Lead's reading, to be
+  confirmed there: the turn is the one in progress, whoever takes it; uses count for each unit and card; outside a fight nothing is counted.
 
 ## 8. Turn structure ✅ `turn-order.mjs` and readouts ✅ `readouts.mjs`
 
@@ -224,7 +256,7 @@ What players see of **hostile** units is a coarse readout, not numbers:
 
 - A character or vehicle with `reroll > 0` resolves rolls in two steps: the roll is shown, then the player either
   **commits** it or spends a reroll to roll again with the same choices. No result is applied before the commit; what the roll cost is paid already (§4).
-- A reroll rolls the same pool again, as it was fixed at the first roll. The dice in it stay paid and are not paid again (§4, Q9).
+- A reroll rolls the same pool again, as it was fixed at the first roll, against the defense or difficulty of now (§4, step 4). The dice in it stay paid and are not paid again (§4, Q9).
 - Units without rerolls commit immediately.
 
 ## 10. Open questions
@@ -269,6 +301,7 @@ For the game's author. Each has a recommendation, or the owner's decision once t
 | Q34 | Who may change sides during a fight? | No: its type decides in the tracker, its token for achievements | **Decided 2026-12-22:** adversities, allies, vehicles and goals, by the disposition of their token. Characters never. A friendly adversity counts as an ally wherever sides matter (goals, targets, acting after the human players), and a hostile ally as an adversity (orchestrator's reading). A defense is secret while its unit is hostile and may be shown while it is friendly, whatever the type; allies are controlled by the GM only. WP-025. |
 | Q35 | Should the system enforce balance limits on cards (uses per turn, highest amounts, no lost turns)? | None | **Decided 2026-12-22:** no. Nothing is blocked; a guide for the GM teaches balance, and every number in an effect is variable. Limits exist only as tools the GM may set on a card. WP-024, WP-027. |
 | Q36 | Is one step of power scale meant to be as strong as it is, and does it count in the recommended cost? | Doubles or halves successes | **Decided 2026-12-22:** it is meant so: a step is an order of magnitude of power. Fights are balanced at equal scale and unbalanced on purpose when scales differ. It has no influence on the recommended cost. Used in play twice: a party at 0 with one ally at 1 against a colossus at 1, and several corvettes at 1 against a battleship at 2. Only the difference between striker and target counts, so units of different scales may share a side. |
-| Q37 | What does a wound take besides threat and conditions? | Nothing | **Decided 2026-12-22**, a new rule: the wounded unit loses all momentum, so also all its strike dice, and its counter goes to 0; for every type of unit, wounded by a strike or by a card. Edge and guard dice go to 0 as well (Fable's recommendation, which the owner asked to follow, same day). Charge, focus and rerolls stay, and so does what a card gives after the wound in the same action. The rule is implemented in `wounds.mjs`; WP-014 and WP-024 apply it. |
-| Q38 | Do bonus dice count when hampering a goal? | No | **Decided 2026-12-22:** no, as it is. Edge dice will not count either, nor be spent there (WP-024). Implemented for bonus dice. |
+| Q37 | What does a wound take besides threat and conditions? | Nothing | **Decided 2026-12-22**, a new rule: the wounded unit loses all momentum, so also all its strike dice, and its counter goes to 0; for every type of unit, wounded by a strike or by a card. Edge and guard dice go to 0 as well (Fable's recommendation, which the owner asked to follow, same day). Charge, focus and rerolls stay, and so does what a card gives after the wound in the same action. Implemented in `wounds.mjs` and for wounds from cards; WP-014 applies it to strikes. |
+| Q38 | Do bonus dice count when hampering a goal? | No | **Decided 2026-12-22:** no, as it is. Edge dice do not count either and are not spent there. Implemented. |
 | Q39 | *Ramming* was stronger than *Basic Attack* at the same cost of 0. | 2d+1, dice limit 4, 2 threat on the rammer | **Decided 2026-12-22:** 2d, limit 3, 1 threat on the rammer. The owner's principle: basic actions must cost nothing and be balanced. Implemented in the shipped card; its threat is still text (WP-022). **Open:** three shipped cards marked basic have a cost (*Power Strike* 2, *Supercharge Engine* 2, *Attack Support* 1); whether the principle covers them is with the owner, and they stay as they are. |
+| Q40 | New with the effect catalogue: edge dice, guard dice, *unguarded* and the strength of conditions. | None of them exists | **Decided 2026-12-22** by the orchestrator, following the owner's wish that every number be variable: edge goes into the next roll with a pool, maneuvers included, and counts for each target of a strike, as bonus dice do; guard takes dice from the end of the next strike's pool; *unguarded* is −2 defense and adds up with *shielded*; all three pools end with the fight. Implemented in the rules. **To confirm:** skill checks do not take edge dice, and of several effects with the same condition the strongest counts. |

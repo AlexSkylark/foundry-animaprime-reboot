@@ -48,6 +48,14 @@
       "boost": {},
       "reaction": {},
       "extra": {}
+    },
+    "ChatMessage": {
+      "skill": {},
+      "maneuver": {},
+      "strike": {},
+      "achievement": {},
+      "action": {},
+      "condition": {}
     }
   },
   "packs": [

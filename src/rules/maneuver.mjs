@@ -1,3 +1,6 @@
+import { conditionStrength } from "./conditions.mjs";
+import { layOutPool } from "./dice.mjs";
+
 /** What one face of the die yields on a maneuver's gain table. */
 export const GAIN = /** @type {const} */ ({ FAIL: 0, STRIKE: 1, CHARGE: 2 });
 
@@ -18,73 +21,73 @@ export const STYLE_TARGETS = /** @type {const} */ ({
   supportive: ["character", "ally", "vehicle"],
 });
 
+/** Where a die of a maneuver comes from, in roll order. */
+export const MANEUVER_DICE = /** @type {const} */ (["base", "reckless", "quickened", "supported", "bonus", "edge"]);
+
+/** @typedef {import("./conditions.mjs").Held} Held */
+
 /**
- * @param {number} baseDice
- * @param {{ style?: string, quickened?: boolean, supported?: boolean }} [options]
- * @returns {number} dice to roll
+ * The dice of a maneuver, by where they come from.
+ * @param {number} baseDice  The N of the action's "Nd" roll.
+ * @param {object} [options]
+ * @param {string} [options.style]
+ * @param {Held} [options.quickened]
+ * @param {Held} [options.supported]
+ * @param {number} [options.bonusDice]  From scripts and boosts.
+ * @param {number} [options.edgeDice]   All the edge dice the owner has.
+ * @returns {{ rolled: typeof MANEUVER_DICE[number][], cut: number }}  The dice to roll, in roll order, and how many more
+ *   there would be without `MAX_POOL_DICE`. Tell the GM.
  */
-export function maneuverPoolSize(baseDice, { style = "regular", quickened = false, supported = false } = {}) {
-  return baseDice + (style === "reckless" ? 2 : 0) + (quickened ? 1 : 0) + (supported ? 1 : 0);
+export function maneuverPool(baseDice, { style = "regular", quickened, supported, bonusDice = 0, edgeDice = 0 } = {}) {
+  const { rolled, cut } = layOutPool([
+    ["base", baseDice],
+    ["reckless", style === "reckless" ? 2 : 0],
+    ["quickened", conditionStrength("quickened", quickened)],
+    ["supported", conditionStrength("supported", supported)],
+    ["bonus", bonusDice],
+    ["edge", edgeDice],
+  ]);
+  return { rolled, cut };
 }
 
 /**
  * Resolves a maneuver roll.
  *
- * `faces` must be in roll order and have exactly `maneuverPoolSize()` entries:
- * the base dice first, then the two reckless dice, then the quickened die, then
- * the supported die.
- *
  * @param {object} input
- * @param {number[]} input.faces
+ * @param {ReturnType<typeof maneuverPool>} input.pool  Built with the same `style`.
+ * @param {number[]} input.faces      One face per rolled die, in roll order.
  * @param {Record<1|2|3|4|5|6, 0|1|2>} input.gain   Gain table: face -> GAIN value.
  * @param {string} [input.style]
- * @param {boolean} [input.quickened]
- * @param {boolean} [input.supported]
- * @param {boolean} [input.dazed]
+ * @param {Held} [input.dazed]
  * @returns {{
  *   strike: number, charge: number,
- *   dice: { face: number, source: "base"|"reckless"|"quickened"|"supported", gain: "strike"|"charge"|null, cancelledBy: "dazed"|"defensive"|null }[],
+ *   dice: { face: number, source: typeof MANEUVER_DICE[number], gain: "strike"|"charge"|null, cancelledBy: "dazed"|"defensive"|null }[],
  *   bonusStrike: number,
  *   ownerThreatDelta: number,
  *   targetEffect: null | "threat+1" | "progress±1" | "strike+1",
  * }}
  */
-export function resolveManeuver({
-  faces,
-  gain,
-  style = "regular",
-  quickened = false,
-  supported = false,
-  dazed = false,
-}) {
-  const reckless = style === "reckless";
-  const extra = (reckless ? 2 : 0) + (quickened ? 1 : 0) + (supported ? 1 : 0);
-  const baseCount = faces.length - extra;
-  if (baseCount < 0) throw new Error("Fewer dice than the style and conditions require");
-
-  const sources = [
-    ...Array(baseCount).fill("base"),
-    ...(reckless ? ["reckless", "reckless"] : []),
-    ...(quickened ? ["quickened"] : []),
-    ...(supported ? ["supported"] : []),
-  ];
+export function resolveManeuver({ pool, faces, gain, style = "regular", dazed = false }) {
+  if (faces.length !== pool.rolled.length) {
+    throw new Error(`Expected ${pool.rolled.length} faces for this pool, got ${faces.length}`);
+  }
   const dice = faces.map((face, i) => {
     const g = gain[face];
     return {
       face,
-      source: sources[i],
+      source: pool.rolled[i],
       gain: g === GAIN.CHARGE ? "charge" : g === GAIN.STRIKE ? "strike" : null,
       cancelledBy: null,
     };
   });
 
-  // Dazed and the defensive style each void one successful die, bonus dice included (Q2).
-  const cancel = (reason, predicate) => {
-    const die = dice.find((d) => !d.cancelledBy && predicate(d));
-    if (die) die.cancelledBy = reason;
+  // Dazed and the defensive style void the first successful dice, bonus dice included (Q2).
+  const cancel = (reason, count, predicate) => {
+    const found = dice.filter((d) => !d.cancelledBy && predicate(d)).slice(0, count);
+    for (const die of found) die.cancelledBy = reason;
   };
-  if (dazed) cancel("dazed", (d) => d.gain !== null);
-  if (style === "defensive") cancel("defensive", (d) => d.gain === "strike");
+  cancel("dazed", conditionStrength("dazed", dazed), (d) => d.gain !== null);
+  if (style === "defensive") cancel("defensive", 1, (d) => d.gain === "strike");
 
   const tally = (kind) => dice.filter((d) => d.gain === kind && !d.cancelledBy).length;
   const bonusStrike = style === "aggressive" ? 1 : 0;
@@ -94,7 +97,7 @@ export function resolveManeuver({
     charge: tally("charge"),
     dice,
     bonusStrike,
-    ownerThreatDelta: style === "defensive" ? -1 : reckless ? 1 : 0,
+    ownerThreatDelta: style === "defensive" ? -1 : style === "reckless" ? 1 : 0,
     targetEffect:
       style === "cunning"
         ? "threat+1"

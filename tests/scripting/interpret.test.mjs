@@ -131,28 +131,49 @@ describe("wounds", () => {
   const hurt = (more) => unit("a", {}, { conditions, ...more });
   const wound = (change, amount, keep) => ({ ...pool("target", change, amount, "wounds"), ...(keep && { keep }) });
 
-  it("reset threat and clear every condition, unless the card keeps them", () => {
-    const both = (keep) => {
-      const result = after([wound("add", 1, keep)], { targets: [hurt()] });
-      expect(values(result)["a system.health.value"]).toBe(2);
-      return [values(result)["a system.threatDice"], result.conditions.length];
-    };
-    expect([undefined, "nothing", "threat", "conditions", "both"].map(both)).toEqual([
-      ...[
-        [0, 2],
-        [0, 2],
-        [undefined, 2],
-        [0, 0],
-        [undefined, 0],
-      ],
-    ]);
+  /** One of each pool, and what every wound takes of it besides threat. */
+  const full = { ...{ actionDice: 2, reroll: 1, edgeDice: 2, guardDice: 1 }, counter: { value: 4, name: "Rage" } };
+  const lost = {
+    ...{ "a system.strikeDice": 0, "a system.edgeDice": 0, "a system.guardDice": 0, "a system.counter.value": 0 },
+  };
+  const wounded = { "a system.health.value": 2 };
+
+  it("take the unit's momentum, except what the card keeps (Q3, Q37)", () => {
+    const threat = { "a system.threatDice": 0 };
+    const cases = [
+      [undefined, { ...wounded, ...lost, ...threat }, 2],
+      ["nothing", { ...wounded, ...lost, ...threat }, 2],
+      ["threat", { ...wounded, ...lost }, 2],
+      ["conditions", { ...wounded, ...lost, ...threat }, 0],
+      ["both", { ...wounded, ...lost }, 0],
+      ["everything", wounded, 0],
+    ];
+    for (const [keep, changes, cleared] of cases) {
+      const result = after([wound("add", 1, keep)], { targets: [unit("a", full, { conditions })] });
+      expect(values(result), keep).toEqual(changes);
+      expect(result.conditions, keep).toHaveLength(cleared);
+    }
+  });
+  it("say nothing of a pool the unit does not have", () => {
+    const system = { health: { value: 0, max: 2 }, threatDice: 1 };
+    const bare = { id: "a", type: "adversity", system, conditions: [] };
+    expect(values(after([wound("add", 1)], { targets: [bare] }))).toEqual({
+      ...{ "a system.health.value": 1, "a system.threatDice": 0 },
+    });
+  });
+  it("take what was gained before, and nothing of what comes after", () => {
+    const gain = pool("target", "add", 2, "strike");
+    const strike = (blocks) => values(after(blocks))["a system.strikeDice"];
+    expect(strike([gain, wound("add", 1)])).toBe(0);
+    expect(strike([wound("add", 1), gain])).toBe(2);
+    expect(strike([gain, wound("add", 1), gain])).toBe(2);
   });
   it("are caused by setting the number higher too; healing touches nothing else", () => {
     expect(after([wound("set", 3)], { targets: [hurt()] })).toMatchObject({ conditions: [{}, {}] });
     for (const heals of [wound("remove", 1), wound("set", 0), wound("add", -1), wound("set", 1)]) {
       const result = after([heals], { targets: [hurt()] });
       expect(result.conditions).toEqual([]);
-      expect(Object.keys(values(result))).not.toContain("a system.threatDice");
+      expect(Object.keys(values(result)).filter((key) => key !== "a system.health.value")).toEqual([]);
     }
   });
   it("never pass what the unit can take, and one more on the fallen changes nothing", () => {
@@ -173,7 +194,7 @@ describe("wounds", () => {
   it("keep something only where the card can say so", () => {
     const odd = after([wound("remove", -1, "both")], { targets: [hurt()] });
     expect(odd).toEqual(after([wound("remove", -1)], { targets: [hurt()] }));
-    expect(values(odd)).toEqual({ "a system.health.value": 2, "a system.threatDice": 0 });
+    expect(values(odd)).toEqual({ ...wounded, "a system.threatDice": 0, "a system.strikeDice": 0 });
     expect(odd.conditions).toHaveLength(2);
   });
   it("come before what later blocks add", () => {
@@ -203,7 +224,7 @@ describe("the strength of a condition", () => {
   it("behaves as missing when it is damaged", () => {
     for (const strengths of [null, undefined, "3", { shielded: null }, { shielded: "3" }, { shielded: NaN }]) {
       const self = unit("self", {}, { conditions: ["shielded"], strengths });
-      expect(amountOf(strengthOf("shielded"), { self })).toBe(null);
+      expect(amountOf(strengthOf("shielded"), { self })).toBe(2);
       expect(after([strong("marked", 2)], { self }).conditions).toHaveLength(1);
       expect(advance(context({ self }), after([], { self })).self.conditions).toEqual(["shielded"]);
     }
@@ -216,10 +237,12 @@ describe("the strength of a condition", () => {
     expect(after([strong("marked", 0), strong("marked", -1), strong("shielded", 0)], held).conditions).toEqual([]);
     expect(after([strong("marked", stat("self", "progress"))], held)).toMatchObject({ conditions: [], skipped: [{}] });
   });
-  it("can be read: 0 without the condition, nothing when only the rules know it", () => {
+  it("can be read: the rules' own without another, 0 without the condition, nothing for a marker", () => {
     expect(amountOf(strengthOf("shielded"), held)).toBe(3);
     expect(amountOf(strengthOf("marked"), held)).toBe(0);
-    expect(amountOf(strengthOf("dazed"), held)).toBe(null);
+    expect(amountOf(strengthOf("dazed"), held)).toBe(1);
+    const marked = { self: unit("self", {}, { conditions: ["marked"] }) };
+    expect(amountOf(strengthOf("marked"), marked)).toBe(null);
     const more = strong("shielded", math(strengthOf("shielded"), "add", n(1)));
     expect(after([more, more], held).conditions).toMatchObject([{ strength: 5 }]);
   });
@@ -590,6 +613,15 @@ describe("values", () => {
     expect(amountOf(math(stat("self", "progress"), "add", n(2)))).toBe(null);
     expect(amountOf(math(n(2), "add", stat("self", "progress")))).toBe(null);
   });
+  it("divide, rounded down", () => {
+    const by = (left, right) => amountOf({ type: "divide", left: n(left), right: n(right) });
+    expect([by(7, 2), by(6, 2), by(1, 2), by(0, 2)]).toEqual([3, 3, 0, 0]);
+    const below = { type: "divide", left: n(-7), right: n(2) };
+    expect(amountOf(math(below, "add", n(9)))).toBe(5);
+    // Nothing can be divided by 0: the number does not exist.
+    expect(by(3, 0)).toBe(null);
+    expect(amountOf({ type: "divide", left: stat("self", "progress"), right: n(2) })).toBe(null);
+  });
   it("pick", () => {
     expect(["smaller", "larger"].map((which) => amountOf(pick(which, n(2), n(5))))).toEqual([2, 5]);
     expect(amountOf(pick("smaller", n(2), stat("self", "progress")))).toBe(null);
@@ -686,6 +718,9 @@ describe("tests", () => {
         .at(-1);
     expect([0, 1, 3, 4, 5, 6].map((threat) => seen(threat))).toEqual(readouts);
     expect(seen(5, { conditions: ["shielded"] })).toBe("vulnerable");
+    expect(seen(5, { conditions: ["shielded"], strengths: { shielded: 5 } })).toBe("exposed");
+    expect(seen(4, { conditions: ["unguarded"] })).toBe("fatalOpening");
+    expect(seen(4, { conditions: ["unguarded"], strengths: { unguarded: 1 } })).toBe("defenseless");
     const blocks = [pool("target", "set", 5, "threat"), condition("target", "add", "shielded")];
     expect(after([...blocks, when(lookAt("target", "defenseless"), [note("yes")])]).notes).toEqual([]);
     const goal = { id: "g", type: "goal", system: {}, conditions: [] };
@@ -740,6 +775,11 @@ describe("a card that needs a target and has none", () => {
       "a repeat": repeat(count, onTarget),
       "a test after another": when({ type: "all", tests: [some, has] }, []),
       self: pool("self", "add", 1, "threat"),
+      "a repeat divided by the number of targets": repeat({ type: "divide", left: n(4), right: count }, onTarget),
+      "a branch on a division by the number of targets": when(
+        { type: "compare", left: { type: "divide", left: n(4), right: count }, operator: "atMost", right: n(1) },
+        [onTarget],
+      ),
       "a strength that does not matter": condition("self", "remove", "dazed", stat("target", "strike")),
       "a note with that word": note("target"),
     };
@@ -763,6 +803,7 @@ describe("a card that needs a target and has none", () => {
       ],
       "after a stop that is never reached": [forEach(stop), when(some, [stop]), repeat(count, stop), onTarget],
       "after a branch that is always taken": [when(always, [], [stop]), onTarget],
+      "a repeat with a division": [repeat({ type: "divide", left: n(3), right: n(2) }, onTarget)],
       "the strength of a condition": [condition("self", "add", "dazed", stat("target", "strike"))],
       "after a loop over units": [forEachUnit("enemies"), onTarget],
       "a repeat with the smaller of two": [repeat(pick("larger", count, n(1)), onTarget)],

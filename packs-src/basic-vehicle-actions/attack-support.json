@@ -12,7 +12,7 @@
     "scriptValidations": "",
     "scriptBeforeResolve": "",
     "scriptAfterResolve": "",
-    "effect": "The friendly unit adds a bonus die to their STRIKE.",
+    "effect": "The friendly unit gains 1 EDGE die, which it adds to its next roll.",
     "trigger": "A friendly unit is about to use a STRIKE action."
   },
   "effects": [],

@@ -3,7 +3,7 @@
 |                 |                                                                        |
 | --------------- | ---------------------------------------------------------------------- |
 | **Lead**        | lead-engine                                                            |
-| **State** | first half (pure) done: gate passed, F1 to F5 fixed; second half to be planned from its list |
+| **State** | done, both halves accepted; not run in Foundry. Items 13 to 24 belong to other packages |
 | **Base commit** | `bf92b09`                                                              |
 | **Branch**      | shared working tree on `main`; the orchestrator commits                |
 | **Depends on**  | WP-018 (done); the second half on WP-025 (done)                        |
@@ -116,7 +116,7 @@ card field); B3, B4, B5, F1 and J1 as boosts. _Unguarded_ was tested with a mock
   mechanics on one unit share it. Several can come later as an optional field that chooses among fixed slots, without a new version.
 - **Dice are rolled by the caller.** A script that needs dice answers `needsRoll` with how many and which, and changes nothing. The GM's client rolls them as a real,
   visible roll and runs the script again with the faces. The same faces give the same result. Not offered in requirements, where one could click until it passes.
-- **A wound from a card is a full wound**: threat to 0 and all conditions cleared, also when wounds are `set` higher, once however many are caused. `keep` changes that. Wounds stop
+- **A wound from a card is a full wound** (since Q37 it also takes strike dice, counter, edge and guard dice, and there is a fifth `keep`): threat to 0 and all conditions cleared, also when wounds are `set` higher, once however many are caused. `keep` changes that. Wounds stop
   at the maximum, where gaining one changes nothing at all. What a later block adds stays, so a card may wound and then daze.
 - **`extraWounds` was added** to the list I was given. After a hit the target's conditions are already gone, so "1 wound more against a marked target" (B10) can only be told before
   the roll.
@@ -134,7 +134,7 @@ card field); B3, B4, B5, F1 and J1 as boosts. _Unguarded_ was tested with a mock
   saved scripts: as a new choice "remove dice" it would be possible. `keep` is all or nothing: a wound cannot halve the threat, though a script can read it before and set it after.
 - **In the rules, out of reach of a script:** at most 2 focus dice in a roll; the numbers of the maneuver styles; the face that ends burning, bleeding and poisoned (6, 2, 1), and their d6;
   the thresholds of the threat readout; the success threshold of a die; each step of power scale doubling or halving.
-- **In rules that a strength will make variable** (second half): dazed, quickened, empowered, weakened, hexed, shielded, supported, doomed, the threat of the three damage conditions.
+- **Variable since the second half**, by a strength: dazed, quickened, empowered, weakened, hexed, shielded, supported, doomed, the threat of the three damage conditions.
 - **On the card:** cost, ability dice and modifier, strike dice limit and number of targets are typed numbers, not values. "Costs 1 less for each…" cannot be built.
 
 ### Weight
@@ -151,74 +151,68 @@ Of 60 kB. Texts are separate. It is a third more scripting before a sheet or tra
 
 ### The second half: what the system must supply
 
-This is the brief of the next package half. **[decided]** marks what the orchestrator decided on 2026-12-22 and the owner may still change.
-Effect ids are those of `6cfcba3`; the catalogue has been renumbered since.
+**[decided]** marks what the orchestrator decided on 2026-12-22 and the owner may still change. Effect ids are those of `6cfcba3`; the catalogue has been renumbered since.
 
-**0. Write the rules first.** `docs/rules-spec.md` gets edge dice, guard dice, Unguarded and the strength of conditions before items 7 to 12 are written in `src/rules`.
+**Done** (0 to 12 and 25). What they became:
 
-**Stored data** (`src/data`), all whole numbers from 0 unless said
+| Item | Now |
+|---|---|
+| 0 Rules | `docs/rules-spec.md` §1, §3 to §7, Q37, Q38, Q40 |
+| 1 Edge, guard | `system.edgeDice`, `system.guardDice` on the four types of unit |
+| 2 Counter | `system.counter.value` and `.name` |
+| 3 Looming | The fields existed. What a script's change must cause is with item 19 |
+| 4 Strength | Flag `flags["animaprime-reboot"].strength` of the ActiveEffect, absent for the rules' own; `conditionsOf(actor)` in `src/data/actor-models.mjs` reads it |
+| 5 Use limits | `system.useLimit: { times, per }` on every action; `times` null is unlimited. **The field only**: nothing counts yet |
+| 6 Unguarded | In `CONDITIONS`, so the registry offers it. −2 defense |
+| 7 Strengths | Every rule takes a condition as false, true (the rules' own strength) or a whole number: `conditionStrength(id, held)` |
+| 8 Readout | `threatReads` counts both conditions with their strengths |
+| 9 Strike | `strikePool({ …, abilityFactor, edgeDice, ignoredResistance, guardDice })`, `resolveStrike({ …, extraWounds })`; ceiling `MAX_POOL_DICE` = 200 for each target, `cut` tells how many are missing |
+| 10 Achievement | `achievementPool({ …, edgeDice })`; hampering rolls natural dice only (Q38) |
+| 11 Maneuver | `maneuverPool(baseDice, { …, bonusDice, edgeDice })`, whose result goes into `resolveManeuver({ pool, … })` |
+| 12 Edge, guard | `ownerAfterRoll` and `targetAfterRoll` in `src/rules/payment.mjs` |
+| 25 Attack Support | Text only: "The friendly unit gains 1 EDGE die, which it adds to its next roll." Its script is for WP-022, below |
 
-1. `edgeDice`, `guardDice` on units (character, adversity, ally, vehicle).
-2. `counter: { value, name }` on units; the name is text of the GM, shown on the sheet. Goals need none: a change is skipped there.
-3. `reroll`, `loomingTurns` and `health.value` exist. A script writes `system.loomingTurns` by itself: raising it on a goal that is not looming must turn `looming` on, and
-   reaching 0 by a script must do what reaching 0 by a round does.
-4. The strength of a condition, on whatever holds the condition (its ActiveEffect), absent when it is the rules' own.
-5. Use limits on cards, as the ROADMAP says.
+**Open: context for `runScript`** (WP-014)
 
-**Conditions** (`src/rules/conditions.mjs`)
-
-6. **[decided]** `{ id: "unguarded", … }`, "Unguarded" / "Desprotegido", with an icon and `ANIMAPRIME.Condition.unguarded` in both languages. Defense −2 without a strength. The registry offers it at
-   once. The threat readout keeps the word "exposed". A unit may be Shielded and Unguarded at once; the two add up.
-7. Rules that read a strength, each with today's number as default: `effectiveDefense` (shielded, unguarded), `strikePool` (empowered), `resolveStrike` (weakened), `maneuverPoolSize` and
-   `resolveManeuver` (quickened, supported, dazed), `achievementPool` (supported), `chargeCost` (hexed), `resolveDamageOverTime`, doomed.
-8. `interpret.mjs` calls `effectiveDefense` in one place (`threatReads`), with `shielded` only. When its inputs change, that call must pass the strengths and `unguarded`.
-
-**Inputs of the rolls** (`src/rules/strike.mjs`, `maneuver.mjs`)
-
-9. Strike: `dice` → `bonusDice`; `ignoredResistance` → resistance less that many, not below 0; `abilityFactor` → instead of `weakness`, the larger of the script's and the dialog's 2; `modifier` → added to the
-   card's M before scaling (the rules count a negative sum as 0); `extraWounds` → added to `wounds` only on a hit. **One ceiling on the dice of a whole pool**, all sources together: a factor of 99 on the ability
-   dice has none today. It is for technical safety and for the 2 kB of a message (`architecture.md` §6), never for balance; the GM is told when it cuts.
-10. Achievement: `dice` and `modifier`. The other three are not offered there, but a boost may carry them: ignore them. **Hampering** drops all bonus dice in `achievementPool`, so a script's `dice`, and edge with them, do nothing
-    there. Either keep that and say it on the card, or let them in: a rule, so for the owner. Until then keep today's, and do not spend edge on a hampering roll.
-11. Maneuver: `dice[0]` more dice in `maneuverPoolSize`, with a source of their own in the faces ("bonus").
-12. **[decided]** Edge dice go into the owner's next roll with a pool, maneuvers included, then 0. Guard dice are removed from the end of the pool of the next strike against that unit, then 0; in a strike at several
-    targets each spends its own.
-
-**Context for `runScript`** (`src/documents`, pipeline)
-
-13. Every unit: `id`, `side`, `type`, `system`, `conditions`, `strengths`. **`side` is always given**, for the user, targets, `units` and goals: without one, units count as allies of a user without one and as enemies of any other.
-    It comes from WP-025, the token's, or `sideOnSheet` without a token.
+13. Every unit: `id`, `side`, `type`, `system`, `conditions`, `strengths`. The last two come from `conditionsOf(actor)`: `conditions` are its keys, `strengths` only the entries that are numbers.
+    **`side` is always given**, for the user, targets, `units` and goals: without one, units count as allies of a user without one and as enemies of any other. It comes from WP-025, the token's,
+    or `sideOnSheet` without a token. The rules take `conditionsOf(actor)` as it is (`strikePool({ empowered: held.empowered })`).
 14. `units`: the fighters of the combat, user included, no goals, each being once, as `turnUnits` finds them, without those marked defeated. **[decided]** Without hidden combatants either, so that no count tells the players that somebody
     hides. The user stays in, hidden or not. Outside a fight leave `units` and `round` out.
 15. `round`; for a boost also `boosted`, the type of the action.
 16. `rolls`: outcomes of `src/rules`, with `dice[].face`; one for a maneuver.
 17. The `needsRoll` loop: roll, show the dice, add to `faces`, store them with the action, run again. A repeat of the query must use the stored faces. **One list for each card and slot**: every run counts its
     rolls from 0, so with a shared list a boost's first die would silently be the action's first die too. Damaged faces are asked for again; the pipeline must then replace the stored entry at `roll.index`, not append.
+    Dice of a `before` are rolled ahead of the player's choice, so a player who gives up afterwards has seen them: still open in the result of WP-023.
 
-**Applying the result**
+**Open: the order and applying the result** (WP-014, WP-016)
 
-18. Order: boost `before`, `advance`, action `before`, roll, the pipeline's own results, `advance`, boost `after`, `advance`, action `after`. The two changes of a roll are added up, factors by the larger.
-19. `changes` as before. Wounds that reach the maximum mark the unit defeated, whoever caused them. **And back:** healing below the maximum clears the mark, or a revived unit (G7) stays outside every group by item 14.
-20. `conditions` with `strength`: create or update with it. Without: create plain, no strength left over from before. In the same step as `changes`, as a wound comes with both.
-21. `disarmed`: take the armed boost from those units; its cost stays paid, unless decided otherwise.
-22. **[decided]** At the end of a fight edge, guard and counter go to 0. The counter's name stays.
+18. The order of rules-spec §4, which replaces what stood here. Charge is paid, hexed read (`chargeCost`). Boost `before`, `advance`, action `before`; their two changes of the roll are added up, factors by the larger. The
+    player chooses from the pools as this leaves them. **At the roll** the dice are paid with `ownerAfterRoll` (strike and focus chosen, all edge; no edge when hampering) and `targetAfterRoll` for each target of a strike (all
+    guard), and supported ends. Take the pools **into the roll before** clearing them. Everything the outcome depends on is kept: the `pool`, modifier, defense, scale, the strengths of weakened and dazed, extra wounds. A reroll
+    changes faces only. On commit: the results of all targets, `advance`, boost `after`, `advance`, action `after`.
+    An edge die gained in `after` waits for the next roll; one gained in `before` goes into this one.
+19. `changes` as before: they already hold what a wound takes (Q37), so write them as they are. A strike's own wound goes through `poolsAfterStrike`. Wounds can be `Infinity` at a higher scale against defense 0, which *unguarded* makes likelier: stop them at the
+    maximum. Wounds that reach it mark the unit defeated, whoever caused them. **And back:** healing below the maximum clears the mark, or a revived unit (G7) stays outside every group by item 14.
+    A script writes `system.loomingTurns` by itself: raising it on a goal that is not looming must turn `looming` on, and reaching 0 by a script must do what reaching 0 by a round does.
+20. `conditions` with `strength`: create or update the effect with the flag of item 4. Without: create it plain, no strength left over from before. In the same step as `changes`, as a wound comes with both.
+    An effect of another source with the same condition stays, and the strongest counts, so removing a condition must remove all of them.
+21. `disarmed`: take the armed boost from those units; its cost stays paid, unless decided otherwise. Q6 refunds a boost that is cancelled or retracted, and does not speak of one lost to an enemy: WP-019 should ask.
+22. **[decided]** At the end of a fight `edgeDice`, `guardDice` and `counter.value` go to 0; `counter.name` stays (WP-016). Doomed gives `conditionStrength("doomed", held)` threat, and `resolveDamageOverTime` takes the strength as third argument.
+    **Use limits** (WP-014 refuses, WP-016 starts a new turn, round, fight): a proposal is in rules-spec §7, to be confirmed. Where the uses are stored is open; a cancelled turn or action must give them back.
 
-**Showing it**
+**Open: showing it**
 
-23. Edge, guard, counter with its name, and the strength of a condition are visible to players like conditions are: on the sheet, and the strength also in the condition's name and tooltip ("+3 defense", not the rules' "+2").
+23. Edge, guard, counter with its name, and the strength of a condition are visible to players like conditions are: on the sheet (WP-033, the character's too), and the strength also in the condition's name and tooltip ("+3 defense", not the rules' "+2").
     What the readouts hide of an enemy stays hidden: an enemy's defense may not be worked out from anything shown (owner: always secret), so an enemy's strength of Shielded or Unguarded needs a look before it is shown.
+    The card sheet (WP-035) shows `useLimit`; its three periods have texts. Chat cards (WP-015) meet new die kinds and reasons: take them from `DIE_KINDS`, `VOID_REASONS` and `MANEUVER_DICE` (new: `edge`; `guard`; `bonus`, `edge`), and tell
+    the GM of `cut`.
 24. Editor (WP-042): offer what `isOffered` allows with `inside`, the types of the blocks around; hide a field when `matters` says no; leave a field with `initial: null` out until the GM adds it, and
     remove it to clear it (a stored `null` is a problem). It still needs to know no block by name.
 
-**Shipped cards**
+**Open: shipped card** (WP-022). *Attack Support* (K7) has an empty script. It should be, as tested in `effects.test.mjs`: requirements "number of targets = 1" and "the target is on the user's side"; after: "the target's edge dice: gain 1".
 
-25. **Attack Support** (`packs-src/basic-vehicle-actions/attack-support.json`, K7) has an empty script, and no other package lists it. It should be, as tested in `effects.test.mjs`: requirements "number of targets = 1" and "the target
-    is on the user's side"; after: "the target's edge dice: gain 1". Its text says "to their STRIKE", while edge goes into the next roll with a pool: change the text, or it promises something else.
-
-**For the owner, not to be built before an answer**
-
-- Does a wound empty the counter? The catalogue says so for D6; nothing does it now. A card can: "the target's counter: set to 0".
-- Bonus and edge dice on hampering (item 10).
+**Answered:** a wound always empties the counter (Q37). Bonus and edge dice do nothing when hampering (Q38).
 
 **Left out**
 
@@ -327,3 +321,92 @@ exception. 11,365 without targets: none of the 5,725 refused up front got throug
 
 2026-12-22: first half accepted. Diff and fixes read; the gate passed and F1 to F5 are fixed. Nothing here has run in Foundry, and no pipeline calls it yet.
 The second half is planned from its list. Answered by the owner the same day: a wound always empties the counter and also takes all strike dice (Q37); bonus and edge dice do not count when hampering (Q38).
+
+## Second half
+
+Items 0 to 12, the scripting side of Q37, `divide` and the text of *Attack Support*, on `e011f4d`. By the lead alone.
+
+**Changed:** `src/rules/` (`conditions`, `dice`, `strike`, `maneuver`, `index`; new `payment`), `src/scripting/` (`registry`, `interpret`, `operators`, `target-need`, README), `src/data/actor-models.mjs` and `item-models.mjs`,
+`packs-src/basic-vehicle-actions/attack-support.json`, `docs/rules-spec.md`, keys `Script.Keep.*`, `Script.Value.divide`, `Condition.unguarded` and `UseLimit.*`, tests of all of these.
+
+### Decisions to know
+
+- **A condition reaches the rules as false, true or a number.** True means the rules' own strength, so every caller that passes booleans is still right. ADR-0006 says "plain booleans"; proposed text below.
+- **Several effects with one condition:** the strongest counts. They do not add up, or two cards of +3 would do what one card of +6 does without anybody meaning it.
+- **No migration code.** The new fields never existed, and their defaults mean what an old unit or card was.
+- **`divide` is a value of its own**, not an operator of `math`, because its sentence has to say "rounded down".
+- **`conditionStrength` as a script value now gives the rules' own number** when no strength is stored; before it was unknown there. It differs from `f76043e`, but no card could have been written with it: no editor and no pipeline exist.
+- **Ceiling of 200 dice** for each target. Many targets have no common ceiling: WP-014 should watch the size of the message.
+
+### Verified
+
+- **Results are the same as before when nothing new is used.** The rules of `e011f4d` against these, 199,996 different strikes and as many achievements, maneuvers, defenses, costs and damage rolls: all equal.
+- **Saved scripts:** 23,306 different scripts of the old format against the interpreter of `e011f4d`. 49,248 runs without a wound: equal. Old `keep: "both"` rewritten as `everything`: equal. Of 1,740 runs that may wound, 35 differ, as Q37 orders. 23,952 runs that read `conditionStrength`
+  were set aside, see above. 142,500 sentences in both languages: equal, wound blocks aside. The legacy engine on the shipped cards, 768 states: equal.
+- 23,259 different scripts of the new format, every entry among them: no exception, slowest 3.9 ms. 9,200 without targets: none of the 4,716 refused up front got through.
+- The real `common` of 14.371 in Node: old units and cards load with the defaults, partial updates work, wrong values are cleaned or refused, `effectiveDefense` is right for six combinations (with a stand-in for `appliedEffects`, which only the client has), the 13 shipped cards load unchanged.
+- 64 mutations of the new code, after a control run that had to pass: 5 survived. Two change nothing that can be seen, three showed missing tests, now added, and are caught.
+- Lint, format, boundaries, i18n and all tests: see the hand-over.
+
+### Weight
+
+esbuild, minified, in memory; gzipped in brackets. Of 60 kB.
+
+| | `e011f4d` | Now |
+|---|---|---|
+| scripting without the converter | 20.4 kB (7.4) | 21.5 kB (7.7) |
+| entry with all scripting | 50.5 kB (18.6) | 53.4 kB (19.6), partly others' unfinished work |
+
+**The budget gets tight** before a pipeline, tracker or sheet exists. Loading the converter on demand gives back 3.9 kB.
+
+### Not verified
+
+- Nothing ran in Foundry: neither the models on a real document, nor the flag on a real effect, nor the token attributes. No build.
+- Balance. The use limit does nothing yet.
+- The icon of *Unguarded* (`skull-crack.svg`, in the repository before) has the same open question of licence as the others.
+- The pt-BR texts were read by me only.
+
+### Proposed for files outside the scope
+
+- **ADR-0006**, second point of the decision: "Rule functions receive each condition as false, true (held with the rules' own strength) or a whole number above 0 (a strength given by a card), read from the actor's applied effects by `conditionsOf`." Third point: "*Shielded* and *unguarded* are applied the same way".
+- ROADMAP: WP-014, 016 and 022 take their items of the list above; WP-053 has nothing to migrate for the new fields.
+
+### Gate, second half
+
+**Verdict:** **pass with follow-ups** (lead-quality, 2026-12-22, uncommitted tree on `e011f4d`, files as of 16:44). The rules follow the spec, nothing changes without the new inputs, and wounds in scripts take what Q37 says. F1 is small and
+should be closed together with F1 of WP-015; F2 is a question of rules; F3 is the budget.
+
+| Check | Result |
+|---|---|
+| `npm run lint` · `format:check` · `check:boundaries` · `check:i18n` | clean, 328 keys × 2 |
+| `npx vitest run` | 28 files, 1510 passed, on the shared tree |
+| Second implementation of mine from the text of §1, §3 to §6, 2 seeds | 120,000 each of strikes, achievements, maneuvers, damage rolls, costs, sets of effects and payments: all equal. 8,132 of the strikes met the 200-dice ceiling, 4,467 gave infinite wounds |
+| The same inputs without anything new, against `e011f4d` | 29,754 strikes, about as many achievements and maneuvers, and 120,000 damage rolls: identical |
+| Second script interpreter of mine, brought to Q37, `divide` and strengths | 133,465 different scripts, 831,220 runs: equal in every field, all five `keep` choices; slowest 4.3 ms |
+| Scripts of the format of `e011f4d`, old interpreter against new | 76,434 different valid scripts: equal in result, `advance` and sentences in both languages. Set aside: 46,644 runs that read `conditionStrength`, and 3,074 that may wound, of which 385 differ, as Q37 orders |
+| 9,648 damaged versions of the 8 saved scripts | no exception; none that is refused does anything |
+| Models in the real `common` of 14.371, in Node | an old unit and card load with the defaults; partial updates keep the rest; no migration is needed |
+
+**Findings**
+
+- **F1, the 200-dice ceiling does not cover dice that are not rolled** (`layOutPool`). A script may set edge and guard dice to 999,999 each. `strikePool({ abilityDice: 2, edgeDice: 999999, guardDice: 999999 })` rolls 2 dice and returns
+  999,999 in `guarded`. The chat card then draws each of them: 136 MB of HTML, 2.4 s in Node before a browser has it. The ceiling is there "to keep a script from freezing the table". Resistance does the same.
+- **F2, edge dice against several targets: to confirm.** The pool is built for each target and takes "all" edge dice, so 3 edge dice on a strike at 3 targets are rolled 9 times and paid once. Strike and focus dice are one budget shared by the
+  targets. The code follows the text of §4; neither the text nor Q40 says that this multiplication is meant.
+- **F3, budget:** the entry with all of `src/scripting` is **61.9 kB** minified (22.3 gzipped), with WP-015 in it, measured in memory. The limit is 60, and there is no pipeline, sheet, tracker or editor yet. Without scripting, which nothing imports today,
+  it is 37.8 kB (27.7 on `e011f4d`). The converter must leave the entry (3.9 kB), and the rest needs a decision before WP-022.
+
+**Read and agreed:** strongest effect counts, also against the rules' own strength; `conditionStrength` with a damaged strength counts as the rules' own; the counter's name survives a wound; Q6 in §7 now says what the owner decided.
+
+**Not verified:** anything in Foundry, so neither the flag on a real effect, nor `appliedEffects`, nor the token attribute `counter.value`; `useLimit`, which does nothing yet; the build and `npm run check` as a whole; balance. I made no mutations of my own.
+
+### Fixes after the gate, second half
+
+- **F1**, with F1 of WP-015: `layOutPool` still counts every die, but lists at most 200 removed by resistance and 200 by guard. Dice rolled, `cut` and results do not change. Details and checks in the
+  [result of WP-015](WP-015-chat-message-types.md#after-the-gate).
+- **F2:** confirmed by the orchestrator as built: edge dice are bonus dice and count for each target. Written into rules-spec §4 and Q40.
+- **F3:** decided by the orchestrator: scripting becomes a file of its own, loaded on demand by the GM's client (architecture §6). WP-022 builds it.
+
+### Acceptance by the orchestrator, second half
+
+2026-12-22: accepted. Diffs read; the gate passed and F1 to F3 are answered. ADR-0006 has the proposed text. Nothing here has run in Foundry, and no pipeline calls it yet; use limits do nothing before WP-014.

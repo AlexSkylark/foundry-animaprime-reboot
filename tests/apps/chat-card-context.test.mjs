@@ -1,0 +1,170 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { cardContext } from "../../src/apps/chat-card-context.mjs";
+import { ACTION_TYPES } from "../../src/config/constants.mjs";
+import {
+  readAchievement,
+  readManeuver,
+  readStrike,
+  recordAchievement,
+  recordManeuver,
+  recordStrike,
+} from "../../src/data/roll-record.mjs";
+import { CONDITIONS } from "../../src/rules/conditions.mjs";
+import { MANEUVER_DICE, MANEUVER_STYLES, maneuverPool } from "../../src/rules/maneuver.mjs";
+import { DIE_KINDS, VOID_REASONS, achievementPool, strikePool } from "../../src/rules/strike.mjs";
+
+const file = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
+const languages = { en: JSON.parse(file("lang/en.json")), "pt-BR": JSON.parse(file("lang/pt-BR.json")) };
+
+/** Throws for a key without text and for a value the text asks for and does not get. */
+const sayIn = (language) => (key, values) => {
+  const found = key.split(".").reduce((node, part) => node?.[part], languages[language]);
+  if (typeof found !== "string") throw new Error(`No text in ${language}: ${key}`);
+  return found.replace(/\{(\w+)\}/g, (_, name) => {
+    if (values?.[name] === undefined) throw new Error(`No ${name} for ${key}`);
+    return values[name];
+  });
+};
+const show = (type, system, { isGM = false, language = "en", texts = null } = {}) =>
+  cardContext(type, system, texts, { say: sayIn(language), isGM });
+
+const card = { state: "pending", name: "Laser", img: "laser.webp", rerolls: 0, boost: null };
+const target = { unit: "Scene.a.Token.b", name: "Drone", secret: true };
+
+function strikeCard({ defense = 4, secret = true, scale = 1, faces = [6, 6, 6, 6], ...pool }) {
+  const roll = { ...target, secret, scale, pool: strikePool({ abilityDice: 4, ...pool }), faces };
+  const targets = [recordStrike(roll, defense)];
+  return { ...card, targets, outcomes: targets.map(readStrike) };
+}
+function achievementCard(difficulty, faces, hampering = false) {
+  const pool = achievementPool({ abilityDice: faces.length, hampering });
+  const record = recordAchievement({ ...target, pool, faces, hampering }, difficulty);
+  return { ...card, target: record, outcomes: [readAchievement(record)] };
+}
+function maneuverCard({ style = "regular", hampering = false, faces = [1, 3, 6], dazed = 0 } = {}) {
+  const pool = { rolled: maneuverPool(faces.length).rolled };
+  const record = recordManeuver({ pool, faces, gain: { 1: 0, 2: 0, 3: 1, 4: 1, 5: 1, 6: 2 }, style, dazed });
+  const aimed = ["cunning", "methodical", "supportive"].includes(style);
+  return { ...card, ...record, target: aimed ? { ...target, hampering } : null, outcomes: [readManeuver(record)] };
+}
+const resultsOf = (view) => view.rolls.flatMap(({ results }) => results);
+
+describe("a strike", () => {
+  it("does not tell a player how many wounds, while the defense is secret", () => {
+    const system = strikeCard({ scale: 2, defense: 3 });
+    expect(resultsOf(show("strike", system))).toEqual(["Obliterating hit! Drone takes several wounds."]);
+    expect(resultsOf(show("strike", system, { isGM: true }))).toEqual(["Obliterating hit! Drone takes 2 wounds."]);
+    expect(resultsOf(show("strike", { ...system, ...strikeCard({ scale: 2, defense: 3, secret: false }) }))).toEqual([
+      "Obliterating hit! Drone takes 2 wounds.",
+    ]);
+  });
+
+  it("shows a player the same whatever the defense, when the kind of outcome is the same", () => {
+    const seen = (options) => JSON.stringify(show("strike", strikeCard(options)));
+    expect(seen({ defense: 4 })).toBe(seen({ defense: 9 }));
+    expect(seen({ defense: 1, scale: 2 })).toBe(seen({ defense: 3, scale: 2 }));
+  });
+
+  it.each([
+    [{ defense: 3 }, "Critical hit! Drone takes a wound."],
+    [{ defense: 4, faces: [6, 6, 1, 1] }, "Drone gains 2 threat."],
+    [{ defense: 4, faces: [1, 1, 1, 1] }, "The strike misses Drone."],
+    [{ abilityDice: 1, bonusDice: 3, faces: [1, 6, 1, 1] }, "Drone withstands the strike."],
+  ])("%j", (options, result) => {
+    expect(resultsOf(show("strike", strikeCard(options)))).toEqual([result]);
+  });
+
+  it("shows every die rolled, and counts those that were not", () => {
+    const system = strikeCard({ strikeDice: 3, threatDice: 2, resistance: 1, guardDice: 4, faces: [6, 6, 1, 1] });
+    expect(show("strike", system).rolls[0].dice).toEqual([
+      { kind: "ability", face: "6", result: "success", label: "Ability die: success" },
+      { kind: "ability", face: "6", result: "success", label: "Ability die: success" },
+      { kind: "ability", face: "1", result: "none", label: "Ability die: nothing" },
+      { kind: "ability", face: "1", result: "none", label: "Ability die: nothing" },
+      { kind: "strike", face: "×3", result: "voided", label: "Strike die ×3: not rolled, guard dice" },
+      { kind: "threat", face: "×1", result: "voided", label: "Threat die: not rolled, guard dice" },
+      { kind: "threat", face: "×1", result: "voided", label: "Threat die: not rolled, resisted" },
+    ]);
+  });
+});
+
+it("shows few elements however many dice were not rolled", () => {
+  const everything = { strikeDice: 5, focusDice: 2, threatDice: 9, bonusDice: 9, empowered: 9 };
+  const system = strikeCard({
+    ...everything,
+    edgeDice: 999_999,
+    resistance: 20,
+    guardDice: 1_000_013,
+    faces: [6, 6, 1, 1],
+  });
+  expect(show("strike", system).rolls[0].dice.length).toBeLessThan(20);
+});
+
+describe("any card", () => {
+  it("keeps its name and picture when the item is gone, and passes the item's texts on as they were written", () => {
+    expect(show("strike", strikeCard({}))).toMatchObject({ name: "Laser", img: "laser.webp", texts: [] });
+    const texts = { description: "<b>x</b>", effect: "", additionalEffect: "y" };
+    expect(show("strike", strikeCard({}), { texts }).texts).toEqual(["<b>x</b>", "y"]);
+  });
+
+  it("says that it waits or was cancelled, not that it was committed", () => {
+    const stateOf = (state) => show("strike", { ...strikeCard({}), state }).state;
+    expect([stateOf("pending"), stateOf("cancelled")].every(Boolean)).toBe(true);
+    expect(stateOf("committed")).toBe("");
+  });
+});
+
+/** Every branch of every card. */
+const cards = [
+  ...[4, 9].flatMap((defense) => [strikeCard({ defense }), strikeCard({ defense, scale: 2 })]),
+  ...[1, 1 / 2].map((scale) => strikeCard({ defense: 9, scale })),
+  strikeCard({ faces: [1, 1, 1, 1] }),
+  strikeCard({ secret: false, scale: 4, defense: 2 }),
+  { ...strikeCard({}), state: "cancelled", rerolls: 2, boost: { name: "Overload" } },
+  strikeCard({ abilityDice: 0, bonusDice: 1, faces: [6] }),
+].map((system) => ["strike", system]);
+cards.push(
+  ...[1, 2, 3, 4, 5, 6]
+    .flatMap((face) => ["failure", "partial", "success", "critical"].map((o) => [face, o]))
+    .map(([face, outcome], i) => [
+      "skill",
+      { ...card, name: i ? "Pilot" : "", faces: [face], difficulty: 3 + ((i >> 2) % 4), help: i % 2 === 0, outcome },
+    ]),
+  ...MANEUVER_STYLES.map((style) => ["maneuver", maneuverCard({ style })]),
+  ["maneuver", maneuverCard({ style: "methodical", hampering: true })],
+  ["maneuver", maneuverCard({ faces: [1] })],
+  ["maneuver", maneuverCard({ dazed: 1 })],
+  ["achievement", achievementCard(1, [6])],
+  ["achievement", achievementCard(5, [6])],
+  ["achievement", achievementCard(5, [1])],
+  ["achievement", achievementCard(5, [6], true)],
+  ["achievement", achievementCard(5, [1], true)],
+  ...ACTION_TYPES.map((actionType) => ["action", { ...card, actionType, targets: [target] }]),
+  [
+    "condition",
+    {
+      state: "committed",
+      conditions: CONDITIONS.flatMap(({ id }) => [
+        { id, face: null, ended: false, threatGain: 1 },
+        { id, face: 6, ended: true, threatGain: 0 },
+      ]),
+    },
+  ],
+);
+
+describe.each(["en", "pt-BR"])("in %s", (language) => {
+  it("has a text for everything each card can say", () => {
+    for (const [type, system] of cards) expect(() => show(type, system, { language, isGM: true })).not.toThrow();
+    for (const [type, system] of cards) expect(() => show(type, system, { language })).not.toThrow();
+  });
+
+  it("has a name for every die and a word for everything that keeps one from counting", () => {
+    const say = sayIn(language);
+    const keys = [
+      ...[...DIE_KINDS, ...MANEUVER_DICE].map((kind) => `Die.${kind}`),
+      ...[...VOID_REASONS, "dazed", "defensive"].map((reason) => `VoidedBy.${reason}`),
+    ];
+    for (const key of keys) expect(say(`ANIMAPRIME.Card.${key}`)).toBeTruthy();
+  });
+});

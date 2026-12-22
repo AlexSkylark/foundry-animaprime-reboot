@@ -87,8 +87,8 @@ describe("how sentences are put together", () => {
   });
   it("says what is optional only where it matters", () => {
     const wound = pool("target", "add", 1, "wounds");
-    expect(after(wound, { ...wound, keep: "both" })).toBe(
-      "the target's wounds: gain 1 (a wound clears threat and conditions); the target's wounds: gain 1 (a wound keeps threat and conditions)",
+    expect(after(wound, { ...wound, keep: "everything" })).toBe(
+      "the target's wounds: gain 1 (a wound takes threat, strike, edge and guard dice, the counter and all conditions); the target's wounds: gain 1 (a wound takes nothing else)",
     );
     const lost = { ...pool("target", "remove", 1, "wounds"), keep: "both" };
     expect(after(lost, { ...pool("target", "add", 1, "charge"), keep: "both" })).toBe(
@@ -98,6 +98,13 @@ describe("how sentences are put together", () => {
     expect(after(daze, { ...daze, change: "remove" })).toBe(
       "the user's conditions: add Dazed (strength: 2); the user's conditions: remove Dazed",
     );
+  });
+  it("says that a division is rounded down", () => {
+    const half = { type: "divide", left: stat("self", "charge"), right: n(2) };
+    expect(both(script({ before: [{ type: "addDice", amount: half }] }), "before")).toEqual([
+      "Before the roll: add bonus dice: (the user's charge dice ÷ 2, rounded down)",
+      "Antes da rolagem: adicionar dados de bônus: (dados de carga do usuário ÷ 2, arredondado para baixo)",
+    ]);
   });
   it("reads the newer blocks", () => {
     const blocks = [

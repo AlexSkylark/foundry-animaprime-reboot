@@ -86,7 +86,9 @@ Start-of-turn conditions and looming goals hang off the Combat lifecycle callbac
 - Derived values are getters on the model (`isDefeated`, `progressPercent`, `gainTable`), never stored.
 - Combat-time state lives in `Combat.system`, not in flags or initiative. Core creates combats and combatants without a
   type (`base`): register our models for `base` too.
-- Chat cards are ChatMessage sub-types with a schema (ADR-0007). Target size: under 2 kB per message.
+- Chat cards are ChatMessage sub-types with a schema (ADR-0007). A card holds what the roll fixed and its outcome; `src/data/roll-record.mjs`
+  reads the rest back through the rules. Never the defense, the difficulty or the total needed: every client receives every message. Counts and
+  lists have limits, and a card is drawn only if a GM made it. Sizes: §6.
 
 ## 5. User interface
 
@@ -105,14 +107,20 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 
 | Measure | Budget | Legacy |
 |---|---|---|
-| `animaprime.mjs`, production build | ≤ 60 kB | ~180 kB unminified, 27 requests |
+| `animaprime.mjs`, production build, the file every client loads | ≤ 60 kB | ~180 kB unminified, 27 requests |
+| `src/scripting` as its own file, loaded on demand by the GM's client | ≤ 30 kB | in the above |
 | `animaprime.css`, production build | ≤ 40 kB | 88 kB |
 | Runtime npm dependencies | 0 | 0 (plus 2 modules) |
 | External network requests | 0 | Google Fonts |
 | Database writes to resolve one action | ≤ 1 per affected document + 1 message | 4–10 sequential |
-| Stored size of one roll message | ≤ 2 kB | tens of kB |
+| Stored size of one roll message | ordinary strike at up to 5 targets ≤ 2 kB; everything at once at 3 targets about 2 kB | tens of kB |
 | Timers used for sequencing | 0 | 5 |
 | Re-render on an unrelated actor update | none | whole tracker and HUD |
+
+**Scripting is a file of its own** (2026-12-22). With all of `src/scripting` in it, the entry measured 61.9 kB before there was a pipeline, a
+sheet or a tracker; without it, 37.8 kB. Scripts run on the GM's client only (ADR-0008) and only the GM edits them, so players never need this code.
+WP-022 loads it with a dynamic `import()`, and nothing the entry imports may import `src/scripting` statically. The converter of old scripts
+stays out of it too, and is loaded only when a world is converted (WP-053).
 
 ## 7. Tooling
 

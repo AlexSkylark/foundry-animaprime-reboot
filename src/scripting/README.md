@@ -47,11 +47,14 @@ something to skip: a script does all it says or nothing. `tests/scripting/saved-
   roll whoever its targets are.
 - "The unit in question" exists only inside `forEachUnit`, which goes through a group as it is when the loop begins, seen from the user's side. "Allies"
   are the others on that side, without the user. The fallen are in no group and no count. "The target" keeps its meaning in there.
-- Wounds stop at the unit's maximum. When they go up, threat is reset and every condition cleared, good and bad, as with any wound (rules-spec Q3), unless
-  the block says what to `keep`. What a later block adds stays. Healing touches nothing else. At the maximum nothing goes up, so there is no wound
-  and threat and conditions stay. Wounds already above it (the maximum was lowered) stay too, until something lowers them.
+- Wounds stop at the unit's maximum. When they go up, the unit loses what any wound takes (rules-spec Q3, Q37, `wounds.mjs`): threat, strike dice, the counter, edge and guard
+  dice go to 0 and every condition is cleared, good and bad. A pool it does not have is skipped. `keep` saves only what it names: `nothing` (the default), `threat`,
+  `conditions`, `both` of these, or `everything`, which takes nothing else at all. What a later block adds stays, what an earlier one added is lost. Healing touches nothing else. At the
+  maximum nothing goes up, so there is no wound and all stays. Wounds already above it (the maximum was lowered) stay too, until something lowers them.
 - A condition added without a strength has the number the rules give it. With one, it takes that number, also if it was there; below 1 nothing is
-  added. `conditionStrength` is 0 without the condition and unknown when only the rules know it.
+  added. `conditionStrength` is 0 without the condition, the rules' own number when none is stored, and unknown for a condition without a number (marked, diseased, immobilized).
+- `divide` rounds down, also below 0 (−7 by 2 is −4). A division by 0 is an unknown number, like one the unit does not have.
+- When hampering a goal, bonus dice and edge dice do nothing (Q38): the script runs and answers, the roll leaves them out.
 - The `counter` is one number for each unit. The GM names it on the unit's sheet; scripts do not know the name.
 - `rollDice` rolls dice of its own and `dice` is the total of the last ones, so that several branches can look at one roll.
 - `stop` ends the slot; what was done before it stays, and in the requirements the action is allowed.
@@ -59,6 +62,7 @@ something to skip: a script does all it says or nothing. `tests/scripting/saved-
 
 ## Using it
 
+- The order of an action is in rules-spec §4: charge, `before`, the player's choice, payment and roll, then the results and `after`.
 - Give `runScript` the units as they are at that moment, with whatever the pipeline itself intends already applied: the values in
   `changes` are final and replace the pipeline's own. `advance` does this between two scripts, as with a boost and the action it boosts.
 - Unit ids are the caller's: use one that is equal for tokens that share an actor.

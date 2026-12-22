@@ -87,6 +87,11 @@ describe.each(cards)("$path", ({ card }) => {
   });
 });
 
+it("Attack Support promises what an edge die does", () => {
+  const { system } = cards.find(({ path }) => path.endsWith("/attack-support.json")).card;
+  expect(system).toMatchObject({ cost: 1, effect: expect.stringMatching(/1 EDGE die.*next roll/) });
+});
+
 it("the basic strike of vehicles is a trade, not an upgrade (Q39)", () => {
   const { system } = cards.find(({ path }) => path.endsWith("/ramming.json")).card;
   expect(system).toMatchObject({

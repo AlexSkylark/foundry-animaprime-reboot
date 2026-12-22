@@ -17,6 +17,14 @@
       "boost": "Boost",
       "reaction": "Reaction",
       "extra": "Extra"
+    },
+    "ChatMessage": {
+      "skill": "Trait check",
+      "maneuver": "Maneuver",
+      "strike": "Strike",
+      "achievement": "Achievement",
+      "action": "Action",
+      "condition": "Conditions"
     }
   },
   "ANIMAPRIME": {
@@ -47,8 +55,106 @@
       "short": "Short",
       "long": "Long"
     },
+    "UseLimit": {
+      "turn": "Turn",
+      "round": "Round",
+      "fight": "Fight"
+    },
     "Target": {
       "completed": "This goal is already completed. The Gamemaster can reopen it."
+    },
+    "Card": {
+      "NotByGM": "Not shown: only a GM can make a card.",
+      "Broken": "This card cannot be shown. The details are in the browser console.",
+      "Untrained": "Untrained",
+      "Boosted": "With {name}",
+      "Rerolled": "Rerolled: {count}",
+      "State": {
+        "pending": "Waiting: nothing has been applied yet.",
+        "cancelled": "Cancelled"
+      },
+      "Difficulty": "Difficulty: {difficulty}",
+      "SkillDifficulty": {
+        "3": "regular (3+)",
+        "4": "hard (4+)",
+        "5": "very hard (5+)",
+        "6": "near impossible (6)"
+      },
+      "Help": "With help: 1 more die",
+      "SkillOutcome": {
+        "failure": "Failure",
+        "partial": "Partial success",
+        "success": "Success",
+        "critical": "Critical success!"
+      },
+      "Successes": "Successes: {successes}",
+      "Modifier": "From the action: +{modifier}",
+      "ScaleBonus": "Of these, from power scale: {scaleBonus}",
+      "Style": "Style: {style}",
+      "StyleName": {
+        "aggressive": "aggressive",
+        "cunning": "cunning",
+        "defensive": "defensive",
+        "methodical": "methodical",
+        "reckless": "reckless",
+        "supportive": "supportive"
+      },
+      "BonusStrike": "From the style: +{count} strike",
+      "GainStrike": "Strike dice: +{count}",
+      "GainCharge": "Charge dice: +{count}",
+      "GainNothing": "No dice gained.",
+      "OwnThreat": {
+        "more": "Own threat: +1",
+        "less": "Own threat: −1"
+      },
+      "StyleEffect": {
+        "cunning": "{target}: +1 threat",
+        "methodical": "{target}: +1 progress",
+        "hampering": "{target}: −1 progress",
+        "supportive": "{target}: +1 strike die"
+      },
+      "Hit": "Critical hit! {target} takes a wound.",
+      "HitMany": "Obliterating hit! {target} takes {count} wounds.",
+      "HitSeveral": "Obliterating hit! {target} takes several wounds.",
+      "Threat": "{target} gains {count} threat.",
+      "Held": "{target} withstands the strike.",
+      "Missed": "The strike misses {target}.",
+      "Completed": "{target} is completed!",
+      "Progress": "{target}: +{count} progress",
+      "NoProgress": "{target}: no progress",
+      "Hampered": "{target}: −{count} progress",
+      "NotHampered": "{target} was not hampered.",
+      "ConditionEnded": "It ends.",
+      "ConditionThreat": "+{count} threat",
+      "Die": {
+        "ability": "Ability die",
+        "strike": "Strike die",
+        "focus": "Focus die",
+        "threat": "Threat die",
+        "progress": "Progress die",
+        "bonus": "Bonus die",
+        "edge": "Edge die",
+        "condition": "Condition die",
+        "base": "Maneuver die",
+        "reckless": "Reckless die",
+        "quickened": "Die from Quickened",
+        "supported": "Die from Supported"
+      },
+      "DieLabel": "{name}: {words}",
+      "DieResult": {
+        "none": "nothing",
+        "success": "success",
+        "strike": "strike",
+        "charge": "charge"
+      },
+      "VoidedBy": {
+        "resistance": "not rolled, resisted",
+        "guard": "not rolled, guard dice",
+        "weakened": "success lost, weakened",
+        "scale": "success lost, lower power scale",
+        "dazed": "lost, dazed",
+        "defensive": "given up, defensive style"
+      }
     },
     "Condition": {
       "burning": "Burning",
@@ -61,6 +167,7 @@
       "weakened": "Weakened",
       "hexed": "Hexed",
       "shielded": "Shielded",
+      "unguarded": "Unguarded",
       "supported": "Supported",
       "diseased": "Diseased",
       "immobilized": "Immobilized",
@@ -176,6 +283,10 @@
         "dice": {
           "label": "Total of the dice rolled by the script",
           "summary": "total of the script's dice"
+        },
+        "divide": {
+          "label": "Division, rounded down",
+          "summary": "({left} ÷ {right}, rounded down)"
         },
         "pick": {
           "label": "Smaller or larger of two",
@@ -348,10 +459,11 @@
         "everyone": "units in the fight"
       },
       "Keep": {
-        "nothing": "clears threat and conditions",
-        "threat": "keeps threat and clears conditions",
-        "conditions": "clears threat and keeps conditions",
-        "both": "keeps threat and conditions"
+        "nothing": "takes threat, strike, edge and guard dice, the counter and all conditions",
+        "threat": "takes strike, edge and guard dice, the counter and all conditions, but not threat",
+        "conditions": "takes threat, strike, edge and guard dice and the counter, but not conditions",
+        "both": "takes strike, edge and guard dice and the counter, but neither threat nor conditions",
+        "everything": "takes nothing else"
       },
       "RollChange": {
         "dice": "add bonus dice",

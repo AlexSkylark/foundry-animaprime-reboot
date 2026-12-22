@@ -95,10 +95,12 @@ function usesTarget(entries, node) {
 function knownValue(node) {
   if (node.type === "number") return node.number;
   if (node.type === "targetCount") return 0;
-  if (node.type !== "math" && node.type !== "pick") return undefined;
+  if (!["math", "divide", "pick"].includes(node.type)) return undefined;
   const left = knownValue(node.left);
   const right = knownValue(node.right);
-  return left === undefined || right === undefined ? undefined : calculate(node.operator, left, right);
+  return left === undefined || right === undefined
+    ? undefined
+    : (calculate(node.operator ?? node.type, left, right) ?? undefined);
 }
 
 /** @returns {boolean|undefined}  undefined when it depends on a unit or a roll. */

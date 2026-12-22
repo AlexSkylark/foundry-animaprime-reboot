@@ -12,7 +12,7 @@
  * A wound, whatever caused it, takes all momentum from the unit that suffers it: threat, strike dice, counter, edge dice
  * and guard dice. Charge, focus and rerolls stay. The number of wounds makes no difference.
  *
- * The last three have no field yet (WP-024). They are always in the answer: write only what the unit has.
+ * All five are always in the answer: write only what the unit has. The counter is stored as `counter.value`.
  *
  * @template {object} T
  * @param {T} pools  The wounded unit's pools, by their field name in the data; `counter` is the number alone.

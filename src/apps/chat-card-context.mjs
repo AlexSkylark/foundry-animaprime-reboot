@@ -1,0 +1,152 @@
+/**
+ * What a chat card says to one user, as plain values for templates/chat/card.hbs. No Foundry and no DOM in here.
+ *
+ * @typedef {object} Reader
+ * @property {(key: string, values?: object) => string} say  Localizes a key and fills in its values.
+ * @property {boolean} isGM
+ *
+ * @typedef {object} DieView
+ * @property {string} kind
+ * @property {string} face    For dice that were not rolled, how many: "×3".
+ * @property {string} result  "none", "success", "strike", "charge" or "voided"
+ * @property {string} label   The same in words.
+ *
+ * @typedef {object} RollView
+ * @property {string} target   Empty when the roll is at nobody.
+ * @property {DieView[]} dice
+ * @property {string[]} facts
+ * @property {string[]} results
+ */
+import { resolveSkillCheck } from "../rules/skill.mjs";
+
+const KEY = "ANIMAPRIME.Card.";
+
+/** @returns {{ facts: string[], rolls: RollView[], results: string[] }} */
+const VIEWS = {
+  skill(system, { say }) {
+    const { successes } = resolveSkillCheck(system.faces, system.difficulty);
+    const dice = system.faces.map((face) => die({ kind: "ability", face, success: face >= system.difficulty }, say));
+    const facts = [say(`${KEY}Difficulty`, { difficulty: say(`${KEY}SkillDifficulty.${system.difficulty}`) })];
+    if (system.help) facts.push(say(`${KEY}Help`));
+    facts.push(say(`${KEY}Successes`, { successes }));
+    return { facts, rolls: [{ dice, results: [say(`${KEY}SkillOutcome.${system.outcome}`)] }] };
+  },
+
+  maneuver(system, { say }) {
+    const [{ dice, strike, charge, bonusStrike, ownerThreatDelta }] = system.outcomes;
+    const facts = [];
+    if (system.style !== "regular") facts.push(say(`${KEY}Style`, { style: say(`${KEY}StyleName.${system.style}`) }));
+    if (bonusStrike) facts.push(say(`${KEY}BonusStrike`, { count: bonusStrike }));
+    const results = [];
+    if (strike) results.push(say(`${KEY}GainStrike`, { count: strike }));
+    if (charge) results.push(say(`${KEY}GainCharge`, { count: charge }));
+    if (!strike && !charge) results.push(say(`${KEY}GainNothing`));
+    if (ownerThreatDelta) results.push(say(`${KEY}OwnThreat.${ownerThreatDelta > 0 ? "more" : "less"}`));
+    if (system.target) {
+      const effect = system.style === "methodical" && system.target.hampering ? "hampering" : system.style;
+      results.push(say(`${KEY}StyleEffect.${effect}`, { target: system.target.name }));
+    }
+    const views = dice.map(({ source, face, gain, cancelledBy }) =>
+      die({ kind: source, face, success: gain, voidedBy: cancelledBy }, say),
+    );
+    return { facts, rolls: [{ dice: views, results }] };
+  },
+
+  strike(system, reader) {
+    const { say } = reader;
+    const rolls = system.outcomes.map((outcome, i) => {
+      const { name, secret } = system.targets[i];
+      const facts = [say(`${KEY}Successes`, outcome)];
+      if (outcome.modifier) facts.push(say(`${KEY}Modifier`, outcome));
+      if (outcome.scaleBonus) facts.push(say(`${KEY}ScaleBonus`, outcome));
+      const results = [strikeResult(outcome, name, secret && !reader.isGM, say)];
+      return { target: name, dice: diceOf(outcome, say), facts, results };
+    });
+    return { rolls };
+  },
+
+  achievement(system, { say }) {
+    const [outcome] = system.outcomes;
+    const { name, hampering } = system.target;
+    const facts = [say(`${KEY}Successes`, outcome)];
+    if (outcome.modifier) facts.push(say(`${KEY}Modifier`, outcome));
+    const count = Math.abs(outcome.progressDelta);
+    let result = hampering ? "Hampered" : "Progress";
+    if (outcome.completed) result = "Completed";
+    else if (!count) result = hampering ? "NotHampered" : "NoProgress";
+    const results = [say(`${KEY}${result}`, { target: name, count })];
+    return { rolls: [{ target: name, dice: diceOf(outcome, say), facts, results }] };
+  },
+
+  action: (system) => ({ results: [], facts: [], targets: system.targets.map(({ name }) => name) }),
+
+  condition(system, { say }) {
+    const rolls = system.conditions.map(({ id, face, ended, threatGain }) => ({
+      target: say(`ANIMAPRIME.Condition.${id}`),
+      dice: face === null ? [] : [die({ kind: "condition", face, success: ended }, say)],
+      results: [ended ? say(`${KEY}ConditionEnded`) : say(`${KEY}ConditionThreat`, { count: threatGain })],
+    }));
+    return { rolls };
+  },
+};
+
+/**
+ * With more than one wound, their number and the successes give the defense to whoever divides. A player reads
+ * "several" while it is secret.
+ */
+function strikeResult({ hit, missed, wounds, threatGain }, target, isSecret, say) {
+  if (hit && wounds > 1) return say(`${KEY}${isSecret ? "HitSeveral" : "HitMany"}`, { target, count: wounds });
+  if (hit) return say(`${KEY}Hit`, { target });
+  if (missed) return say(`${KEY}Missed`, { target });
+  return threatGain ? say(`${KEY}Threat`, { target, count: threatGain }) : say(`${KEY}Held`, { target });
+}
+
+/** The dice rolled, one by one, then those that were not, one entry for each kind and reason. */
+function diceOf({ dice }, say) {
+  const views = dice.filter(({ face }) => face !== null).map((one) => die(one, say));
+  const unrolled = new Map();
+  for (const one of dice.slice(views.length)) {
+    const id = `${one.kind} ${one.voidedBy}`;
+    unrolled.set(id, { ...one, count: (unrolled.get(id)?.count ?? 0) + 1 });
+  }
+  return [...views, ...[...unrolled.values()].map((one) => die(one, say))];
+}
+
+/** @param {{ kind: string, face: number|null, success: any, voidedBy?: string|null }} die  @returns {DieView} */
+function die({ kind, face, success, voidedBy = null, count }, say) {
+  const name = say(`${KEY}Die.${kind}`) + (count > 1 ? ` ×${count}` : "");
+  const result = voidedBy ? "voided" : typeof success === "string" ? success : success ? "success" : "none";
+  const words = voidedBy ? say(`${KEY}VoidedBy.${voidedBy}`) : say(`${KEY}DieResult.${result}`);
+  return {
+    kind,
+    face: face === null ? `×${count}` : String(face),
+    result,
+    label: say(`${KEY}DieLabel`, { name, words }),
+  };
+}
+
+/**
+ * @param {string} type    Of the message.
+ * @param {object} system  Its data model.
+ * @param {{ description?: string, effect?: string, additionalEffect?: string }|null} texts  Of the card played, if it is
+ *   still there.
+ * @param {Reader} reader
+ */
+export function cardContext(type, system, texts, reader) {
+  const { say } = reader;
+  const { description, effect, additionalEffect } = texts ?? {};
+  return {
+    type,
+    kind: say(type === "action" ? `TYPES.Item.${system.actionType}` : `TYPES.ChatMessage.${type}`),
+    name: system.name || (type === "skill" ? say(`${KEY}Untrained`) : ""),
+    img: system.img,
+    // As the GM wrote them. The template escapes them.
+    texts: [description, effect, additionalEffect].filter(Boolean),
+    boost: system.boost ? say(`${KEY}Boosted`, system.boost) : "",
+    rerolled: system.rerolls ? say(`${KEY}Rerolled`, { count: system.rerolls }) : "",
+    // Committed is the usual end and needs no word.
+    state: system.state === "committed" ? "" : say(`${KEY}State.${system.state}`),
+    stateId: system.state,
+    ...VIEWS[type](system, reader),
+  };
+}

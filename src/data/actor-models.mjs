@@ -4,6 +4,8 @@
  * Field names are kept from the legacy system so existing worlds load as they
  * are; see docs/legacy-analysis.md §3 for the mapping and what was dropped.
  */
+import { SYSTEM_ID } from "../config/constants.mjs";
+import { heldConditions } from "../rules/conditions.mjs";
 import { effectiveDefense } from "../rules/strike.mjs";
 import { migrateCharacter, migrateUnit, migrateVehicle } from "./migrations.mjs";
 
@@ -13,6 +15,17 @@ const { BooleanField, NumberField, SchemaField, StringField } = foundry.data.fie
 const count = (initial = 0, options = {}) =>
   new NumberField({ required: true, nullable: false, integer: true, min: 0, initial, ...options });
 const text = () => new StringField({ required: true, blank: true, initial: "" });
+
+/**
+ * What an actor is under, by condition id, as the rules take it: true, or a strength. The effect that gives a condition
+ * another strength than the rules' own holds it in the flag `strength`, a whole number above 0.
+ * @param {Actor} actor
+ */
+export function conditionsOf(actor) {
+  return heldConditions(
+    actor.appliedEffects.map(({ statuses, flags }) => ({ statuses, strength: flags[SYSTEM_ID]?.strength })),
+  );
+}
 
 /** Fields shared by every actor that fights. */
 function unitSchema() {
@@ -25,6 +38,12 @@ function unitSchema() {
     strikeDice: count(0),
     chargeDice: count(0),
     threatDice: count(0),
+    /** Bonus dice for the unit's own next roll that takes any. */
+    edgeDice: count(0),
+    /** Dice the next strike against the unit loses. */
+    guardDice: count(0),
+    /** One number for whatever the GM's cards count on this unit, and what the GM calls it. */
+    counter: new SchemaField({ value: count(0), name: text() }),
     reroll: count(0),
     /** When true, the owning player may edit the sheet; otherwise only the GM can. */
     enableEdit: new BooleanField({ initial: false }),
@@ -40,9 +59,9 @@ class UnitModel extends TypeDataModel {
     return super.migrateData(migrateUnit(source), options);
   }
 
-  /** What a strike has to beat: `defense` plus what the unit's conditions add. */
+  /** What a strike has to beat: `defense` with what the unit's conditions add and take. */
   get effectiveDefense() {
-    return effectiveDefense(this.defense, { shielded: this.parent.statuses.has("shielded") });
+    return effectiveDefense(this.defense, conditionsOf(this.parent));
   }
 
   /** Wounds the unit can still take. */
@@ -124,11 +143,14 @@ export const actorModels = {
   goal: GoalModel,
 };
 
+const POOLS = ["strikeDice", "chargeDice", "threatDice", "edgeDice", "guardDice", "counter.value"];
+const UNIT_ATTRIBUTES = { bar: ["health"], value: ["defense", ...POOLS] };
+
 /** Attributes offered for token bars and as trackable values. */
 export const trackableAttributes = {
-  character: { bar: ["health"], value: ["defense", "actionDice", "strikeDice", "chargeDice", "threatDice"] },
-  adversity: { bar: ["health"], value: ["defense", "strikeDice", "chargeDice", "threatDice"] },
-  ally: { bar: ["health"], value: ["defense", "strikeDice", "chargeDice", "threatDice"] },
-  vehicle: { bar: ["health"], value: ["defense", "strikeDice", "chargeDice", "threatDice"] },
+  character: { bar: ["health"], value: ["defense", "actionDice", ...POOLS] },
+  adversity: UNIT_ATTRIBUTES,
+  ally: UNIT_ATTRIBUTES,
+  vehicle: UNIT_ATTRIBUTES,
   goal: { bar: [], value: ["difficulty", "progressDice", "loomingTurns"] },
 };

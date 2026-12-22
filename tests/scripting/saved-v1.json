@@ -816,5 +816,60 @@
         }
       ]
     }
+  },
+  {
+    "name": "Division, unguarded and a wound that takes nothing else",
+    "actionType": "power",
+    "script": {
+      "version": 1,
+      "requirements": [],
+      "before": [],
+      "after": [
+        {
+          "type": "changePool",
+          "who": "target",
+          "change": "add",
+          "amount": {
+            "type": "divide",
+            "left": {
+              "type": "stat",
+              "who": "self",
+              "stat": "charge"
+            },
+            "right": {
+              "type": "number",
+              "number": 2
+            }
+          },
+          "pool": "wounds",
+          "keep": "everything"
+        },
+        {
+          "type": "changeCondition",
+          "who": "target",
+          "change": "add",
+          "condition": "unguarded"
+        },
+        {
+          "type": "if",
+          "branches": [
+            {
+              "test": {
+                "type": "threatReads",
+                "who": "target",
+                "readout": "defenseless"
+              },
+              "blocks": [
+                {
+                  "type": "note",
+                  "text": "Now!"
+                }
+              ]
+            }
+          ],
+          "else": []
+        }
+      ]
+    }
   }
 ]

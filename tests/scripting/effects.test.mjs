@@ -2,24 +2,13 @@
  * The effects marked *small* in docs/card-effects.md, each written as a script. Ids are those of commit 6cfcba3; numbers
  * are examples. What a card says outside its script (cost, dice, use limit) is not here.
  */
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { runScript } from "../../src/scripting/interpret.mjs";
+import { validateScript } from "../../src/scripting/validate.mjs";
 import * as t from "./helpers.mjs";
 
 const { compare, condition, context, count, forEach, forEachUnit, lookAt, math, n, pick, pool, script, stat, unit } = t;
 const { unitCount, when, changeRoll, rollDice, roundNumber, faces, total, need, has } = t;
-
-// `unguarded` is not in the rules yet: put there, scripts know it with no change of their own.
-let validateScript, runScript;
-beforeAll(async () => {
-  vi.resetModules();
-  vi.doMock("../../src/rules/conditions.mjs", async (original) => {
-    const rules = await original();
-    return { ...rules, CONDITIONS: [...rules.CONDITIONS, { id: "unguarded", icon: "x.svg", effect: "-2 defense." }] };
-  });
-  ({ validateScript } = await import("../../src/scripting/validate.mjs"));
-  ({ runScript } = await import("../../src/scripting/interpret.mjs"));
-});
-afterAll(() => vi.doUnmock("../../src/rules/conditions.mjs"));
 
 const enemy = (id, system, more) => unit(id, system, { type: "adversity", side: "hostile", ...more });
 const friend = (id, system, more) => unit(id, system, { type: "ally", side: "friendly", ...more });
@@ -142,11 +131,12 @@ describe("small effects of the catalogue", () => {
     const pay = (keep) => [{ ...pool("self", "add", 1, "wounds"), ...keep }, pool("self", "add", 4, "charge")];
     const paid = { "self health.value": 2, "self chargeDice": 7 };
     const full = play("power", "after", pay(), { self });
-    expect(values(full)).toEqual({ ...paid, "self threatDice": 0 });
+    expect(values(full)).toEqual({ ...paid, "self threatDice": 0, "self strikeDice": 0 });
     expect(full.conditions).toHaveLength(1);
-    const kept = play("power", "after", pay({ keep: "both" }), { self });
-    expect(values(kept)).toEqual(paid);
-    expect(kept.conditions).toEqual([]);
+    const both = play("power", "after", pay({ keep: "both" }), { self });
+    expect(values(both)).toEqual({ ...paid, "self strikeDice": 0 });
+    expect(both.conditions).toEqual([]);
+    expect(values(play("power", "after", pay({ keep: "everything" }), { self }))).toEqual(paid);
   });
 
   it("F6 Gambler's Die: one roll decides between three results", () => {
@@ -258,6 +248,7 @@ describe("small effects of the catalogue", () => {
     const blocks = [pool("target", "add", 1, "wounds"), pool("self", "remove", 1, "wounds")];
     expect(values(play("power", "after", blocks, { targets: [enemy("m", { threatDice: 0 })] }))).toEqual({
       "m health.value": 2,
+      "m strikeDice": 0,
       "self health.value": 0,
     });
   });
@@ -272,7 +263,11 @@ describe("small effects of the catalogue", () => {
   it("N4 Sacrificial Lunge: the minion's last wound for 3 threat", () => {
     const blocks = [pool("self", "set", stat("self", "woundsMax"), "wounds"), pool("target", "add", 3, "threat")];
     const self = enemy("self", { threatDice: 0 });
-    expect(values(play("power", "after", blocks, { self }))).toEqual({ "self health.value": 4, "a threatDice": 6 });
+    expect(values(play("power", "after", blocks, { self }))).toEqual({
+      "self health.value": 4,
+      "self strikeDice": 0,
+      "a threatDice": 6,
+    });
   });
 });
 

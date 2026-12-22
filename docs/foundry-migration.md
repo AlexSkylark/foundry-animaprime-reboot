@@ -157,6 +157,11 @@ appliers (D1, D5): the player awaits one call, the GM client validates and appli
 - `src/net/connection.mjs` replaces both. `game.socket.io.reconnectionAttempts()` and `reconnectionDelayMax()` can be set on the live
   socket, and `game.socket.io.engine.close()` starts the reconnection (✔ obs).
 - `<prose-mirror>.isDirty()` stays true after its value was reset, as in the chat input (✔ obs).
+- Until the interface exists, core's `disconnect` listener throws, and socket.io then never reconnects (✔ obs). `game.socket.connect()` starts it
+  again.
+- After each connection the server sends `session`: `null` when the session is gone, followed by a disconnect (read); `userId: null` when the user
+  is no longer logged in to the world (✔ obs).
+- `foundry.applications.detached.querySelectorAll()` searches the main and all detached windows (✔ obs).
 
 ### 3.2 Combatant and Combat data models ✔ obs
 
@@ -181,6 +186,18 @@ visual identity without touching stored messages.
 Observed: a message with 3 faces, an actor UUID and a state, with empty `content`, took 586 bytes, and re-rendered when
 its `system` changed. **An author can edit their own message**, faces and state included, after posting it: neither is
 proof of anything for the GM side.
+
+Read in the installed 14.371 source for WP-015, not run:
+
+- The server sends every client the whole world: all messages, whispers to others included, and all settings of all users. **No field of a
+  world document can be secret.** Whispers and blind messages are only hidden by the client.
+- A player can create messages of any type, only with themselves as `author`, and cannot change or delete those of others. So a card is
+  genuine when a GM wrote it.
+- `ChatMessage#renderHTML(options)` hands unknown options on to the third argument of the `renderChatMessageHTML` hook, which runs before it returns.
+- A `system` with its own `renderHTML` replaces the whole message, header and buttons included, and its hook gets no third argument.
+- Each serialized `Roll` in `rolls` takes about 250 bytes and 31 more for each die. `isRoll` looks at `rolls` only.
+- `TypedObjectField` stores only the keys it is given, and `new NumberField({ required: false, initial: undefined })` nothing when it has no value
+  (✔ obs in Node, with Foundry's own `common`).
 
 ### 3.4 Effect expiry events ✔ obs
 

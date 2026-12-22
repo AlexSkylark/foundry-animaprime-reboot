@@ -16,7 +16,7 @@ import {
 import { BLOCKS, TESTS, VALUES, createNode, emptyScript, isOffered } from "../../src/scripting/registry.mjs";
 import { runScript } from "../../src/scripting/interpret.mjs";
 import { threatReadout } from "../../src/rules/readouts.mjs";
-import { resolveManeuver } from "../../src/rules/maneuver.mjs";
+import { maneuverPool, resolveManeuver } from "../../src/rules/maneuver.mjs";
 import { achievementPool, resolveAchievement, resolveStrike, strikePool } from "../../src/rules/strike.mjs";
 import { validateScript } from "../../src/scripting/validate.mjs";
 import { always, compare, context, n, script, when } from "./helpers.mjs";
@@ -53,7 +53,7 @@ describe("registry", () => {
     ]);
     expect(Object.keys(VALUES)).toEqual([
       ...["number", "stat", "targetCount", "unitCount", "round", "conditionStrength"],
-      ...["roll", "rollFaces", "dice", "math", "pick"],
+      ...["roll", "rollFaces", "dice", "math", "divide", "pick"],
     ]);
     expect(Object.keys(TESTS)).toEqual([
       ...["compare", "hasCondition", "isType", "isOnSide", "threatReads", "roll", "all", "any", "not"],
@@ -103,6 +103,11 @@ describe("registry", () => {
     expect(runScript(node, place.slot, context(place)).status).toBe("done");
   });
 
+  it("keeps the choices of what a wound leaves, everything last (Q37)", () => {
+    const { options } = BLOCKS.changePool.fields.find(({ name }) => name === "keep");
+    expect(options.map(({ id }) => id)).toEqual(["nothing", "threat", "conditions", "both", "everything"]);
+  });
+
   it("starts dice with six sides, and faces with a six", () => {
     expect(createNode(BLOCKS.rollDice)).toEqual({ type: "rollDice", dice: n(1), sides: n(6) });
     expect(createNode(VALUES.rollFaces)).toEqual({ type: "rollFaces", face: n(6) });
@@ -124,7 +129,7 @@ describe("registry", () => {
     const outcomes = {
       strike: resolveStrike({ pool: strikePool({ abilityDice: 1 }), faces, defense: 5 }),
       achievement: resolveAchievement({ pool: achievementPool({ abilityDice: 1 }), faces, difficulty: 5 }),
-      maneuver: resolveManeuver({ faces, gain: { 1: 0, 2: 0, 3: 1, 4: 1, 5: 2, 6: 2 } }),
+      maneuver: resolveManeuver({ pool: maneuverPool(1), faces, gain: { 1: 0, 2: 0, 3: 1, 4: 1, 5: 2, 6: 2 } }),
     };
     for (const { path, actionTypes } of ROLL_NUMBERS) {
       for (const type of actionTypes.filter((each) => each !== "boost"))

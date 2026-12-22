@@ -114,3 +114,16 @@ a linked and an unlinked vehicle, a linked goal twice, an unlinked goal. One mor
 | I22 | F9 of the Result | End a fight in which one being has two combatants with temporary effects | Effects and pools are cleaned once, without an error | WP-016 |
 | I23 | — | Delete the adversity in the sidebar while A1 is in the fight and has the turn; reload a second client | A1 leaves the fight at once and on both clients; the round goes on | WP-016 |
 | I24 | F2 of the Result | A script that adds and checks a condition on `self`, then on two tokens of one actor | `self` gets it and the check finds it; the shared actor gets it once | WP-022 |
+
+## J. Chat cards  (WP-015 now; then WP-014, 038)
+
+The script and exact steps are in `work/packages/WP-015-chat-message-types.md`.
+
+| # | Step | Expect | Run by |
+|---|---|---|---|
+| J1 | Create one card of each kind; read the log as GM and as a player; reload both | All six are drawn, the same after the reload, with empty `content` | WP-015 |
+| J2 | A hit of several wounds on a secret target, read in the player's page | "Several wounds", the number nowhere in the DOM; the GM reads it | WP-015 |
+| J3 | As a player: update and delete a card of the GM, post one in the GM's name, then one in their own | The first three refused; of the last only the line that it was not made by a GM | WP-015 |
+| J4 | Delete the item of a card; a renderer that throws; a whisper | Name and picture stay; the log goes on; the whisper does not reach the player's log | WP-015 |
+| J5 | Cards in both languages, in a chat pop-out, and with a module that changes messages on `renderChatMessageHTML` | Translated; the module finds the card in place | WP-015, 038 |
+| J6 | A strike with 3D dice | The dice shown are those of the card | WP-014, 044 |

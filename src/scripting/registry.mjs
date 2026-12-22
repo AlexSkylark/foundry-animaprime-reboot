@@ -281,9 +281,9 @@ export const BLOCKS = describe("Block", {
         "pool",
         STATS.filter(({ pool }) => pool),
       ),
-      // A wound resets threat and clears every condition (rules-spec Q3), unless the card says otherwise.
+      // What a wound takes is in rules/wounds.mjs. A choice keeps what it names; only `everything` keeps the other pools.
       field("choice", "keep", {
-        options: options("Keep", ["nothing", "threat", "conditions", "both"]),
+        options: options("Keep", ["nothing", "threat", "conditions", "both", "everything"]),
         optional: true,
         when: { pool: ["wounds"], change: ["add", "set"] },
         clause: `${KEY}Block.changePool.keep`,
@@ -339,6 +339,7 @@ export const VALUES = describe("Value", {
       field("value", "right"),
     ],
   },
+  divide: { fields: [field("value", "left"), field("value", "right", { initial: { type: "number", number: 2 } })] },
   pick: {
     fields: [
       choice("operator", options("Pick", ["smaller", "larger"])),

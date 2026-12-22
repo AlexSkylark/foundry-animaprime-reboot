@@ -18,3 +18,7 @@ For "saved scripts keep their meaning" (WP-024): generate the scripts from the *
 and new, and give the context the *new* data too (strengths, sides, round). Only that showed the remove-then-add difference.
 Then probe what fuzzing from a registry never makes: fields left behind after an edit, values above their maximum, and stored
 context that is `null` or the wrong type. All three gave findings where 1.1 million random runs gave none.
+
+For stored messages (WP-015): players can create messages of any type, so look for *amplification*, a small number in the data that becomes many
+elements when drawn. A count of 60 million in 820 bytes ended the process past every `try`. Random valid records never show it. For secrecy, draw the
+page for every value of the secret and group by outcome: the page may depend on the group only. Real models and the template run in Node with `common/server.mjs`.

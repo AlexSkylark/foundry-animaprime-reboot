@@ -1,4 +1,5 @@
-import { SUCCESS_THRESHOLD, countSuccesses } from "./dice.mjs";
+import { conditionStrength } from "./conditions.mjs";
+import { SUCCESS_THRESHOLD, countSuccesses, layOutPool } from "./dice.mjs";
 
 /** Most focus dice a character may add to one strike or achievement, all targets together. */
 export const MAX_FOCUS_DICE = 2;
@@ -6,20 +7,32 @@ export const MAX_FOCUS_DICE = 2;
 /** The dice that can cause threat or progress. All others only help to beat the defense or difficulty. */
 const NATURAL_KINDS = ["ability", "strike", "focus"];
 
-/** @typedef {"ability"|"strike"|"focus"|"threat"|"progress"|"bonus"|"condition"} DieKind */
+/** Every kind of die a strike or achievement may roll. */
+export const DIE_KINDS = /** @type {const} */ ([
+  ...NATURAL_KINDS,
+  ...["threat", "progress", "bonus", "edge", "condition"],
+]);
+
+/** Everything that may keep a die from counting. */
+export const VOID_REASONS = /** @type {const} */ (["resistance", "guard", "scale", "weakened"]);
+
+/** @typedef {typeof DIE_KINDS[number]} DieKind */
+/** @typedef {import("./conditions.mjs").Held} Held */
 
 /**
  * @typedef {object} Pool
  * @property {DieKind[]} rolled    The dice to roll, in roll order.
  * @property {DieKind[]} resisted  Dice the target's resistance removed before the roll.
+ * @property {DieKind[]} guarded   Dice the target's guard dice removed before the roll.
+ * @property {number} cut          Dice not rolled because of `MAX_POOL_DICE`. Tell the GM.
  */
 
 /**
  * @typedef {object} RolledDie
  * @property {DieKind} kind
- * @property {number|null} face   null when the die was never rolled (voided by resistance).
+ * @property {number|null} face   null when the die was never rolled (voided by resistance or guard).
  * @property {boolean} success    The face succeeds, whether or not the success was voided.
- * @property {null|"resistance"|"scale"|"weakened"} voidedBy
+ * @property {null|typeof VOID_REASONS[number]} voidedBy
  * @property {boolean} gains      Counts towards the threat or progress gain: an unvoided success on a natural die.
  */
 
@@ -67,49 +80,60 @@ export function resistanceAgainst(damageType, resistances) {
 }
 
 /**
- * The dice of a strike against one target. Resistance removes dice from the end.
+ * The dice of a strike against one target. Resistance and guard dice remove dice from the end.
  * @param {object} input
  * @param {number} input.abilityDice    The N of the action's "Nd+M" roll.
- * @param {boolean} [input.weakness]    The target is weak to the strike.
+ * @param {boolean} [input.weakness]    The target is weak to the strike: the ability dice double.
+ * @param {number} [input.abilityFactor]  A script's own multiplier for them. The larger of the two counts.
  * @param {number} [input.strikeDice]
  * @param {number} [input.focusDice]
  * @param {number} [input.threatDice]   All the threat the target has.
  * @param {number} [input.bonusDice]    Chosen in the dialog plus any from scripts and boosts.
- * @param {boolean} [input.empowered]
+ * @param {number} [input.edgeDice]     All the edge dice the owner has.
+ * @param {Held} [input.empowered]
  * @param {number} [input.resistance]   From `resistanceAgainst`.
+ * @param {number} [input.ignoredResistance]  From scripts.
+ * @param {number} [input.guardDice]    All the guard dice the target has.
  * @returns {Pool}
  */
 export function strikePool({
   abilityDice,
   weakness = false,
+  abilityFactor = 1,
   strikeDice = 0,
   focusDice = 0,
   threatDice = 0,
   bonusDice = 0,
+  edgeDice = 0,
   empowered = false,
   resistance = 0,
+  ignoredResistance = 0,
+  guardDice = 0,
 }) {
-  const dice = [
-    ...kinds("ability", abilityDice * (weakness ? 2 : 1)),
-    ...kinds("strike", strikeDice),
-    ...kinds("focus", focusDice),
-    ...kinds("threat", threatDice),
-    ...kinds("bonus", bonusDice),
-    ...kinds("condition", empowered ? 1 : 0),
-  ];
-  const kept = Math.max(0, dice.length - resistance);
-  return { rolled: dice.slice(0, kept), resisted: dice.slice(kept) };
+  return layOutPool(
+    [
+      ["ability", abilityDice * Math.max(weakness ? 2 : 1, abilityFactor)],
+      ["strike", strikeDice],
+      ["focus", focusDice],
+      ["threat", threatDice],
+      ["bonus", bonusDice],
+      ["edge", edgeDice],
+      ["condition", conditionStrength("empowered", empowered)],
+    ],
+    { resistance: Math.max(0, resistance - ignoredResistance), guardDice },
+  );
 }
 
 /**
- * The dice of an achievement on one goal. Hampering rolls natural dice only: no bonus die counts (rules-spec Q38).
+ * The dice of an achievement on one goal. Hampering rolls natural dice only: no bonus or edge die counts (rules-spec Q38).
  * @param {object} input
  * @param {number} input.abilityDice    The N of the action's "Nd+M" roll.
  * @param {number} [input.strikeDice]
  * @param {number} [input.focusDice]
  * @param {number} [input.progressDice] All the progress the goal has.
  * @param {number} [input.bonusDice]
- * @param {boolean} [input.supported]
+ * @param {number} [input.edgeDice]     All the edge dice the owner has.
+ * @param {Held} [input.supported]
  * @param {boolean} [input.hampering]
  * @returns {Pool}
  */
@@ -119,19 +143,22 @@ export function achievementPool({
   focusDice = 0,
   progressDice = 0,
   bonusDice = 0,
+  edgeDice = 0,
   supported = false,
   hampering = false,
 }) {
-  const natural = [...kinds("ability", abilityDice), ...kinds("strike", strikeDice), ...kinds("focus", focusDice)];
-  if (hampering) return { rolled: natural, resisted: [] };
-  return {
-    rolled: [...natural, ...kinds("progress", progressDice), ...kinds("bonus", bonusDice + (supported ? 1 : 0))],
-    resisted: [],
-  };
-}
-
-function kinds(kind, count) {
-  return Array(count).fill(kind);
+  const natural = [
+    ["ability", abilityDice],
+    ["strike", strikeDice],
+    ["focus", focusDice],
+  ];
+  if (hampering) return layOutPool(natural);
+  return layOutPool([
+    ...natural,
+    ["progress", progressDice],
+    ["bonus", bonusDice + conditionStrength("supported", supported)],
+    ["edge", edgeDice],
+  ]);
 }
 
 /* -------------------------------------------- */
@@ -143,9 +170,13 @@ export function powerScaleFactor(ownerPowerScale, targetPowerScale) {
   return 2 ** (ownerPowerScale - targetPowerScale);
 }
 
-/** Defense including the shielded condition. */
-export function effectiveDefense(defense, { shielded = false } = {}) {
-  return defense + (shielded ? 2 : 0);
+/**
+ * Defense with what conditions add and take. Never below 0.
+ * @param {number} defense
+ * @param {{ shielded?: Held, unguarded?: Held }} [conditions]
+ */
+export function effectiveDefense(defense, { shielded, unguarded } = {}) {
+  return Math.max(0, defense + conditionStrength("shielded", shielded) - conditionStrength("unguarded", unguarded));
 }
 
 /**
@@ -153,20 +184,22 @@ export function effectiveDefense(defense, { shielded = false } = {}) {
  * @param {object} input
  * @param {Pool} input.pool           From `strikePool`.
  * @param {number[]} input.faces      One face per rolled die, in roll order.
- * @param {number} [input.modifier]   The M of "Nd+M". A negative one counts as 0, as in the legacy system.
+ * @param {number} [input.modifier]   The M of "Nd+M" plus what scripts add. Below 0 it counts as 0, as in the legacy system.
  * @param {number} input.defense      The target's effective defense.
  * @param {number} [input.scale]      From `powerScaleFactor`.
- * @param {boolean} [input.weakened]
+ * @param {Held} [input.weakened]
+ * @param {number} [input.extraWounds]  From scripts: wounds more if it hits.
  * @returns {{
  *   hit: boolean, missed: boolean, wounds: number, threatGain: number,
  *   successes: number, modifier: number, total: number, scaleBonus: number, dice: RolledDie[],
  * }} `successes` and `modifier` are after scaling; `scaleBonus` is how much a higher scale added to them.
  *    `missed` means no hit and no success left, in which case there is no threat gain either (Q13).
  */
-export function resolveStrike({ pool, faces, modifier = 0, defense, scale = 1, weakened = false }) {
+export function resolveStrike({ pool, faces, modifier = 0, defense, scale = 1, weakened = false, extraWounds = 0 }) {
+  const lost = conditionStrength("weakened", weakened);
   const baseModifier = Math.max(0, modifier);
-  const baseSuccesses = Math.max(0, countSuccesses(faces) - (weakened ? 1 : 0));
-  const { dice, gain } = readDice(pool, faces, { scale, weakened });
+  const baseSuccesses = Math.max(0, countSuccesses(faces) - lost);
+  const { dice, gain } = readDice(pool, faces, { scale, lost });
 
   const successes = Math.floor(baseSuccesses * scale);
   const scaledModifier = Math.floor(baseModifier * scale);
@@ -176,7 +209,7 @@ export function resolveStrike({ pool, faces, modifier = 0, defense, scale = 1, w
   return {
     hit,
     missed: !hit && successes === 0,
-    wounds: !hit ? 0 : scale > 1 ? Math.floor(total / defense) : 1,
+    wounds: hit ? (scale > 1 ? Math.floor(total / defense) : 1) + extraWounds : 0,
     threatGain: hit ? 0 : gain,
     successes,
     modifier: scaledModifier,
@@ -191,7 +224,7 @@ export function resolveStrike({ pool, faces, modifier = 0, defense, scale = 1, w
  * @param {object} input
  * @param {Pool} input.pool           From `achievementPool`, built with the same `hampering`.
  * @param {number[]} input.faces      One face per rolled die, in roll order.
- * @param {number} [input.modifier]   The M of "Nd+M". A negative one counts as 0, as in the legacy system.
+ * @param {number} [input.modifier]   The M of "Nd+M" plus what scripts add. Below 0 it counts as 0, as in the legacy system.
  * @param {number} input.difficulty
  * @param {boolean} [input.hampering]
  * @returns {{
@@ -213,7 +246,7 @@ export function resolveAchievement({ pool, faces, modifier = 0, difficulty, hamp
 /**
  * Per-die detail of a roll and the threat or progress it is worth.
  *
- * Weakened takes its success first, then a lower scale takes its share of what is left. A voided success gains
+ * Weakened takes its successes first, then a lower scale takes its share of what is left. A voided success gains
  * nothing (Q13), but its die still counts for the cap (Q16). However low the scale makes the cap, a natural success that
  * is left gains at least 1 (Q25).
  *
@@ -221,7 +254,7 @@ export function resolveAchievement({ pool, faces, modifier = 0, difficulty, hamp
  * @param {number[]} faces
  * @returns {{ dice: RolledDie[], gain: number }}
  */
-function readDice(pool, faces, { scale = 1, weakened = false } = {}) {
+function readDice(pool, faces, { scale = 1, lost = 0 } = {}) {
   if (faces.length !== pool.rolled.length) {
     throw new Error(`Expected ${pool.rolled.length} faces for this pool, got ${faces.length}`);
   }
@@ -233,7 +266,7 @@ function readDice(pool, faces, { scale = 1, weakened = false } = {}) {
     gains: false,
   }));
 
-  if (weakened) voidLastSuccesses(dice, 1, "weakened");
+  voidLastSuccesses(dice, lost, "weakened");
   if (scale < 1) {
     const left = dice.filter(isUnvoidedSuccess).length;
     voidLastSuccesses(dice, left - Math.floor(left * scale), "scale");
@@ -245,14 +278,9 @@ function readDice(pool, faces, { scale = 1, weakened = false } = {}) {
   const cap = Math.max(1, Math.floor((abilityDice + 1) * scale));
   const gain = Math.min(scale > 1 ? Math.floor(gaining * scale) : gaining, cap);
 
-  const resisted = pool.resisted.map((kind) => ({
-    kind,
-    face: null,
-    success: false,
-    voidedBy: "resistance",
-    gains: false,
-  }));
-  return { dice: [...dice, ...resisted], gain };
+  const unrolled = (kinds, voidedBy) =>
+    kinds.map((kind) => ({ kind, face: null, success: false, voidedBy, gains: false }));
+  return { dice: [...dice, ...unrolled(pool.guarded, "guard"), ...unrolled(pool.resisted, "resistance")], gain };
 }
 
 function isUnvoidedSuccess(die) {

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { MAX_LISTED_DICE, MAX_POOL_DICE } from "../../src/rules/dice.mjs";
 import {
+  DIE_KINDS,
+  VOID_REASONS,
   achievementPool,
   diceBudget,
   effectiveDefense,
@@ -32,6 +35,9 @@ const achieve = (pool, faces, options) =>
 const voided = (result) => result.dice.map((die) => die.voidedBy);
 const gains = (result) => result.dice.map((die) => die.gains);
 
+/** What a pool says of guard dice and of the maximum when neither plays a part. */
+const NOTHING_ELSE = { guarded: [], cut: 0 };
+
 describe("strikePool (rules-spec §4, Pool)", () => {
   it("lists the dice in roll order", () => {
     // AR:196, DR:252-259
@@ -59,10 +65,12 @@ describe("strikePool (rules-spec §4, Pool)", () => {
     expect(strikePool({ ...all, resistance: 2 })).toEqual({
       rolled: ["ability", "strike", "focus", "threat"],
       resisted: ["bonus", "condition"],
+      ...NOTHING_ELSE,
     });
     expect(strikePool({ ...all, resistance: 5 })).toEqual({
       rolled: ["ability"],
       resisted: ["strike", "focus", "threat", "bonus", "condition"],
+      ...NOTHING_ELSE,
     });
   });
 
@@ -71,6 +79,7 @@ describe("strikePool (rules-spec §4, Pool)", () => {
     expect(strikePool({ abilityDice: 1, strikeDice: 1, resistance: 2 })).toEqual({
       rolled: [],
       resisted: ["ability", "strike"],
+      ...NOTHING_ELSE,
     });
   });
 
@@ -79,7 +88,114 @@ describe("strikePool (rules-spec §4, Pool)", () => {
     expect(strikePool({ abilityDice: 3, resistance: 4 })).toEqual({
       rolled: [],
       resisted: ["ability", "ability", "ability"],
+      ...NOTHING_ELSE,
     });
+  });
+});
+
+describe("strikePool: edge and guard dice, and what scripts change (WP-024)", () => {
+  const all = {
+    abilityDice: 2,
+    strikeDice: 1,
+    focusDice: 1,
+    threatDice: 1,
+    bonusDice: 1,
+    edgeDice: 2,
+    empowered: true,
+  };
+
+  it("rolls edge dice after the bonus dice", () => {
+    expect(strikePool(all).rolled.slice(4)).toEqual(["threat", "bonus", "edge", "edge", "condition"]);
+  });
+
+  it("takes guard dice from the end, after what resistance took", () => {
+    expect(strikePool({ ...all, resistance: 2, guardDice: 3 })).toEqual({
+      rolled: ["ability", "ability", "strike", "focus"],
+      guarded: ["threat", "bonus", "edge"],
+      resisted: ["edge", "condition"],
+      cut: 0,
+    });
+    expect(strikePool({ abilityDice: 3, resistance: 1, guardDice: 9 })).toEqual({
+      ...{ rolled: [], guarded: ["ability", "ability"], resisted: ["ability"], cut: 0 },
+    });
+  });
+
+  it("ignores points of resistance, not of guard", () => {
+    const pool = (ignoredResistance) =>
+      strikePool({ abilityDice: 5, resistance: 2, guardDice: 1, ignoredResistance }).rolled.length;
+    expect([0, 1, 2, 99].map(pool)).toEqual([2, 3, 4, 4]);
+  });
+
+  it("multiplies the ability dice by the larger of weakness and the script's factor", () => {
+    const ability = (abilityFactor, weakness) => strikePool({ abilityDice: 2, abilityFactor, weakness }).rolled.length;
+    expect([ability(1, false), ability(1, true), ability(2, true), ability(3, true), ability(3, false)]).toEqual([
+      ...[2, 4, 4, 6, 6],
+    ]);
+  });
+
+  it("rolls no more than the maximum, and says how many were left out", () => {
+    const pool = strikePool({ abilityDice: 9, abilityFactor: 99, threatDice: 5 });
+    expect([pool.rolled.length, pool.cut]).toEqual([MAX_POOL_DICE, 9 * 99 + 5 - MAX_POOL_DICE]);
+    // What resistance and guard remove comes first: they do not lower a pool that is still at the maximum.
+    const resisted = strikePool({ abilityDice: 210, resistance: 5, guardDice: 4 });
+    expect([resisted.rolled.length, resisted.cut, resisted.guarded.length]).toEqual([MAX_POOL_DICE, 1, 4]);
+    expect(strikePool({ abilityDice: MAX_POOL_DICE }).cut).toBe(0);
+    expect(strikePool({ abilityDice: 1, edgeDice: 999_999 }).rolled).toHaveLength(MAX_POOL_DICE);
+  });
+
+  it("lists no more removed dice than the maximum, and still counts them all", () => {
+    const pool = strikePool({ abilityDice: 2, edgeDice: 999_999, guardDice: 600_000, resistance: 399_999 });
+    expect(pool.rolled).toEqual(["ability", "ability"]);
+    expect([pool.guarded.length, pool.resisted.length, pool.cut]).toEqual([MAX_POOL_DICE, MAX_POOL_DICE, 0]);
+    const full = strikePool({ abilityDice: 1000, guardDice: 300, resistance: 300 });
+    expect(full.rolled.length + full.guarded.length + full.resisted.length).toBe(MAX_LISTED_DICE);
+    const most = strikePool({
+      abilityDice: 1 + 2 * MAX_POOL_DICE,
+      guardDice: MAX_POOL_DICE,
+      resistance: MAX_POOL_DICE,
+    });
+    expect([most.rolled, most.guarded, most.resisted].map((dice) => dice.length)).toEqual([1, 200, 200]);
+  });
+
+  it("takes the strength of empowered", () => {
+    expect(strikePool({ abilityDice: 1, empowered: 3 }).rolled).toEqual(["ability", ...Array(3).fill("condition")]);
+  });
+
+  it("names every kind of die and every reason a die does not count", () => {
+    const pool = strikePool({ ...all, resistance: 1, guardDice: 1 });
+    const kinds = [...pool.rolled, ...achievementPool({ abilityDice: 0, progressDice: 1 }).rolled, "condition"];
+    expect(new Set(kinds)).toEqual(new Set(DIE_KINDS));
+    const faces = pool.rolled.map(() => 6);
+    const { dice } = resolveStrike({ pool, faces, defense: 99, scale: 0.5, weakened: true });
+    expect(new Set(dice.map((die) => die.voidedBy))).toEqual(new Set([null, ...VOID_REASONS]));
+  });
+});
+
+describe("resolveStrike: guard, strengths and wounds from scripts (WP-024)", () => {
+  it("shows guarded dice as never rolled, before the resisted ones", () => {
+    const { dice, threatGain } = strike({ abilityDice: 3, resistance: 1, guardDice: 1 }, [6]);
+    expect(dice.map(({ face, voidedBy }) => [face, voidedBy])).toEqual([
+      ...[
+        [6, null],
+        [null, "guard"],
+        [null, "resistance"],
+      ],
+    ]);
+    expect(threatGain).toBe(1);
+  });
+
+  it("loses as many successes as weakened is strong, never below 0", () => {
+    const left = (weakened) => strike({ abilityDice: 3 }, [3, 3, 3], { weakened });
+    expect([false, true, 1, 2, 3, 9].map((weakened) => left(weakened).successes)).toEqual([3, 2, 2, 1, 0, 0]);
+    expect(left(2).dice.map((die) => die.voidedBy)).toEqual([null, "weakened", "weakened"]);
+    expect(left(9)).toMatchObject({ missed: true, threatGain: 0 });
+  });
+
+  it("adds a script's wounds to a hit only", () => {
+    const wounds = (faces, options) => strike({ abilityDice: 4 }, faces, { extraWounds: 2, ...options }).wounds;
+    expect(wounds([3, 3, 3, 3], { defense: 3 })).toBe(3);
+    expect(wounds([3, 3, 3, 3], { defense: 3, scale: 2 })).toBe(4);
+    expect(wounds([3, 3, 3, 3], { defense: 4 })).toBe(0);
   });
 });
 
@@ -523,6 +639,16 @@ describe("effectiveDefense (rules-spec §6)", () => {
     expect(effectiveDefense(5)).toBe(5);
     expect(effectiveDefense(5, { shielded: true })).toBe(7);
   });
+
+  it("takes two when unguarded, and both add up", () => {
+    expect(effectiveDefense(5, { unguarded: true })).toBe(3);
+    expect(effectiveDefense(5, { shielded: true, unguarded: true })).toBe(5);
+  });
+
+  it("takes the strength of each, and is never below 0", () => {
+    expect(effectiveDefense(5, { shielded: 4, unguarded: 1 })).toBe(8);
+    expect(effectiveDefense(1, { unguarded: true })).toBe(0);
+  });
 });
 
 describe("achievementPool (rules-spec §5)", () => {
@@ -532,6 +658,7 @@ describe("achievementPool (rules-spec §5)", () => {
     expect(pool).toEqual({
       rolled: ["ability", "strike", "focus", "progress", "progress", "bonus"],
       resisted: [],
+      ...NOTHING_ELSE,
     });
   });
 
@@ -545,16 +672,35 @@ describe("achievementPool (rules-spec §5)", () => {
     ]);
   });
 
-  it("rolls natural dice only when hampering, without any bonus die (Q38)", () => {
+  it("adds edge dice last, and as many as supported is strong", () => {
+    expect(achievementPool({ abilityDice: 1, supported: 2, edgeDice: 1 }).rolled).toEqual([
+      ...["ability", "bonus", "bonus", "edge"],
+    ]);
+  });
+
+  it("rolls no more than the maximum either", () => {
+    const pool = achievementPool({ abilityDice: 1, progressDice: 300 });
+    expect([pool.rolled.length, pool.cut]).toEqual([MAX_POOL_DICE, 301 - MAX_POOL_DICE]);
+  });
+
+  it("rolls natural dice only when hampering, without any bonus or edge die (Q38)", () => {
     // AR:211-217
-    const pool = { abilityDice: 1, strikeDice: 1, focusDice: 1, progressDice: 3, bonusDice: 2, supported: true };
+    const pool = {
+      abilityDice: 1,
+      strikeDice: 1,
+      focusDice: 1,
+      progressDice: 3,
+      bonusDice: 2,
+      edgeDice: 2,
+      supported: 3,
+    };
     expect(achievementPool({ ...pool, hampering: true }).rolled).toEqual(["ability", "strike", "focus"]);
   });
 
   it("ignores what only concerns strikes: weakness, resistance and empowered", () => {
     // AR:22; dialog-itemroll.hbs:172 offers neither weakness nor damage type
     const pool = achievementPool({ abilityDice: 2, weakness: true, resistance: 1, empowered: true });
-    expect(pool).toEqual({ rolled: ["ability", "ability"], resisted: [] });
+    expect(pool).toEqual({ rolled: ["ability", "ability"], resisted: [], ...NOTHING_ELSE });
   });
 });
 

@@ -1,6 +1,8 @@
 /** Runs a script on plain values and returns what should happen. It changes nothing it is given. */
+import { conditionStrength } from "../rules/conditions.mjs";
 import { threatReadout } from "../rules/readouts.mjs";
 import { effectiveDefense } from "../rules/strike.mjs";
+import { poolsAfterWound } from "../rules/wounds.mjs";
 import { calculate, compare } from "./operators.mjs";
 import {
   LIMITS,
@@ -264,10 +266,26 @@ class Run {
     // What is already above its limit stays there until something lowers it.
     const after = clamp(wanted, 0, Math.max(limit, before));
     unit.numbers.set(pool, after);
-    if (pool === "wounds" && after > before) {
-      if (keep === "nothing" || keep === "conditions") unit.numbers.set("threat", 0);
-      if (keep === "nothing" || keep === "threat") unit.active.clear();
+    if (pool === "wounds" && after > before) this.applyWound(unit, keep);
+  }
+
+  /** What a wound takes besides health. A pool the unit does not have stays unknown. */
+  applyWound(unit, keep) {
+    if (keep === "everything") return;
+    if (keep === "nothing" || keep === "threat") unit.active.clear();
+    // The rules name a pool by its field: "counter" for "counter.value".
+    const held = STATS.filter(({ id, pool }) => pool && this.read(unit, id) !== null);
+    const fieldOf = ({ path }) => path.split(".")[0];
+    const left = poolsAfterWound(Object.fromEntries(held.map((stat) => [fieldOf(stat), this.read(unit, stat.id)])));
+    for (const stat of held) {
+      const isLost = stat.id !== "threat" || keep === "nothing" || keep === "conditions";
+      if (isLost) unit.numbers.set(stat.id, left[fieldOf(stat)]);
     }
+  }
+
+  /** How the rules take a condition: whether the unit has it, or its strength. */
+  held(unit, condition) {
+    return unit.active.has(condition) && (unit.active.get(condition) ?? true);
   }
 
   /** Without a strength it adds what is not there; with one, the condition takes it. Below 1 there is nothing to add. */
@@ -339,15 +357,14 @@ class Run {
         return this.group(node).length;
       case "round":
         return this.round;
-      case "conditionStrength": {
-        const { active } = this.unit(node.who, path);
-        return active.has(node.condition) ? (active.get(node.condition) ?? null) : 0;
-      }
+      case "conditionStrength":
+        return conditionStrength(node.condition, this.held(this.unit(node.who, path), node.condition));
       case "math":
+      case "divide":
       case "pick": {
         const left = this.value(node.left, path);
         const right = this.value(node.right, path);
-        return left === null || right === null ? null : calculate(node.operator, left, right);
+        return left === null || right === null ? null : calculate(node.operator ?? node.type, left, right);
       }
       default:
         throw new Error(`The value "${node.type}" is in the registry but the interpreter does not know it`);
@@ -372,7 +389,8 @@ class Run {
         const unit = this.unit(node.who, path);
         const [threat, defense] = [this.read(unit, "threat"), this.read(unit, "defense")];
         if (threat === null || defense === null) return false;
-        const { level } = threatReadout(threat, effectiveDefense(defense, { shielded: unit.active.has("shielded") }));
+        const [shielded, unguarded] = ["shielded", "unguarded"].map((id) => this.held(unit, id));
+        const { level } = threatReadout(threat, effectiveDefense(defense, { shielded, unguarded }));
         return level >= READOUTS.findIndex(({ id }) => id === node.readout);
       }
       case "roll":

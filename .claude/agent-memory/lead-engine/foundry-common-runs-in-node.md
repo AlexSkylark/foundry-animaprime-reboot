@@ -14,5 +14,10 @@ Then `new foundry.documents.BaseItem(data, { strict: true })` runs migrate, clea
 Seen there: cleaning casts numeric strings, clamps to `min`, and replaces null in non-nullable fields, without migrateData.
 `ActorDelta#system` is a raw ObjectField. Non-object flag values are cleaned to `{}`. Construction mutates its input: clone first.
 
+Handlebars can be loaded from the same install (`createRequire(app + "/package.json")("handlebars")`) to compile `templates/` in a scratch
+check; the repo has no copy. For chat cards add `CONFIG.ChatMessage.dataModels` and use `foundry.documents.BaseChatMessage` (WP-015).
+
+`max` on NumberField and ArrayField is clamped or cut in cleaning, never refused; to refuse, pass `validate: (v) => v <= limit` (WP-015).
+
 **How to apply:** use it for migration tests (WP-012) and API doubts. It covers `common` only, not client or server code, so it
 is not the same claim as "works in Foundry". See [[legacy-world-privacy]].

@@ -9,8 +9,9 @@ in v14 (changes relocated, modes renamed, phases added) and the exact shape is s
 
 ## Decision
 - Each condition is a status id registered in `CONFIG.statusEffects` and toggled with `Actor#toggleStatusEffect`.
-- Rule functions receive plain booleans (`{ quickened, dazed, … }`) read from `actor.statuses` by the caller.
-- *Shielded* is applied the same way: effective defense is computed where a strike is resolved, not by an effect change.
+- Rule functions receive each condition as false, true (held with the rules' own strength) or a whole number above 0 (a strength given by a card),
+  read from the actor's applied effects by `conditionsOf`. (Until WP-024: plain booleans.)
+- *Shielded* and *unguarded* are applied the same way: effective defense is computed where a strike is resolved, not by an effect change.
 - Durations ("until end of combat", "until next maneuver") use v14 effect expiry events (V3, observed). `CONFIG.ActiveEffect.expiryAction` must be
   `"delete"`: with the default, a condition that expired once cannot be applied again.
 

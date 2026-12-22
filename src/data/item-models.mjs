@@ -59,6 +59,20 @@ function actionSchema() {
     cost: count(0),
     /** Basic actions are granted to every unit and listed apart from the unit's own. */
     basic: new BooleanField({ initial: false }),
+    /** How often a unit may use the card. Without a number, as often as it likes. A tool for the GM: rules-spec §7. */
+    useLimit: new SchemaField({
+      times: new NumberField({ required: true, nullable: true, integer: true, min: 1, initial: null }),
+      per: new StringField({
+        required: true,
+        blank: false,
+        choices: {
+          turn: "ANIMAPRIME.UseLimit.turn",
+          round: "ANIMAPRIME.UseLimit.round",
+          fight: "ANIMAPRIME.UseLimit.fight",
+        },
+        initial: "fight",
+      }),
+    }),
     /**
      * Action scripts, stored verbatim from the legacy system. Their format and
      * execution model are being redesigned: docs/adr/0005-action-scripts.md.

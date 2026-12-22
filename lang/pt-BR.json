@@ -17,6 +17,14 @@
       "boost": "Reforço",
       "reaction": "Reação",
       "extra": "Extra"
+    },
+    "ChatMessage": {
+      "skill": "Teste de traço",
+      "maneuver": "Manobra",
+      "strike": "Golpe",
+      "achievement": "Proeza",
+      "action": "Ação",
+      "condition": "Condições"
     }
   },
   "ANIMAPRIME": {
@@ -47,8 +55,106 @@
       "short": "Curto",
       "long": "Longo"
     },
+    "UseLimit": {
+      "turn": "Turno",
+      "round": "Rodada",
+      "fight": "Luta"
+    },
     "Target": {
       "completed": "Este objetivo já foi concluído. O Mestre pode reabri-lo."
+    },
+    "Card": {
+      "NotByGM": "Não exibido: só um Mestre pode criar um cartão destes.",
+      "Broken": "Não foi possível mostrar este cartão. Os detalhes estão no console do navegador.",
+      "Untrained": "Sem treino",
+      "Boosted": "Com {name}",
+      "Rerolled": "Rolado de novo: {count}",
+      "State": {
+        "pending": "Em espera: nada foi aplicado ainda.",
+        "cancelled": "Cancelado"
+      },
+      "Difficulty": "Dificuldade: {difficulty}",
+      "SkillDifficulty": {
+        "3": "normal (3+)",
+        "4": "difícil (4+)",
+        "5": "muito difícil (5+)",
+        "6": "quase impossível (6)"
+      },
+      "Help": "Com ajuda: 1 dado a mais",
+      "SkillOutcome": {
+        "failure": "Falha",
+        "partial": "Sucesso parcial",
+        "success": "Sucesso",
+        "critical": "Sucesso crítico!"
+      },
+      "Successes": "Sucessos: {successes}",
+      "Modifier": "Da ação: +{modifier}",
+      "ScaleBonus": "Destes, pela escala de poder: {scaleBonus}",
+      "Style": "Estilo: {style}",
+      "StyleName": {
+        "aggressive": "agressivo",
+        "cunning": "astuto",
+        "defensive": "defensivo",
+        "methodical": "metódico",
+        "reckless": "imprudente",
+        "supportive": "solidário"
+      },
+      "BonusStrike": "Do estilo: +{count} dado de golpe",
+      "GainStrike": "Dados de golpe: +{count}",
+      "GainCharge": "Dados de carga: +{count}",
+      "GainNothing": "Nenhum dado ganho.",
+      "OwnThreat": {
+        "more": "Ameaça própria: +1",
+        "less": "Ameaça própria: −1"
+      },
+      "StyleEffect": {
+        "cunning": "{target}: +1 ameaça",
+        "methodical": "{target}: +1 progresso",
+        "hampering": "{target}: −1 progresso",
+        "supportive": "{target}: +1 dado de golpe"
+      },
+      "Hit": "Acerto crítico! {target} sofre um ferimento.",
+      "HitMany": "Acerto devastador! {target} sofre {count} ferimentos.",
+      "HitSeveral": "Acerto devastador! {target} sofre vários ferimentos.",
+      "Threat": "{target} ganha {count} de ameaça.",
+      "Held": "{target} resiste ao golpe.",
+      "Missed": "O golpe erra {target}.",
+      "Completed": "{target}: objetivo concluído!",
+      "Progress": "{target}: +{count} progresso",
+      "NoProgress": "{target}: nenhum progresso",
+      "Hampered": "{target}: −{count} progresso",
+      "NotHampered": "{target}: nada foi atrapalhado.",
+      "ConditionEnded": "Terminou.",
+      "ConditionThreat": "+{count} ameaça",
+      "Die": {
+        "ability": "Dado de habilidade",
+        "strike": "Dado de golpe",
+        "focus": "Dado de foco",
+        "threat": "Dado de ameaça",
+        "progress": "Dado de progresso",
+        "bonus": "Dado de bônus",
+        "edge": "Dado de vantagem",
+        "condition": "Dado de condição",
+        "base": "Dado de manobra",
+        "reckless": "Dado do estilo imprudente",
+        "quickened": "Dado de Acelerado",
+        "supported": "Dado de Apoiado"
+      },
+      "DieLabel": "{name}: {words}",
+      "DieResult": {
+        "none": "nada",
+        "success": "sucesso",
+        "strike": "golpe",
+        "charge": "carga"
+      },
+      "VoidedBy": {
+        "resistance": "não rolado, resistência",
+        "guard": "não rolado, dados de guarda",
+        "weakened": "sucesso perdido, enfraquecido",
+        "scale": "sucesso perdido, escala de poder menor",
+        "dazed": "perdido, atordoado",
+        "defensive": "cedido, estilo defensivo"
+      }
     },
     "Condition": {
       "burning": "Em Chamas",
@@ -61,6 +167,7 @@
       "weakened": "Enfraquecido",
       "hexed": "Amaldiçoado",
       "shielded": "Protegido",
+      "unguarded": "Desprotegido",
       "supported": "Apoiado",
       "diseased": "Doente",
       "immobilized": "Imobilizado",
@@ -176,6 +283,10 @@
         "dice": {
           "label": "Total dos dados rolados pelo script",
           "summary": "total dos dados do script"
+        },
+        "divide": {
+          "label": "Divisão, arredondada para baixo",
+          "summary": "({left} ÷ {right}, arredondado para baixo)"
         },
         "pick": {
           "label": "Menor ou maior de dois",
@@ -348,10 +459,11 @@
         "everyone": "combatentes da luta"
       },
       "Keep": {
-        "nothing": "limpa ameaça e condições",
-        "threat": "mantém ameaça e limpa condições",
-        "conditions": "limpa ameaça e mantém condições",
-        "both": "mantém ameaça e condições"
+        "nothing": "tira ameaça, dados de golpe, de vantagem e de guarda, o contador e todas as condições",
+        "threat": "tira dados de golpe, de vantagem e de guarda, o contador e todas as condições, mas não a ameaça",
+        "conditions": "tira ameaça, dados de golpe, de vantagem e de guarda e o contador, mas não as condições",
+        "both": "tira dados de golpe, de vantagem e de guarda e o contador, mas não a ameaça nem as condições",
+        "everything": "não tira mais nada"
       },
       "RollChange": {
         "dice": "adicionar dados de bônus",
