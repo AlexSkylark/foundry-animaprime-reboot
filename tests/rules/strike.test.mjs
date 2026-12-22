@@ -332,6 +332,25 @@ describe("resolveStrike", () => {
       expect([powerScaleFactor(0, 1), powerScaleFactor(-1, 1)]).toEqual([0.5, 0.25]);
     });
 
+    it("goes by the difference alone, for each pair of units (Q36)", () => {
+      // The owner's two fights: a party (0) with an ally (1) against a colossus (1); corvettes (1) against a battleship (2).
+      const successesToWound = (owner, target) => {
+        const scale = powerScaleFactor(owner, target);
+        let count = 1;
+        while (!strike({ abilityDice: count }, Array(count).fill(3), { defense: 5, scale }).hit) count++;
+        return count;
+      };
+      const [party, ally, colossus] = [0, 1, 1];
+      expect(successesToWound(party, colossus)).toBe(12);
+      expect(successesToWound(ally, colossus)).toBe(6);
+      expect(successesToWound(colossus, ally)).toBe(6);
+      expect(successesToWound(colossus, party)).toBe(3);
+
+      const [corvette, battleship] = [1, 2];
+      expect(successesToWound(corvette, battleship)).toBe(12);
+      expect(successesToWound(battleship, corvette)).toBe(3);
+    });
+
     describe("above the target", () => {
       it("multiplies successes, modifier and threat", () => {
         // AR:231-237, DR:335: 1 success and +1 become 2 and 2; threat 1 x 2, cap (2 + 1) x 2

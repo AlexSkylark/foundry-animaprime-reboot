@@ -44,6 +44,8 @@ resistance/weakness, vs a different power scale), achievement (friendly and host
 extra — each asserting: gate messages when not allowed; the pool offered; the chat card; the documents changed and by
 how much; exactly one update per document (count with a temporary `Hooks.on("updateActor")` counter).
 Plus: reroll then commit; commit without reroll; a player attempting to commit a tampered message.
+Plus: one strike by a unit at power scale 1 on two targets, at scale 0 and scale 1: each target is resolved with its own
+scale (doubled for the first, unchanged for the second).
 
 ## C. Combat round  (WP-016, 036)
 
