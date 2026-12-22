@@ -1,0 +1,14 @@
+node_modules/
+dist/
+*.zip
+*.log
+
+# local, machine-specific
+foundry.config.json
+.claude/settings.local.json
+.claude/agent-memory-local/
+
+# IDE
+.idea/
+.vs/
+*.code-workspace

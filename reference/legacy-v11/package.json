@@ -1,0 +1,25 @@
+{
+    "name": "animaprime",
+    "version": "1.0.0",
+    "description": "CSS compiler for the Anima Prime Resurgence system",
+    "scripts": {
+        "build": "gulp build",
+        "compile": "gulp sass",
+        "watch": "gulp",
+        "gulp": "gulp"
+    },
+    "browserslist": [
+        "last 3 versions"
+    ],
+    "author": "AlexionStar",
+    "license": "MIT",
+    "private": true,
+    "dependencies": {
+        "@types/codemirror": "0.0.108",
+        "dart-sass": "^1.25.0",
+        "gulp": "^5.0.0",
+        "gulp-sass": "^5.1.0",
+        "gulp-sourcemaps": "^2.6.5",
+        "sass": "^1.52.1"
+    }
+}

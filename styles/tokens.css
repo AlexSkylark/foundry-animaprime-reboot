@@ -1,0 +1,20 @@
+/*
+ * Design tokens. PROVISIONAL values: they will be replaced when the new visual
+ * identity is defined. Add tokens here; never introduce raw values elsewhere.
+ */
+@layer animaprime.tokens {
+  :root {
+    --ap-space-1: 4px;
+    --ap-space-2: 8px;
+    --ap-space-3: 12px;
+    --ap-space-4: 16px;
+    --ap-radius: 6px;
+    --ap-font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+    /* Dice-kind colours, carried over from the legacy sheet until redesigned. */
+    --ap-die-strike: #b23a3a;
+    --ap-die-charge: #3a6fb2;
+    --ap-die-focus: #c99f04;
+    --ap-die-threat: #7a3ab2;
+  }
+}

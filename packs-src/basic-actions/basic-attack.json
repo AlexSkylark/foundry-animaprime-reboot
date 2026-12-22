@@ -1,0 +1,47 @@
+{
+  "name": "Basic Attack",
+  "type": "strike",
+  "img": "icons/weapons/swords/sword-simple-white.webp",
+  "effects": [],
+  "flags": {
+    "importid": {},
+    "core": {}
+  },
+  "system": {
+    "targets": "1",
+    "range": "0",
+    "sdl": "3",
+    "roll": "1d",
+    "damage": "physical",
+    "aditionalEffect": "",
+    "cost": null,
+    "basic": true,
+    "description": "Basic physical attack. This action is available to all characters.",
+    "additionalEffect": ""
+  },
+  "ownership": {
+    "default": 0,
+    "0000000000000001": 3
+  },
+  "_stats": {
+    "systemId": "animaprime",
+    "systemVersion": "0.2.0.9",
+    "coreVersion": "13.346",
+    "createdTime": 1677746879006,
+    "modifiedTime": 1725755298546,
+    "lastModifiedBy": "0000000000000002",
+    "compendiumSource": "Item.g2FDU7gcNJrILHY1",
+    "exportSource": {
+      "worldId": "some-world---------------------------------------x",
+      "uuid": null,
+      "coreVersion": "9.269",
+      "systemId": "animaprime",
+      "systemVersion": "0.1.3.220720"
+    },
+    "duplicateSource": null
+  },
+  "folder": null,
+  "sort": 100000,
+  "_id": "6JRPJexMAdJcAUpZ",
+  "_key": "!items!6JRPJexMAdJcAUpZ"
+}

@@ -1,0 +1,485 @@
+@use '../actor-sheet.scss';
+@use '../../../variables';
+
+.character-sheet {
+    background: #fff;
+    z-index: 0;
+
+    .input-text, span {
+        background: none;
+        border: 0;
+        color: #444;
+    }
+
+    .decorative-square {
+        background-color: var(--primary-color-light);
+        height: calc(100% - 63px);
+        width: 159px;
+        position: absolute;
+        top: 62px;
+        left: 65px;
+        z-index: -1;
+    }
+
+    .generic-skill-roll {
+        cursor: pointer;
+        width: 100%;
+        text-align: center;
+        display: block;
+        border: 2px solid var(--primary-color);
+        padding: 6px;
+        margin-bottom: 6px;
+        border-radius: 12px;
+        font-weight: bold;
+    }
+
+    input[type=text] {
+        font-family: 'Caveat', cursive;
+    }
+
+    .sheet-columns {
+        display: flex;
+        flex-direction: row;
+    }
+
+    .input-text {
+        color: variables.$input-font-color;
+        font-size: 24px;
+        border-bottom: 2px solid variables.$input-line-color;
+        border-radius: 0;
+        margin: 1px 12px;
+
+        &.exp-input {
+            max-width: 31%;
+            margin-right: 2px;
+            margin-left: 1px;
+            padding-bottom: 0;
+            text-align: center;
+        }
+
+        &.exp-fragment-input {
+            max-width: calc(35% - 11px);
+            margin-left: 1px;
+            padding-bottom: 0;
+            text-align: center;
+        }
+
+        &.name {
+            max-width: 50%;
+        }
+
+        &::placeholder {
+            color: variables.$input-placeholder-color;
+        }
+    }
+
+    .button-changevalue {
+        border: 2px solid var(--primary-color);
+        width: 26px;
+        height: 26px;
+        border-radius: 20px;
+        background-color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9;
+    }
+
+    .attribute-value {
+        border: 3px solid var(--primary-color);
+        border-radius: 28px;
+        background-color: #fff;
+
+        span {
+            font-size: 40px;
+            font-weight: 400;
+            font-family: "Caveat", cursive;
+            color: #555;
+            display: block;
+            text-align: center;
+        }
+    }
+
+    header {
+        padding: 4px;
+
+        .header-namestrip {
+            background: var(--primary-color);
+            border-radius: 8px;
+            padding: 12px;
+            margin: 2px 8px 8px;
+            color: #fff;
+
+            input[type=text] {
+                max-width: 21%;
+                color: #fff;
+                font-size: 24px;
+                border: 0;
+                border-bottom: 2px solid var(--primary-color-light);
+                border-radius: 0;
+                margin: 0px 6px;
+
+                &.name {
+                    max-width: calc(100% - 450px);
+                }
+
+                &.race {
+                    max-width: 150px;
+                }
+
+                &::placeholder {
+                    color: #ddd;
+                }
+            }
+
+            .lock-container {
+                display: inline-flex;
+                max-width: 30px;
+                cursor: pointer;
+                min-width: 64px;
+                border: 2px solid #fff;
+                padding: 3px;
+                flex-direction: column;
+                border-radius: 18px;
+
+                .lock-button {
+                    border: 2px solid #999;
+                    border-radius: 11px;
+                    padding: 1px;
+                    padding-left: 6px;
+                    width: 30px;
+
+                    &.lock-on {
+                        align-items: start;
+                        background-color: #852f37;
+                        border-color: #f185a0;
+                    }
+
+                    &.lock-off {
+                        align-items: end;
+                        background-color: #09b9a2e6;
+                        border-color: #00ffdc;
+                        padding-left: 7px;
+                    }
+                }
+
+                &.lock-on {
+                    align-items: start;
+                    background-color: #780f37;
+                    border-color: #f3bcc5;
+                }
+
+                &.lock-off {
+                    align-items: end;
+                    background-color: #0f786a;
+                    border-color: #bcf3e4;
+                }
+            }
+        }
+    }
+
+    .left-side {
+        flex: 0 0 280px;
+        margin-left: 4px;
+        display: flex;
+
+        .profile-container {
+            margin: 0px auto;
+            width: 100%;
+            display: table;
+            text-align: center;
+        }
+
+        img {
+            border: 4px solid var(--primary-color);
+            width: 160px;
+            height: 151px;
+            border-radius: 32px;
+            padding: 4px;
+            margin: 0 21px;
+            margin-top: -4px;
+            background-color: #fff;
+        }
+
+        .image-container {
+            position: relative;
+        }
+    }
+
+    .button-addskill, .button-addresistance {
+        border: 2px solid var(--primary-color);
+        border-radius: 17px;
+        background-color: #fff;
+        padding: 1px 4px;
+        position: relative;
+        bottom: 18px;
+        right: 15px;
+    }
+
+    .skills-container {
+
+        height: 280px;
+        padding-top: 20px;
+        overflow: auto;
+
+        &.resistances-container {
+            height: 104px;
+            padding-top: 10px;
+        }
+
+        .icon {
+            float: right;
+            position: relative;
+            bottom: 17px;
+            left: 8px;
+
+            &.item-edit {
+                left: -24px
+            }
+        }
+
+        .skill-unit {
+            border-bottom: 2px solid variables.$input-line-color;
+            display: block;
+            font-family: "Caveat", cursive;
+            font-size: 20px;
+            line-height: 17px;
+            padding-left: 6px;
+            padding-top: 6px;
+        }
+    }
+
+    .right-side {
+
+        margin: 0px 12px;
+        margin-top: -14px;
+        margin-left: -4px;
+
+        .passion-background {
+            margin-left: 20px;
+            margin-top: 7px;
+
+            label {
+                background-color: var(--primary-color);
+                color: white;
+                font-weight: 600;
+                padding: 7px;
+                min-width: 105px;
+                margin-bottom: 9px;
+                border-radius: 8px;
+            }
+        }
+
+        .personality-resistance-container {
+            display: flex;
+        }
+
+        .personality-section {
+            margin-top: 24px;
+            width: calc(100% - 182px)
+        }
+
+        .resistance-section {
+            margin-top: 24px;
+            width: 180px;
+        }
+
+        .trait-value {
+            flex: 0 0 96%;
+            margin-right: -10px;
+        }
+
+        .trait-check {
+            margin-top: 7px;
+        }
+
+        .dice-section {
+            display: flex;
+        }
+
+        .dice-pools {
+
+            display: flex;
+            flex-direction: row;
+            flex-wrap: wrap;
+            margin-top: 12px;
+            margin-left: 12px;
+            width: 83%;
+
+            .dice-pool-container {
+                width: 50%;
+                display: flex;
+                margin-bottom: 6px;
+
+                .dice-pool-strip {
+
+                    height: 32px;
+                    padding: 5px 0px;
+                    text-align: end;
+                    padding-right: 26px;
+                    margin-top: 12px;
+                    background-color: var(--primary-color);
+                    border-radius: 8px;
+                    width: calc(100% - 56px);
+
+                    label {
+                        color: #fff;
+                        font-size: 17px;
+                        font-weight: 600;
+
+                        .input-action-max {
+                            width: 23px;
+                            color: #fff;
+                            text-align: center;
+                            font-size: 25px;
+                            position: relative;
+                            height: 17px;
+                            border: 0;
+                        }
+                    }
+                }
+
+                .attribute-container {
+                    display: grid;
+
+                    .attribute-edit-container {
+                        grid-column: 1;
+                        grid-row: 1;
+
+                        .button-changevalue {
+                            position: relative;
+                            bottom: 5px;
+                            left: 21px;
+
+                            &.minus {
+                                top: 9px;
+                            }
+                        }
+                    }
+                }
+
+                .attribute-value {
+                    grid-column: 1;
+                    grid-row: 1;
+
+                    width: 56px;
+                    height: 56px;
+                    margin-left: -18px;
+
+                    span {
+                        margin-top: -2px;
+                        margin-left: -9px;
+                    }
+                }
+            }
+        }
+
+        .reroll-container {
+            height: 100px;
+            border: 2px solid var(--primary-color);
+            margin-top: 22px;
+            width: calc(17% - 23px);
+            border-radius: 12px;
+
+            .reroll-value {
+                font-size: 40px;
+                font-weight: 400;
+                font-family: "Caveat", cursive;
+                color: #555;
+                display: block;
+                text-align: center;
+                margin-left: -8px;
+                margin-top: 4px;
+            }
+
+            .reroll-header {
+                background-color: var(--primary-color);
+                padding: 6px;
+                color: #fff;
+                font-size: 18px;
+                text-align: center;
+                font-weight: 600;
+                display: block;
+                border-top-left-radius: 9px;
+                border-top-right-radius: 9px;
+            }
+
+            .button-changevalue {
+
+                position: relative;
+                cursor: pointer;
+
+                &.plus {
+                    top: -36px;
+                    left: 70px;
+                }
+
+                &.minus {
+                    top: -62px;
+                    left: -14px;
+                }
+            }
+
+        }
+
+        .actions-section-container {
+            overflow-y: auto;
+            height: 340px;
+            display: flex;
+            flex-direction: row;
+            border-bottom: 2px solid var(--primary-color);
+        }
+        .actions-column {
+            display: flex;
+            flex-direction: column;
+            width: 50%;
+            padding-top: 8px;
+
+            &:first-child {
+                margin-left: 8px;
+            }
+
+            &:last-child {
+                margin-right: 8px;
+            }
+        }
+    }
+
+    nav.sheet-tabs {
+
+        border-top: 0;
+        border-bottom: 2px solid var(--primary-color);
+        padding: 0;
+        margin-left:24px;
+        margin-right:12px;
+        margin-top: 18px;
+        margin-bottom: 0px;
+
+        a {
+            padding: 4px 36px;
+
+            font-weight: 600;
+            font-size: 16px;
+            color: var(--primary-color);
+
+            &:hover {
+                text-shadow: none;
+            }
+
+            &.active {
+                border-top: 2px solid var(--primary-color);
+                border-left: 2px solid var(--primary-color);
+                border-right: 2px solid var(--primary-color);
+
+                background-color: var(--primary-color-light);
+
+                border-top-left-radius: 12px;
+                border-top-right-radius: 12px;
+            }
+        }
+    }
+
+    .tab {
+        margin: 0px 12px;
+    }
+}

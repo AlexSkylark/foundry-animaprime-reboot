@@ -1,0 +1,245 @@
+# Roadmap
+
+Every work package of the project. Status lives in [BOARD.md](BOARD.md); briefs and results in [packages/](packages/).
+The process is in [docs/orchestration.md](../docs/orchestration.md) §4. Feature ids (F), defects (D), questions (Q)
+and checks (V) refer to `docs/legacy-analysis.md`, `docs/rules-spec.md` and `docs/foundry-migration.md`.
+
+Each entry is the starting brief: the orchestrator sharpens it when opening the package, and may split it.
+"Legacy" paths are under `reference/legacy-v11/`.
+
+---
+
+## Phase 0 — Foundation ✅ (done by the founding session)
+
+Repository, toolchain (`npm run check` green), legacy snapshot and analysis, rules spec, v11→v14 API research,
+architecture and 7 ADRs, all 14 data models with migrations, compendia extracted to JSON, conditions registry,
+pure rules for skill checks, maneuvers, damage-over-time, charge cost and readouts (61 tests), placeholder sheets,
+team definitions, this roadmap.
+
+---
+
+## Phase 1 — Ground truth
+
+### WP-001 · Boot and API verification in Foundry v14
+**Lead** lead-quality → qa-tester; foundry-engineer for fixes · **Needs** O1 (a Foundry v14) · **Blocks** G1
+
+Run the skeleton in Foundry 14.371 and settle what the research could not.
+
+- Build, link, create a world on the system. Record every console error and warning.
+- Execute checks **V1–V13** of foundry-migration.md §6; for each, write the observed answer into that file and flip its mark.
+- Create one actor and one item of every type; confirm defaults match the data models; import each compendium entry.
+- Toggle every condition from the Token HUD; confirm name (both languages) and icon.
+- Fix what is broken in the skeleton (via foundry-engineer) until the console is clean.
+
+**Accept:** clean console on load and during the steps above; §6 of foundry-migration.md updated with observations;
+`work/smoke-checklist.md` section A passes; findings that change the architecture are listed for the orchestrator.
+
+### WP-002 · Owner decisions, round 1
+**Owner** orchestrator · **Blocks** G1, WP-018, WP-052
+
+Obtain O4 (package id), O5 (script language), O7 (icon source), O8 (hosting), O9 (commit permission) and start on O6
+(rule questions). Record each answer in the ADR or spec it belongs to and set ADR status to `accepted`/`superseded`.
+
+**Accept:** no ADR is `proposed`; rules-spec §10 has a "Decision" for every question answered so far.
+
+### WP-003 · Legacy world survey
+**Lead** lead-engine → scout, foundry-engineer · **Needs** O2 (a world copy) · **Blocks** WP-012, WP-018
+
+From a copy of a real legacy world (LevelDB under `data/`; read with `tools/packs.mjs extract <path>`-style code, on a
+**copy**): list every distinct shape of actor and item `system` data, every non-empty script with its item, every
+flag the legacy system wrote, and counts.
+
+**Accept:** a report in the package file; `migrateData` gaps listed against `src/data`; the catalogue of script
+patterns needed by ADR-0005; nothing from the owner's world committed except anonymised shapes.
+
+---
+
+## Phase 2 — Engine
+
+### WP-010 · Strike and achievement rules
+**Lead** lead-engine → rules-engineer · **Depends** — (can start now) · **Spec** rules-spec §4, §5, Q3, Q4, Q13
+
+Port `attack-roll.js` and the pool logic of `dice-rolls.js` (`splitRollResult`, `checkSuccess`, `checkVariableGain`,
+`checkItemResult`) to `src/rules/strike.mjs` as pure functions:
+
+- `strikePool(...)` / `achievementPool(...)` → ordered list of dice kinds after resistance, with the budget limits
+  (SDL, focus ≤ 2, shared across targets).
+- `resolveStrike({ faces, pool, modifier, defense, scale, weakened })` and `resolveAchievement({ …, difficulty, hampering })`
+  → hit/complete, wounds, threat or progress gain, and per-die detail (kind, success, voided by weakened/scale/resistance).
+- Target validation (`validateStrikeTargets`, `validateAchievementTargets`) by actor type and count.
+
+Start with characterization tests traced through the legacy functions (include: weakness doubling, resistance larger
+than the pool, weakened with one success, scale 2 and ½, the threat cap, hampering, supported on achievements).
+
+**Accept:** every sentence of spec §4–5 has a test; legacy quirks pinned and listed; no Foundry in the module.
+
+### WP-011 · Turn-order state machine
+**Lead** lead-engine → rules-engineer · **Depends** — (can start now) · **Spec** rules-spec §8, legacy-analysis §4
+
+`src/rules/turn-order.mjs`: pure transitions over a list of combatants as designed in architecture §3 — `start`,
+`takeTurn`, `endTurn`, `cancelTurn`, `join`, `changeFaction`, `nextRound` — each returning the new list plus effects
+(`startOfTurn`, `roundEnded`). Port from `AnimaPrimeCombat.js` and `AnimaPrimeCombatTracker.js`
+(`performTakeTurn`, `performEndTurn`, `performCancelTurn`, `resetInitiative`, `handleDispositionChange`), replacing the
+initiative-range encoding with explicit states.
+
+**Accept:** tests for: alternation; a side continuing when the other has nobody left; allies last; defeated and hidden
+skipped; cancel restoring the prior state exactly; joining mid-round on the waiting and the idle side; round end.
+A property-style test: from any reachable state, every non-defeated visible unit acts exactly once per round.
+
+### WP-012 · Data hardening and compendium normalisation
+**Lead** lead-engine → foundry-engineer · **Depends** WP-001, WP-003
+
+Close the `migrateData` gaps found by WP-003. Rewrite `packs-src/*.json` to the new shapes (numbers, single
+`additionalEffect`, no `originalValues`/`system.img`/empty flags), keeping `_id`/`_key`. Add effective-defense and
+other derived getters the engine needs. Decide, with the owner if visible, the fate of `enableEdit` (UI state on the actor).
+
+**Accept:** unit tests for each `migrateData` on the surveyed shapes; compendia compile and open in v14; a legacy
+actor and item load with no validation errors (qa-tester).
+
+### WP-013 · Query layer
+**Lead** lead-engine → foundry-engineer · **Depends** WP-001 (V4) · **ADR** 0004
+
+`src/net/`: registration of named queries in `CONFIG.queries`; `askGM(name, data)` helper that runs locally for a GM
+and queries the active GM otherwise, with a clear error when none is connected; sender-ownership checks; a serial
+queue so handlers never interleave; batched update helper (one update per document).
+
+**Accept:** a trivial query round-trips GM↔player in Foundry (qa-tester, two browser profiles); unit tests for the
+queue and the validation helpers; no `game.socket` use.
+
+### WP-014 · Action pipeline with reroll and commit
+**Lead** lead-engine → foundry-engineer, rules-engineer · **Depends** WP-010, 011, 013, 015 · **Spec** rules-spec §3–5, §7, §9; architecture §2
+
+`Item#use()` implementing steps 1–9 of architecture §2 for all seven action types and skill checks; gates (turn,
+boost, charge); reroll (spend through a query, replace faces on the pending message); commit query that recomputes and
+applies. The options step takes an injected `chooseOptions(context)` so the UI (WP-037) plugs in later; until then a
+minimal DialogV2.
+
+**Accept:** from the console/placeholder UI, as GM and as a player, each action type resolves and applies exactly the
+legacy outcomes for a set of fixed faces; a forged commit (edited message faces/outcome) is rejected or recomputed;
+writes per action within budget.
+
+### WP-015 · Chat message sub-types
+**Lead** lead-engine → foundry-engineer · **Depends** WP-001 (V5) · **ADR** 0007
+
+Data models for the card kinds; `ChatMessage` class with `renderHTML` delegating to a renderer registry (plain
+structural template now; styling in WP-038). Size test: a 3-target strike message under 2 kB.
+
+**Accept:** messages persist and re-render after reload; `migrateData` in place; nothing rendered is stored in `content`.
+
+### WP-016 · Combat and Combatant documents
+**Lead** lead-engine → foundry-engineer · **Depends** WP-011, 013 · **Spec** rules-spec §6, §8
+
+Combatant/Combat data models (turn state, acted order; boost and reroll bookkeeping); Combat class exposing the
+WP-011 transitions through queries; `_sortCombatants`; combat start/end pool resets; start-of-turn conditions (doomed,
+DoT rolls with their own small chat card); looming goals on round end; joins and disposition changes; effect clean-up
+at combat end (expiry events if V3 allows).
+
+**Accept:** a scripted two-faction round runs in Foundry with correct state on every client; no initiative-range
+encoding anywhere; lifecycle work happens once with two GMs connected.
+
+### WP-017 · Actor and token lifecycle
+**Lead** lead-engine → foundry-engineer · **Depends** WP-012 · **Legacy** hooks in `AnimaPrime.js` (F13, F14)
+
+Basic actions granted on actor creation (ordered by a `sort` value, not by the legacy name-swap trick) and a "restore
+basic actions" operation; prototype-token defaults per actor type; keep or drop the rename propagation depending on
+what v14 does natively (check first).
+
+**Accept:** creating each actor type yields the legacy defaults; no duplicate grants when two GMs are connected.
+
+### WP-018 · Action scripts v2
+**Lead** lead-engine → rules-engineer, foundry-engineer · **Depends** WP-002 (O5), WP-003, WP-014 · **ADR** 0005
+
+Per the accepted form of ADR-0005: interpreter in `src/scripting` (pure, tested), integration at the validate /
+before / after points of the pipeline, converter for legacy scripts with a report of what it could not convert, the
+three shipped scripts converted in `packs-src`.
+
+**Accept:** Focus Mind, Tactical Assist and Power Strike behave as in the legacy system; no `Function`/`eval` unless
+the owner chose the JS alternative, in which case only GM-authored code runs and the lint exception is confined to one file.
+
+### WP-019 · Boosts and condition effects in the pipeline
+**Lead** lead-engine → rules-engineer, foundry-engineer · **Depends** WP-014, 016 · **Spec** rules-spec §6, §7, Q6
+
+Arming, restricting, combining and disarming boosts; consumption of *supported*; *shielded* in effective defense;
+*hexed* surcharge everywhere a cost is checked or paid.
+
+**Accept:** tests per condition row of spec §6; boost lifecycle verified in Foundry including cancel-turn.
+
+---
+
+## Phase 3 — Interface
+
+Structure first with provisional tokens; styling after WP-030. Every package: both languages, both core themes,
+read-only and popped-out states, screenshots in the result.
+
+### WP-030 · Design system from the owner's proofs
+**Lead** lead-interface → visual-designer · **Needs** O3 (proofs) · **Blocks** all styling
+
+The five steps of visual-identity.md: inventory, tokens, component specs, gap list for the owner, then go.
+
+**Accept:** `styles/tokens.css` and visual-identity.md complete; the owner approved the gap proposals (recorded).
+
+### WP-031 · Shared components
+**Lead** lead-interface → ui-engineer · **Depends** WP-001
+
+Partials + CSS components used everywhere: action card (F2), die pip per kind, pool counter with ±, wound track,
+condition chip, readout indicator. A dev-only gallery sheet to view them all.
+
+### WP-032 · Character sheet
+**Depends** WP-031, WP-014 · **Legacy** `actor-character-sheet.hbs`, `AnimaPrimeActorSheet.js`
+
+All content of the legacy sheet (legacy-analysis §8); parts split so a pool change re-renders only its counter; edit
+lock; item drag/drop and sort; generic roll.
+
+### WP-033 · Adversity, ally and vehicle sheets
+**Depends** WP-031 · Observer (compact) vs owner (full) views by prepared context, not by resizing the window.
+
+### WP-034 · Goal sheet
+**Depends** WP-031 · GM controls; players see percentage only for hostile goals (never the numbers in the DOM).
+
+### WP-035 · Item sheets
+**Depends** WP-031 (WP-018 for the script editor) · Action sheet driven by the model's fields (`formGroup`), gain-table
+editor, skill/resistance sheets, `<code-mirror>` script editing in place.
+
+### WP-036 · Combat tracker
+**Depends** WP-016 · Subclass of the core tracker: queue, friendly (allies last) and hostile sections, take/cancel/end
+turn, readouts for hostiles, no curtain, no timers.
+
+### WP-037 · Roll dialogs
+**Depends** WP-014 · Skill difficulty; maneuver style with target hint; strike/achievement allocation as **one**
+dialog for all targets with a shared strike/focus budget (replaces the per-target windows and polling, D5).
+
+### WP-038 · Chat cards
+**Depends** WP-015, WP-031 · Renderers per card kind: dice grouped by kind with voided dice marked, result line,
+reroll/commit controls with correct visibility per user.
+
+### WP-039 · Action HUD
+**Depends** WP-014, WP-031 · Frameless ApplicationV2 showing the acting unit's actions to its owner; re-renders only
+on turn change or that actor's item changes.
+
+### WP-040 · GM tools
+**Depends** WP-014 · Custom ability roll without creating an actor (D8); one-use overrides of an action's
+cost/SDL/targets as an explicit, visible, self-expiring state (D9) — design to be approved by the owner.
+
+### WP-041 · Settings and localization completion
+**Depends** most of Phase 3 · Accent colour setting if the identity keeps one; sweep for unlocalized strings;
+pt-BR review pass by the owner.
+
+---
+
+## Phase 4 — Release
+
+### WP-050 · Smoke suite and playtest script
+**Lead** lead-quality · Complete `work/smoke-checklist.md` for every feature F1–F16; a one-session playtest script for the owner.
+
+### WP-051 · Budget and API-hygiene audit
+**Lead** lead-quality · Measure every row of architecture §6; zero deprecation warnings; security review of `src/net` and `src/scripting`.
+
+### WP-052 · CI and release pipeline
+**Lead** lead-quality · **Needs** O8 · Finish `.github/workflows` (check on push; tagged release building the zip and
+manifest with correct `manifest`/`download` URLs); versioning policy; no auto-commits (D17).
+
+### WP-053 · Legacy world migration rehearsal
+**Lead** lead-quality → qa-tester · **Needs** O2 · Upgrade a copy of the owner's world end to end; document the steps for GMs.
+
+### WP-054 · User documentation
+**Lead** lead-interface · README for players and GMs (EN + PT), changelog, credits (O7), migration guide.

@@ -1,0 +1,40 @@
+{
+  "name": "Defensive Maneuvers",
+  "type": "power",
+  "img": "icons/equipment/shield/targe-steel-blue.webp",
+  "system": {
+    "description": "Assume a defensive stance, giving priority to survivability over offense.",
+    "cost": 0,
+    "basic": true,
+    "originalValues": {},
+    "scriptBeforeResolve": "",
+    "scriptAfterResolve": "",
+    "scriptValidations": "",
+    "effect": "Remove up to 2 STRIKE from self. Then, for each die removed, remove 1 THREAT.",
+    "key": "-",
+    "additionalEffect": ""
+  },
+  "effects": [],
+  "folder": null,
+  "flags": {
+    "core": {}
+  },
+  "_stats": {
+    "systemId": "animaprime",
+    "systemVersion": "0.2.0.30",
+    "coreVersion": "13.346",
+    "createdTime": 1697393000614,
+    "modifiedTime": 1727211419941,
+    "lastModifiedBy": "0000000000000002",
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null
+  },
+  "_id": "sFtIzGG3udtDuQ4A",
+  "sort": 400000,
+  "ownership": {
+    "default": 0,
+    "0000000000000001": 3
+  },
+  "_key": "!items!sFtIzGG3udtDuQ4A"
+}

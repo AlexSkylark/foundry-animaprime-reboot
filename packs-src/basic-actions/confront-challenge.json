@@ -1,0 +1,51 @@
+{
+  "name": "Confront Challenge",
+  "type": "achievement",
+  "img": "icons/sundries/flags/banner-flag-white-mountain.webp",
+  "effects": [],
+  "flags": {
+    "importid": {},
+    "core": {}
+  },
+  "system": {
+    "description": "Attempt to resolve a conflict challenge. This action is available to all characters.",
+    "cost": 0,
+    "basic": true,
+    "originalValues": {},
+    "scriptBeforeResolve": "",
+    "scriptAfterResolve": "",
+    "scriptValidations": "",
+    "effect": "",
+    "sdl": "3",
+    "roll": "1d",
+    "aditionalEffect": "",
+    "img": "icons/sundries/books/book-red-exclamation.webp",
+    "additionalEffect": ""
+  },
+  "ownership": {
+    "default": 0,
+    "0000000000000001": 3,
+    "0000000000000002": 3
+  },
+  "_stats": {
+    "systemId": "animaprime",
+    "systemVersion": "0.2.0.9",
+    "coreVersion": "13.346",
+    "createdTime": 1677746887686,
+    "modifiedTime": 1725775366854,
+    "lastModifiedBy": "0000000000000002",
+    "exportSource": {
+      "worldId": "some-world---------------------------------------x",
+      "uuid": null,
+      "coreVersion": "9.269",
+      "systemId": "animaprime",
+      "systemVersion": "0.1.3.220720"
+    },
+    "compendiumSource": null,
+    "duplicateSource": null
+  },
+  "folder": null,
+  "_id": "xb9QlYijydI5J6cP",
+  "sort": 650000,
+  "_key": "!items!xb9QlYijydI5J6cP"
+}

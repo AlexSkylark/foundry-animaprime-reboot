@@ -1,0 +1,185 @@
+# Rules specification
+
+The game rules **as the legacy system implements them**, written so they can be re-implemented as pure functions in
+`src/rules/` and verified by unit tests. Where the legacy code and the author's README disagree, or the code looks
+unintentional, the item is listed under [Open questions](#10-open-questions) and must be settled with the game's
+author before it is implemented. Until then, port the legacy behaviour and mark the test `// legacy behaviour, see Qn`.
+
+Status column: ✅ implemented and tested in `src/rules` · ⬜ not yet.
+
+Terminology: *unit* = character, adversity, ally or vehicle. *Owner* = the unit using an action. A die **succeeds** on
+3+ unless stated otherwise. **Focus dice** are called `actionDice` in the data.
+
+---
+
+## 1. Dice pools on a unit
+
+| Pool | Field | Gained | Spent / lost |
+|---|---|---|---|
+| Strike | `strikeDice` | maneuvers (strike gains); supportive style from an ally | added to strikes/achievements, up to the action's SDL |
+| Charge | `chargeDice` | maneuvers (charge gains); vehicles start combat at `chargeDiceMax` | action `cost` |
+| Focus | `actionDice` (characters only) | refills to `actionDiceMax` at combat start and by *Focus Mind* | up to 2 per strike/achievement |
+| Threat | `threatDice` | being struck without being wounded; several conditions and styles | reset to 0 when the unit is wounded, and at combat start/end |
+| Rerolls | `reroll` (characters, vehicles) | granted by the GM | one per reroll |
+
+Goals have `progressDice` against `difficulty` in the role threat plays against defense.
+
+## 2. Skill checks ✅ `skill.mjs`
+
+- Pool: the trait's `rating`; **2 dice** if the character has no fitting trait (Generic Roll); **+1** with help.
+- The GM sets the difficulty: 3 regular, 4 hard, 5 very hard, 6 near impossible. A die succeeds at `>= difficulty`.
+- Outcome: 0 successes failure · 1 partial · 2+ success · **three or more sixes** critical (see Q1).
+- No turn, combat or resource requirement.
+
+## 3. Maneuvers ✅ `maneuver.mjs`
+
+- Notation `"<N>d"`. Pool = N, **+2** reckless style, **+1** quickened, **+1** supported.
+- Each die is looked up in the action's gain table (`r1`…`r6` → fail / strike / charge). There is no 3+ rule here.
+- Owner gains the tallied strike and charge dice. Cost is paid when the maneuver is rolled.
+- **Styles** (characters only; everyone else always uses *regular*):
+
+| Style | Effect | Target required |
+|---|---|---|
+| regular | — | — |
+| aggressive | +1 strike gain | — |
+| defensive | one strike gain is voided; owner −1 threat (min 0) | — |
+| reckless | +2 dice; owner +1 threat | — |
+| cunning | target +1 threat | exactly one adversity or vehicle |
+| methodical | goal ±1 progress: + if goal and owner share disposition, − otherwise (min 0) | exactly one goal |
+| supportive | target +1 strike die | exactly one character, ally or vehicle |
+
+- **Dazed** voids one successful die. Dazed and defensive only ever void **base** dice — never the reckless,
+  quickened or supported dice — and each takes the first eligible die in roll order (Q2).
+- **Supported** is consumed by the roll.
+
+## 4. Strikes ⬜ (WP-010)
+
+Notation `"<N>d+<M>"`: N ability dice, M flat **success modifier**.
+
+**Targets.** Units only, at most `targets` of them (99 = no limit), all of one side: characters and allies together,
+or adversities only, or vehicles only.
+
+**Pool**, built per target and rolled as a single set, in this order:
+
+| Kind | Count |
+|---|---|
+| ability | N, **doubled** if the target is weak to the strike |
+| strike | chosen, ≤ min(owner `strikeDice`, action `sdl`) |
+| focus | chosen, ≤ min(2, owner `actionDice`); characters only |
+| threat | **all** of the target's `threatDice` — always, never optional |
+| bonus | chosen in the dialog, plus any from scripts/boosts |
+| condition | 1 if the owner is empowered |
+
+With several targets, strike and focus dice are one budget shared across them.
+
+**Resistance.** If the target has a resistance item whose *name* occurs in the strike's damage type (case-insensitive),
+remove `rating` dice from the **end** of the pool before rolling — i.e. condition dice first, then bonus, threat,
+focus, strike and ability dice last.
+
+**Successes** = dice showing 3+, **−1** if the owner is weakened, then scaled:
+
+- `scale = 2 ^ (owner.powerScale − target.powerScale)`.
+- `successes = floor(successes × scale)`; `modifier = floor(M × scale)`.
+
+**Outcome.** With `total = successes + modifier`:
+
+- `total > target.defense` → **hit**: the target takes `1` wound — or `floor(total / defense)` wounds when
+  `scale > 1` — and its threat resets to 0 (Q3).
+- otherwise → the target gains **threat** equal to the successes among the *natural* dice (ability, strike, focus) —
+  multiplied by `scale` and floored when `scale > 1` — capped at `floor((abilityDice + 1) × scale)`, where
+  `abilityDice` already includes the weakness doubling. Threat, bonus and condition dice never generate threat.
+- When `scale < 1`, the successes lost to scaling are taken from the end of the pool first, so they come off the
+  natural dice last.
+- The card calls zero successes a miss, yet threat is still computed from the natural dice (Q13).
+
+The die-by-die bookkeeping (which die is voided by weakened, resistance or scale) lives in the legacy
+`splitRollResult`/`checkVariableGain` (`reference/legacy-v11/src/dice-rolls/dice-rolls.js`). WP-010 starts by pinning
+that behaviour with characterization tests, then restructures.
+
+**Costs**, paid when the result is applied: the strike and focus dice used, and `cost` charge (+1 if hexed).
+
+## 5. Achievements ⬜ (WP-010)
+
+Same machinery as strikes against a **goal**: progress dice instead of threat, `difficulty` instead of defense.
+Differences:
+
+- Targets must all be goals.
+- Completion needs `total >= difficulty` (a strike needs strictly more than defense — Q4).
+- No weakness, damage type, resistance, power scale, empowered or weakened.
+- **Supported** adds one bonus die and is consumed.
+- **Advancing vs. hampering**, by comparing token dispositions of goal and owner:
+  - same → advancing: on completion progress resets to 0 (Q5); otherwise progress += gain.
+  - different → **hampering**: only natural dice are rolled; the goal can never be completed by this roll;
+    progress −= gain, minimum 0.
+
+## 6. Conditions ✅ data + DoT/cost in `conditions.mjs` · ⬜ the rest applied in WP-010/014/016
+
+| Condition | Effect |
+|---|---|
+| burning | At the start of the unit's turn roll 1d6: on **6** it ends; otherwise +1 threat |
+| bleeding | Same, ends on **2** |
+| poisoned | Same, ends on **1** |
+| doomed | +2 threat at the start of the unit's turn |
+| dazed | Maneuvers lose one successful die |
+| quickened | Maneuvers roll +1 die |
+| empowered | Strikes roll +1 die |
+| weakened | Strikes lose one success |
+| hexed | Actions with a charge cost cost +1 |
+| shielded | +2 defense |
+| supported | The next maneuver or achievement rolls +1 die, then the condition ends |
+| diseased, immobilized, marked | No automation |
+
+All temporary effects are removed when combat ends.
+
+## 7. Powers, boosts, reactions, extras ⬜ (WP-014)
+
+- No roll. The owner confirms, pays `cost` (+1 if hexed), and the card is posted. Effects are text unless scripted.
+- **Reactions** may be used on someone else's turn. Everything else requires it to be the owner's turn.
+- A **boost** stays armed for its owner until their next action resolves. While armed, only actions of the boost's
+  `actionTypes` may be used; the boost's before-resolve effect is combined with that action's. Cancelling the turn, or
+  retracting the boost, disarms it (Q6: the charge is not refunded).
+
+## 8. Turn structure ⬜ (WP-011) and readouts ✅ `readouts.mjs`
+
+The state machine is described in [legacy-analysis.md §4](legacy-analysis.md#4-turn-order-f3). As rules:
+
+1. Friendly side goes first each round.
+2. On a side's go, any of its units that has not acted this round may take the turn; an **ally** only after every
+   non-ally friendly that can still act has done so.
+3. After a turn, the other side goes if it has a unit left to act; otherwise the same side continues.
+4. When every non-defeated, non-hidden unit has acted, the round ends. Looming goals lose one turn; at 0 they expire.
+5. Defeated units are skipped. Hidden combatants do not take part.
+
+What players see of **hostile** units is a coarse readout, not numbers:
+
+- Threat ÷ defense: 0 guarded · ≤0.2 cautious · ≤0.6 exposed · ≤0.85 vulnerable · ≤1.1 defenseless · above, fatal opening.
+- Health by wounds remaining: untouched; then grazed / injured (3 left) / wounded (2) / critical (1), compressed for
+  units with only 2 or 3 wounds.
+- Hostile goals show progress as a percentage of difficulty only.
+
+## 9. Rerolls ⬜ (WP-014)
+
+- A character or vehicle with `reroll > 0` resolves rolls in two steps: the roll is shown, then the player either
+  **commits** it or spends a reroll to roll again with the same choices. Nothing is applied before the commit.
+- A reroll restores what the roll itself had consumed, then rolls the same pool again.
+- Units without rerolls commit immediately.
+
+## 10. Open questions
+
+For the game's author. Each has a recommendation; none is decided.
+
+| # | Question | Legacy behaviour | Recommendation |
+|---|---|---|---|
+| Q1 | Skill critical: README says "4+ successes"; the chat card says 3+ **sixes**. | 3+ sixes | Confirm which is the rule. |
+| Q2 | Should dazed/defensive be able to void a bonus die (reckless, quickened, supported)? | Base dice only; if none succeeded, nothing is voided even when a bonus die did | Probably an accident of the display code; confirm. |
+| Q3 | Does a wound clear the target's conditions? | Code *tries* to (`effects.clear()`) but it has no lasting effect | Decide; currently players see conditions persist. |
+| Q4 | Strike hits on `total > defense`, goal completes on `total >= difficulty`. Intentional asymmetry? | As stated | Confirm. |
+| Q5 | On completing a goal, progress resets to 0 and nothing else marks it complete. | As stated | Add an explicit "completed" state. |
+| Q6 | A cancelled or retracted boost keeps the charge it cost. | No refund | Refund on cancel. |
+| Q7 | The shift-click "difficult" flag on skill rolls is accepted and ignored. | No effect | Drop it. |
+| Q8 | Vehicles get rerolls; adversities and allies never do. | As stated | Confirm. |
+| Q9 | Maneuver cost is paid at roll time, strike cost at commit time. | As stated | Pay everything at commit. |
+| Q10 | The EXP economy in the README (costs, fragments → rerolls) has data fields but no automation. | Manual | Out of scope until asked for. |
+| Q11 | `range` is stored and shown but never used. Zones are not modelled. | Display only | Keep as display. |
+| Q12 | Resistance is matched by substring of the item **name** against free-text damage type. | As stated | Keep for now; revisit with typed damage. |
+| Q13 | A weakened owner whose only success is voided "misses", but the target still gains threat from that die. | Threat ignores the weakened penalty | Probably unintended; confirm. |

@@ -1,0 +1,89 @@
+{
+  "id": "animaprime",
+  "title": "Anima Prime: REBOOT",
+  "description": "Unofficial Foundry VTT system for Anima Prime: REBOOT, a virtual-tabletop-first hack of Anima Prime: Resurgence.",
+  "version": "0.0.0",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14.371"
+  },
+  "authors": [
+    {
+      "name": "AlexionStar"
+    }
+  ],
+  "esmodules": [
+    "animaprime.mjs"
+  ],
+  "styles": [
+    "animaprime.css"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    },
+    {
+      "lang": "pt-BR",
+      "name": "Português (Brasil)",
+      "path": "lang/pt-BR.json"
+    }
+  ],
+  "documentTypes": {
+    "Actor": {
+      "character": {},
+      "adversity": {},
+      "ally": {},
+      "vehicle": {},
+      "goal": {}
+    },
+    "Item": {
+      "skill": {},
+      "resistance": {},
+      "maneuver": {},
+      "strike": {},
+      "achievement": {},
+      "power": {},
+      "boost": {},
+      "reaction": {},
+      "extra": {}
+    }
+  },
+  "packs": [
+    {
+      "name": "basic-actions",
+      "label": "Basic Actions",
+      "path": "packs/basic-actions",
+      "system": "animaprime",
+      "type": "Item"
+    },
+    {
+      "name": "basic-vehicle-actions",
+      "label": "Basic Vehicle Actions",
+      "path": "packs/basic-vehicle-actions",
+      "system": "animaprime",
+      "type": "Item"
+    }
+  ],
+  "grid": {
+    "distance": 5,
+    "units": "m"
+  },
+  "primaryTokenAttribute": "health",
+  "license": "LICENSE",
+  "flags": {
+    "hotReload": {
+      "extensions": [
+        "css",
+        "hbs",
+        "json"
+      ],
+      "paths": [
+        "animaprime.css",
+        "templates",
+        "lang"
+      ]
+    }
+  }
+}

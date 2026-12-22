@@ -1,0 +1,44 @@
+{
+  "TYPES": {
+    "Actor": {
+      "character": "Personagem",
+      "adversity": "Adversidade",
+      "ally": "Aliado",
+      "vehicle": "Veículo",
+      "goal": "Objetivo"
+    },
+    "Item": {
+      "skill": "Traço / Habilidade",
+      "resistance": "Resistência",
+      "maneuver": "Manobra",
+      "strike": "Golpe",
+      "achievement": "Proeza",
+      "power": "Poder",
+      "boost": "Reforço",
+      "reaction": "Reação",
+      "extra": "Extra"
+    }
+  },
+  "ANIMAPRIME": {
+    "Sheet": {
+      "Placeholder": "Ficha provisória",
+      "PlaceholderNotice": "Ficha temporária. A definitiva ainda não foi construída."
+    },
+    "Condition": {
+      "burning": "Em Chamas",
+      "bleeding": "Sangrando",
+      "poisoned": "Envenenado",
+      "doomed": "Condenado",
+      "dazed": "Atordoado",
+      "quickened": "Acelerado",
+      "empowered": "Fortalecido",
+      "weakened": "Enfraquecido",
+      "hexed": "Amaldiçoado",
+      "shielded": "Protegido",
+      "supported": "Apoiado",
+      "diseased": "Doente",
+      "immobilized": "Imobilizado",
+      "marked": "Marcado"
+    }
+  }
+}

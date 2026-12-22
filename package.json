@@ -1,0 +1,38 @@
+{
+  "name": "animaprime-reboot",
+  "version": "0.3.0",
+  "description": "Anima Prime: REBOOT — game system for Foundry Virtual Tabletop (v14+)",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "AlexionStar",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "build:prod": "node tools/build.mjs --prod",
+    "dev": "node tools/build.mjs --watch",
+    "link": "node tools/link.mjs",
+    "packs:compile": "node tools/packs.mjs compile",
+    "packs:extract": "node tools/packs.mjs extract",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write \"src/**/*.mjs\" \"tests/**/*.mjs\" \"tools/**/*.mjs\" \"styles/**/*.css\"",
+    "format:check": "prettier --check \"src/**/*.mjs\" \"tests/**/*.mjs\" \"tools/**/*.mjs\" \"styles/**/*.css\"",
+    "check:i18n": "node tools/check-i18n.mjs",
+    "check:boundaries": "node tools/check-boundaries.mjs",
+    "check": "npm run lint && npm run format:check && npm run check:boundaries && npm run check:i18n && npm run test && npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@foundryvtt/foundryvtt-cli": "^3.0.5",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "vitest": "^5.1.2"
+  }
+}

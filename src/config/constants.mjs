@@ -1,0 +1,38 @@
+/** Package id. Also the socket/flag/template namespace. See docs/adr/0002-system-id.md. */
+export const SYSTEM_ID = "animaprime";
+
+export const ACTOR_TYPES = /** @type {const} */ (["character", "adversity", "ally", "vehicle", "goal"]);
+
+/** Actor types that fight: they have health, defense and dice pools. */
+export const UNIT_TYPES = /** @type {const} */ (["character", "adversity", "ally", "vehicle"]);
+
+/** Item types that are played as actions during a conflict. */
+export const ACTION_TYPES = /** @type {const} */ ([
+  "maneuver",
+  "strike",
+  "achievement",
+  "power",
+  "boost",
+  "reaction",
+  "extra",
+]);
+
+export const ITEM_TYPES = /** @type {const} */ (["skill", "resistance", ...ACTION_TYPES]);
+
+/** Default icon per item type, from Foundry's core icon library. */
+export const DEFAULT_ITEM_ICONS = {
+  skill: "icons/skills/trades/academics-study-reading-book.webp",
+  maneuver: "icons/magic/air/air-smoke-casting.webp",
+  strike: "icons/weapons/swords/sword-guard-brown.webp",
+  power: "icons/magic/light/projectile-smoke-blue.webp",
+  boost: "icons/skills/movement/arrow-upward-yellow.webp",
+  reaction: "icons/skills/targeting/target-strike-triple-blue.webp",
+  extra: "icons/commodities/materials/feather-orange.webp",
+  achievement: "icons/sundries/books/book-red-exclamation.webp",
+};
+
+/** @param {string} relative path under templates/, e.g. "placeholder/document-sheet.hbs" */
+export const templatePath = (relative) => `systems/${SYSTEM_ID}/templates/${relative}`;
+
+/** @param {string} relative path under assets/ */
+export const assetPath = (relative) => `systems/${SYSTEM_ID}/assets/${relative}`;

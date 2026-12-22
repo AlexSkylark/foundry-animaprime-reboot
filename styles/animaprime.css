@@ -1,0 +1,12 @@
+/*
+ * Anima Prime: REBOOT stylesheet entry.
+ *
+ * Foundry places system styles in its own cascade layer; inside it we order
+ * ours explicitly. Every colour, size and font comes from a custom property
+ * defined in tokens.css — components never hard-code them. The visual identity
+ * itself is pending (docs/visual-identity.md).
+ */
+@layer animaprime.tokens, animaprime.base, animaprime.components, animaprime.apps;
+
+@import "./tokens.css";
+@import "./placeholder.css";

@@ -1,0 +1,44 @@
+{
+  "TYPES": {
+    "Actor": {
+      "character": "Character",
+      "adversity": "Adversity",
+      "ally": "Ally",
+      "vehicle": "Vehicle",
+      "goal": "Goal"
+    },
+    "Item": {
+      "skill": "Trait / Ability",
+      "resistance": "Resistance",
+      "maneuver": "Maneuver",
+      "strike": "Strike",
+      "achievement": "Achievement",
+      "power": "Power",
+      "boost": "Boost",
+      "reaction": "Reaction",
+      "extra": "Extra"
+    }
+  },
+  "ANIMAPRIME": {
+    "Sheet": {
+      "Placeholder": "Placeholder sheet",
+      "PlaceholderNotice": "Temporary sheet. The real one is not built yet."
+    },
+    "Condition": {
+      "burning": "Burning",
+      "bleeding": "Bleeding",
+      "poisoned": "Poisoned",
+      "doomed": "Doomed",
+      "dazed": "Dazed",
+      "quickened": "Quickened",
+      "empowered": "Empowered",
+      "weakened": "Weakened",
+      "hexed": "Hexed",
+      "shielded": "Shielded",
+      "supported": "Supported",
+      "diseased": "Diseased",
+      "immobilized": "Immobilized",
+      "marked": "Marked"
+    }
+  }
+}

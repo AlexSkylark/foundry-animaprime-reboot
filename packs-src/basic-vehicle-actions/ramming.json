@@ -1,0 +1,40 @@
+{
+  "name": "Ramming",
+  "type": "strike",
+  "img": "icons/magic/sonic/explosion-impact-shock-wave.webp",
+  "system": {
+    "targets": "1",
+    "range": "0",
+    "sdl": "4",
+    "roll": "2d+1",
+    "damage": "physical",
+    "aditionalEffect": "",
+    "cost": 0,
+    "basic": true,
+    "description": "You damage opponents by ramming your vehicle against the target.",
+    "additionalEffect": "Add 2 threat to self after this STRIKE resolves."
+  },
+  "effects": [],
+  "folder": null,
+  "flags": {
+    "core": {}
+  },
+  "_stats": {
+    "systemId": "animaprime",
+    "systemVersion": "0.1.9.25",
+    "coreVersion": "13.346",
+    "createdTime": 1697393456750,
+    "modifiedTime": 1703232127574,
+    "lastModifiedBy": "0000000000000003",
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null
+  },
+  "_id": "piF9GQD4ZnSm9xqI",
+  "sort": 500000,
+  "ownership": {
+    "default": 0,
+    "0000000000000001": 3
+  },
+  "_key": "!items!piF9GQD4ZnSm9xqI"
+}

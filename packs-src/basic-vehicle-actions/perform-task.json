@@ -1,0 +1,42 @@
+{
+  "name": "Perform Task",
+  "type": "achievement",
+  "img": "icons/sundries/documents/blueprint-recipe-magic.webp",
+  "system": {
+    "description": "Disengage from opponents to pursue objectives and goals.",
+    "cost": 0,
+    "basic": true,
+    "originalValues": {},
+    "scriptBeforeResolve": "",
+    "scriptAfterResolve": "",
+    "scriptValidations": "",
+    "effect": "",
+    "sdl": "3",
+    "roll": "1d",
+    "aditionalEffect": "",
+    "additionalEffect": ""
+  },
+  "effects": [],
+  "folder": null,
+  "flags": {
+    "core": {}
+  },
+  "_stats": {
+    "systemId": "animaprime",
+    "systemVersion": "0.2.0.30",
+    "coreVersion": "13.346",
+    "createdTime": 1697393156262,
+    "modifiedTime": 1727211391411,
+    "lastModifiedBy": "0000000000000002",
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null
+  },
+  "_id": "MiuVPBkx0kaUFrmz",
+  "sort": 450000,
+  "ownership": {
+    "default": 0,
+    "0000000000000001": 3
+  },
+  "_key": "!items!MiuVPBkx0kaUFrmz"
+}

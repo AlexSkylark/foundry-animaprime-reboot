@@ -1,0 +1,48 @@
+{
+  "name": "Tactical Assist",
+  "type": "reaction",
+  "img": "icons/skills/social/diplomacy-handshake-blue.webp",
+  "effects": [],
+  "flags": {
+    "importid": {},
+    "core": {}
+  },
+  "system": {
+    "description": "Assist an ally in performing a feat. This action is available to all characters.",
+    "cost": 0,
+    "basic": true,
+    "originalValues": {},
+    "scriptBeforeResolve": "",
+    "scriptAfterResolve": "self.actionDice -= 1;\naddCondition(targets[0], \"supported\");",
+    "scriptValidations": "{\n\t\"script\": \"targets.length == 1\",\n\t\"message\": \"This ACTION needs a single target!\"\n},\n{\n\t\"script\": \"self.actionDice > 0\",\n\t\"message\": \"Not enough FOCUS dice to use this ACTION.\"\n}",
+    "effect": "Give that ally one of your focus dice as a bonus die for that roll.",
+    "trigger": "A character is about to make a maneuver or achievement roll",
+    "img": "icons/skills/targeting/target-strike-triple-blue.webp",
+    "additionalEffect": ""
+  },
+  "ownership": {
+    "default": 0,
+    "0000000000000001": 3
+  },
+  "_stats": {
+    "systemId": "animaprime",
+    "systemVersion": "0.2.0.35",
+    "coreVersion": "13.346",
+    "createdTime": 1677746889478,
+    "modifiedTime": 1729002547094,
+    "lastModifiedBy": "0000000000000002",
+    "compendiumSource": "Item.a5HOejPQg1wlITDC",
+    "exportSource": {
+      "worldId": "some-world---------------------------------------x",
+      "uuid": null,
+      "coreVersion": "9.269",
+      "systemId": "animaprime",
+      "systemVersion": "0.1.3.220720"
+    },
+    "duplicateSource": null
+  },
+  "folder": null,
+  "sort": 750000,
+  "_id": "JawhqGMYaqi1VeER",
+  "_key": "!items!JawhqGMYaqi1VeER"
+}

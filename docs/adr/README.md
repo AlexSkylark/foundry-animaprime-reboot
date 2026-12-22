@@ -1,0 +1,17 @@
+# Architecture decision records
+
+One file per decision that is expensive to reverse. Format: context, decision, consequences — short.
+Status is `accepted`, `proposed` (needs the owner's confirmation before work depends on it) or `superseded by NNNN`.
+
+Add a record when you choose between real alternatives and someone later would otherwise ask "why not X?".
+Do not record what the code already makes obvious.
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-target-foundry-v14.md) | Target Foundry v14 only | accepted |
+| [0002](0002-system-id.md) | Keep the package id `animaprime` and legacy field names | proposed |
+| [0003](0003-toolchain.md) | Plain JS + esbuild + native CSS | accepted |
+| [0004](0004-gm-authority.md) | Privileged changes go through queries to the GM, who recomputes | accepted |
+| [0005](0005-action-scripts.md) | Replace free-form JS action scripts with a declarative effect language | proposed |
+| [0006](0006-conditions.md) | Conditions are statuses; their mechanics live in the rules, not in Active Effect changes | accepted |
+| [0007](0007-chat-cards.md) | Chat cards are ChatMessage sub-types holding ids and outcomes | accepted |

@@ -1,0 +1,45 @@
+@layer animaprime.apps {
+  .animaprime.placeholder-sheet {
+    .placeholder-sheet__body {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ap-space-3);
+    }
+
+    .placeholder-sheet__header {
+      display: flex;
+      align-items: center;
+      gap: var(--ap-space-3);
+
+      img {
+        flex: none;
+        border-radius: var(--ap-radius);
+        cursor: pointer;
+      }
+
+      div {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: var(--ap-space-1);
+      }
+    }
+
+    .placeholder-sheet__notice {
+      margin: 0;
+      opacity: 0.7;
+      font-style: italic;
+    }
+
+    .placeholder-sheet__data {
+      margin: 0;
+      padding: var(--ap-space-2);
+      max-height: 360px;
+      overflow: auto;
+      border-radius: var(--ap-radius);
+      font-family: var(--ap-font-mono);
+      font-size: 0.85em;
+      white-space: pre-wrap;
+    }
+  }
+}

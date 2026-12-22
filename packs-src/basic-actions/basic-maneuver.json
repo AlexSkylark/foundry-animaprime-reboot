@@ -1,0 +1,56 @@
+{
+  "name": "Basic Maneuver",
+  "type": "maneuver",
+  "img": "icons/skills/movement/figure-running-gray.webp",
+  "effects": [],
+  "flags": {
+    "importid": {},
+    "core": {}
+  },
+  "system": {
+    "description": "Non-specialized maneuver. Available to all characters.",
+    "cost": null,
+    "basic": true,
+    "originalValues": {},
+    "scriptBeforeResolve": "",
+    "scriptAfterResolve": "",
+    "scriptValidations": "",
+    "roll": "6d",
+    "gain": {
+      "r1": "fail",
+      "r2": "fail",
+      "r3": "1",
+      "r4": "1",
+      "r5": "1",
+      "r6": "2"
+    },
+    "gainText": "",
+    "aditionalEffect": "",
+    "additionalEffect": ""
+  },
+  "ownership": {
+    "default": 0,
+    "0000000000000001": 3
+  },
+  "_stats": {
+    "systemId": "animaprime",
+    "systemVersion": "0.2.0.9",
+    "coreVersion": "13.346",
+    "createdTime": 1677746880613,
+    "modifiedTime": 1725755298546,
+    "lastModifiedBy": "0000000000000002",
+    "compendiumSource": "Item.Z8NTp4VGDlFxiV7u",
+    "exportSource": {
+      "worldId": "some-world---------------------------------------x",
+      "uuid": null,
+      "coreVersion": "9.269",
+      "systemId": "animaprime",
+      "systemVersion": "0.1.3.220720"
+    },
+    "duplicateSource": null
+  },
+  "folder": null,
+  "sort": 300000,
+  "_id": "dxIZ0ggAkWeYkKNA",
+  "_key": "!items!dxIZ0ggAkWeYkKNA"
+}
