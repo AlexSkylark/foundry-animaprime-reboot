@@ -1,6 +1,6 @@
 # Recommended cost
 
-Written by Fable at the owner's request, 2026-12-22. A proposal for the author to approve, then the brief for WP-028.
+Written by Fable at the owner's request, 2026-12-22. Approved by the author the same day; the brief for WP-028.
 Companions: `card-effects.md` (the catalogue it prices) and `gm-guide-abilities.md` (the short version for a GM).
 
 **What it is.** Beside the cost field of a card the system shows a *recommended cost* in charge, with the list of lines
@@ -24,7 +24,7 @@ surcharge, no discount, and the enemy categories of section 4 do not stand in fo
 **Decided by the author so far:** the flat modifier at 1.5 a point; enemy categories as a flat discount (section 4); what
 Last Breath and "made into an object" mean (2.6); reactions priced as powers (2.7); *Ramming* changed
 so that every basic action is honestly worth 0 (5.1); and the wound rule of Q37, which takes the victim's strike dice.
-Section 6 lists what is still open.
+The 3 free points of a power (2.4) were approved last, the same day. Nothing is open.
 
 **Can the balance of the old tool be improved?** Yes: 5.3 lists eleven faults, and all can be mended while keeping its shape
 and most of its prices. The largest: drawbacks can no longer pay for a whole card, each condition has its own price, and a power
@@ -499,7 +499,7 @@ cards. I take that as a point for the tool's numbers.
 
 ---
 
-## 6. Decided, and still open
+## 6. Decided
 
 **Decided by the author, 2026-12-22**
 
@@ -513,9 +513,6 @@ cards. I take that as a point for the tool's numbers.
 | Last Breath (*Último Suspiro*) | The new name of the tool's rarest limitation (2.6): usable only while one more wound would defeat the user and its threat is at or above its defense. × 0.2 |
 | "Made into an object" | The effect lives in a token the enemies can destroy; × 0.5 (2.6) |
 | A wound (Q37) | Takes threat, conditions, strike dice, the counter, edge and guard dice. Charge, focus and rerolls stay. A card's wound may keep any of it, or everything (WP-024) |
+| The turn of a power | Its first 3 points of resources to the own side are free (2.4) |
 
-**Still open: nobody has decided these**
-
-| # | Question | Recommendation |
-|---|---|---|
-| 1 | **The turn allowance of 3 points for powers.** It is new, and it is what makes *Focus Mind* and *Defensive Maneuvers* come out at their printed 0 | Keep it, for resources to the own side only |
+Nothing is open. None of the numbers has been tested at a table yet.

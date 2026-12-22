@@ -52,7 +52,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 018, 020, 021, 02
 | 025 | Tokens, actors and sides | engine | in progress | [WP-025](packages/WP-025-tokens-actors-and-sides.md); owner's request. Code and query in; the Foundry part (I1–I3) waits for WP-026 to free Foundry |
 | 026 | Recovering from a lost connection | engine | in progress | [WP-026](packages/WP-026-connection-recovery.md); owner's request. K1–K7 fixed; second gate failed on L1 (reconnecting while no world runs), being fixed |
 | 027 | Cards that fire by themselves, last, ask, or change turns | engine | blocked: 016, 022 | |
-| 028 | Recommended cost | engine | blocked: owner | Owner's request; [design](../docs/recommended-cost.md) written, waiting for the owner's approval |
+| 028 | Recommended cost | engine | in progress | [WP-028](packages/WP-028-recommended-cost.md); owner's request, [design](../docs/recommended-cost.md) approved 2026-12-22 |
 
 ## Phase 3 — Interface
 
