@@ -40,12 +40,12 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 | 014 | Action pipeline, reroll, commit | engine | in progress | [WP-014](packages/WP-014-action-pipeline.md); K1–K14 pass in Foundry (K7 waits for WP-044); D1–D3 fixed (`2fb1179`); K15–K17 left |
 | 015 | Chat message sub-types | engine | done | [WP-015](packages/WP-015-chat-message-types.md); J1–J5 observed |
 | 016 | Combat and Combatant documents | engine | gate | [WP-016](packages/WP-016-combat-documents.md); committed (`ee661d0`); C1–C9 left; four questions to the owner |
-| 017 | Actor and token lifecycle | engine | blocked: 014 |  |
+| 017 | Actor and token lifecycle | engine | in progress | [WP-017](packages/WP-017-actor-token-lifecycle.md) |
 | 018 | Script blocks: format, interpreter, converter | engine | done | [WP-018](packages/WP-018-script-blocks.md) |
-| 019 | Boosts and condition effects | engine | blocked: 014, 016 |  |
+| 019 | Boosts and condition effects | engine | blocked: gate of 016 |  |
 | 020 | Apply the owner's turn-order decisions | engine | done | [WP-020](packages/WP-020-owner-turn-order-decisions.md) |
 | 021 | Apply the owner's strike decisions | engine | done | [WP-021](packages/WP-021-owner-strike-decisions.md) |
-| 022 | Scripts in the action pipeline | engine | blocked: 014 |  |
+| 022 | Scripts in the action pipeline | engine | next, after 017 |  |
 | 023 | Apply the owner's rule decisions, round 3 | engine | done | [WP-023](packages/WP-023-rule-decisions.md); not run in Foundry |
 | 024 | More script blocks, from the effect catalogue | engine | done | [WP-024](packages/WP-024-more-script-blocks.md); not run in Foundry |
 | 025 | Tokens, actors and sides | engine | done | [WP-025](packages/WP-025-tokens-actors-and-sides.md); I1–I3 observed |
