@@ -22,5 +22,9 @@ Learned in WP-001 (2026-12-22). API facts themselves are in `docs/foundry-migrat
   `system` data it cannot check, as it does not know our models.
 - Serve long probe scripts from `dist/` and `import()` them instead of pasting. The reload limit of WP-026 (3 in 5 min) fakes a stuck page.
 - `hotReload` is off in the owner's application configuration; only the owner may change it.
+- **Others commit while a run is on.** Note HEAD before and after, and compare the byte counts the build prints; repeat the steps the new commit touches (WP-014, K8).
+- **Clicks by coordinate:** the page height can change mid-run, and chat pop-ups fade in seconds. Read positions from the DOM right before, open the chat log, and check a dialog with several targets for content that cannot scroll.
+- A player canvas is dark without vision: turn off token vision on test scenes before marking targets by hand.
+- Clean up the world in a call of its own and read its answer before closing tabs; a refused batch followed by closed tabs left test data behind.
 
 See also [[gating-pure-rules]].

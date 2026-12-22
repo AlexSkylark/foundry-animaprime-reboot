@@ -134,17 +134,17 @@ The script and exact steps are in `work/packages/WP-014-action-pipeline.md`.
 
 | # | Step | Expect | Run by |
 |---|---|---|---|
-| K1 | Every action type and a skill check, as a player and as GM, with fixed dice | The numbers of the package's table; one update for each being and one message each; refusals write nothing | WP-014 |
-| K2 | The same through the dialog, with targets marked on the canvas; then close a dialog | Choices arrive as made, targets are released; a closed dialog spends nothing. No defense, difficulty or total needed in the dialog | WP-014, 037 |
-| K3 | A maneuver with the basic card and with another; the basic card dragged from the compendium by a GM and by a player | Styles only with the marked card; note whether the player's copy keeps the mark | WP-014, 017 |
-| K4 | A roll that waits: buttons for its owner and the GM only; reroll, commit; each asked twice, also after the GM's page reloaded | One reroll spent for each roll, one commit applied; the wound takes all momentum | WP-014 |
-| K5 | As a player, through the console: act, reroll and commit for a unit not theirs, and commit a message of their own | Refused, nothing written | WP-014 |
-| K6 | Let a roll wait and complete its goal, delete its unlinked target, delete the linked token that rolled | Told in a notice, and the rest is applied. The linked character still gets its gain, and its player still has the buttons | WP-014 |
+| K1 ✔ | Every action type and a skill check, as a player and as GM, with fixed dice | The numbers of the package's table; one update for each being and one message each; refusals write nothing | WP-014 |
+| K2 ✔ | The same through the dialog, with targets marked on the canvas; then close a dialog | Choices arrive as made, targets are released; a closed dialog spends nothing. No defense, difficulty or total needed in the dialog | WP-014, 037 |
+| K3 ✔ | A maneuver with the basic card and with another; the basic card dragged from the compendium by a GM and by a player | Styles only with the marked card; note whether the player's copy keeps the mark | WP-014, 017 |
+| K4 ✔ | A roll that waits: buttons for its owner and the GM only; reroll, commit; each asked twice, also after the GM's page reloaded | One reroll spent for each roll, one commit applied; the wound takes all momentum | WP-014 |
+| K5 ✔ | As a player, through the console: act, reroll and commit for a unit not theirs, and commit a message of their own | Refused, nothing written | WP-014 |
+| K6 ✔ | Let a roll wait and complete its goal, delete its unlinked target, delete the linked token that rolled | Told in a notice, and the rest is applied. The linked character still gets its gain, and its player still has the buttons | WP-014 |
 | K7 | 3D dice module on: who is shown as the roller, are the dice those of the card | Open: cards have no `rolls`, so nothing is animated until WP-044 | WP-044 |
-| K8 | As a player, aim from the console at a unit on a scene that is not active: without permission; while viewing it; with a token of their own there; with permission | Refused with nothing written; refused; allowed while viewed; allowed | WP-014 |
-| K9 | Each visibility of the chat, as a player and as GM; a blind and a private strike that wait | Shown to whom it should be; reroll and commit keep it; only the GM decides a blind one | WP-014 |
-| K10 | Which page loads `gm.mjs`; take the file away, reload the GM, act; put it back, act | Only the GM's page; refused with a text and nothing spent; then it works without a reload | WP-014 |
-| K11 | A luck roll as a player and as GM, with rerolls left and out of turn, with faces 3 and 4; for a unit not theirs | 3 is "Negative", 4 "Positive"; one message and nothing else written, no buttons; refused | WP-014 |
-| K12 | A strike at two targets, the damage type changed for one of them; again in the dialog | The card names the chosen type at that target only | WP-014, 037 |
-| K13 | The supportive style of a character at itself, by either of its tokens; at a friendly unit | Refused with a text, nothing spent; allowed | WP-014 |
-| K14 | A hidden adversity strikes the hero, and as GM is struck; reveal it | Player: "Unknown" as header and target; GM: the name. The name is nowhere in the message | WP-014 |
+| K8 ✔ | As a player, aim from the console at a unit on a scene that is not active: without permission; while viewing it; with a token of their own there; with permission | Refused with nothing written; refused; allowed while viewed; allowed | WP-014 |
+| K9 ✔ | Each visibility of the chat, as a player and as GM; a blind and a private strike that wait | Shown to whom it should be; reroll and commit keep it; only the GM decides a blind one | WP-014 |
+| K10 ✔ | Which page loads `gm.mjs`; take the file away, reload the GM, act; put it back, act | Only the GM's page; refused with a text and nothing spent; then it works without a reload | WP-014 |
+| K11 ✔ | A luck roll as a player and as GM, with rerolls left and out of turn, with faces 3 and 4; for a unit not theirs | 3 is "Negative", 4 "Positive"; one message and nothing else written, no buttons; refused | WP-014 |
+| K12 ✔ | A strike at two targets, the damage type changed for one of them; again in the dialog | The card names the chosen type at that target only | WP-014, 037 |
+| K13 ✔ | The supportive style of a character at itself, by either of its tokens; at a friendly unit | Refused with a text, nothing spent; allowed | WP-014 |
+| K14 ✔ | A hidden adversity strikes the hero, and as GM is struck; reveal it | Player: "Unknown" as header and target; GM: the name. The name is nowhere in the message | WP-014 |

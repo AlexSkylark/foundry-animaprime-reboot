@@ -39,12 +39,12 @@ chat cards work together, and nearly everything left in the engine and the inter
 
 ## Acceptance
 
-- [ ] `npm run check` passes
+- [x] `npm run check` passes
 - [x] For fixed faces, each action type and the skill check gives exactly the outcome of the rules, and what is written matches rules-spec §4 step by step (tests on plain data, with the cases of WP-023)
-- [ ] A repeated request, reroll or commit changes nothing the second time, also after the GM's memory of ids is lost (test, and observed)
-- [ ] At most one write for each affected document and one message, in one `applyChanges` call (test, and observed)
+- [x] A repeated request, reroll or commit changes nothing the second time, also after the GM's memory of ids is lost (test, and observed)
+- [x] At most one write for each affected document and one message, in one `applyChanges` call (test, and observed)
 - [x] Refusals spend nothing and say why, in both languages
-- [ ] Observed in Foundry as GM and as player: each action type; a strike at several targets; reroll and commit; a wound that takes all momentum; a player cannot commit or reroll for a unit that is not theirs, nor through a message of their own
+- [x] Observed in Foundry as GM and as player: each action type; a strike at several targets; reroll and commit; a wound that takes all momentum; a player cannot commit or reroll for a unit that is not theirs, nor through a message of their own
 
 ## Decisions and context
 
@@ -425,5 +425,55 @@ Foundry, which stay open.
 - Anything in Foundry: K1 to K6. The dialog, the buttons, marked targets, two clients, the server's permissions, a real reload, real loss of an answer. Node with an imitated server settles none of these.
 - `gmOnlyFields` (K3), a Foundry console free of deprecation warnings, 3D dice (K7).
 - The acceptance rows that say "and observed" stay open.
+
+### Foundry part (K1 to K14)
+
+**Verdict: pass with follow-ups** (lead-quality, 2026-12-22, Foundry 14.371, world `animaprime-reboot-test`). K1 to K6 and K8 to K14 pass; K7 waits for WP-044. D1 should be fixed before people play with it; it need not hold the package.
+
+**What ran on what.** GM, player and a second player (created for this, removed) in three browser origins. K1 to K14 on a development build of `2368b18`. While they ran, `db6e61d` was committed, which changes the condition K8 tests, so K8 was repeated on a
+development build of `db6e61d`. The production build was made after that commit too: K1 as the player, K10, sizes. `npm run check` passes on both commits (1944 and 1945 tests).
+
+| Step | Observed |
+|---|---|
+| K1 | Every row of the table, as player, as GM, and as player in the production build: same numbers, one update for each being, one message, refusals without a write |
+| K2 | By mouse and keyboard, as player: two targets marked with T, *slash*; *aim*; *power*; *trait* with a difficulty and help. As GM: *slash*. Dice and costs as chosen, targets released. Closed with X and Escape: nothing spent, targets kept. More dice than allowed: refused with a text. No defense, difficulty or total needed |
+| K3 | Styles only with the marked card; *methodical* and *supportive* disabled at A1. A copy dropped by the GM keeps the mark, one dropped by the player loses it, and the player's own update of it is refused by the server |
+| K4 | Two buttons for player and GM, none for the second player. *Roll again* and *Accept* pressed by mouse, by the player as double clicks: one reroll, one commit, one update and one message each. The last reroll, pressed by the GM, commits. Repeats answer without a write, before and after the GM's reload; so does a repeated *extra*. The wound takes strike dice, threat, counter and condition of A2, and strike dice, threat and condition of the hero |
+| K5 | `NotOwner` for a foreign unit (act, reroll, commit), `NotFound` for a copy under the player's own name, drawn as "not shown". Nothing written |
+| K6 | The three notices as described. After the deletion of both tokens and a reload the player still had both buttons, and the hero got the dice |
+| K8 | Refused, refused, refused, committed while viewed, refused again after leaving, committed with permission; both scenes at once refused for the player and committed for the GM. On `db6e61d` the same, and a token without an actor in the cellar gives the player nothing, though Foundry calls them its owner |
+| K9 | As player and as GM as described. The blind strike was rerolled and committed by the GM and stayed blind; the private one by the player, and the second player saw it neither before nor after |
+| K10 | Development and production build: loaded once by the GM, never by the players. Without the file: refused after about 10 ms, charge as before; back in place it works without a reload, as `gm.mjs?attempt=2` |
+| K11 | 3 "Negative", 4 "Positive", as player and as GM, with rerolls left and in a fight on A1's turn; one message, no buttons; `NotOwner` for A1; a goal is refused |
+| K12 | "Damage type chosen: Ice" at A1 only; with the field emptied in the dialog "none" at A2 only, whose resistance then took no die |
+| K13 | Refused for both tokens; at the friendly A1 committed, one strike die more |
+| K14 | "Unknown" ("Desconhecido") as header and target for the player, "Zorvath" for the GM; the name is in neither message, on either page; the same after the reveal and a reload |
+
+**Besides the steps:** an answer that gets lost: the question "Ask again?" comes after the time limit, *Yes* gives the same card and the charge is paid once. A target deleted while the dialog is open, and no GM connected: refused with a text, nothing written. Dialog, cards and refusals read
+in Portuguese. The three fonts are served from `dist` (200, `font/woff2`) and load with their `@font-face` rules; nothing on the page used them before they were asked for.
+
+**Sizes, production build of `db6e61d`:** 53,983 bytes for every client (limit 60 kB), `gm.mjs` 11,753 (25 kB), CSS 6,043 (40 kB). One strike at five targets: 2,022 characters for the whole message, so the 2 kB of architecture §6 are just used up.
+
+**Findings**
+
+- **D1 · The dialog does not scroll, so with two or more targets part of it cannot be reached by mouse.** *Reproduce:* a browser page 934 px high, mark two targets, use *slash*. *Happens:* the dialog opens scrolled to *Use*; the cost, the dice to share, the name and
+  the strike dice of the first target are above the edge, and the wheel does nothing. With five targets three of them are out of sight (2,205 px of content, 818 visible). Only Tab or Shift+Tab brings them back. If the page gets lower while the dialog is open, *Use* itself is cut off.
+  *Should:* scroll, with the button in sight, and open at the top. *Seen:* `.window-content` has `overflow-y: hidden`, and the focus goes to the button. Owner: lead-interface or whoever takes `options-dialog.mjs`; not to wait for WP-037.
+- **D2 · A committed card claims what was not applied.** *Reproduce:* K6. The card goes on saying "G1: +1 progress" or "A2 gains 3 threat", though the goal was completed or the token deleted meanwhile and nothing was written. Only the one who pressed *Accept* is told, in a
+  notice that fades. *Should:* the card says so too. Low; WP-038.
+- **D3 · Too many dice close the dialog.** After the refusal all choices have to be made again. Low; WP-037.
+- **D4 · A waiting card slips out of sight.** With the sidebar collapsed the pop-up with its buttons fades after a few seconds; then the player must know to open the chat. Low; WP-037 or 038.
+- *Small:* a maneuver with a target shows an empty box with the target's name; "Costs 1 charge dice".
+
+**Console.** No deprecation warning and no error of ours, apart from the expected one in K10. Foundry's `createScrollingText` throws `Cannot read properties of null (reading 'off')` when a scene is deleted while a condition's text still floats; no line of ours is in the trace.
+Two others (`reading 'position'`, `setting 'hidden'`) came up during the first set-ups, before traces were kept, and not again: their origin is **not verified**.
+
+**For the next run of the steps:** turn *Token Vision* off on the scene *WP014*, or the player's canvas is dark and nothing can be marked. The wound in K4 needs the threat A2 has after K1; after a fresh `setup()` give it 4 threat, else it gains threat instead.
+
+**Not verified**
+
+- K7. A real drag with the mouse in K3: the simulated one did not start, so the drop went through Foundry's own handlers with the entry's drag data.
+- That each action is one request to the server: seen here was one update for each being and one message; the single `applyChanges` call is from the gate above.
+- Chrome only; Firefox, which remembers a failed import by its address, was not tried. No second GM. K2 to K6, K8, K9 and K11 to K14 in the production build.
 
 ## Acceptance by the orchestrator
