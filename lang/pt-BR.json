@@ -529,6 +529,87 @@
         "smaller": "menor",
         "larger": "maior"
       }
+    },
+    "Cost": {
+      "decimalMark": ",",
+      "Line": {
+        "roll": "rolagem e números da própria carta ({roll})",
+        "moreTypes": "outros tipos de ação que pode acompanhar: {count}",
+        "turn": "o turno gasto paga parte disto",
+        "needs": "{factor}: {about}",
+        "byHand": "{effect}: {amount}",
+        "note": "{text} ({note})"
+      },
+      "Effect": {
+        "cleanse": "condições removidas",
+        "dice": "dados de bônus na rolagem",
+        "modifier": "modificador fixo",
+        "boost": "um reforço armado é perdido",
+        "revive": "trazer de volta quem foi derrotado, ferimentos curados",
+        "lostTurn": "turnos perdidos pelo alvo",
+        "extraTurn": "turnos extras",
+        "weakness": "fraqueza a um tipo de dano",
+        "resistance": "resistência a um tipo de dano",
+        "cheaperCard": "outra carta custa a menos",
+        "damageType": "muda o tipo de dano",
+        "diceLimit": "aumenta o limite de dados de golpe em",
+        "other": "outra coisa, em pontos"
+      },
+      "Factor": {
+        "targets": "contra ou para {number} alvos",
+        "allTargets": "contra ou para todos os alvos",
+        "units": "para um grupo inteiro",
+        "beside": "vem junto com a rolagem",
+        "extra": "em um extra, que não gasta o turno",
+        "boost": "em um reforço, que não gasta o turno",
+        "chance": "a chance do dado",
+        "roll": "depende da rolagem",
+        "ownCondition": "precisa de uma condição que só as cartas do usuário dão",
+        "anyCondition": "precisa de uma condição que qualquer um pode dar",
+        "sometimes": "precisa de algo que às vezes acontece",
+        "seldom": "precisa de algo que raramente acontece",
+        "lastBreath": "Último Suspiro",
+        "onlySelf": "só para o usuário, embora servisse a outros",
+        "onlyKind": "só para um tipo de alvo",
+        "noStyles": "uma manobra sem estilos",
+        "oncePerFight": "uma vez por luta",
+        "always": "nenhuma limitação",
+        "notSelf": "não pode ter o usuário como alvo",
+        "noThreat": "o golpe não deixa ameaça",
+        "noFriendlyReactions": "não ativa reações de aliados",
+        "defeatsUser": "derrota quem a usa",
+        "object": "vira um objeto que os inimigos podem destruir",
+        "focusPaidByOther": "outra pessoa paga o foco",
+        "oneDamageType": "só para um tipo de dano",
+        "later": "o efeito vem depois",
+        "oneTurn": "dura só um turno",
+        "momentSometimes": "seu momento chega às vezes",
+        "momentRarely": "seu momento chega cerca de uma vez por luta",
+        "anyWeakness": "o tipo de dano encontra qualquer fraqueza",
+        "noHostileReactions": "não ativa reações de inimigos",
+        "longReach": "tem alcance longo"
+      },
+      "Advice": {
+        "drawbacks": "As desvantagens pagam mais da metade desta carta. Confira se elas pesam mesmo para quem vai usá-la.",
+        "held": "As limitações pararam em × {factor}. Mais condições do que isso deixam a carta rara, não gratuita.",
+        "endless": "Uma carta livre de custo 0 pode ser usada sem fim em um turno. Considere um limite de usos.",
+        "loop": "Esta carta dá a mesma reserva que ela custa.",
+        "notRead": "Não lido: uma nota ({text}). Some o valor dela à mão.",
+        "badScript": "O script tem problemas, então os efeitos dele não estão neste número.",
+        "badRoll": "A rolagem não pôde ser lida, então conta como a de uma carta básica.",
+        "unused": "Uma correção não corresponde mais a nenhuma linha ({line})."
+      },
+      "Category": {
+        "common": "Comum",
+        "subBoss": "Subchefe",
+        "boss": "Chefe",
+        "majorBoss": "Chefe maior"
+      },
+      "Moment": {
+        "often": "Na maioria das rodadas",
+        "sometimes": "Às vezes",
+        "rarely": "Cerca de uma vez por luta"
+      }
     }
   }
 }

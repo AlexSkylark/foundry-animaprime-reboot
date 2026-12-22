@@ -110,9 +110,9 @@ The discount gives neither turns nor toughness. Those are on the sheet (section 
 
 1. A strike, 2 dice, strike-dice limit 3. After the roll: if it did not hit and rolled 2 or more successes, the target
    gains burning.
-2. Recommended: the second die 1; burning 2 × 0.75 (depends on the roll) × 1.4 (rides on a strike) = 2.1. Total 3.1:
-   **cost 3**, six turns of saving. Too much for a card meant to be used often.
-3. The whip lashes back: the user gains 1 threat. Minus 1: 2.1, **cost 2**, the same as Power Strike.
+2. Recommended: the second die 1; burning 2 × 0.75 (only on a miss) × 0.75 (only with 2 or more successes) × 1.4
+   (rides on a strike) = 1.58. Total 2.58: **cost 3**, six turns of saving. Too much for a card meant to be used often.
+3. The whip lashes back: the user gains 1 threat. Minus 1: 1.58, **cost 2**, the same as Power Strike.
 4. Dangerous kinds: burning ends by itself and at a wound, so there is an exit. It is not a free card. Fine.
 5. At the table: does the player ever choose it over a Basic Attack with Power Strike? If never, go to 1 die and cost 1.
    If always, drop the backlash and charge 3.

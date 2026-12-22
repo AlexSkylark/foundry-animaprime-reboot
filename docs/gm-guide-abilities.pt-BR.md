@@ -111,9 +111,9 @@ O desconto não dá turnos nem resistência. Isso está na ficha (seção 7).
 
 1. Um golpe, 2 dados, limite de dados de golpe 3. Depois da rolagem: se não acertou e tirou 2 sucessos ou mais, o alvo
    fica Em Chamas.
-2. Recomendado: o segundo dado 1; Em Chamas 2 × 0,75 (depende da rolagem) × 1,4 (vem de carona num golpe) = 2,1.
-   Total 3,1: **custo 3**, seis turnos juntando. Demais para uma carta feita para usar sempre.
-3. O chicote volta em quem usa: o usuário ganha 1 de ameaça. Menos 1: 2,1, **custo 2**, o mesmo de *Power Strike*.
+2. Recomendado: o segundo dado 1; Em Chamas 2 × 0,75 (só se errar) × 0,75 (só com 2 sucessos ou mais) × 1,4 (vem de
+   carona num golpe) = 1,58. Total 2,58: **custo 3**, seis turnos juntando. Demais para uma carta feita para usar sempre.
+3. O chicote volta em quem usa: o usuário ganha 1 de ameaça. Menos 1: 1,58, **custo 2**, o mesmo de *Power Strike*.
 4. Tipos perigosos: Em Chamas acaba sozinho e também num ferimento, então existe saída. Não é carta livre. Tudo certo.
 5. Na mesa: o jogador chega a preferir esta carta a um Ataque Básico (*Basic Attack*) com *Power Strike*? Se nunca,
    desça para 1 dado e custo 1. Se sempre, tire a ameaça de volta e cobre 3.

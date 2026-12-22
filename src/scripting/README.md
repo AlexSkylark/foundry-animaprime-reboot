@@ -10,6 +10,7 @@ Action scripts (ADR-0005): trees of blocks the GM assembles. Pure: no Foundry gl
 | `convert.mjs`                      | `convertLegacyScripts(card)`: legacy text to blocks, or what was not understood                                                           |
 | `summarize.mjs`                    | `summarize(script, slot, format)`: a valid script as a sentence                                                                           |
 | `operators.mjs`, `target-need.mjs` | Used by `interpret.mjs`: comparing and calculating; whether a script is certain to need a target                                          |
+| `cost/`                            | The recommended cost of a card, for the GM. Below: "The recommended cost"                                                                   |
 
 ## The format
 
@@ -91,3 +92,38 @@ nouns; the texts around them hold the article ("do {who}").
 ## Adding a block
 
 Describe it in `registry.mjs`, execute it in `interpret.mjs`, add its texts to `lang/`. The tests fail until all three are done.
+
+Then give it a price in `cost/prices.mjs` and a reader in `cost/read.mjs`, or `null` there if it cannot be priced. A test fails until one of them is done.
+
+## The recommended cost
+
+What `docs/recommended-cost.md` describes: advice beside a card's cost, never a judgement. Nothing here refuses or changes a card. **Only the GM may see it.**
+
+| File | What |
+| --- | --- |
+| `cost/prices.mjs` | Every number of the document and nothing else. To change a price, change it here and in the table of the tests. |
+| `cost/read.mjs` | A valid script as items: who gets what, how much, under which tests. Knows no prices. |
+| `cost/price.mjs` | Items as lines: which side one helps, what it is worth, what a drawback pays back, which way of an `if` counts. |
+| `cost/recommend.mjs` | `recommendCost({ type, system, script, costing }, { category, turns })`: the seven steps of section 1. |
+| `cost/describe.mjs` | `describeCost(recommendation, format)`: a text for each line and piece of advice, and for each factor in it. `numberText(value, format)` writes any other number as the language does. |
+
+- **Whatever it is given, it answers** with a whole number of 0 or more. A script that would not run is left out and said so (`badScript`).
+- `recommended` is before the category discount, `cost` after it. Show both. `points` is the exact number.
+- **Lines** come in the order they count: gains, the free points of a turn, the factors of the whole card with the `total` after each, drawbacks. A gain has its
+  own factors in it already. `isTypical` marks an amount only known in play, which deserves the GM's look. `isCounted: false` is a gain of which another one happens instead.
+- **What the GM says** is in `costing`: `added` lines, `corrected` ones, `ticked` enhancements and limitations (offer those with `isTicked` that fit the type), the
+  `moment` of a reaction, and `targets` for a card whose field and requirements do not tell. Unknown ids are ignored, so an old card stays readable.
+- **A correction names a line by what it says**, `target.threat` or `needs.self.marked`, not by its place, so moving blocks does not matter. If two lines are about the same
+  thing the second is `target.threat#2`, and adding another before it does shift them. A correction that fits nothing any more is advice (`unused`), and is never dropped.
+- Amounts have the sign of the change: `self.threat` at −3 loses three. For a condition the amount is its strength.
+
+Readings of cases the document leaves open:
+
+- A test that only asks whether the card can do its work is no limitation: there is as much as it takes, room for what it gives, the numbers it moves are not in order yet, a goal
+  for a change of progress. So "wounds of at least 1" costs a heal nothing, and "4 threat or more" limits a card that sheds 2.
+- A card without a word about how many targets it may have is taken to reach all of them where it says "for each target". Bonus dice of a strike are for every one of its rolls, in a loop or not.
+- What happens to the user inside a loop happens once for each round of it, drawbacks too.
+- If a requirement asks for the target's side, that decides whether a line is a gain. A loop over allies or enemies does the same.
+- What follows an `if` that may `stop` is read as its other way. A requirement inside an `if` is not read as a limitation.
+- What the document gives no credit for pays back half its price.
+- The surest drawbacks fill a ceiling first, so the order of the blocks does not change the cost.

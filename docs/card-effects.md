@@ -197,7 +197,7 @@ charge); **Feint of Weakness** (power: gain 5 strike dice and 2 threat); **Overc
 plus 2, the user is hexed); **Emergency Reserves** (power: with 2 charge or less, gain 3); **Ramming** (the shipped card:
 a 2d strike, then 1 threat on the user); **Recalibrate** (*small*: gain 1 reroll). *Fun:* the price is the decision, and
 the other side can punish it. *Watch:* row 1: never print a conversion and its reverse. *Cost:* 0, except Overclock 2
-and Recalibrate 3.
+(at a focus maximum of 3) and Recalibrate 3.
 
 **A3 · Hand-off** — player, ally · reaction, extra or maneuver, one target · **today**
 Give the target up to X of your own strike dice or charge; as a maneuver, everything the roll gains goes to the target.
@@ -238,7 +238,8 @@ Gear 1.
 If the strike does not hit but rolled T or more successes, the target takes a lesser harm: a condition, or X of a pool.
 *Variables:* T 2 (0–3); X 1 (1–2). *Presets:* **Rending Strike** (bleeding); **Nip at the Heels** (a minion's 1d strike:
 −1 strike die); **Fuel Leak** (a vehicle loses 2 charge); **Shield Strip** (the target loses shielded). *Fun:* the near
-miss still leaves something behind; ignoring minions costs something. *Watch:* one harm per card. *Cost:* 1; Rending 2.
+miss still leaves something behind; ignoring minions costs something. *Watch:* one harm per card. *Cost:* 1; Rending Strike
+and Fuel Leak 2.
 
 **B4 · Relentless** — both · strike · **today**
 If the strike hits, the target gains X threat after its threat was reset. *Variables:* X 2 (1–3). *Preset:* **Twin Wound**
@@ -290,14 +291,14 @@ Remove a condition and get something at once for it. *Variables:* which conditio
 *Presets:* **Cash In** (marked target: 4 bonus dice, the mark goes, hit or miss); **Detonate** (extra: end burning,
 bleeding or poisoned on the target for 2 threat now); **Drop Guard** (lose your own shielded: 3 bonus dice); **Critical
 Mass** (two of burning, bleeding and poisoned become doomed). *Fun:* keep the steady benefit or burn it for one big roll.
-*Watch:* row 6. *Cost:* Cash In 3, Detonate 1, Drop Guard 0, Critical Mass 1.
+*Watch:* row 6. *Cost:* Cash In 3, Detonate 1, Drop Guard 0, Critical Mass 0.
 
 **C3 · Return to Sender** — both · reaction or power, one target · **today**
 Move something bad from yourself to the target: listed conditions, or up to X threat. *Variables:* the list; X: all (2–all).
 *Presets:* **Return to Sender** (burning, bleeding and poisoned); **Turn the Tables** (swap threat with the target if
 yours is higher); **Pass the Threat** (move 2). *Fun:* the biggest swing in the catalogue: your weapon is now your problem.
 *Watch:* moving doomed is a swing of four actions; past 4 the threat is mostly wasted on the receiver. *Cost:* Return to
-Sender 3, Pass the Threat 2, Turn the Tables 4.
+Sender 6 for all three conditions and 2 for one named, Pass the Threat 2, Turn the Tables 4.
 
 **C4 · Burn Bright** — player, boss · power · **today**
 The user gains good conditions and a bad one that works as their clock. *Variables:* which conditions. *Presets:* **Burn
@@ -325,7 +326,7 @@ At the start of a turn or the end of a round, a pool moves by X on the bearer, o
 the team is wounded 20% sooner **[c]**); **Regeneration** (start of its turn: the boss loses 1 threat; the party needs 8.2
 actions per wound instead of 6.9, and 10.8 at 2 a turn **[c]**); **Withering** (the target loses 1 strike die each turn
 until wounded). *Fun:* nobody is safe at the back; burst beats patience. *Watch:* row 5; give Regeneration 2 a way to be
-switched off (H4). *Cost:* per firing: Dread 3, Regeneration 1; Withering 3. *Needs:* turn and round triggers.
+switched off (H4). *Cost:* per firing: Dread 3, Regeneration 1, Withering 1. *Needs:* turn and round triggers.
 
 **C8 · Slow Fuse** — both · power · **engine**
 The target gets a fuse of F. It counts down at the start of the user's turn; at 0 the target gains X threat. A wound or a
@@ -389,7 +390,7 @@ changes. *Variables:* the threshold T. *Presets:* **Second Form** (cards that un
 while one more wound would defeat the user and its threat is at or above its defense; the old tool's "limit break");
 **Wrath** (usable only with 4 or more threat: a 2d+1 strike with limit 4 that then sheds 2 threat). *Fun:* the fight
 changes shape halfway; being battered is the resource. *Watch:* Wrath at 3d+1 hits 86% from nothing **[c]**. *Cost:* a
-requirement lowers the cost, Last Breath to a fifth; Wrath 3 (1 without the shedding).
+requirement lowers the cost, Last Breath to a fifth; Wrath 3 with its requirement marked as seldom true (1 without the shedding).
 
 **E3 · Avenge** — both · reaction · **today** (by hand; firing by itself is *engine*)
 When an ally is wounded or defeated: gain X strike dice and Y focus. *Variables:* X 3 (2–4); Y 1 (0–1); which event.

@@ -85,6 +85,9 @@ The breakdown may also carry **advice lines**. They change nothing:
 - "This card gives the pool it costs." The only loop the system can see by itself.
 - "Not read: a note." The system cannot price text; add its worth by hand.
 
+Advice is a reminder, never a verdict, so it also shows on sound cards: *Tactical Assist* and *Take the Heat* get the
+lines about use limits and about drawbacks. The author wants it so.
+
 ---
 
 ## 2. Tables
@@ -133,7 +136,7 @@ Price of one. "Own side" means the user or an ally; **R** marks a resource the t
 | Ignores resistance; counts the target as weak | 1; 2 | J; T (weakness 2) |
 | Gives a weakness, or a resistance, to one damage type (by hand) | 2 | T |
 | Another card costs 1 less | 1 | C: a charge is a charge. The tool says 0.4, which sells charge at a discount |
-| A boost may ride on one more type of action | 0.4 | J; the tool says 1, and prices the shipped *Supercharge Engine* at 3 where the author printed 2 |
+| A boost may ride on one more type of action | 0.4 | J; the tool says 1, and prices the shipped *Supercharge Engine* at 3 where the author printed 2. A boost that names no type counts as four types |
 | A boost changes the damage type; raises the strike-dice limit by 2 | 1; 1 | T |
 | Disarms an armed boost | 2 | J: a typical boost |
 | A looming goal's countdown moves one round | 3 | J |
@@ -192,7 +195,9 @@ both at 0. With the allowance both come out at 0. It covers only **R** lines: th
 ### 2.5 Targets and enhancements
 
 **Targets** multiply each line that reaches every target: the card's roll always does; a script line does when it sits
-inside "for each target".
+inside "for each target". The factor stands on the line, not on the card: in the *Unleash* example of section 1 it is
+shown once because every line takes it. A card that says "for each target" and nowhere how many is read as reaching all
+of them; the GM can give the number.
 
 | Targets | Enemies | Own side |
 |---|---|---|
@@ -221,8 +226,8 @@ its limitations make × 0.05).
 | Only on a hit, on a miss, on completing: depends on the roll | 0.75 | T | a test on the roll |
 | Needs a condition that only the user's own cards apply | 0.4 | T | a condition test; the GM says whose |
 | Needs a condition that anyone may apply | 0.7 | T | a condition test (the default) |
-| Needs a state that is sometimes true (wounded, 4 threat, 2 charge or less) | 0.75 | J | a comparison |
-| Needs a state that is seldom true (the last wound, round 5) | 0.5 | J | the GM |
+| Needs a state that is sometimes true (wounded, 2 charge or less, 3 strike dice held) | 0.75 | J | a comparison: the system reads every one as this |
+| Needs a state that is seldom true (the last wound, 4 or more threat on the user, round 5) | 0.5 | J | the GM, who marks the comparison as seldom |
 | **Last Breath**: only while one more wound would defeat the user **and** its threat is at or above its defense (the old tool called it "limit break") | 0.2 | T | two comparisons in "may be used if" |
 | Only on the user, for an effect that could go to others (heal, cleanse, a good condition) | 0.65 | T | who the line names |
 | Only on one kind of target (vehicles, goals) | 0.65 | T | a type test |
@@ -268,13 +273,13 @@ The sources are those of the lines used (2.1 to 2.7). Changing a variable change
 | Effect | Read as | Cost |
 |---|---|---|
 | A1 Trick Maneuver | The maneuver's numbers for D dice, plus a rider: X charge on a roll test, Y threat on N targets, or Z focus | 0 |
-| A2 Pay for Power | A gain of X, mostly **R**, less a drawback of Y | 0; Overclock 2, Recalibrate 3 |
+| A2 Pay for Power | A gain of X, mostly **R**, less a drawback of Y | 0; Overclock 2 at a focus maximum of 3 (section 6), Recalibrate 3 |
 | A3 Hand-off | X dice or charge to an ally, less the same paid by the user | 0 |
 | A4 Rally | (X of a pool + Y threat off) × N allies, on a power | Rally 2, Cheer 0, Command 1, Orders! 1 |
 | A5 Building Rage | A counter point as a rider; later M bonus dice less M points | +1 on the builder; 0 |
 | B1 Hunter's Strike | X bonus dice × the limitation of its test | 1 or 2 |
 | B2 Unload | X bonus dice, less the charge paid or Y threat on the user | Unload 0, Afterburner 1, Supercharge 2, Second Gear 1 |
-| B3 Rending Strike | A condition or a pool loss, on a roll test, as a rider | Rending 2; the others 1 |
+| B3 Rending Strike | A condition or a pool loss, on two roll tests (not a hit, and at least T successes), as a rider | Rending Strike and Fuel Leak 2; Nip at the Heels and Shield Strip 1 |
 | B4 Relentless | X threat on a roll test, as a rider; Twin Wound: a wound, also needing a condition | 2; 7 |
 | B5 Breakthrough | X of a pool to the user on a roll test, as a rider; Y threat on the user in the other branch | Chain Kill 1, Breakthrough 3, Double or Nothing 1 |
 | B6 Opportunist | The roll's numbers × 0.75 for its requirement | 2; 4 at 3d+2 |
@@ -282,12 +287,12 @@ The sources are those of the lines used (2.1 to 2.7). Changing a variable change
 | B8 Critical | A condition on a roll test marked "seldom", as a rider | 1 |
 | B9 Open the Line | X edge dice on a reaction | 2; Attack Support 1 |
 | C1 Brand | The condition's price × targets | Doomed 4, marked 1, burning 2, Spread 3, unguarded 4, Flash 2 |
-| C2 Cash In | Bonus dice or threat × 0.7, less half the price of the condition given up | Cash In 3, Detonate 1, Drop Guard 0, Critical Mass 1 |
-| C3 Return to Sender | A cleanse plus the condition on the enemy; or X threat off (**R**) plus X on the enemy | 3; Pass the Threat 2, Turn the Tables 4 |
+| C2 Cash In | Bonus dice or threat × 0.7 for each condition asked for, less half the price of each condition given up | Cash In 3, Detonate 1, Drop Guard 0, Critical Mass 0 |
+| C3 Return to Sender | For each condition named, a cleanse plus that condition on the enemy, each as if it were there; or X threat off (**R**) plus X on the enemy | 6 for all three conditions, 2 for one named; Pass the Threat 2, Turn the Tables 4 |
 | C4 Burn Bright | Good conditions on the user × 0.65, less half of the bad one | 0; the plain stance 2 |
 | C5 Silence by Convention | A free flag; its meaning by hand | 1; 4 by hand |
 | C6 Purge | A list of conditions removed; Y threat off | 3; Shake It Off and Shrug Off 2 |
-| C7 Mounting Dread | The pool change per firing, as a reaction that comes often | Dread 3, Regeneration 1, Withering 3 |
+| C7 Mounting Dread | The pool change per firing, as a reaction that comes often | A firing: Dread 3, Regeneration 1, Withering 1 |
 | C8 Slow Fuse | X threat × 0.75 for the delay | 4 |
 | D1 Parry | Y threat off or on the attacker, less X strike dice paid | 0 |
 | D2 Take the Heat | X threat off an ally, less X on the user | 0 |
@@ -297,7 +302,7 @@ The sources are those of the lines used (2.1 to 2.7). Changing a variable change
 | D6 Break Concentration | A boost disarmed, on a reaction that comes sometimes | 2 |
 | D7 Knock Senseless | A lost turn | 6 |
 | E1 Bloodied Fury | Bonus dice at the typical wounds taken (1); Cornered × 0.5 | 1; 2 |
-| E2 Second Form | A requirement: a limitation on the whole card | Wrath 3 |
+| E2 Second Form | A requirement: a limitation on the whole card | Wrath 3 with its requirement marked seldom; 4 as first read |
 | E3 Avenge | X strike dice and Y focus on a reaction that comes rarely | 2 |
 | E4 Blood Price | X charge (**R**) or threat, less the user's wound | 0 |
 | E5 Gambler's Die | The average gain, less the average loss | 1 |
@@ -326,10 +331,12 @@ which side it lands on, how much it is on average, how often its condition holds
 user: a pool gained, threat lost or a helpful condition is a gain; the opposite is a drawback. On a target: strike dice,
 charge or focus added, threat removed or a helpful condition make it an ally; threat added, dice removed or a harmful
 condition make it an enemy. Removing a condition from a target is read as a gain (a cleanse, or stripping an enemy). When
-it is the cost of the card (C2), the GM flips the line.
+it is the cost of the card (C2), the GM flips the line. A requirement that asks for the target's side settles it. Taking a
+free flag off the user is neither gain nor drawback: there the flag is the card's own switch, as in *Unleash*.
 
 **`if`.** The lines inside take the limitation of its test (2.6): a test on the roll 0.75, on a condition 0.7, on a
-unit's type 0.65, on a number 0.75. "Not" changes nothing; "all" multiplies; "any" takes the mildest. When the "otherwise"
+unit's type 0.65, on a number 0.75. "Not" changes nothing; "all" multiplies; "any" takes the mildest. So a near miss is two tests, "did not hit" and "at
+least 2 successes": × 0.75 twice. A card that asks for two conditions takes × 0.7 twice. When the "otherwise"
 also holds a gain, only one of the two ever happens: the dearer gain counts, at full price. A drawback keeps the factor of
 its own branch. A test on the number of
 targets is no limitation.
@@ -338,13 +345,27 @@ targets is no limitation.
 recognised as a whole: "one more wound would defeat the user" together with "the user's threat is at least its defense"
 is the × 0.2 of 2.6, not two factors of 0.75.
 
-**"For each target".** The lines inside take the targets factor (2.5). Lines outside it count once.
+A requirement that only asks whether the card can do its work is **no limitation**: that there is a wound to heal, enough
+of a pool to pay or to move, room for what the card gives, a goal for a change of progress. So "at least 1 wound taken"
+costs *Grit Your Teeth* nothing, and "more threat than the target" costs *Turn the Tables* nothing. A requirement that
+asks for more than the card uses is one: "4 or more threat" on a card that sheds 2.
+
+**"For each target".** The lines inside take the targets factor (2.5). Lines outside it count once. What happens to
+the user inside it happens once for each target, drawbacks too.
 
 **"Repeat N".** The lines inside count N times, also when each round first checks that the user can pay ("up to N").
 
-**A formula.** An amount that is a stat or a number of the roll uses a typical value: strike dice held 3, charge 2, focus
-1, threat 2, wounds taken 1, successes 3, progress made 2, a maneuver's gain 3 strike dice and 1 charge, targets 1, round
-3, standing allies 2 (C for the maneuver and the pools after it; J for the rest). Sums and products are worked out on
+**A formula.** An amount that is a stat or a number of the roll uses a typical value (C for a maneuver's gain and the
+pools held; J for the rest):
+
+| Of | Typical value |
+|---|---|
+| A unit | strike dice held 3, charge 2, focus 1, threat 2, wounds taken 1, counter 2, rerolls 1, edge and guard dice 0; maximum wounds 2, defense 5, focus maximum 3 (open, section 6) |
+| A goal | difficulty 8, countdown 3 |
+| A roll | 4.5 dice, 3 successes, 2 progress, 1 wound; a maneuver gains 3 strike dice and 1 charge |
+| The fight | targets 1, round 3; beside the user 2 allies, so 3 on a side; 4 enemies, 7 units in all; 1 unit of a group under any named condition |
+
+The count of enemies (4) is for cards that count units; the targets factor of 2.5 is a factor, not a count. Sums and products are worked out on
 those. The GM may replace the typical value on any line. "Set a pool to…" is priced as the difference from the typical
 value, and flagged for the GM to check.
 
@@ -515,4 +536,12 @@ cards. I take that as a point for the tool's numbers.
 | A wound (Q37) | Takes threat, conditions, strike dice, the counter, edge and guard dice. Charge, focus and rerolls stay. A card's wound may keep any of it, or everything (WP-024) |
 | The turn of a power | Its first 3 points of resources to the own side are free (2.4) |
 
-Nothing is open. None of the numbers has been tested at a table yet.
+**Open: only the author can decide these**
+
+| # | Question | Recommendation |
+|---|---|---|
+| 1 | **A 1-die strike against several targets recommends 0**, though it beats the Basic Attack: the basic die is worth 0 points, and 0 times any number of targets is 0. The old tool has the same gap | Count the basic die in the targets factor (dice × factor, less 1): such a strike then costs 1 at two or three targets and 2 at all of them, and *Unleash* goes from 8 to 9 (still 5 with its use limit) |
+| 2 | **The typical focus maximum.** The calculation uses 3; a new character has 2. *Overclock* costs 2 with 3 and 1 with 2 | Use 2, the number of a new character |
+| 3 | **The typical number of enemies** for cards that count them (*Underdog*): the calculation uses 4, against 3 on the user's side | Keep 4: three against four is an ordinary fight, and nothing else depends on it |
+
+None of the numbers has been tested at a table yet.

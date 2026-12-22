@@ -38,7 +38,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 | 011 | Turn-order state machine | engine | done | [WP-011](packages/WP-011-turn-order.md) |
 | 012 | Data hardening, compendium normalisation | engine | done | [WP-012](packages/WP-012-data-hardening.md) |
 | 013 | Query layer | engine | done | [WP-013](packages/WP-013-query-layer.md) |
-| 014 | Action pipeline, reroll, commit | engine | in gate | [WP-014](packages/WP-014-action-pipeline.md); built, not yet run in Foundry |
+| 014 | Action pipeline, reroll, commit | engine | in progress | [WP-014](packages/WP-014-action-pipeline.md); code in (`cf96d13`), gate passed; follow-ups, then K1–K6 in Foundry |
 | 015 | Chat message sub-types | engine | done | [WP-015](packages/WP-015-chat-message-types.md); J1–J5 observed |
 | 016 | Combat and Combatant documents | engine | blocked: 014 | |
 | 017 | Actor and token lifecycle | engine | blocked: 014 | |
@@ -52,7 +52,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 | 025 | Tokens, actors and sides | engine | done | [WP-025](packages/WP-025-tokens-actors-and-sides.md); I1–I3 observed |
 | 026 | Recovering from a lost connection | engine | done | [WP-026](packages/WP-026-connection-recovery.md); third gate passed; not tried on The Forge |
 | 027 | Cards that fire by themselves, last, ask, or change turns | engine | blocked: 016, 022 | |
-| 028 | Recommended cost | engine | in progress | [WP-028](packages/WP-028-recommended-cost.md); owner's request, [design](../docs/recommended-cost.md) approved 2026-12-22 |
+| 028 | Recommended cost | engine | done | [WP-028](packages/WP-028-recommended-cost.md); shown by WP-035 and 042; three open points in [the design](../docs/recommended-cost.md) §6 |
 
 ## Phase 3 — Interface
 
