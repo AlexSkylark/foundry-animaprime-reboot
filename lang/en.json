@@ -653,12 +653,132 @@
         "exposed": "exposed",
         "vulnerable": "vulnerable",
         "defenseless": "defenseless",
-        "fatalOpening": "wide open"
+        "fatalOpening": "fatal opening"
       },
       "Pick": {
         "smaller": "smaller",
         "larger": "larger"
       }
+    },
+    "Component": {
+      "Pool": {
+        "focus": "Focus Dice",
+        "strike": "Strike Dice",
+        "charge": "Charge Dice",
+        "threat": "Threat Dice",
+        "rerolls": "Rerolls"
+      },
+      "Step": {
+        "More": "{name}: one more",
+        "Less": "{name}: one less"
+      },
+      "Wounds": {
+        "Count": "Wounds: {wounds} of {max}",
+        "Take": "Take a wound",
+        "Heal": "Heal a wound",
+        "Defense": "Defense: {defense}"
+      },
+      "Defeated": "Knocked out",
+      "Readout": {
+        "health": "Wounds",
+        "threat": "Threat"
+      },
+      "Health": {
+        "untouched": "Untouched",
+        "grazed": "Grazed",
+        "injured": "Injured",
+        "wounded": "Wounded",
+        "critical": "Critical Condition"
+      },
+      "Threat": {
+        "guarded": "Guarded",
+        "cautious": "Cautious",
+        "exposed": "Exposed",
+        "vulnerable": "Vulnerable",
+        "defenseless": "Defenseless",
+        "fatalOpening": "Fatal Opening"
+      },
+      "Chip": {
+        "edge": "Edge",
+        "guard": "Guard",
+        "counter": "Counter",
+        "boost": "Boost"
+      },
+      "Cell": {
+        "cost": "Cost",
+        "roll": "Roll",
+        "sdl": "SDL",
+        "targets": "Tgts",
+        "range": "Rng"
+      },
+      "CellName": {
+        "cost": "Cost in charge dice",
+        "roll": "Roll",
+        "sdl": "Strike dice limit",
+        "targets": "Targets",
+        "range": "Range"
+      },
+      "Card": {
+        "Trigger": "Trigger",
+        "For": "For",
+        "AnyAction": "any action",
+        "Gain": "Gain",
+        "Effect": "Effect",
+        "Also": "Also",
+        "All": "All",
+        "OnceOnly": "GM: this use only",
+        "Was": "was {value}",
+        "Open": "Open {name}"
+      },
+      "Gain": {
+        "fail": "{faces} fail",
+        "strike": "{faces} strike",
+        "charge": "{faces} charge"
+      },
+      "List": "{left}, {right}",
+      "Legend": {
+        "ability": "{count} ability",
+        "luck": "{count} luck",
+        "strike": "{count} strike",
+        "focus": "{count} focus",
+        "threat": "{count} threat",
+        "progress": "{count} progress",
+        "bonus": "{count} bonus",
+        "edge": "{count} edge",
+        "condition": "{count} condition",
+        "base": "{count} maneuver",
+        "reckless": "{count} reckless",
+        "quickened": "{count} from Quickened",
+        "supported": "{count} from Supported"
+      }
+    },
+    "Gallery": {
+      "Title": "Component gallery",
+      "Pools": "Pool counters",
+      "Wounds": "Wounds and defense",
+      "Readouts": "What players see of an enemy",
+      "Chips": "Conditions and counts",
+      "Hostile": "An enemy, seen by a player",
+      "Cards": "Action cards",
+      "Dice": "Dice",
+      "Chat": "Chat cards",
+      "Controls": "Buttons, tabs and divider",
+      "Surfaces": "Paper and plain surfaces",
+      "Paper": "Paper",
+      "Plain": "Plain",
+      "AboveMax": "Above the maximum",
+      "ReadOnly": "Read-only",
+      "Result": "{first} · {second}",
+      "RollAgain": "Roll again ({left} left)",
+      "Teal": "Generic Roll",
+      "Gold": "Roll Luck",
+      "Disabled": "Disabled",
+      "LongLabel": "Roll for the whole group",
+      "CharacterActions": "Character Actions",
+      "BasicActions": "Basic Actions",
+      "Reactions": "Reactions",
+      "Notes": "Notes",
+      "LongTab": "Actions Shared by the Whole Group"
     }
   }
 }

@@ -42,6 +42,8 @@
     --ap-text-on-dark-muted: #c2d0d4;
     --ap-label-on-dark: var(--ap-accent);
     --ap-label-on-paper: #876537;
+    /* Ours (G21): a section label on paper. The drawn brown gives 4.0:1 at the edges of the paper gradient. */
+    --ap-label-on-paper-text: color-mix(in srgb, var(--ap-label-on-paper) 85%, var(--ap-text-on-paper));
     --ap-disabled: #658094;
 
     /* Lines. Drawn. */
@@ -61,14 +63,14 @@
     --ap-fill-button: linear-gradient(#346069, #123c44);
     --ap-fill-button-gold: linear-gradient(#f5dca5, #d9b472);
 
-    /* Title band of a card, by type. Drawn; achievement, boost, reaction and unusable are ours (G5, G10). */
+    /* Title band of a card, by type. Strike, maneuver, power: drawn. The others: the legacy colours adapted (G5). Unusable: ours (G10). */
     --ap-card-strike: linear-gradient(90deg, #732b39, #984143);
     --ap-card-maneuver: linear-gradient(90deg, #224476, #305c88);
     --ap-card-power: linear-gradient(90deg, #513967, #695186);
-    --ap-card-extra: linear-gradient(90deg, #285253, #386b68);
-    --ap-card-achievement: linear-gradient(90deg, var(--ap-outcome-partial), var(--ap-pool-charge-top));
-    --ap-card-boost: var(--ap-fill-button-gold);
-    --ap-card-reaction: linear-gradient(90deg, var(--ap-surface-base), var(--ap-wound-empty));
+    --ap-card-extra: linear-gradient(90deg, #4b4a4d, #676568);
+    --ap-card-achievement: linear-gradient(90deg, #1b5443, #2c6f58);
+    --ap-card-boost: linear-gradient(90deg, #7f4419, #9f5a26);
+    --ap-card-reaction: linear-gradient(90deg, #16586a, #287386);
     --ap-card-unusable: var(--ap-wound-empty);
 
     /* Pools: the bright line, then the fill from top to middle; all end in pool-end. Drawn, pages 1 and 3. */
@@ -101,19 +103,26 @@
     --ap-outcome-critical: var(--ap-pool-threat-top);
     --ap-outcome-critical-text: var(--ap-text-on-dark);
 
-    /* Dice: faces by result, drawn. The ring of a success and the marks by kind are ours (G2). */
+    /* Dice: faces by result, drawn. Outline and lower edge are darker tones of the face, asked by the owner; marks by kind are ours (G2). */
     --ap-die-face: #fffcf1;
     --ap-die-face-success: #aee5d4;
     --ap-die-face-six: #afd9ed;
-    --ap-die-line: #978a71;
-    --ap-die-ledge: #a89d85;
-    --ap-die-ring: var(--ap-outcome-success);
+    --ap-die-line: #94793f;
+    --ap-die-ledge: #bda46c;
+    --ap-die-line-success: #2f7d68;
+    --ap-die-ledge-success: #5fae98;
+    --ap-die-line-six: #2f6f92;
+    --ap-die-ledge-six: #66a3c2;
+    --ap-die-line-strike: #a3483c;
+    --ap-die-ledge-strike: #cf7f70;
+    --ap-die-line-charge: #8f6418;
+    --ap-die-ledge-charge: #c49a48;
     --ap-die-strike: var(--ap-pool-strike-top);
     --ap-die-charge: var(--ap-pool-charge-top);
     --ap-die-focus: var(--ap-pool-focus-top);
     --ap-die-threat: var(--ap-pool-threat-top);
     --ap-die-progress: var(--ap-outcome-success);
-    --ap-die-other: var(--ap-text-on-paper);
+    --ap-die-other: var(--ap-label-on-paper);
 
     /* Under the mouse, keyboard focus, motion. Ours (G22, G36). */
     --ap-hover-on-dark: var(--ap-wound-empty);
@@ -179,7 +188,7 @@
     --ap-box-defense: 54px;
     --ap-box-icon-chat: 46px;
     --ap-box-button: 37px;
-    --ap-box-icon-card: 33px;
+    --ap-box-icon-card: 44px;
     --ap-box-die: 32px;
     --ap-box-band: 31.5px;
     --ap-box-cells: 29px;
@@ -188,6 +197,12 @@
     --ap-box-wound: 16px;
     --ap-box-mark: 6px;
     --ap-box-scrollbar: 3px;
+    /* Ours: sign of a die or a pool and diamond of a level (G2, G24); chip (G15); gear and chip icon (G6, G15);
+       wound circle from the seventh wound on (G13). */
+    --ap-box-sign: 9px;
+    --ap-box-chip: 24px;
+    --ap-box-glyph: 14px;
+    --ap-box-wound-small: 11px;
   }
 
   @media (prefers-reduced-motion: reduce) {

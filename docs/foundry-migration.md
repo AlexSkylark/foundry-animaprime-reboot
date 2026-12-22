@@ -153,6 +153,8 @@ Observed write access of a **player** (no query involved): `system` of a combata
 
 Core UI creates combats and combatants **without a type**, which makes them `base`. Registering the model for `base` (`CONFIG.Combatant.dataModels.base = Model` during `init`) covers those documents and needs no `documentTypes` entry; observed for `Combatant`, including after a reload.
 
+- Observed in 14.371 (WP-031): while a button outside a `<form>` has the focus, Foundry takes Tab and Space for its own shortcuts (next token, pause). Windows with buttons need `tag: "form"`.
+
 Observed for WP-016 with the installed client classes of 14.371 in Node, without a server; to be seen in Foundry:
 
 - `Combat#setupTurns` hands `_sortCombatants` to `sort` without `this`, and runs again only when `combatants` changed. An order that depends on `system` needs a sort in `prepareDerivedData`.

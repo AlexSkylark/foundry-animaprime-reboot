@@ -1,0 +1,72 @@
+<div class="gallery__body ap-on-dark ap-area ap-scroll">
+  <h2 class="ap-label">{{titles.Pools}}</h2>
+  <div class="ap-pools">
+    {{#each pools}}<figure data-sample="{{id}}"><figcaption>{{caption}}</figcaption>{{> ap-pool it}}</figure>{{/each}}
+  </div>
+  <div class="gallery__row">
+    {{#each rerolls}}<figure data-sample="{{id}}"><figcaption>{{caption}}</figcaption>{{> ap-pool it}}</figure>{{/each}}
+  </div>
+
+  <h2 class="ap-label">{{titles.Wounds}}</h2>
+  <div class="gallery__box ap-on-paper">
+    <div class="gallery__row">
+      {{#each tracks}}<figure data-sample="{{id}}"><figcaption>{{caption}}</figcaption>{{> ap-wounds it}}</figure>{{/each}}
+    </div>
+    <div class="gallery__row">
+      {{#each portraits}}<figure data-sample="{{id}}"><figcaption>{{caption}}</figcaption>{{> ap-portrait it}}</figure>{{/each}}
+    </div>
+  </div>
+
+  <h2 class="ap-label">{{titles.Readouts}}</h2>
+  <div class="gallery__row">{{#each enemies}}{{> ap-readouts}}{{/each}}</div>
+
+  <h2 class="ap-label">{{titles.Chips}}</h2>
+  <div class="ap-chips">{{#each chips}}<span data-sample="{{id}}">{{> ap-chip it}}</span>{{/each}}</div>
+  <figure>
+    <figcaption>{{titles.Hostile}}</figcaption>
+    <div class="ap-chips">{{#each hostileChips}}{{> ap-chip}}{{/each}}</div>
+  </figure>
+
+  <h2 class="ap-label">{{titles.Cards}}</h2>
+  <div class="ap-cards">{{#each cards}}{{> ap-card}}{{/each}}</div>
+  <div class="ap-cards">{{#each compare}}{{> ap-card}}{{/each}}</div>
+  <div class="gallery__row ap-area gallery__narrow">{{> ap-card narrowCard}}</div>
+
+  <h2 class="ap-label">{{titles.Dice}}</h2>
+  <div class="gallery__box ap-on-paper">
+    <div class="gallery__row">
+    {{#each diceRows}}
+    <figure>
+      <figcaption>{{caption}}</figcaption>
+      <ul class="gallery__row">{{#each dice}}<li>{{> ap-die}}</li>{{/each}}</ul>
+    </figure>
+    {{/each}}
+    </div>
+  </div>
+
+  <h2 class="ap-label">{{titles.Chat}}</h2>
+  <div class="gallery__row">{{#each chats}}<div class="gallery__chat">{{> ap-chat-frame}}</div>{{/each}}</div>
+
+  <h2 class="ap-label">{{titles.Controls}}</h2>
+  <div class="gallery__row">{{#each buttons}}{{> ap-button}}{{/each}}</div>
+  <div class="gallery__narrow ap-buttons">{{#each pair}}{{> ap-button}}{{/each}}</div>
+  {{#each strips}}{{> ap-tabs}}{{/each}}
+  <div class="ap-divider" aria-hidden="true"><i></i></div>
+
+  <h2 class="ap-label">{{titles.Surfaces}}</h2>
+  <div class="gallery__row">
+    {{#each surfaces}}
+    <div class="gallery__box gallery__chat ap-on-{{id}} ap-area">
+      <h3 class="ap-label">{{title}}</h3>
+      <div class="ap-buttons">{{#each buttons}}{{> ap-button}}{{/each}}</div>
+      {{> ap-tabs tabs}}
+      <div class="ap-chips">{{#each chips}}<span data-sample="{{id}}">{{> ap-chip it}}</span>{{/each}}</div>
+      <div class="ap-pools">{{#each pools}}<div data-sample="{{id}}">{{> ap-pool it}}</div>{{/each}}</div>
+      <ul class="gallery__row">{{#each dice}}<li>{{> ap-die}}</li>{{/each}}</ul>
+      {{> ap-readouts enemy}}
+      <div class="ap-divider" aria-hidden="true"><i></i></div>
+      {{> ap-card card}}
+    </div>
+    {{/each}}
+  </div>
+</div>

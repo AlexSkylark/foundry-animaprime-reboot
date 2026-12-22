@@ -1,0 +1,11 @@
+<div class="ap-portrait"{{#if track.isDefeated}} data-defeated{{/if}}>
+  <i class="ap-portrait__wing" aria-hidden="true"></i>
+  <i class="ap-portrait__wing" aria-hidden="true"></i>
+  <div class="ap-portrait__frame ap-cut">
+    <div class="ap-portrait__inner ap-cut">
+      <span class="ap-portrait__picture ap-frame"><img src="{{img}}" alt="{{name}}" width="188" height="171"></span>
+    </div>
+  </div>
+  {{#if track.defeated}}<span class="ap-portrait__defeated">{{track.defeated}}</span>{{/if}}
+  {{#if track}}{{> ap-wounds track}}{{/if}}
+</div>

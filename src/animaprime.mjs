@@ -41,7 +41,10 @@ const onGM = onDemand(
 
 Hooks.once("init", () => {
   // Public surface for macros, modules and the browser console. A GM's page also gets `rules`, once gm.mjs is loaded.
-  game[SYSTEM_ID] = createPlay(chooseOptions);
+  game[SYSTEM_ID] = {
+    ...createPlay(chooseOptions),
+    gallery: async () => new (await import("./apps/gallery.mjs")).Gallery().render({ force: true }),
+  };
 
   CONFIG.Actor.documentClass = AnimaPrimeActor;
   CONFIG.Item.documentClass = AnimaPrimeItem;

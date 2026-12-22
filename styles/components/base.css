@@ -1,0 +1,405 @@
+/*
+ * Shared by the components: surfaces, cut corners, the reset of Foundry's controls, keyboard ring, signs, diamonds,
+ * section label, divider and scroll bar (docs/visual-identity.md, section 3, and G22). Comes before the other files.
+ */
+@layer animaprime.components {
+  .animaprime {
+    /* Surfaces. All that depends on what is behind a component comes from these properties. */
+    .ap-on-dark {
+      --ap-ring: var(--ap-focus-on-dark);
+      --ap-label: var(--ap-label-on-dark);
+      --ap-muted: var(--ap-text-on-dark-muted);
+      --ap-rule: var(--ap-line-soft);
+      --ap-hover: var(--ap-hover-on-dark);
+      --ap-mark-threat: var(--ap-pool-threat);
+      --ap-mark-wound: var(--ap-wound-line);
+      --ap-scroll-thumb: var(--ap-accent);
+      --ap-scroll-track: var(--ap-line-on-dark);
+      --ap-off-fill: var(--ap-wound-empty);
+      --ap-off-line: var(--ap-text-on-dark-muted);
+      --ap-off-text: var(--ap-text-on-dark-muted);
+      --ap-ornament: initial;
+      --ap-divider-gap: initial;
+      --ap-inner-off: initial;
+
+      background: var(--ap-surface-panel);
+      color: var(--ap-text-on-dark);
+    }
+
+    :is(.ap-on-paper, .ap-on-plain) {
+      --ap-ring: var(--ap-focus-on-paper);
+      --ap-label: var(--ap-label-on-paper-text);
+      --ap-muted: var(--ap-text-on-paper-muted);
+      --ap-rule: var(--ap-line);
+      --ap-hover: var(--ap-hover-on-paper);
+      --ap-mark-threat: var(--ap-pool-threat-top);
+      --ap-mark-wound: var(--ap-wound);
+      --ap-scroll-thumb: var(--ap-label-on-paper);
+      --ap-scroll-track: var(--ap-line-on-paper);
+      --ap-off-fill: var(--ap-surface-cells);
+      --ap-off-line: var(--ap-line-on-paper);
+      --ap-off-text: var(--ap-text-on-paper-muted);
+      --ap-ornament: initial;
+      --ap-divider-gap: initial;
+      --ap-inner-off: initial;
+
+      color: var(--ap-text-on-paper);
+    }
+
+    .ap-on-paper {
+      background: var(--ap-fill-paper);
+    }
+
+    /* The quiet surface of back-office windows: flat, without ornaments. */
+    .ap-on-plain {
+      --ap-ornament: none;
+      --ap-divider-gap: 0px;
+      --ap-inner-off: transparent;
+
+      background: var(--ap-surface-paper);
+    }
+
+    :is(.ap-on-dark, .ap-on-paper, .ap-on-plain) {
+      font-family: var(--ap-font-body);
+      font-size: var(--ap-size-body);
+      line-height: var(--ap-leading-body);
+    }
+
+    /* A container by whose width cards and pools are laid out. */
+    .ap-area {
+      container-type: inline-size;
+    }
+
+    /* Core styles buttons and text elements in earlier layers: every property it sets is set again, once. */
+    :where(
+      button.ap-step,
+      button.ap-button,
+      button.ap-tab,
+      button.ap-wound,
+      button.ap-card__use,
+      button.ap-card__gear
+    ) {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      inline-size: auto;
+      block-size: auto;
+      min-inline-size: 0;
+      min-block-size: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      outline: 0;
+      background: none;
+      box-shadow: none;
+      color: inherit;
+      font: inherit;
+      text-shadow: none;
+      transition:
+        color var(--ap-motion),
+        background-color var(--ap-motion);
+    }
+
+    :where(button.ap-step, button.ap-button, button.ap-tab, button.ap-wound, button.ap-card__gear):focus-visible {
+      outline: var(--ap-line-width-glyph) solid var(--ap-ring, var(--ap-focus-on-dark));
+      outline-offset: var(--ap-line-width-glyph);
+    }
+
+    :where(.ap-step, .ap-button, .ap-tab, .ap-wound):active:not(:disabled) {
+      translate: 0 var(--ap-line-width);
+    }
+
+    :where(.ap-card, .ap-chat, .ap-readouts) :where(p, h3, h4, ul, li, dl, dt, dd) {
+      margin: 0;
+      padding: 0;
+      color: inherit;
+      font: inherit;
+      text-shadow: none;
+      list-style: none;
+    }
+
+    /*
+     * Cut corners. The layers that paint are cut, never the control, which would lose its focus ring; the line is the
+     * layer below, --line-w larger. A component sets --cut, --line, --line-w and --fill.
+     */
+    .ap-cut {
+      --line-w: var(--ap-line-width);
+
+      position: relative;
+      isolation: isolate;
+      border: 0;
+      background: none;
+    }
+
+    .ap-cut::before,
+    .ap-cut::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .ap-cut::before {
+      --c: var(--cut);
+
+      inset: 0;
+      background: var(--line);
+    }
+
+    .ap-cut::after {
+      --c: calc(var(--cut) - 0.586 * var(--line-w));
+
+      inset: var(--line-w);
+      background: var(--fill);
+    }
+
+    /* A picture in a cut frame. */
+    .ap-frame {
+      --c: var(--cut);
+
+      display: block;
+      flex: none;
+      padding: var(--ap-line-width);
+      background: var(--ap-accent);
+
+      > img {
+        --c: calc(var(--cut) - 0.586 * var(--ap-line-width));
+
+        display: block;
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: cover;
+        border: 0;
+        border-radius: 0;
+        background: var(--ap-surface-base);
+      }
+    }
+
+    .ap-cut::before,
+    .ap-cut::after,
+    .ap-frame,
+    .ap-frame > img {
+      clip-path: polygon(
+        var(--c) 0,
+        calc(100% - var(--c)) 0,
+        100% var(--c),
+        100% calc(100% - var(--c)),
+        calc(100% - var(--c)) 100%,
+        var(--c) 100%,
+        0 calc(100% - var(--c)),
+        0 var(--c)
+      );
+    }
+
+    /* For screen readers only. */
+    .ap-sr {
+      position: absolute;
+      inline-size: var(--ap-line-width);
+      block-size: var(--ap-line-width);
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    /* Signs of the pools and dice: drawn shapes, not letters. They take the text colour. */
+    .ap-sign {
+      display: inline-block;
+      flex: none;
+      inline-size: var(--ap-box-sign);
+      aspect-ratio: 1;
+      background: currentColor;
+    }
+
+    .ap-sign[data-sign="strike"] {
+      clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    }
+
+    .ap-sign[data-sign="threat"] {
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+    }
+
+    .ap-sign[data-sign="charge"] {
+      clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+    }
+
+    .ap-sign[data-sign="progress"] {
+      clip-path: inset(6%);
+    }
+
+    .ap-sign[data-sign="bonus"] {
+      clip-path: polygon(
+        33% 0,
+        67% 0,
+        67% 33%,
+        100% 33%,
+        100% 67%,
+        67% 67%,
+        67% 100%,
+        33% 100%,
+        33% 67%,
+        0 67%,
+        0 33%,
+        33% 33%
+      );
+    }
+
+    .ap-sign[data-sign="edge"] {
+      clip-path: polygon(0 55%, 50% 10%, 100% 55%, 100% 90%, 50% 45%, 0 90%);
+    }
+
+    .ap-sign[data-sign="condition"] {
+      clip-path: circle(50%);
+    }
+
+    /* The diamond, wherever one is drawn. */
+    .ap-diamond,
+    .ap-defense,
+    .ap-defense::before,
+    .ap-defense::after,
+    .ap-defense__value,
+    .ap-sign[data-sign="focus"],
+    .ap-label::before,
+    .ap-divider > i,
+    .ap-tab__mark,
+    .ap-portrait__wing::before,
+    .ap-portrait__wing::after,
+    .ap-chat__result[data-tone="critical"]::before,
+    .ap-chat__result[data-tone="critical"]::after {
+      clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    }
+
+    /* A diamond that is filled (data-full) or hollow. --mark is its line, --mark-fill its filling. */
+    .ap-diamond {
+      position: relative;
+      display: inline-block;
+      flex: none;
+      inline-size: var(--ap-box-sign);
+      aspect-ratio: 1;
+
+      &[data-full] {
+        background: var(--mark-fill, var(--mark));
+      }
+
+      &::after {
+        --l: calc(var(--ap-line-width-glyph) * 0.9);
+
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: var(--mark);
+        clip-path: polygon(
+          evenodd,
+          50% 0,
+          100% 50%,
+          50% 100%,
+          0 50%,
+          50% 0,
+          50% var(--l),
+          var(--l) 50%,
+          50% calc(100% - var(--l)),
+          calc(100% - var(--l)) 50%,
+          50% var(--l)
+        );
+      }
+    }
+
+    /* A label with a line to the end of the row and a diamond on it. */
+    .ap-label {
+      --gap: 21px;
+
+      display: flex;
+      align-items: center;
+      gap: var(--gap);
+      margin: 0;
+      color: var(--ap-label);
+      font-family: var(--ap-font-body);
+      font-size: var(--ap-size-label);
+      font-weight: 700;
+      line-height: var(--ap-leading-body);
+      letter-spacing: var(--ap-tracking-label);
+      text-transform: uppercase;
+      text-shadow: none;
+
+      &::after {
+        content: "";
+        flex: 1;
+        min-inline-size: var(--ap-space-4);
+        border-block-start: var(--ap-line-width) solid var(--ap-rule);
+      }
+
+      &::before {
+        content: "";
+        order: 1;
+        display: var(--ap-ornament, block);
+        inline-size: var(--ap-box-mark);
+        block-size: var(--ap-box-mark);
+        margin-inline-start: calc(-1 * var(--gap));
+        background: var(--ap-line);
+      }
+    }
+
+    /* Two lines and a diamond: 14 px between the lines, a diamond of 6.8 in it. */
+    .ap-divider {
+      display: flex;
+      align-items: center;
+      gap: var(--ap-divider-gap, var(--ap-space-1));
+
+      &::before,
+      &::after {
+        content: "";
+        flex: 1;
+        border-block-start: var(--ap-line-width) solid var(--ap-rule);
+      }
+
+      > i {
+        display: var(--ap-ornament, block);
+        order: 0;
+        inline-size: var(--ap-box-mark);
+        block-size: var(--ap-box-mark);
+        background: var(--ap-line);
+      }
+
+      &::after {
+        order: 1;
+      }
+    }
+
+    /* Core sets the colours of every scroll bar; these are the surface's. Chromium then draws it at its thin width. */
+    .ap-scroll {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-gutter: stable;
+      scrollbar-width: thin;
+      scrollbar-color: var(--ap-scroll-thumb) var(--ap-scroll-track);
+    }
+
+    /* As drawn, where the browser lets us: a line of 2 px and a thumb of 3 px in the middle of the gutter. */
+    @supports selector(::-webkit-scrollbar) {
+      .ap-scroll {
+        scrollbar-width: auto;
+        scrollbar-color: auto;
+
+        &::-webkit-scrollbar {
+          inline-size: var(--ap-space-4);
+        }
+
+        &::-webkit-scrollbar-button {
+          display: none;
+        }
+
+        &::-webkit-scrollbar-track {
+          background: linear-gradient(var(--ap-scroll-track), var(--ap-scroll-track)) center /
+            var(--ap-line-width-glyph) 100% no-repeat;
+        }
+
+        &::-webkit-scrollbar-thumb {
+          border: 0;
+          background: linear-gradient(var(--ap-scroll-thumb), var(--ap-scroll-thumb)) center / var(--ap-box-scrollbar)
+            100% no-repeat;
+        }
+      }
+    }
+  }
+}

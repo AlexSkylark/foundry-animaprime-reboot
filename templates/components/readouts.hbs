@@ -1,0 +1,8 @@
+<dl class="ap-readouts">
+  {{#each lines}}
+  <div class="ap-readout" data-readout="{{id}}">
+    <dt class="ap-sr">{{label}}</dt>
+    <dd><span>{{word}}</span><span class="ap-readout__diamonds" aria-hidden="true">{{#each diamonds}}<i class="ap-diamond"{{#if this}} data-full{{/if}}></i>{{/each}}</span></dd>
+  </div>
+  {{/each}}
+</dl>

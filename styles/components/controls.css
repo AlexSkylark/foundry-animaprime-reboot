@@ -1,0 +1,196 @@
+/* Step button, buttons and tabs (docs/visual-identity.md, section 3; G22, G37). */
+@layer animaprime.components {
+  .animaprime {
+    /* What holds the step sets --step (the colour of what it changes) and may set --step-size. */
+    .ap-step {
+      --cut: var(--ap-cut-step);
+      --line: var(--step, var(--ap-accent));
+      --fill: var(--ap-surface-base);
+
+      flex: none;
+      inline-size: var(--step-size, var(--ap-box-step));
+      block-size: var(--step-size, var(--ap-box-step));
+      color: var(--step, var(--ap-accent));
+
+      &:hover:not(:disabled) {
+        --line: var(--ap-accent);
+        --fill: var(--ap-hover-on-dark);
+      }
+
+      &:disabled {
+        --line: var(--ap-disabled);
+
+        color: var(--ap-disabled);
+      }
+    }
+
+    /* A sign of 10 px: a bar, and a second one for the +. */
+    .ap-step__sign {
+      --bar: linear-gradient(currentColor, currentColor) center / 100% var(--ap-line-width-glyph) no-repeat;
+
+      inline-size: var(--ap-space-gap);
+      block-size: var(--ap-space-gap);
+      background: var(--bar);
+    }
+
+    .ap-step[data-by="1"] .ap-step__sign {
+      background:
+        var(--bar),
+        linear-gradient(currentColor, currentColor) center / var(--ap-line-width-glyph) 100% no-repeat;
+    }
+
+    .ap-button {
+      --cut: var(--ap-cut-button);
+      --line: var(--ap-surface-base);
+      --inner: var(--ap-line);
+      --fill: var(--ap-fill-button);
+      /* The second line is 3 px in. */
+      --inset: 3px;
+
+      min-inline-size: 124px;
+      min-block-size: var(--ap-box-button);
+      padding: var(--inset);
+      align-items: stretch;
+      color: var(--ap-text-on-dark);
+      font-family: var(--ap-font-body);
+      font-size: var(--ap-size-body);
+      font-weight: 700;
+      line-height: var(--ap-leading-body);
+
+      &:hover:not(:disabled) {
+        --fill: var(--ap-fill-button-hover);
+      }
+    }
+
+    .ap-button--gold {
+      --line: var(--ap-label-on-paper);
+      --inner: var(--ap-label-on-paper);
+      --fill: var(--ap-fill-button-gold);
+
+      color: var(--ap-text-on-paper);
+
+      &:hover:not(:disabled) {
+        --fill: var(--ap-fill-button-gold-hover);
+      }
+    }
+
+    .ap-button:disabled {
+      --line: var(--ap-off-line);
+      --inner: transparent;
+      --fill: var(--ap-off-fill);
+
+      color: var(--ap-off-text);
+    }
+
+    .ap-button__face {
+      --cut: calc(var(--ap-cut-button) - 0.586 * var(--inset));
+      --line: var(--ap-inner-off, var(--inner));
+
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--ap-space-1) var(--ap-space-2);
+      text-align: center;
+    }
+
+    /* A pair shares the width, and both grow with the longer label. */
+    .ap-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ap-space-2);
+
+      > .ap-button {
+        flex: 1 1 0;
+      }
+    }
+
+    .ap-tabs {
+      display: flex;
+      align-items: stretch;
+      gap: 0;
+      margin: 0;
+      border: 0;
+      border-block-end: var(--ap-line-width) solid var(--ap-rule);
+      line-height: var(--ap-leading-body);
+    }
+
+    .ap-tab {
+      --row: 31px;
+
+      position: relative;
+      isolation: isolate;
+      flex: 1 1 0;
+      column-gap: min(var(--ap-space-4) * 2, 8%);
+      min-block-size: var(--row);
+      padding: var(--ap-space-1) var(--ap-space-4);
+      color: var(--ap-muted);
+      font-family: var(--ap-font-display);
+      font-size: var(--ap-size-title);
+      line-height: 1.2;
+      text-align: center;
+
+      &:hover:not(.active) {
+        background: var(--ap-hover);
+      }
+
+      &.active {
+        color: var(--ap-text-on-dark);
+        font-weight: 700;
+
+        /* The open tab: narrower at the top, with a line of 2 px below. */
+        &::before,
+        &::after {
+          content: "";
+          position: absolute;
+          inset-inline: 0;
+          inset-block-end: 0;
+        }
+
+        &::before {
+          --slant: 13px;
+
+          z-index: -1;
+          inset-block-start: 0;
+          background: var(--ap-selection);
+          clip-path: polygon(var(--slant) 0, calc(100% - var(--slant)) 0, 100% 100%, 0 100%);
+        }
+
+        &::after {
+          block-size: var(--ap-line-width-glyph);
+          background: var(--ap-label);
+        }
+
+        .ap-tab__mark {
+          display: var(--ap-ornament, block);
+        }
+      }
+    }
+
+    .ap-tab__mark {
+      display: none;
+      flex: none;
+      inline-size: var(--ap-box-mark);
+      block-size: var(--ap-box-mark);
+      background: var(--ap-accent);
+    }
+
+    /* No room beside the words. */
+    @container (width < 400px) {
+      .ap-tab.active .ap-tab__mark {
+        display: none;
+      }
+    }
+
+    .ap-tabs--crowded {
+      .ap-tab {
+        padding-inline: var(--ap-space-2);
+        font-size: var(--ap-size-window);
+      }
+
+      .ap-tab.active .ap-tab__mark {
+        display: none;
+      }
+    }
+  }
+}

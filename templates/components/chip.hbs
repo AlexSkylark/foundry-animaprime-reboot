@@ -1,0 +1,7 @@
+<span class="ap-chip ap-cut"{{#if condition}} data-condition="{{condition}}"{{/if}}{{#if kind}} data-kind="{{kind}}"{{/if}}{{#if isHelpful}} data-helpful{{/if}}>
+  {{#if less}}{{> ap-step less}}{{/if}}
+  {{#if icon}}<img class="ap-chip__icon" src="{{icon}}" alt="" width="14" height="14">{{/if}}
+  <span>{{name}}</span>
+  {{#if value}}<b class="ap-chip__value">{{value}}</b>{{/if}}
+  {{#if more}}{{> ap-step more}}{{/if}}
+</span>

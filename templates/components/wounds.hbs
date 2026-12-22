@@ -1,0 +1,16 @@
+<div class="ap-wounds{{#if isSmall}} ap-wounds--small{{/if}}{{#if hasDefense}} ap-wounds--defense{{/if}}">
+  <div class="ap-wounds__box"{{#if isEditable}} role="group" aria-label="{{label}}"{{/if}}>
+    {{#each circles}}
+    {{#if by}}
+    <button type="button" class="ap-wound" data-action="stepWound" data-by="{{by}}" name="{{name}}" aria-label="{{label}}"{{#if isDisabled}} disabled{{/if}}{{#if isTaken}} data-taken{{/if}}><span aria-hidden="true"></span></button>
+    {{else}}
+    <span class="ap-wound" aria-hidden="true"{{#if isTaken}} data-taken{{/if}}><span></span></span>
+    {{/if}}
+    {{/each}}
+    {{#if total}}<span class="ap-wounds__total" aria-hidden="true">{{total}}</span>{{/if}}
+    {{#unless isEditable}}<span class="ap-sr">{{label}}</span>{{/unless}}
+  </div>
+  {{#if hasDefense}}
+  <span class="ap-defense" data-tooltip-text="{{defenseLabel}}"><span class="ap-sr">{{defenseLabel}}</span><span class="ap-defense__value" aria-hidden="true">{{defense}}</span></span>
+  {{/if}}
+</div>

@@ -1,0 +1,11 @@
+<div class="ap-pool {{#if isPlain}}ap-pool--plain{{else}}ap-cut{{/if}}" data-pool="{{pool}}" role="group" aria-label="{{label}}">
+  <span class="ap-pool__label">{{#unless isPlain}}{{> ap-sign sign=pool}}{{/unless}}<span>{{label}}</span></span>
+  <div class="ap-pool__row">
+    {{#if less}}{{> ap-step less}}{{/if}}
+    <span class="ap-pool__value"><b>{{value}}</b>{{#if limit}} <span class="ap-pool__limit">{{limit}}</span>{{/if}}</span>
+    {{#if more}}{{> ap-step more}}{{/if}}
+  </div>
+  {{#if diamonds}}
+  <span class="ap-pool__diamonds" aria-hidden="true">{{#each diamonds}}<i class="ap-diamond"{{#if isFull}} data-full{{/if}}{{#if isExtra}} data-extra{{/if}}></i>{{/each}}</span>
+  {{/if}}
+</div>

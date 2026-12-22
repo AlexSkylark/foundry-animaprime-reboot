@@ -14,3 +14,4 @@ Add a record when you choose between real alternatives and someone later would o
 | [0006](0006-conditions.md) | Conditions are statuses; their mechanics live in the rules, not in Active Effect changes | accepted |
 | [0007](0007-chat-cards.md) | Chat cards are ChatMessage sub-types holding ids and outcomes | accepted |
 | [0008](0008-gm-rolls-and-owns-the-record.md) | The GM client rolls the dice and owns the record | accepted |
+| [0009](0009-windows-load-on-demand.md) | Each window is loaded when it is first opened |

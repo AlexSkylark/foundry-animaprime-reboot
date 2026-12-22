@@ -1,0 +1,133 @@
+/* Pool counter and rerolls (docs/visual-identity.md, section 3; G1, G14, G34). */
+@layer animaprime.components {
+  .animaprime {
+    /* Four in a row share the width; two by two in a narrow .ap-area. */
+    .ap-pools {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--ap-space-gap);
+    }
+
+    @container (width < 640px) {
+      .ap-pools {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .ap-pool {
+      /* Buttons stand 11 px in; the label may use more of the width. */
+      --side: 5px;
+
+      display: flex;
+      flex-direction: column;
+      min-inline-size: 0;
+      padding: 7px var(--side) 5px;
+      text-align: center;
+    }
+
+    .ap-pool.ap-cut {
+      --cut: var(--ap-cut-pool);
+      --line: var(--bright);
+      --fill:
+        linear-gradient(90deg, var(--mid), var(--bright), var(--mid)) top / 100% var(--ap-line-width-glyph) no-repeat,
+        linear-gradient(var(--top), var(--mid) 50%, var(--ap-pool-end));
+      --step: var(--bright);
+      --ap-ring: var(--ap-focus-on-dark);
+
+      min-block-size: var(--ap-box-pool);
+      color: var(--ap-text-on-dark);
+    }
+
+    .ap-pool[data-pool="focus"] {
+      --bright: var(--ap-pool-focus);
+      --top: var(--ap-pool-focus-top);
+      --mid: var(--ap-pool-focus-mid);
+    }
+
+    .ap-pool[data-pool="strike"] {
+      --bright: var(--ap-pool-strike);
+      --top: var(--ap-pool-strike-top);
+      --mid: var(--ap-pool-strike-mid);
+    }
+
+    .ap-pool[data-pool="charge"] {
+      --bright: var(--ap-pool-charge);
+      --top: var(--ap-pool-charge-top);
+      --mid: var(--ap-pool-charge-mid);
+    }
+
+    .ap-pool[data-pool="threat"] {
+      --bright: var(--ap-pool-threat);
+      --top: var(--ap-pool-threat-top);
+      --mid: var(--ap-pool-threat-mid);
+    }
+
+    .ap-pool__label {
+      font-size: var(--ap-size-label-strong);
+      font-weight: 700;
+      letter-spacing: var(--ap-tracking-tight);
+      text-transform: uppercase;
+
+      /* In the line of the words, so that it stays beside the first one when they wrap. */
+      .ap-sign {
+        margin-inline-end: var(--ap-space-1);
+        color: var(--bright);
+      }
+    }
+
+    /* Rerolls stand over the threat dice, − and + as far apart as in a pool. */
+    .ap-pool--plain {
+      min-inline-size: min(100%, 166px);
+    }
+
+    .ap-pool--plain .ap-pool__label {
+      color: var(--ap-label);
+      letter-spacing: var(--ap-tracking-label);
+    }
+
+    .ap-pool__row {
+      display: flex;
+      align-items: center;
+      /* The buttons stand 35 px from the top. */
+      margin-block-start: 6px;
+      padding-inline: calc(var(--ap-space-inset) - var(--side));
+    }
+
+    .ap-pool__value {
+      flex: 1;
+      white-space: nowrap;
+
+      b {
+        font-size: var(--ap-size-pool);
+        font-weight: 700;
+        line-height: 1.1;
+      }
+    }
+
+    .ap-pool--plain .ap-pool__value b {
+      font-size: var(--ap-size-counter);
+    }
+
+    .ap-pool__limit {
+      color: var(--bright);
+      font-size: var(--ap-size-limit);
+    }
+
+    .ap-pool__diamonds {
+      --mark: var(--bright);
+
+      display: flex;
+      justify-content: center;
+      gap: var(--ap-space-gap);
+      margin-block-start: auto;
+
+      [data-extra] {
+        --mark: var(--ap-text-on-dark);
+      }
+
+      :not([data-extra]) + [data-extra] {
+        margin-inline-start: var(--ap-box-mark);
+      }
+    }
+  }
+}

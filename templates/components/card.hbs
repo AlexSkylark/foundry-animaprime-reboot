@@ -1,0 +1,32 @@
+<article class="ap-card ap-cut" data-type="{{type}}"{{#if id}} data-item-id="{{id}}"{{/if}}{{#unless isUsable}} data-unusable{{/unless}}>
+  <header class="ap-card__band">
+    <span class="ap-card__shape" aria-hidden="true"></span>
+    <span class="ap-card__shape ap-card__shape--fill" aria-hidden="true"></span>
+    <div class="ap-card__head">
+      <div class="ap-card__names">
+        <h3 class="ap-card__title"><button type="button" class="ap-card__use" data-action="useCard"{{#unless isUsable}} aria-disabled="true" data-tooltip-text="{{reason}}"{{/unless}}>{{name}}{{#if reason}}<span class="ap-sr">. {{reason}}</span>{{/if}}</button></h3>
+        <span class="ap-card__type">{{typeLabel}}</span>
+      </div>
+      {{#if isGear}}<button type="button" class="ap-card__gear" data-action="openCard" aria-label="{{gearLabel}}" data-tooltip-text="{{gearLabel}}"><i class="fa-solid fa-gear" aria-hidden="true"></i></button>{{/if}}
+      <span class="ap-card__icon ap-frame"><img src="{{img}}" alt="" width="42" height="42"></span>
+    </div>
+  </header>
+  <div class="ap-card__body">
+    {{#each lines}}<p>{{#if label}}<b>{{label}}</b> {{/if}}{{text}}</p>{{/each}}
+  </div>
+  {{#if cells}}
+  <div class="ap-card__foot">
+    {{#if note}}<p class="ap-card__note">{{note}}</p>{{/if}}
+    <dl class="ap-card__cells{{#if isStacked}} ap-card__cells--stacked{{/if}}">
+      {{#each cells}}
+      <div class="ap-card__cell" data-cell="{{key}}" data-action="useCard" data-tooltip-text="{{title}}"{{#if old}} data-changed{{/if}}{{#if isCostShort}} data-short{{/if}}>
+        <dt><span aria-hidden="true">{{label}}</span><span class="ap-sr">{{title}}</span></dt>
+        <dd>{{#if sign}}{{> ap-sign sign=sign}}{{/if}}{{#if old}}<s aria-hidden="true">{{old}}</s>{{/if}}<span>{{value}}</span>{{#if was}}<span class="ap-sr">({{was}})</span>{{/if}}</dd>
+      </div>
+      {{/each}}
+    </dl>
+  </div>
+  {{else}}
+  <div class="ap-divider" aria-hidden="true"><i></i></div>
+  {{/if}}
+</article>

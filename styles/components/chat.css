@@ -1,0 +1,247 @@
+/* Frame of a chat card (docs/visual-identity.md, section 3; G4, G7, G8, G9). */
+@layer animaprime.components {
+  .animaprime {
+    .ap-chat {
+      --cut: var(--ap-cut-card);
+      --line: var(--ap-line-soft);
+      --fill: var(--ap-surface-panel);
+      --side: var(--ap-space-3);
+
+      min-inline-size: 0;
+      max-inline-size: 320px;
+      padding: var(--line-w);
+      text-align: start;
+      overflow-wrap: break-word;
+
+      &[data-waiting] {
+        --line: var(--ap-accent);
+        --line-w: var(--ap-line-width-frame);
+      }
+    }
+
+    /* What is inside the line, with its cut: title, dice and result paint to the edges. */
+    .ap-chat__clip {
+      --c: calc(var(--ap-cut-card) - 0.586 * var(--line-w));
+
+      clip-path: polygon(
+        var(--c) 0,
+        calc(100% - var(--c)) 0,
+        100% var(--c),
+        100% calc(100% - var(--c)),
+        calc(100% - var(--c)) 100%,
+        var(--c) 100%,
+        0 calc(100% - var(--c)),
+        0 var(--c)
+      );
+    }
+
+    .ap-chat__head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0 var(--ap-space-2);
+      /* 35 px high. */
+      padding: 9px var(--side) var(--ap-space-2);
+      border-block-end: var(--ap-line-width) solid var(--ap-line-soft);
+    }
+
+    .ap-chat__speaker {
+      font-family: var(--ap-font-display);
+      font-size: var(--ap-size-speaker);
+      font-weight: 700;
+    }
+
+    .ap-chat__when {
+      margin-inline-start: auto;
+      color: var(--ap-text-on-dark-muted);
+      font-size: var(--ap-size-meta);
+    }
+
+    .ap-chat__title {
+      display: flex;
+      /* 60 px high. */
+      min-block-size: 60px;
+      background: var(--ap-fill-chat-title);
+    }
+
+    /* The box of the icon, 59 px wide, cut on its right corners. */
+    .ap-chat__icon {
+      position: relative;
+      isolation: isolate;
+      flex: none;
+      display: grid;
+      place-items: center;
+      inline-size: 59px;
+
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        background: var(--ap-line);
+        clip-path: polygon(
+          0 0,
+          calc(100% - var(--ap-cut-icon)) 0,
+          100% var(--ap-cut-icon),
+          100% calc(100% - var(--ap-cut-icon)),
+          calc(100% - var(--ap-cut-icon)) 100%,
+          0 100%
+        );
+      }
+
+      &::after {
+        inset: var(--ap-line-width) var(--ap-line-width) var(--ap-line-width) 0;
+        background: var(--ap-surface-base);
+      }
+
+      .ap-frame {
+        --cut: var(--ap-cut-icon);
+
+        inline-size: var(--ap-box-icon-chat);
+        block-size: var(--ap-box-icon-chat);
+      }
+    }
+
+    .ap-chat__names {
+      flex: 1;
+      display: flex;
+      flex-wrap: wrap;
+      align-content: center;
+      align-items: baseline;
+      gap: 6px var(--ap-space-2);
+      min-inline-size: 0;
+      padding: var(--ap-space-2) var(--side);
+    }
+
+    .ap-chat__kind {
+      color: var(--ap-label-on-dark);
+      font-size: var(--ap-size-label);
+      font-weight: 700;
+      letter-spacing: var(--ap-tracking-label);
+      text-transform: uppercase;
+    }
+
+    .ap-chat__note {
+      margin-inline-start: auto;
+      font-size: var(--ap-size-note);
+    }
+
+    .ap-chat .ap-chat__name {
+      flex-basis: 100%;
+      font-family: var(--ap-font-display);
+      font-size: var(--ap-size-background);
+      font-weight: 700;
+      line-height: 21px;
+    }
+
+    .ap-chat__text,
+    .ap-chat__roll {
+      background: var(--ap-surface-paper);
+      color: var(--ap-text-on-paper);
+    }
+
+    .ap-chat .ap-chat__text {
+      padding: var(--ap-space-gap) var(--side);
+      white-space: pre-line;
+    }
+
+    .ap-chat__roll {
+      padding: 13px var(--side) var(--ap-space-gap);
+      text-align: center;
+    }
+
+    .ap-chat .ap-chat__target {
+      margin-block: calc(-1 * var(--ap-space-1)) var(--ap-space-2);
+      font-weight: 700;
+    }
+
+    .ap-chat .ap-chat__dice {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--ap-space-2) var(--ap-space-gap);
+    }
+
+    .ap-chat .ap-chat__legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0 var(--ap-space-3);
+      margin-block-start: var(--ap-space-2);
+      font-size: var(--ap-size-note);
+
+      span {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--ap-space-1);
+      }
+    }
+
+    .ap-chat .ap-chat__reason {
+      margin-block-start: var(--ap-space-1);
+      color: var(--ap-text-on-paper-muted);
+      font-size: var(--ap-size-note);
+    }
+
+    .ap-chat .ap-chat__result {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--ap-space-2);
+      /* 35 px high; 28 with several targets. */
+      min-block-size: 35px;
+      padding: var(--ap-space-1) var(--side);
+      font-size: var(--ap-size-value);
+      font-weight: 700;
+      text-align: center;
+
+      &[data-tone="success"] {
+        background: var(--ap-outcome-success);
+        color: var(--ap-outcome-success-text);
+      }
+
+      &[data-tone="partial"] {
+        background: var(--ap-outcome-partial);
+        color: var(--ap-outcome-partial-text);
+      }
+
+      &[data-tone="failure"] {
+        background: var(--ap-outcome-failure);
+        color: var(--ap-outcome-failure-text);
+      }
+
+      &[data-tone="critical"] {
+        background: var(--ap-outcome-critical);
+        color: var(--ap-outcome-critical-text);
+
+        &::before,
+        &::after {
+          content: "";
+          flex: none;
+          inline-size: var(--ap-box-sign);
+          block-size: var(--ap-box-sign);
+          background: var(--ap-accent);
+        }
+      }
+
+      &[data-tone="cancelled"] {
+        background: var(--ap-wound-empty);
+        color: var(--ap-text-on-dark);
+      }
+    }
+
+    .ap-chat__section:not(:only-of-type) .ap-chat__result {
+      min-block-size: 28px;
+    }
+
+    .ap-chat__waiting {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ap-space-2);
+      padding: var(--ap-space-gap) var(--side);
+      text-align: center;
+    }
+  }
+}

@@ -1,0 +1,75 @@
+/* The component gallery: only its layout. Kept small, as every client downloads it. */
+@layer animaprime.apps {
+  .animaprime.gallery {
+    .window-content {
+      padding: 0;
+    }
+
+    .gallery__body,
+    .gallery__box {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ap-space-3);
+      padding: var(--ap-space-4);
+    }
+
+    .gallery__body {
+      flex: 1;
+      min-block-size: 0;
+
+      > * {
+        flex: none;
+      }
+    }
+
+    figure {
+      display: block;
+      flex: none;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+      margin: 0;
+    }
+
+    figcaption {
+      text-align: start;
+      margin-block-end: var(--ap-space-1);
+      color: var(--ap-muted);
+      font-size: var(--ap-size-meta);
+    }
+
+    .gallery__row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: var(--ap-space-3) var(--ap-space-4);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .gallery__row > figure {
+      inline-size: auto;
+    }
+
+    .gallery__row > li {
+      margin: 0;
+    }
+
+    .gallery__row > .ap-button {
+      max-inline-size: 180px;
+    }
+
+    .ap-pools {
+      align-items: end;
+    }
+
+    .gallery__chat {
+      align-self: flex-start;
+      inline-size: 300px;
+    }
+
+    .gallery__narrow {
+      inline-size: 280px;
+    }
+  }
+}

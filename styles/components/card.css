@@ -1,0 +1,351 @@
+/* Action card (docs/visual-identity.md, section 3; G5, G6, G10, G34). */
+@layer animaprime.components {
+  .animaprime {
+    /* Two in a row of equal height; one in a narrow .ap-area, three in a wide one. */
+    .ap-cards {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--ap-space-gap);
+    }
+
+    @container (width >= 640px) {
+      .ap-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @container (width >= 1060px) {
+      .ap-cards {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .ap-card {
+      --cut: var(--ap-cut-card);
+      --line: var(--ap-line);
+      --fill: var(--ap-surface-paper);
+      --band: var(--ap-card-extra);
+      --ap-rule: var(--ap-line);
+      /* The cut of what paints inside the line. */
+      --inside: calc(var(--ap-cut-card) - 0.586 * var(--ap-line-width));
+      --side: var(--ap-space-gap);
+
+      display: flex;
+      flex-direction: column;
+      min-inline-size: 0;
+      padding: var(--ap-line-width);
+      color: var(--ap-text-on-paper);
+      font-family: var(--ap-font-body);
+      font-size: var(--ap-size-body);
+      line-height: var(--ap-leading-body);
+      text-align: start;
+      overflow-wrap: break-word;
+
+      &:hover:not([data-unusable]) {
+        --line: var(--ap-label, var(--ap-accent));
+
+        /* The line grows outwards, so nothing inside moves. */
+        &::before {
+          --c: calc(var(--cut) + 0.586 * var(--ap-line-width));
+
+          inset: calc(-1 * var(--ap-line-width));
+        }
+      }
+
+      &:has(.ap-card__use:focus-visible) {
+        outline: var(--ap-line-width-glyph) solid var(--ap-ring, var(--ap-focus-on-dark));
+        outline-offset: var(--ap-line-width-glyph);
+      }
+    }
+
+    .ap-card[data-type="strike"] {
+      --band: var(--ap-card-strike);
+    }
+
+    .ap-card[data-type="maneuver"] {
+      --band: var(--ap-card-maneuver);
+    }
+
+    .ap-card[data-type="power"] {
+      --band: var(--ap-card-power);
+    }
+
+    .ap-card[data-type="achievement"] {
+      --band: var(--ap-card-achievement);
+    }
+
+    .ap-card[data-type="boost"] {
+      --band: var(--ap-card-boost);
+    }
+
+    .ap-card[data-type="reaction"] {
+      --band: var(--ap-card-reaction);
+    }
+
+    .ap-card[data-unusable] {
+      --band: var(--ap-card-unusable);
+      --fill: var(--ap-surface-cells);
+    }
+
+    /*
+     * The title band, 31.5 px high, steps down around the icon and ends 4.5 px below it. Under a title of several lines
+     * the step shrinks, as the icon then fits into the band.
+     * Its two shapes and its text share one cell of a grid, so that nothing the title button lies in is positioned and the
+     * button can cover the whole card. The lower shape is the line: the fill ends one line width above it.
+     */
+    .ap-card__band {
+      /* From the top and from the right of the band: where the step ends and where it begins. */
+      --low: calc(var(--ap-box-icon-card) + 7.5px);
+      --reach: calc(var(--ap-box-icon-card) + 8.5px);
+      /* How far the step hangs below a band of one line. */
+      --hang: calc(var(--low) - var(--ap-box-band));
+
+      display: grid;
+
+      > * {
+        grid-area: 1 / 1;
+      }
+    }
+
+    .ap-card__shape {
+      --end: calc(100% - var(--hang));
+      /* Of the slant. */
+      --corner: 9.5px;
+
+      margin-block-end: calc(-1 * var(--hang));
+      background: var(--ap-line);
+      clip-path: polygon(
+        var(--inside) 0,
+        calc(100% - var(--inside)) 0,
+        100% var(--inside),
+        100% max(var(--end), var(--low)),
+        calc(100% - var(--reach) + var(--corner)) max(var(--end), var(--low)),
+        calc(100% - var(--reach)) max(var(--end), var(--low) - var(--corner)),
+        calc(100% - var(--reach)) var(--end),
+        0 var(--end),
+        0 var(--inside)
+      );
+    }
+
+    .ap-card__shape--fill {
+      --low: calc(var(--ap-box-icon-card) + 7.5px - var(--ap-line-width));
+      --reach: calc(var(--ap-box-icon-card) + 8.5px - var(--ap-line-width));
+      --corner: calc(9.5px - 0.586 * var(--ap-line-width));
+
+      margin-block-end: calc(-1 * var(--hang) + var(--ap-line-width));
+      background: var(--band);
+    }
+
+    /*
+     * A clipped element paints above plain text, so the head is raised above the shapes; the covering ::after goes up with
+     * it, and what must lie above that (the foot) is raised once more.
+     */
+    .ap-card__head {
+      --ap-ring: var(--ap-text-on-dark);
+
+      z-index: 1;
+      display: flex;
+      align-items: flex-start;
+      gap: var(--ap-space-gap);
+      min-inline-size: 0;
+      min-block-size: var(--ap-box-band);
+      padding-inline: var(--side) 3px;
+      color: var(--ap-text-on-dark);
+    }
+
+    /* The word of the type stands at the right end; when it does not fit, below the title. */
+    .ap-card__names {
+      flex: 1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      column-gap: var(--ap-space-2);
+      min-inline-size: 0;
+      padding-block: 4px 3px;
+    }
+
+    .ap-card .ap-card__title {
+      min-inline-size: 0;
+      max-inline-size: 100%;
+      font-family: var(--ap-font-display);
+      font-size: var(--ap-size-title);
+      font-weight: 700;
+      line-height: 24px;
+    }
+
+    /* Its ::after makes the whole card the button. */
+    .ap-card__use {
+      display: block;
+      text-align: start;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+      }
+    }
+
+    .ap-card__type {
+      font-size: var(--ap-size-label);
+      font-weight: 700;
+      letter-spacing: var(--ap-tracking-label);
+      text-transform: uppercase;
+    }
+
+    .ap-card__gear {
+      position: relative;
+      z-index: 1;
+      flex: none;
+      align-self: flex-start;
+      margin-inline: calc(-1 * var(--ap-box-mark));
+      inline-size: var(--ap-box-step);
+      block-size: var(--ap-box-step);
+      margin-block-start: var(--ap-space-1);
+      font-size: var(--ap-box-glyph);
+    }
+
+    .ap-card__icon {
+      /* 4 px from the top and the right of the card. It hangs out of the band and does not make it higher. */
+      --cut: calc(var(--ap-cut-card) - 0.586 * var(--ap-space-1));
+
+      inline-size: var(--ap-box-icon-card);
+      block-size: var(--ap-box-icon-card);
+      margin-block: 3px calc(-1 * var(--ap-box-icon-card));
+    }
+
+    .ap-card[data-unusable] .ap-card__icon {
+      opacity: 0.5;
+    }
+
+    .ap-card__body {
+      display: flow-root;
+      padding: var(--ap-cut-icon) var(--side) var(--ap-space-2);
+
+      /* The first line stands beside the step of the band, the others below it. */
+      &::before {
+        content: "";
+        float: inline-end;
+        inline-size: var(--ap-box-icon-card);
+        block-size: calc(var(--ap-box-icon-card) + 7.5px - var(--ap-box-band) - var(--ap-cut-icon));
+      }
+
+      /* Line breaks of the Gamemaster's text stay. */
+      p {
+        white-space: pre-line;
+      }
+
+      p:has(b) {
+        margin-block-start: var(--ap-space-1);
+      }
+
+      b {
+        font-weight: 700;
+      }
+    }
+
+    .ap-card > .ap-divider {
+      margin: auto var(--side) var(--ap-space-3);
+    }
+
+    .ap-card__foot {
+      position: relative;
+      z-index: 2;
+      margin-block-start: auto;
+      border-block-start: var(--ap-line-width) solid var(--ap-line-on-paper);
+      background: var(--ap-surface-cells);
+      clip-path: polygon(
+        0 0,
+        100% 0,
+        100% calc(100% - var(--inside)),
+        calc(100% - var(--inside)) 100%,
+        var(--inside) 100%,
+        0 calc(100% - var(--inside))
+      );
+    }
+
+    .ap-card .ap-card__note {
+      padding: var(--ap-space-1) var(--side) 0;
+      font-size: var(--ap-size-note);
+    }
+
+    /* As wide as their content, sharing what is left. */
+    .ap-card__cells {
+      display: flex;
+      flex-wrap: wrap;
+      margin: 0;
+    }
+
+    .ap-card__cell {
+      position: relative;
+      flex: 1 1 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--ap-space-1);
+      min-block-size: var(--ap-box-cells);
+      padding: var(--ap-line-width-glyph) var(--ap-space-2);
+
+      /* A line of 17 px between two. */
+      & + .ap-card__cell::before {
+        content: "";
+        position: absolute;
+        inset-inline-start: 0;
+        inset-block-start: calc(50% - var(--ap-leading-body) / 2);
+        inline-size: var(--ap-line-width);
+        block-size: var(--ap-leading-body);
+        background: var(--ap-line-on-paper);
+      }
+
+      dt {
+        color: var(--ap-text-on-paper-muted);
+        font-size: var(--ap-size-label);
+        font-weight: 700;
+        letter-spacing: var(--ap-tracking-tight);
+        text-transform: uppercase;
+      }
+
+      dd {
+        display: flex;
+        align-items: center;
+        gap: var(--ap-space-1);
+        font-size: var(--ap-size-value);
+        font-weight: 700;
+
+        .ap-sign {
+          color: var(--ap-die-charge);
+        }
+
+        s {
+          font-weight: 400;
+        }
+      }
+
+      &[data-changed] {
+        background: var(--ap-accent);
+
+        dt {
+          color: var(--ap-text-on-paper);
+        }
+      }
+
+      &[data-short] {
+        background: var(--ap-outcome-failure);
+        color: var(--ap-outcome-failure-text);
+
+        dt,
+        .ap-sign {
+          color: var(--ap-outcome-failure-text);
+        }
+      }
+    }
+
+    /* Five: the label above the value, 41 px high. */
+    .ap-card__cells--stacked .ap-card__cell {
+      flex-direction: column;
+      gap: 0;
+      min-block-size: calc(var(--ap-box-cells) + var(--ap-space-3));
+      padding-inline: var(--ap-space-1);
+    }
+  }
+}

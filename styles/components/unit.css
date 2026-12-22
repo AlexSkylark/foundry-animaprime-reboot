@@ -1,0 +1,276 @@
+/* Portrait, wounds, defense and the readouts of an enemy (docs/visual-identity.md, section 3; G12, G13, G24). */
+@layer animaprime.components {
+  .animaprime {
+    .ap-wounds {
+      /* Half of the defense diamond: the box ends under its middle. */
+      --half: calc(var(--ap-box-defense) / 2);
+      --ap-ring: var(--ap-focus-on-dark);
+
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      max-inline-size: 100%;
+    }
+
+    .ap-wounds--defense {
+      min-block-size: var(--ap-box-defense);
+      padding-inline-end: var(--half);
+
+      .ap-wounds__box {
+        padding-inline-end: calc(var(--half) + var(--ap-space-1));
+      }
+    }
+
+    /* Cut on the left corners only; its layers are cut, so the ring of a circle stays whole. */
+    .ap-wounds__box {
+      position: relative;
+      isolation: isolate;
+      display: flex;
+      align-items: center;
+      /* 27 px high, 5 px before the first circle and 6 after the last (buttons are 20 px for circles of 16). */
+      min-block-size: 27px;
+      padding-inline: 3px var(--ap-space-1);
+      color: var(--ap-text-on-dark);
+
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        background: var(--ap-line);
+        clip-path: polygon(var(--c) 0, 100% 0, 100% 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
+      }
+
+      &::before {
+        --c: var(--ap-cut-box);
+      }
+
+      &::after {
+        --c: calc(var(--ap-cut-box) - 0.586 * var(--ap-line-width-frame));
+
+        inset: var(--ap-line-width-frame);
+        background: var(--ap-surface-base);
+      }
+    }
+
+    /* The place to click is larger than the circle. */
+    .ap-wound {
+      --circle: var(--ap-box-wound);
+
+      display: grid;
+      flex: none;
+      place-items: center;
+      inline-size: calc(var(--circle) + var(--ap-space-1));
+      block-size: 27px;
+
+      > span {
+        position: relative;
+        inline-size: var(--circle);
+        block-size: var(--circle);
+        border: var(--ap-line-width) solid var(--ap-accent);
+        border-radius: 50%;
+        background: var(--ap-wound-empty);
+        transition: background-color var(--ap-motion-wound);
+      }
+
+      &[data-taken] > span {
+        border-color: var(--ap-wound-line);
+        background: var(--ap-wound);
+
+        /* The stroke, 6 by 8. */
+        &::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          margin: auto;
+          inline-size: var(--ap-line-width-glyph);
+          block-size: var(--ap-space-gap);
+          background: var(--ap-text-on-dark);
+          rotate: 37deg;
+        }
+      }
+    }
+
+    button.ap-wound:hover:not(:disabled) > span {
+      border-color: var(--ap-text-on-dark);
+    }
+
+    .ap-wounds--small .ap-wound {
+      --circle: var(--ap-box-wound-small);
+
+      inline-size: calc(var(--circle) + var(--ap-line-width-glyph));
+    }
+
+    .ap-wounds__total {
+      padding-inline: var(--ap-space-1);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .ap-defense {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-end: 0;
+      inline-size: var(--ap-box-defense);
+      block-size: var(--ap-box-defense);
+      background: var(--ap-line);
+
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        inset: var(--ap-line-width-glyph);
+        background: var(--ap-surface-base);
+      }
+
+      /* The inner diamond, 44 px, with its accent line. */
+      &::after {
+        inset: 5px;
+        background: var(--ap-accent);
+      }
+    }
+
+    .ap-defense__value {
+      position: absolute;
+      z-index: 1;
+      inset: 6px;
+      display: grid;
+      place-items: center;
+      background: var(--ap-selection);
+      color: var(--ap-text-on-dark);
+      font-size: var(--ap-size-defense);
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .ap-portrait {
+      /* 202 x 185 with a wing of 25 px at each side; the diamond hangs below the lower right corner. */
+      --frame: 202px;
+      --wing: 25px;
+      --below: calc(var(--ap-box-defense) / 2);
+
+      position: relative;
+      inline-size: calc(var(--frame) + 2 * var(--wing));
+      max-inline-size: 100%;
+      padding: 0 var(--wing) var(--below);
+
+      .ap-wounds {
+        position: absolute;
+        /* The middle of the diamond: 16 px in from the right of the frame, on its lower edge. */
+        inset-inline-end: calc(var(--wing) + var(--ap-space-4) - var(--below));
+        inset-block-end: 0;
+        max-inline-size: none;
+      }
+    }
+
+    .ap-portrait__frame {
+      --cut: var(--ap-cut-portrait);
+      --line: var(--ap-line);
+      --line-w: var(--ap-line-width-frame);
+      --fill: var(--ap-surface-base);
+
+      padding: var(--ap-space-1);
+    }
+
+    .ap-portrait__inner {
+      --cut: calc(var(--ap-cut-portrait) - 0.586 * var(--ap-space-1));
+      --line: var(--ap-accent);
+      --fill: var(--ap-surface-base);
+
+      padding: 3px;
+    }
+
+    /* 188 x 171, cropped from the bottom first. */
+    .ap-portrait__picture {
+      --cut: calc(var(--ap-cut-portrait) - 4px);
+
+      aspect-ratio: 188 / 171;
+
+      > img {
+        object-position: top;
+      }
+    }
+
+    /* At half height, at each side: a line with a diamond of 8 px and one of 4 px at its end. */
+    .ap-portrait__wing {
+      display: var(--ap-ornament, block);
+      position: absolute;
+      inset-block-start: calc((100% - var(--below)) / 2 - var(--ap-space-1));
+      inset-inline-start: 0;
+      inline-size: var(--wing);
+      block-size: var(--ap-space-2);
+      background: linear-gradient(var(--ap-line), var(--ap-line)) center / 100% var(--ap-line-width) no-repeat;
+
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+      }
+
+      &::before {
+        inset: 0 calc((100% - var(--ap-space-2)) / 2);
+        background: var(--ap-label-on-paper);
+      }
+
+      &::after {
+        inset-block: 2px;
+        inset-inline-start: 0;
+        inline-size: var(--ap-space-1);
+        background: var(--ap-line);
+      }
+
+      & + .ap-portrait__wing {
+        inset-inline: auto 0;
+        scale: -1 1;
+      }
+    }
+
+    [data-defeated] .ap-portrait__picture > img {
+      filter: grayscale(1);
+    }
+
+    .ap-portrait__defeated {
+      position: absolute;
+      inset-block-start: 58%;
+      inset-inline: var(--wing);
+      padding: var(--ap-space-1);
+      border-block: var(--ap-line-width) solid var(--ap-outcome-failure-text);
+      background: var(--ap-outcome-failure);
+      color: var(--ap-outcome-failure-text);
+      font-size: var(--ap-size-value);
+      font-weight: 700;
+      letter-spacing: var(--ap-tracking-label);
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .ap-readouts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ap-space-1) var(--ap-space-4);
+      margin: 0;
+
+      dd {
+        display: flex;
+        align-items: center;
+        gap: var(--ap-space-2);
+      }
+    }
+
+    .ap-readout[data-readout="health"] {
+      --mark: var(--ap-mark-wound);
+      --mark-fill: var(--ap-wound);
+    }
+
+    .ap-readout[data-readout="threat"] {
+      --mark: var(--ap-mark-threat);
+    }
+
+    /* 9 px every 13. */
+    .ap-readout__diamonds {
+      display: inline-flex;
+      gap: var(--ap-space-1);
+    }
+  }
+}

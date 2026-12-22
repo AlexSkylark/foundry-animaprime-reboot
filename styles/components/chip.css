@@ -1,0 +1,51 @@
+/* Condition chip, and the same shape for edge, guard, counter and boost (docs/visual-identity.md, G15). */
+@layer animaprime.components {
+  .animaprime {
+    .ap-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ap-space-2);
+    }
+
+    .ap-chip {
+      --cut: var(--ap-cut-step);
+      --line: var(--ap-wound-line);
+      --fill: var(--ap-surface-base);
+      --step: var(--ap-accent);
+      --step-size: calc(var(--ap-box-chip) - var(--ap-space-1));
+      --ap-ring: var(--ap-focus-on-dark);
+
+      display: inline-flex;
+      align-items: center;
+      gap: var(--ap-space-1);
+      max-inline-size: 100%;
+      min-block-size: var(--ap-box-chip);
+      padding: var(--ap-line-width-glyph) var(--ap-space-2);
+      color: var(--ap-text-on-dark);
+      font-size: var(--ap-size-note);
+
+      &[data-helpful] {
+        --line: var(--ap-accent);
+      }
+
+      &:has(.ap-step) {
+        padding-inline: var(--ap-line-width-glyph);
+      }
+    }
+
+    /* The icons of the conditions are light, one is green, and some have a black ground, which `screen` leaves out. */
+    .ap-chip__icon {
+      flex: none;
+      inline-size: var(--ap-box-glyph);
+      block-size: var(--ap-box-glyph);
+      border: 0;
+      filter: grayscale(1);
+      mix-blend-mode: screen;
+    }
+
+    .ap-chip__value {
+      color: var(--ap-accent);
+      font-weight: 700;
+    }
+  }
+}

@@ -1,0 +1,144 @@
+/* Die (docs/visual-identity.md, section 3; G2, G3, G7). The face is the result, the sign the kind. */
+@layer animaprime.components {
+  .animaprime {
+    .ap-die {
+      --face: var(--ap-die-face);
+      --outline: var(--ap-die-line);
+      --ledge: var(--ap-die-ledge);
+      --width: var(--ap-line-width);
+
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-inline-size: var(--ap-box-die);
+      block-size: var(--ap-box-die);
+      margin-block-end: var(--ap-line-width-glyph);
+      border: var(--width) solid var(--outline);
+      border-radius: var(--ap-radius);
+      background: var(--face);
+      box-shadow: 0 var(--ap-line-width-glyph) 0 var(--ledge);
+      color: var(--ap-text-on-paper);
+      font-family: var(--ap-font-body);
+      font-size: var(--ap-size-die);
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .ap-die[data-tone="success"] {
+      --face: var(--ap-die-face-success);
+      --outline: var(--ap-die-line-success);
+      --ledge: var(--ap-die-ledge-success);
+    }
+
+    .ap-die[data-tone="six"] {
+      --face: var(--ap-die-face-six);
+      --outline: var(--ap-die-line-six);
+      --ledge: var(--ap-die-ledge-six);
+    }
+
+    /* A success is told by its thick outline too, not by the colour alone. */
+    .ap-die:is([data-tone="success"], [data-tone="six"]) {
+      --width: calc(3 * var(--ap-line-width));
+    }
+
+    .ap-die[data-tone="strike"] {
+      --face: var(--ap-pool-strike);
+      --outline: var(--ap-die-line-strike);
+      --ledge: var(--ap-die-ledge-strike);
+    }
+
+    .ap-die[data-tone="charge"] {
+      --face: var(--ap-pool-charge);
+      --outline: var(--ap-die-line-charge);
+      --ledge: var(--ap-die-ledge-charge);
+    }
+
+    .ap-die:is([data-tone="lost"], [data-tone="unrolled"]) {
+      color: var(--ap-text-on-paper-muted);
+    }
+
+    /* Struck through like a wound, behind the number. */
+    .ap-die[data-tone="lost"] {
+      .ap-die__face {
+        position: relative;
+        z-index: 1;
+      }
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset-block-start: calc(50% - var(--ap-line-width));
+        inset-inline: 0;
+        block-size: var(--ap-line-width-glyph);
+        background: var(--ap-wound);
+        rotate: -45deg;
+      }
+    }
+
+    .ap-die[data-tone="unrolled"] {
+      border: var(--ap-line-width) dashed var(--ap-text-on-paper-muted);
+      /* Its own paper: the muted number would not be read on a dark surface. */
+      background: var(--ap-surface-paper);
+      box-shadow: none;
+      padding-inline: var(--ap-line-width-glyph);
+      font-size: var(--ap-size-value);
+    }
+
+    /* 3 px from the edge of the die, but never on its outline. */
+    .ap-die__kind,
+    .ap-die__gain {
+      --in: max(3 * var(--ap-line-width) - var(--width), var(--ap-line-width));
+
+      position: absolute;
+      display: flex;
+    }
+
+    .ap-die__kind {
+      inset-block-start: var(--in);
+      inset-inline-start: var(--in);
+    }
+
+    .ap-die__gain {
+      inset-block-end: var(--in);
+      inset-inline-end: var(--in);
+    }
+
+    /* With a sign the number moves right and down. */
+    .ap-die:has(.ap-die__kind) .ap-die__face {
+      translate: calc(3 * var(--ap-line-width)) calc(3 * var(--ap-line-width));
+    }
+
+    /* Smaller and in the middle, clear of the signs of both corners. */
+    .ap-die:has(.ap-die__gain) {
+      font-size: var(--ap-size-limit);
+
+      .ap-die__face {
+        translate: none;
+      }
+    }
+
+    :is(.ap-die, .ap-chat__legend) .ap-sign {
+      color: var(--ap-die-other);
+
+      &[data-sign="strike"] {
+        color: var(--ap-die-strike);
+      }
+
+      &[data-sign="charge"] {
+        color: var(--ap-die-charge);
+      }
+
+      &[data-sign="focus"] {
+        color: var(--ap-die-focus);
+      }
+
+      &[data-sign="threat"] {
+        color: var(--ap-die-threat);
+      }
+
+      &[data-sign="progress"] {
+        color: var(--ap-die-progress);
+      }
+    }
+  }
+}

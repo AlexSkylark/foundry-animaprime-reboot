@@ -659,6 +659,126 @@
         "smaller": "menor",
         "larger": "maior"
       }
+    },
+    "Component": {
+      "Pool": {
+        "focus": "Dados de Foco",
+        "strike": "Dados de Golpe",
+        "charge": "Dados de Carga",
+        "threat": "Dados de Ameaça",
+        "rerolls": "Rerrolagens"
+      },
+      "Step": {
+        "More": "{name}: mais um",
+        "Less": "{name}: um a menos"
+      },
+      "Wounds": {
+        "Count": "Ferimentos: {wounds} de {max}",
+        "Take": "Marcar um ferimento",
+        "Heal": "Curar um ferimento",
+        "Defense": "Defesa: {defense}"
+      },
+      "Defeated": "A nocaute",
+      "Readout": {
+        "health": "Ferimentos",
+        "threat": "Ameaça"
+      },
+      "Health": {
+        "untouched": "Ileso",
+        "grazed": "Arranhado",
+        "injured": "Machucado",
+        "wounded": "Ferido",
+        "critical": "Estado crítico"
+      },
+      "Threat": {
+        "guarded": "Resguardado",
+        "cautious": "Cauteloso",
+        "exposed": "Exposto",
+        "vulnerable": "Vulnerável",
+        "defenseless": "Indefeso",
+        "fatalOpening": "Totalmente aberto"
+      },
+      "Chip": {
+        "edge": "Vantagem",
+        "guard": "Guarda",
+        "counter": "Contador",
+        "boost": "Reforço"
+      },
+      "Cell": {
+        "cost": "Custo",
+        "roll": "Dados",
+        "sdl": "Lim.",
+        "targets": "Alvos",
+        "range": "Alc."
+      },
+      "CellName": {
+        "cost": "Custo em dados de carga",
+        "roll": "Rolagem",
+        "sdl": "Limite de dados de golpe",
+        "targets": "Alvos",
+        "range": "Alcance"
+      },
+      "Card": {
+        "Trigger": "Gatilho",
+        "For": "Para",
+        "AnyAction": "qualquer ação",
+        "Gain": "Ganho",
+        "Effect": "Efeito",
+        "Also": "Além disso",
+        "All": "Todos",
+        "OnceOnly": "Mestre: só neste uso",
+        "Was": "antes: {value}",
+        "Open": "Abrir {name}"
+      },
+      "Gain": {
+        "fail": "{faces} falha",
+        "strike": "{faces} golpe",
+        "charge": "{faces} carga"
+      },
+      "List": "{left}, {right}",
+      "Legend": {
+        "ability": "{count} de habilidade",
+        "luck": "{count} de sorte",
+        "strike": "{count} de golpe",
+        "focus": "{count} de foco",
+        "threat": "{count} de ameaça",
+        "progress": "{count} de progresso",
+        "bonus": "{count} de bônus",
+        "edge": "{count} de vantagem",
+        "condition": "{count} de condição",
+        "base": "{count} de manobra",
+        "reckless": "{count} do estilo imprudente",
+        "quickened": "{count} de Acelerado",
+        "supported": "{count} de Apoiado"
+      }
+    },
+    "Gallery": {
+      "Title": "Galeria de componentes",
+      "Pools": "Contadores de dados",
+      "Wounds": "Ferimentos e defesa",
+      "Readouts": "O que os jogadores veem de um inimigo",
+      "Chips": "Condições e contadores",
+      "Hostile": "Um inimigo, visto por um jogador",
+      "Cards": "Cartas de ação",
+      "Dice": "Dados",
+      "Chat": "Cartões do chat",
+      "Controls": "Botões, abas e divisor",
+      "Surfaces": "Superfícies de papel e lisa",
+      "Paper": "Papel",
+      "Plain": "Lisa",
+      "AboveMax": "Acima do máximo",
+      "ReadOnly": "Somente leitura",
+      "Result": "{first} · {second}",
+      "RollAgain": "Rolar de novo (restam {left})",
+      "Teal": "Rolagem genérica",
+      "Gold": "Sorte",
+      "Disabled": "Desativado",
+      "LongLabel": "Rolar pelo grupo inteiro",
+      "CharacterActions": "Ações do Personagem",
+      "BasicActions": "Ações Básicas",
+      "Reactions": "Reações",
+      "Notes": "Anotações",
+      "LongTab": "Ações compartilhadas pelo grupo inteiro"
     }
   }
 }
