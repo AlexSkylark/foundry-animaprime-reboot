@@ -126,10 +126,10 @@ checkboxes, `<prose-mirror>`, `<color-picker>`, tooltips, context menus):
 | `--ap-card-strike` | #732B39, #984143 | title band, left to right | drawn p1 *Basic Attack* |
 | `--ap-card-maneuver` | #224476, #305C88 | the same | drawn p1 *Basic Maneuver* |
 | `--ap-card-power` | #513967, #695186 | the same | drawn p1 *Focus Mind* |
-| `--ap-card-extra` | #285253, #386B68 | the same | drawn p1 *Movement* |
-| `--ap-card-achievement` | #674920, #795827 | the same | ours, G5 |
-| `--ap-card-boost` | the gold button, top to bottom | the same, with `--ap-text-on-paper` | ours, G5 |
-| `--ap-card-reaction` | #102331, #243B48 | the same | ours, G5 |
+| `--ap-card-extra` | #4B4A4D, #676568 | the same | the legacy grey, G5; p1 *Movement* draws #285253, #386B68 |
+| `--ap-card-achievement` | #1B5443, #2C6F58 | the same | the legacy green, G5 |
+| `--ap-card-boost` | #7F4419, #9F5A26 | the same | the legacy orange, G5 |
+| `--ap-card-reaction` | #16586A, #287386 | the same | the legacy cyan, G5 |
 | `--ap-card-unusable` | #243B48 | title band of a card that cannot be used | ours, G10 |
 | `--ap-pool-focus` `--ap-pool-focus-top` `--ap-pool-focus-mid` | #DAC2FF #573E80 #2F244C | bright line and signs; fill at the top; fill at half | drawn p1, p3 |
 | `--ap-pool-strike` `--ap-pool-strike-top` `--ap-pool-strike-mid` | #FFB4A4 #803F45 #452831 | the same | drawn p1, p3 |
@@ -142,10 +142,13 @@ checkboxes, `<prose-mirror>`, `<color-picker>`, tooltips, context menus):
 | `--ap-outcome-success` `--ap-outcome-success-text` | #174F4C #A6EAD6 | result bar | drawn p1 |
 | `--ap-outcome-critical` `--ap-outcome-critical-text` | #225E80 #F7F1E1 | result bar | ours, G4 |
 | `--ap-die-face` `--ap-die-face-success` `--ap-die-face-six` | #FFFCF1 #AEE5D4 #AFD9ED | die that failed, succeeded, shows 6 | drawn p1 |
-| `--ap-die-line` `--ap-die-ledge` | #978A71 #A89D85 | outline of a die; its lower edge | drawn p1 |
+| `--ap-die-line` `--ap-die-ledge` | #94793F #BDA46C | outline of a die that failed; its lower edge | darker tones of the face, asked by the owner 2026-12-22 (p1 draws them grey) |
+| `--ap-die-line-success` `--ap-die-ledge-success` | #2F7D68 #5FAE98 | the same, success | as above |
+| `--ap-die-line-six` `--ap-die-ledge-six` | #2F6F92 #66A3C2 | the same, 6 | as above |
+| `--ap-die-line-strike` `--ap-die-ledge-strike` | #A3483C #CF7F70 | the same, a die that gives a strike die | as above |
+| `--ap-die-line-charge` `--ap-die-ledge-charge` | #8F6418 #C49A48 | the same, a die that gives a charge die | as above |
 | `--ap-die-strike` `--ap-die-charge` `--ap-die-focus` `--ap-die-threat` | the `-top` colour of the pool | mark of the kind of a die | values drawn, use ours (G2) |
 | `--ap-die-progress` `--ap-die-other` | #174F4C #172D37 | mark of a progress die; of bonus, edge and condition dice | ours, G2 |
-| `--ap-die-ring` | #174F4C | ring of a success | ours, G2 |
 | `--ap-hover-on-dark` `--ap-hover-on-paper` | #243B48 #E8DDC5 | fill under the mouse | ours, G22 |
 | `--ap-fill-button-hover` `--ap-fill-button-gold-hover` | #346069, #266A6B; #F5DCA5, #E6C689 | the two buttons under the mouse, top to bottom | ours, G22 |
 | `--ap-focus-on-dark` `--ap-focus-on-paper` | #E6C689 #134C50 | ring of keyboard focus | ours, G22 |
@@ -210,7 +213,7 @@ Cormorant Garamond draws old-style figures ("3 de 5" on page 4), as the proofs d
 | `--ap-box-defense` | 54 px | defense diamond, corner to corner | drawn p1 |
 | `--ap-box-icon-chat` | 46 px | icon in chat | drawn p1 |
 | `--ap-box-button` | 37 px | height of a button | drawn p1 |
-| `--ap-box-icon-card` | 33 px | icon on a card | drawn p1 |
+| `--ap-box-icon-card` | 44 px | icon on a card of the sheet | drawn 33 on p1; the owner asked for a somewhat larger one, 2026-12-22 |
 | `--ap-box-die` | 32 px | die | stated p2 |
 | `--ap-box-band` | 31.5 px | title band of a card | drawn p1 |
 | `--ap-box-cells` | 29 px | foot of a card | drawn p1 |
@@ -390,7 +393,7 @@ Sizes are those of the compact sheet, 1024 x 736, page 1. "Drawn" and "proposed"
 ### Action card
 - 343 wide, two in a row, 10 px between, cut 8, `--ap-surface-paper`, line `--ap-line`. The whole card is the button that uses the action.
 - **Title band** 31.5 high in the colour of the type, `--ap-size-title`, 11 px from the left. **It continues around the icon** (guide p2): 42.5 px from the right it steps down 9.5 px along a slanted cut, and is 41 high from there. Line `--ap-line` below, following the step.
-- **Icon** 33 x 33, 4 px from top and right (stated), accent line, cut 5.7.
+- **Icon** 44 x 44 (owner, 2026-12-22; drawn 33), 4 px from top and right (stated), accent line, cut 5.7. The step of the band follows it: it begins 11 px further left and ends 11 px lower than drawn, and the text of the card starts beside it, not below.
 - **Body:** `--ap-size-body` on `--ap-leading-body`, 11 px at the sides, first line 54 px down (baseline). A named line ("**Damage type** Physical") starts 4 px lower than a normal line, its name bold.
 - **Foot with cells** 29 high, `--ap-surface-cells`, line `--ap-line-on-paper` above. Cells are as wide as their content needs and share what is left, lines of 17 px between them; not equal quarters, since "DADOS 10d+2" needs 96 px of the 85. Label `--ap-size-label`, `--ap-tracking-tight`, muted; value bold `--ap-size-value`. One cell stands in the centre.
 - **No cells:** no foot, a divider with diamond instead.
@@ -406,7 +409,7 @@ Sizes are those of the compact sheet, 1024 x 736, page 1. "Drawn" and "proposed"
 - Foundry replaces nothing here: with our own `renderHTML` head and buttons are ours to draw (foundry-migration.md §3). Other kinds of card: G7 to G9.
 
 ### Die
-- 32 x 32, `--ap-radius`, face colour by result, line `--ap-die-line`; below it a lower edge of 2 px in `--ap-die-ledge`. Number `--ap-size-die`, bold.
+- 32 x 32, `--ap-radius`, face colour by result. **Outline and lower edge (2 px) are darker tones of the face, never grey** (owner, 2026-12-22): `--ap-die-line…` and `--ap-die-ledge…` of the result. Number `--ap-size-die`, bold.
 - Drawn: white = failed, green = success, blue = 6. Kind of die, lost dice, dice not rolled: G2.
 
 ### Condition chip (proposed, G15)
@@ -445,10 +448,10 @@ Signs in this table: ▲ strike, ◆ focus, ⬢ charge, ▼ threat. The most imp
 | # | What is missing | Why it matters | What we build | Origin |
 |---|---|---|---|---|
 | G1 | The pools change colour. Before: charge blue, focus yellow, threat purple. In the proofs: **focus purple, strike red, charge gold, threat blue** | Players who know the old colours will confuse purple and blue for a while | Follow the proofs everywhere: pools, dice, costs, dialogs. Each pool also gets its sign (▲ ◆ ⬢ ▼) next to its name, so nobody depends on colour | ours |
-| G2 | Dice in chat are coloured by **result**. Which **kind** of die it is (ability, strike, focus, threat, progress, bonus, edge, condition), and dice that were lost, are not shown | A strike rolls up to seven kinds together, and players want to see what each brought. Green and blue also look the same to some people | The face keeps the colour of the result. **Success:** also a 2 px ring `--ap-die-ring`; failure: none. **Kind:** a 9 px sign in the upper left corner, the number moving 1.5 px right and down: ability none, strike ▲, focus ◆, threat ▼ and progress ■ in the token of the same name (`--ap-die-strike` and so on), and bonus ✚, edge ❯, condition ● in `--ap-die-other`. Extra dice of a maneuver: reckless ✚, quickened and supported ●. Below the dice, when there is more than one kind, a line in words: "▲ 3 strike  ◆ 1 focus". **Success lost** (weakened, dazed...): `--ap-die-face`, number `--ap-text-on-paper-muted`, a 2 px stroke `--ap-wound` across, like a wound. **Not rolled** (resisted, guarded): only a dashed outline and "×3" in `--ap-text-on-paper-muted`, and the stroke. The reason is written below the dice | ours |
+| G2 | Dice in chat are coloured by **result**. Which **kind** of die it is (ability, strike, focus, threat, progress, bonus, edge, condition), and dice that were lost, are not shown | A strike rolls up to seven kinds together, and players want to see what each brought. Green and blue also look the same to some people | The face keeps the colour of the result. **Success:** the outline is 3 px, in the darker tone of its own face; failure: 1 px. **Kind:** a 9 px sign in the upper left corner, the number moving 1.5 px right and down: ability none, strike ▲, focus ◆, threat ▼ and progress ■ in the token of the same name (`--ap-die-strike` and so on), and bonus ✚, edge ❯, condition ● in `--ap-die-other`. Extra dice of a maneuver: reckless ✚, quickened and supported ●. Below the dice, when there is more than one kind, a line in words: "▲ 3 strike  ◆ 1 focus". **Success lost** (weakened, dazed...): `--ap-die-face`, number `--ap-text-on-paper-muted`, a 2 px stroke `--ap-wound` across, like a wound. **Not rolled** (resisted, guarded): only a dashed outline and "×3" in `--ap-text-on-paper-muted`, and the stroke. The reason is written below the dice | ours |
 | G3 | Why is a 6 blue? | The rule has to be the same on every card | In a trait check three or more sixes are a critical success, so blue marks the dice that count toward it (**confirmed by the owner**, 2026-12-22). Blue therefore appears **only in trait checks**; elsewhere a 6 is a success like any other | ours |
 | G4 | The fourth result, **critical success**, and the names of the others | The rules have failure, partial success, success and critical success. The proofs have "Total Failure", "Partial Success" and "Total Success" | Critical: bar in the blue of threat (`--ap-pool-threat-top`, cream text, 6.25:1), to go with the blue sixes, with a gold diamond at both sides of the words. Keep the names of the rules | ours |
-| G5 | Title colours for three of the seven types of card | A player finds a card by its colour | By type, and all four pictures come out right: **strike red, maneuver blue, power purple, extra green**. New: **achievement brown** (`--ap-outcome-partial` to `--ap-pool-charge-top`, 5.75:1), **boost bright gold** with dark text (`--ap-fill-button-gold`, 7.31:1; line round the icon `--ap-label-on-paper`), **reaction dark navy** (`--ap-surface-base` to `--ap-wound-empty`, 10.38:1). As colour alone is not enough, the name of the type stands in small capitals at the right end of the title band, in the colour of the title; if the title needs the room, it is the first line of the text. Note: *Focus Mind* is purple because it is a power, not because it is about focus | ours |
+| G5 | Title colours for three of the seven types of card | A player finds a card by its colour | **The colours of the legacy cards are the base, adapted to the tones of the proofs** (owner, 2026-12-22): strike crimson, maneuver blue and power purple are as drawn; achievement green, boost orange, reaction cyan, extra grey. The drawn *Movement* is green, not grey: the grey follows the owner's later word, and keeps extras apart from achievements. Cream text on all seven, 4.7:1 or more at the light end. As colour alone is not enough, the name of the type stands in small capitals at the right end of the title band, in the colour of the title; if the title needs the room, it is the first line of the text. Note: *Focus Mind* is purple because it is a power, not because it is about focus | owner; tones ours |
 | G6 | Cards: the cost, a trigger, the gear of a card with a script, and room for five cells | Cost decides whether a card can be used. A strike has five values and Portuguese words are longer | **Cost** is the first cell, with ⬢, and only when it is above 0 (the four cards drawn all cost 0). Damage type stays a line of text, as drawn; trigger ("**Trigger** ...") and what a boost serves ("**For** strikes") too, the trigger first. **Up to four cells** as drawn. **Five:** the foot is 41 high with the label above the value, five columns of 68 px. Range in words. Labels: COST ROLL SDL TGTS RNG; in Portuguese CUSTO DADOS LIM. ALVOS ALC., full words in the tooltip. Gear: 14 px, cream, in the title band left of the icon, for whoever may open the card | ours |
 | G7 | Chat cards other than trait checks | Most cards in a fight are strikes and maneuvers | Same frame, label = type, icon = the card's. The bar says the result. **A hit with more than one wound on an enemy** reads "several wounds" for players, never the number, which would give the defense away; the GM and friendly targets get the number. **Green:** hit, goal completed, maneuver that gained dice. **Brown:** no hit but threat caused, progress added or taken. **Red:** miss, held, nothing gained. **Maneuver** dice take the light colour of what they gave, with its sign in the lower right corner: face `--ap-pool-strike` with ▲ `--ap-die-strike`, face `--ap-pool-charge` with ⬢ `--ap-die-charge`. **Power, reaction, extra:** no dice and no bar, the card's text on paper, targets listed below. **Conditions:** one row each: chip (on an enemy without strength), die, result in words. **Trait check with help:** "+ help" after the difficulty | ours |
 | G8 | A strike at several targets | One card may hold five results | One section for each target: name in bold on paper, its dice, its own bar 28 high. From the fourth target on, a section shows only name and result and opens with a click. An enemy's defense is never shown to a player, nor how many wounds a hit caused: "several wounds", as in G7 | ours |
