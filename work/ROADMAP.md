@@ -89,7 +89,9 @@ A property-style test: from any reachable state, every non-defeated visible unit
 ### WP-012 · Data hardening and compendium normalisation
 **Lead** lead-engine → foundry-engineer · **Depends** WP-001, WP-003
 
-Close the `migrateData` gaps found by WP-003. Rewrite `packs-src/*.json` to the new shapes (numbers, single
+Close the `migrateData` gaps found by WP-003: `targets: "All"` must become 99, not 1; guard gain values outside 0–2 and an
+unparsable `actionDiceMax`. Test with the anonymised shapes on Foundry's own `common` library in Node (method in
+`.claude/agent-memory/lead-engine/`; it must stay optional, since CI has no Foundry). Rewrite `packs-src/*.json` to the new shapes (numbers, single
 `additionalEffect`, no `originalValues`/`system.img`/empty flags), keeping `_id`/`_key`. Add effective-defense and
 other derived getters the engine needs. Decide, with the owner if visible, the fate of `enableEdit` (UI state on the actor).
 
@@ -151,7 +153,8 @@ what v14 does natively (check first).
 
 Per the accepted form of ADR-0005: interpreter in `src/scripting` (pure, tested), integration at the validate /
 before / after points of the pipeline, converter for legacy scripts with a report of what it could not convert, the
-three shipped scripts converted in `packs-src`.
+three shipped scripts converted in `packs-src`. WP-003 §4 catalogues the nine patterns to recognise; note that legacy never
+ran `before` for anything but strikes and achievements, so converting pattern S9 literally would double its effect.
 
 **Accept:** Focus Mind, Tactical Assist and Power Strike behave as in the legacy system; no `Function`/`eval` unless
 the owner chose the JS alternative, in which case only GM-authored code runs and the lint exception is confined to one file.
@@ -238,8 +241,17 @@ pt-BR review pass by the owner.
 **Lead** lead-quality · **Needs** O8 · Finish `.github/workflows` (check on push; tagged release building the zip and
 manifest with correct `manifest`/`download` URLs); versioning policy; no auto-commits (D17).
 
-### WP-053 · Legacy world migration rehearsal
-**Lead** lead-quality → qa-tester · **Needs** O2 · Upgrade a copy of the owner's world end to end; document the steps for GMs.
+### WP-053 · Legacy world conversion and rehearsal
+**Lead** lead-engine for the converter, lead-quality → qa-tester for the rehearsal · **Needs** O2 · **Depends** WP-003, WP-012 · **ADR** 0002
+
+The package id changed, so a legacy world no longer opens in the new system by itself. Build a converter that takes a
+**copy** of a legacy world, rebinds it to `animaprime-reboot` and rewrites the old-id references catalogued by WP-003.
+Settle the method with a small experiment first. WP-003 §6–7 also lists duplicated basic cards, images hosted on The
+Forge, and chat flags to drop. Then convert a copy of the owner's world end to end and document the
+steps for GMs.
+
+**Accept:** the original world is never written to; the converted copy opens in v14 with every actor and item valid;
+what is not carried over is reported; the GM guide was followed literally by qa-tester.
 
 ### WP-054 · User documentation
 **Lead** lead-interface · README for players and GMs (EN + PT), changelog, credits (O7), migration guide.

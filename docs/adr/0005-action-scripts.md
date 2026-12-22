@@ -10,7 +10,9 @@ runs them. The snippets also mutate whole `system` objects that are written back
 
 All known scripts (three, in the basic-actions compendium) do one of five things: compare a pool to a number, set or
 change a pool on self or a target, add bonus dice to the roll, add a condition, require a number of targets.
-The owner's worlds certainly hold more scripts than these three; WP-012 surveys them before the operation set is frozen.
+WP-003 surveyed a real legacy world (`work/packages/WP-003-legacy-world-survey.md`, section 4): 43 scripts, 35 of them
+the shipped cards, falling into nine patterns. All nine fit the format below once it has these additions: `targets.length` in checks;
+pool changes in `before`; results clamped at 0; plain-text messages beside localization keys; an add operation.
 
 ## Decision (proposed)
 A small declarative format stored as JSON on the action, interpreted by `src/scripting/` (pure, unit-tested):

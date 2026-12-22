@@ -1,0 +1,2 @@
+- [Foundry common runs in Node](foundry-common-runs-in-node.md) — test src/data against real v14 cleaning without launching Foundry
+- [Legacy world privacy](legacy-world-privacy.md) — copy before reading; which databases are off limits; shapes only in reports

@@ -12,3 +12,6 @@ foundry.config.json
 .idea/
 .vs/
 *.code-workspace
+
+# private local data: copies of real worlds, never committed
+.local/
