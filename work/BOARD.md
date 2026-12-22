@@ -59,7 +59,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 | --- | --- | --- | --- | --- |
 | 030 | Design system from proofs | interface | done | [WP-030](packages/WP-030-design-system.md); gap proposals pre-approved; not yet seen on a screen |
 | 031 | Shared components | interface | done | [WP-031](packages/WP-031-shared-components.md); gate passed, D1–D6 go with WP-032; `game["animaprime-reboot"].gallery()` |
-| 032 | Character sheet | interface | gate | [WP-032](packages/WP-032-character-sheet.md); built and seen in Foundry (`6574d72`) |
+| 032 | Character sheet | interface | done | [WP-032](packages/WP-032-character-sheet.md); gate passed; E1 goes to WP-035, E3 to E5 to WP-033 |
 | 033 | Adversity, ally, vehicle sheets | interface | in progress | [WP-033](packages/WP-033-034-other-sheets.md) |
 | 034 | Goal sheet | interface | in progress | [WP-034](packages/WP-033-034-other-sheets.md); after 033 |
 | 035 | Item sheets | interface | in progress | [WP-035](packages/WP-035-item-sheets.md) |
@@ -69,7 +69,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 | 039 | Cards on the hotbar, row of basic actions | interface | in progress | [WP-039](packages/WP-039-hotbar-actions.md); built (`abd7cad`), not yet seen in Foundry (M1–M10) |
 | 040 | GM tools | interface | blocked: 014 |  |
 | 041 | Settings and localization completion | interface | blocked: Phase 3 |  |
-| 042 | Visual script editor | interface | blocked: 022, 031 |  |
+| 042 | Visual script editor | interface | in progress | brief on branch `wp/042-script-editor` |
 | 043 | Multi-language support | interface | blocked: 015, 041 | Owner's request, 2026-12-22 |
 
 ## Phase 4 — Release
@@ -79,7 +79,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 | 050 | Smoke suite and playtest script | quality | blocked: G2 |  |
 | 051 | Budget and API-hygiene audit | quality | blocked: G3 |  |
 | 052 | CI and release pipeline | quality | blocked: O8 | Draft workflows exist, never run |
-| 053 | Legacy world conversion and rehearsal | engine, quality | blocked: 012, G2 | Grew with ADR-0002: a converter is now needed |
+| 053 | Legacy world conversion and rehearsal | engine, quality | in progress | brief on branch `wp/053-world-converter`; converter first, rehearsal after G2 |
 | 054 | User documentation | interface | blocked: G3 |  |
 
 ## Gates

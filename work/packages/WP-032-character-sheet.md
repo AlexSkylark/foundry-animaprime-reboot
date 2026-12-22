@@ -134,4 +134,58 @@ Written before building, 2026-12-22. Done by the lead: the pieces share one desi
 
 ## Gate
 
+**Verdict: pass with follow-ups** (lead-quality, 2026-12-22, commit `6574d72`, Foundry 14.371, world `animaprime-reboot-test`, Chromium). Nothing blocks WP-033 or WP-041. E1 has to be settled with WP-035, before items get real windows, and before WP-039 is accepted.
+
+**Checks run**, on a clean copy of the commit, development build in Foundry:
+
+| Check | Result |
+| --- | --- |
+| `npm run check` | passes: 51 files, 2214 tests, both packs |
+| Production build | everyone 58,810 bytes (60,000) · GM's queries 22,510 (25,000) · `animaprime.css` 37,985 (40,000) · player's windows 21,242 and 10,440 (60,000 and 25,000) · back office 8,592 and 851. As the lead reports |
+| Who opens it | owner and observer; "limited" and none are refused by Foundry with a text |
+| What is offered | locked, owner: cards, rolls, tabs. Open: also −/+, fields, pencils, bins, restore. Observer: only tabs are on, no field |
+| What is accepted, as the player, on a locked sheet, an observed one and a locked unlinked token | a dropped item, sorting, a form with a field smuggled in: nothing changes. On the open sheet they work |
+| `enableEdit` from the player's console | refused for an actor, alone, with other fields, and as a whole `system`. **Accepted for an unlinked token (E2)** |
+| Quick clicks as the player, 600 ms late | 5 × + on strike: 6 to 11. 4 × + on focus stop at the maximum of 4, 3 × − on threat at 0 |
+| The GM closes the padlock while 8 clicks wait, 700 ms late | the rest of the clicks is dropped, the fields go. See E6 |
+| Three quick clicks on "Roll Luck" | one roll |
+| First opening, code missing | quiet at the start; two sheets opened: a message each. File back: the next click opens them, one window for each actor |
+| First opening, styles 13 s late | both sheets give up after 10 s with the message; the next click works. The late link stays beside the new one, without effect |
+| Popped out by its menu, with a change on its way; docked again, with a change on its way | every number right in both places, −/+, fields and tabs work, fonts and styles there, one window, same tab |
+| What is drawn again | strike, charge or focus: its counter. Wound, knock-out: the portrait. Condition: the chips. Rating: the traits. Experience, prototype token, flag, forced drawing, same name: nothing |
+| Keyboard, real keys | − at its limit keeps the focus and Tab goes on to +; 70 × Tab go through the sheet in the order it is read, no token selected, no pause. Enter on a trait opens the dialog, Escape closes it and the focus is back on the trait |
+| In a fight | every card has its reason in its name; a click says it |
+| Overflow by script, 720 × 560, 1024 × 736, 1560 × 880, both languages, locked and editing | ordinary content: none. Long words: E3 |
+| Tags, quotes, `{{name}}` in name, race, background, traits, counter, card names and texts | shown letter by letter, nothing ran |
+| Against page 1 of the proofs and the owner's changes, by eye | as drawn: column, portrait, wounds, band, pools, tabs, cards, padlock. Extras grey, type colours and icons as asked |
+| Mutations of mine | 27, ten unnoticed (E5) |
+
+**The findings of the WP-031 gate:** D1 fixed (real keys), D2 fixed (rings inside, on wounds and chips), D3 fixed ("0 / 12" has two empty circles), D5 fixed (188 px), D6 fixed (the mutation is caught). D4 is fixed in the components, but the sheet's own texts have it again: E3.
+
+**Findings**
+
+- **E1 · An owner can edit the items of a locked sheet through the item's own window. Medium.** `src/apps/placeholder-sheet.mjs` (`PlaceholderItemSheet` asks only for ownership); the way there is `_canDragStart` in `unit-sheet.mjs`, which rightly lets an owner drag cards from a locked sheet. _Reproduce:_ as the player, padlock closed, run what Foundry's macro of a card dropped on the hotbar runs: `foundry.applications.ui.Hotbar.toggleDocumentSheet(item.uuid)`. Change the name. _Happens:_ the window is editable, the trait is renamed. _Should:_ be read-only while the padlock is closed ("neither offered nor accepted"). Today only the name can be changed there; with WP-035 it would be ratings, costs and dice. _Suggestion:_ the item's window asks the padlock of its actor in `isEditable`. The macro was called by script, not dropped by mouse.
+- **E2 · The server does not guard `enableEdit` on an unlinked token. Low.** `gmOnlyFields` in `system.json` works for `Actor`, not for what a token stores of its own (`ActorDelta`). _Reproduce:_ an unlinked token owned by a player; from their console `token.actor.update({ "system.enableEdit": true })` or `token.update({ "delta.system.enableEdit": true })`. _Happens:_ stored, seen on the GM's page. _Should:_ be refused as for the actor. It needs the console, and such an owner can write every other number that way too, so it opens the sheet and "Restore basic actions" but gives little more. The Result and the test should not claim more than it holds; a player's character has a linked token.
+- **E3 · Long words without a space leave the column and the header. Low.** `styles/windows/unit-sheet.css`: `.unit-sheet__origin-text`, `.unit-sheet__words` and `.unit-sheet__origin` do not break inside a word, all three being the user's texts. _Reproduce:_ a word of 48 letters as background, personality and race. _Happens:_ the paper column scrolls sideways by 178 px at every width, the right part by 40 px at 720. _Should:_ break, as the name and the passion do.
+- **E4 · A template that cannot be loaded says nothing. Low.** `sheetOnDemand` in `src/apps/windows.mjs` reports only code and styles. _Reproduce:_ take `templates/sheets/cards.hbs` away, open the sheet for the first time. _Happens:_ `render` rejects, no notice, no window. The next click after it is back works. _Should:_ show the same message as for a missing file.
+- **E5 · Guards without a test. Low.** Unnoticed when removed: `viewPermission` (it keeps the numbers from somebody with "limited"), the checks in `#deleteItem`, `#editPortrait` and `#restoreBasics`, `_canDragStart`, `canOpen` of the cards, the guard of `sheetOnDemand` against replacing a sheet twice, and all of `card-check.mjs`: whether it asks `mayActNow`, and both exceptions left for the click. All of them work today.
+- **E6 · Two people who change the same number at once: the later one wins. Low, a note.** Each click writes the full number. With the player's connection 700 ms slow, a GM's −5 between their clicks was lost (10, eight times +, −5, padlock closed: 14 stored). At ordinary speed it takes clicks within the same fraction of a second. The same can happen with dice an action has just spent.
+
+**Seen on the way**
+
+- Text typed but not yet stored is lost when somebody else changes another field of the same part (typing the profession while the GM changes the race). Changes of numbers do not touch it. Foundry's own sheets do the same.
+- At 20:04:45 the GM's page logged once "Combat id … does not exist in the CombatEncounters collection" when a fight made in another Gamemaster window was deleted. Not looked into; to be looked at with C1 to C13.
+- Not of this package: two tests of `tests/scripting/cost/recommend.test.mjs` ("whatever it is given") run into the limit of 5 s when the machine is busy. With unchanged code 2 of 3 runs of all tests failed so, late in the gate; the full check at its start passed. `npm run check` can fail by chance until they get a longer limit or fewer cases.
+- During the session somebody else was in the same world as Gamemaster, in Foundry's own window (traits, passion, shortcuts and a fight on the unlinked "T character" of scene QA). Nothing of that was touched. With two windows of one GM open, my numbers above still came out right.
+
+**Not verified**
+
+- The production build inside Foundry: only its sizes, and that the class names Foundry stores survive in it. `dist/` was not changed again because of the other session.
+- A drop on the hotbar by mouse, and dragging by mouse at all: the handlers were called with the data of a real drag.
+- "Restore basic actions", the portrait picker and deleting by the bin: not repeated, the lead's observation stands. A file 4 s late: not repeated.
+- A picture of the popped-out window, and real keys in it. Firefox, Safari, a screen reader, a phone. The light scheme. Contrast was not measured again for the sheet's own texts; they use the colours measured with WP-031.
+- What a sheet does when its owner loses the right to observe while it is open: known from the Result, not repeated.
+
 ## Acceptance by the orchestrator
+
+Accepted 2026-12-22. E1 is settled by WP-035, before cards get a real window; E2 is accepted as a limit of Foundry, to be said where the documents claim more; E3 to E5 go to WP-033; E6 is accepted.
