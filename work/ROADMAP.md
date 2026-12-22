@@ -237,6 +237,18 @@ opening: what the present interpreter can host, and what needs triggers, duratio
 
 **Accept:** set when opened.
 
+### WP-025 · Tokens, actors and sides
+**Lead** lead-engine → rules-engineer, foundry-engineer · **Depends** WP-012 · **Blocks** WP-014, 016, 017 · Asked for by the owner, 2026-12-22
+
+One tested place that says which being a token stands for, which side it is on, and who advances or hampers a goal. Brief, legacy defects and
+rules: [WP-025](packages/WP-025-tokens-actors-and-sides.md). **WP-014, 016, 017, 033, 034, 036 and 039 must use it and run their rows of its
+Foundry matrix.** WP-034 and 033 change sides through it; WP-016 counts a looming goal once, wherever its tokens are.
+
+### WP-026 · Recovering from a lost connection
+**Lead** lead-engine → foundry-engineer · **Depends** WP-013 · Asked for by the owner, 2026-12-22
+
+Notice a dead connection in seconds, not minutes, reconnect alone and never show an old state: [WP-026](packages/WP-026-connection-recovery.md).
+
 ### WP-023 · Apply the owner's rule decisions, round 3
 **Lead** lead-engine → rules-engineer, foundry-engineer · **Depends** WP-012 accepted · **Blocks** WP-014 · **Spec** Q2, Q5, Q11, Q25
 

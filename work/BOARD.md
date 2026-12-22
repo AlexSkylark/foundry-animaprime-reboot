@@ -38,10 +38,10 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 020 and 021 done; 013 
 | 011 | Turn-order state machine | engine | done | [WP-011](packages/WP-011-turn-order.md) |
 | 012 | Data hardening, compendium normalisation | engine | done | [WP-012](packages/WP-012-data-hardening.md) |
 | 013 | Query layer | engine | in gate | [WP-013](packages/WP-013-query-layer.md); second gate, after G1–G4 were fixed |
-| 014 | Action pipeline, reroll, commit | engine | blocked: 013, 015, 023 | |
+| 014 | Action pipeline, reroll, commit | engine | blocked: 013, 015, 023, 025 | |
 | 015 | Chat message sub-types | engine | ready | |
-| 016 | Combat and Combatant documents | engine | blocked: 013 | |
-| 017 | Actor and token lifecycle | engine | ready | |
+| 016 | Combat and Combatant documents | engine | blocked: 013, 025 | |
+| 017 | Actor and token lifecycle | engine | blocked: 025 | |
 | 018 | Script blocks: format, interpreter, converter | engine | in progress | [WP-018](packages/WP-018-script-blocks.md); gate passed 2026-12-22, follow-ups F1–F7 being fixed before acceptance |
 | 019 | Boosts and condition effects | engine | blocked: 014, 016 | |
 | 020 | Apply the owner's turn-order decisions | engine | done | [WP-020](packages/WP-020-owner-turn-order-decisions.md) |
@@ -49,6 +49,8 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 020 and 021 done; 013 
 | 022 | Scripts in the action pipeline | engine | blocked: 014, 018 | |
 | 023 | Apply the owner's rule decisions, round 3 | engine | ready | Range, goals, voided bonus dice, minimum threat |
 | 024 | More script blocks, from the effect catalogue | engine | blocked: 018, owner | Fable is writing `docs/card-effects.md` |
+| 025 | Tokens, actors and sides | engine | in progress | [WP-025](packages/WP-025-tokens-actors-and-sides.md); owner's request |
+| 026 | Recovering from a lost connection | engine | blocked: 013 | [WP-026](packages/WP-026-connection-recovery.md); owner's request |
 
 ## Phase 3 — Interface
 

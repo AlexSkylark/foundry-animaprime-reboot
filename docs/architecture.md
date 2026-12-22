@@ -45,7 +45,7 @@ One pipeline for every action type, replacing the legacy split between roller, c
   ─────────────                                   ────────────────
   1 gate        can this unit act now? has it the charge? script validations
   2 options     dialog: style / dice to add / per-target allocation
-  3 ask ──── query "animaprime-reboot.useAction" { item, choices } ────▶ 4 verify   sender owns the unit; turn, resources, budget
+  3 ask ──── query "animaprime-reboot.useAction" { token, item, choices } ──▶ 4 verify   sender owns the unit; turn, resources, budget
                                                                          5 roll     one Roll per target
                                                                          6 resolve  rules/*: faces + context → outcome (pure)
                                                                          7 post     ChatMessage by the GM: ids, choices, faces,
@@ -55,6 +55,8 @@ One pipeline for every action type, replacing the legacy split between roller, c
 
 - The player's client sends choices only. Dice, outcome and message are made on the GM client, because a player can edit
   any message they author (ADR-0008).
+- The acting token and every target are named by token uuid from the first step to the last. A linked actor's item does not say which of its
+  tokens acts, and an unlinked copy shares its `actor.id` with all the others (WP-025).
 - A unit without rerolls goes from 7 straight to 9 in the same query.
 - A GM using an action takes the same path, on their own client.
 - A reroll (rules-spec §9) replaces the pending message's faces after spending the reroll. Nothing was applied yet, so
