@@ -62,7 +62,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 032 | Character sheet | interface | done | [WP-032](packages/WP-032-character-sheet.md); gate passed; E1 goes to WP-035, E3 to E5 to WP-033 |
 | 033 | Adversity, ally, vehicle sheets | interface | in progress | [WP-033](packages/WP-033-034-other-sheets.md) |
 | 034 | Goal sheet | interface | in progress | [WP-034](packages/WP-033-034-other-sheets.md); after 033 |
-| 035 | Item sheets | interface | in progress | [WP-035](packages/WP-035-item-sheets.md) |
+| 035 | Item sheets | interface | gate | [WP-035](packages/WP-035-item-sheets.md); built, not yet seen in Foundry (20 steps in the package); fields for the cost and the category are with lead-engine |
 | 036 | Combat tracker | interface | gate | [WP-036](packages/WP-036-combat-tracker.md); built, not yet seen in Foundry (16 steps in the package) |
 | 037 | Roll dialogs | interface | in progress | [WP-037](packages/WP-037-038-dialogs-and-chat-cards.md) |
 | 038 | Chat cards | interface | in progress | [WP-038](packages/WP-037-038-dialogs-and-chat-cards.md); after 037 |

@@ -1,0 +1,24 @@
+<div>
+  <div data-application-part="head"></div>
+  {{#if isGM}}{{#if isCard}}<div data-application-part="tabs"></div>{{/if}}{{/if}}
+  <section class="office__middle ap-scroll{{#if isGM}}{{#if isCard}} tab active{{/if}}{{/if}}" data-group="primary" data-tab="card">
+    <div class="item-sheet__card">
+      <div data-application-part="fields"></div>
+      {{#if isCard}}
+      <div class="item-sheet__beside ap-area">
+        <div data-application-part="preview"></div>
+        {{#if isGM}}<div data-application-part="summary"></div>{{/if}}
+      </div>
+      {{/if}}
+    </div>
+  </section>
+  {{#if isGM}}{{#if isCard}}
+  <section class="office__middle ap-scroll tab" data-group="primary" data-tab="script">
+    <div data-application-part="script"></div>
+  </section>
+  <section class="office__middle ap-scroll tab" data-group="primary" data-tab="cost">
+    <div data-application-part="cost"></div>
+  </section>
+  {{/if}}{{/if}}
+  <div data-application-part="foot"></div>
+</div>

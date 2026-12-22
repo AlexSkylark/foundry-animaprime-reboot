@@ -75,7 +75,8 @@ it("does not load a sheet that is only told of a change", async () => {
 
 it("keeps windows out of what everybody loads", () => {
   expect(file("styles/animaprime.css")).not.toMatch(/@import[^;]*windows/);
-  for (const name of ["character-sheet", "gallery", "hotbar-row", "options-dialog", "placeholder-sheet"])
+  const sheets = ["character-sheet", "item-sheet", "placeholder-sheet"];
+  for (const name of [...sheets, "card-cost", "gallery", "hotbar-row", "options-dialog"])
     expect(file("src/animaprime.mjs")).not.toMatch(new RegExp(`from "[^"]*${name}`));
 });
 

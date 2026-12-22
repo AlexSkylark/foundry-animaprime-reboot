@@ -84,7 +84,9 @@
         "Button": "Restore basic actions",
         "Replaced": "These basic actions of {name} will be deleted:",
         "Added": "These will be added:"
-      }
+      },
+      "CardSheet": "Card window",
+      "TraitSheet": "Window of traits and resistances"
     },
     "Window": {
       "NotLoaded": "The window could not be loaded. Check the connection and open it again."
@@ -925,6 +927,125 @@
       "Reactions": "Reactions",
       "Notes": "Notes",
       "LongTab": "Actions Shared by the Whole Group"
+    },
+    "Item": {
+      "Preview": "How it looks on the sheet",
+      "EditIcon": "Change the picture",
+      "OnlyGM": "Only the Gamemaster sees this tab.",
+      "SaveCard": "Save card",
+      "Save": "Save",
+      "Cancel": "Cancel",
+      "NotSaved": "Not saved yet.",
+      "LockedMeanwhile": "The sheet was locked in the meantime. What you typed is not saved; it comes back here if the sheet is opened again.",
+      "Refused": "The change was refused, so it is still only in this window.",
+      "IsBasic": "Basic action",
+      "IsBasicManeuver": "This is the basic maneuver, the only one with styles. That cannot be changed here.",
+      "Times": "{times} ({per})",
+      "Face": "Face {face}: {gain}. Click to change.",
+      "Tab": {
+        "card": "Card",
+        "script": "Automation",
+        "cost": "Cost"
+      },
+      "Field": {
+        "name": "Name",
+        "cost": "Charge cost",
+        "rating": "Rating",
+        "trigger": "Trigger",
+        "actionTypes": "Boosts these actions",
+        "description": "Card text",
+        "effect": "Effect",
+        "additionalEffect": "Also (additional effect)",
+        "roll": "Dice",
+        "sdl": "Strike dice limit",
+        "targets": "Targets",
+        "gain": "What each face of a die gives (click to change)",
+        "range": "Range",
+        "damage": "Damage type",
+        "key": "Keyword",
+        "times": "Use limit",
+        "per": "Per",
+        "basic": "Basic action: listed under Basic Actions",
+        "raisesFallen": "Can target the knocked out, and its healing brings them back"
+      },
+      "Hint": {
+        "actionTypes": "None ticked: any action.",
+        "roll": "Such as 2d or 2d+1.",
+        "targets": "99 means all.",
+        "key": "A note for yourselves; the card does not show it.",
+        "times": "Empty: no limit."
+      },
+      "Gain": {
+        "nothing": "Nothing",
+        "strike": "Strike",
+        "charge": "Charge"
+      },
+      "Wrong": {
+        "Name": "It needs a name.",
+        "Roll": "This is not a roll. Write it like 2d or 2d+1.",
+        "Number": "Write a whole number, {least} or more.",
+        "NumberOrNone": "Write a whole number, {least} or more, or nothing."
+      },
+      "Theirs": {
+        "Value": "Changed by somebody else in the meantime: {value}. Saving keeps yours.",
+        "Other": "Changed by somebody else in the meantime. Saving keeps yours.",
+        "Nothing": "(empty)",
+        "Take": "Take theirs"
+      },
+      "Forget": {
+        "Title": "Close without saving?",
+        "Text": "What you changed on {name} has not been saved.",
+        "Yes": "Discard",
+        "No": "Keep editing"
+      },
+      "Script": {
+        "Later": "What the card does by itself will be put together here, from blocks. That is still being built.",
+        "Old": "An old script is stored with this card. It does nothing until it is converted."
+      },
+      "Cost": {
+        "Title": "Recommended cost",
+        "Show": "See the calculation",
+        "Again": "Try again",
+        "Before": "{cost} for everybody else; {category}: −{discount}",
+        "Guesses": "Lines that are only a guess: {count}. Check them.",
+        "Guess": "A guess: only known in play",
+        "NoScript": "This card has no automation, so only its numbers are counted.",
+        "Drawback": "drawback",
+        "NotCounted": "not counted: another line happens instead",
+        "Corrected": "corrected by you",
+        "Then": "makes {total}",
+        "Total": "Total",
+        "Rounded": "{points}, rounded to {cost}",
+        "Use": "Use cost {cost}",
+        "Correct": "Correct",
+        "CorrectLine": "Correct: {line}",
+        "Amount": "Amount",
+        "Side": "For the user's side it is",
+        "Often": "It happens when",
+        "AsRead": "as read from the card",
+        "As": {
+          "gain": "a gain",
+          "drawback": "a drawback"
+        },
+        "Who": {
+          "self": "the user",
+          "target": "the target"
+        },
+        "WrongNumber": "This number does not fit here.",
+        "Advice": "Advice",
+        "RemoveCorrection": "Remove the correction",
+        "Unseen": "What the automation does not show",
+        "NotKept": "Ticks, corrections and additions are not saved yet: they count until this window is closed.",
+        "Moment": "How often its moment comes",
+        "Targets": "How many targets it reaches",
+        "Add": "Add something by hand",
+        "Added": "Added by hand, {number}",
+        "What": "What",
+        "For": "For whom",
+        "Note": "Note",
+        "EveryTarget": "For every target",
+        "Remove": "Remove"
+      }
     }
   }
 }
