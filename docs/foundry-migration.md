@@ -221,7 +221,9 @@ Read in the installed 14.371 client, and seen with its client classes in Node ag
 - Creating and deleting items of an actor, of an unlinked copy too, and an update of the actor go into one `modifyBatch`.
 - Replacing an item of a base actor leaves a copy that had changed that item with both: its changed one is now a card of its own.
 - `createItem` is not called for the items an actor is created with; `updateActor` is called for a copy when its delta changes, `createActor` never.
-- `gmOnlyFields`: on creation by a player the value is dropped (read in the server code), so a player's duplicate of an actor loses them. On update it guards the document it is declared for, not what an unlinked token stores of its own (`ActorDelta`): an owner can write `system.enableEdit` of such a copy from the console (seen in 14.371, gate of WP-032, E2).
+- `gmOnlyFields`: on creation by a player the value is dropped (read in the server code), so a player's duplicate of an actor loses them. The same for items that come inside another document: in the creation or update of an actor, and in `delta.items` of a token. An embedded item without a counterpart that is stored already counts as a creation. On an update the server refuses the whole request ("may only be modified by a GM or Assistant GM user"). Read, not observed. On update it guards the document it is declared for, not what an unlinked token stores of its own (`ActorDelta`): an owner can write `system.enableEdit` of such a copy from the console (seen in 14.371, gate of WP-032, E2).
+- `ActiveEffect.fromStatusEffect(id)` has to be waited for. What it makes can be written by hand: localized `name`, `img`, `statuses: [id]` and `showIcon: CONST.ACTIVE_EFFECT_SHOW_ICON.ALWAYS`. Creating it in a `modifyBatch` with the update of its actor was run on the client's own classes in Node (WP-022).
+- `game.i18n.localize(key, data)` with `data` puts "undefined" for every `{word}` that is not in it. Text that a user wrote goes in as a value, or is localized without `data`.
 
 ### 3.9 The hotbar and its macros (WP-039)
 

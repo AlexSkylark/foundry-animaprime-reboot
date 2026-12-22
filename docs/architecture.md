@@ -16,6 +16,7 @@ Target design of the reboot. Decisions with lasting consequences have an ADR in 
 src/
   animaprime.mjs      entry point: registration only
   gm.mjs              second entry point: what only the GM's client runs, loaded on demand
+  gm-fights.mjs, gm-actors.mjs   parts of it: fights and turns; new and renamed actors
   rules/              pure game rules. No Foundry, no DOM. Numbers and plain objects in, plain objects out.
   config/             constants, status-effect and setting registration
   data/               TypeDataModels: the only definition of stored data; migrations
@@ -58,7 +59,9 @@ One pipeline for every action type, replacing the legacy split between roller, c
 - A unit without rerolls has the result applied in step 9. With rerolls the card waits, and only what the roll cost is written.
 - A GM using an action takes the same path, on their own client.
 - A reroll (rules-spec §9) replaces the pending message's faces after spending the reroll. No result was applied yet, so there is none to restore (D18 disappears).
-- The order of payment, scripts, roll and results is in rules-spec §4: the charge is paid and `before` runs ahead of the player's choice, the dice are paid when the roll is made, and a commit resolves from what the roll fixed, never from current numbers. Without scripts there is nothing to do before the choice, so the charge is paid with the roll and closing the dialog costs nothing. A card with a `before` gets a request of its own ahead of step 2 (WP-022).
+- The order of payment, scripts, roll and results is in rules-spec §4: the charge is paid and `before` runs ahead of the player's choice, the dice are paid when the roll is made, and a commit resolves from what the roll fixed, never from current numbers. Without scripts there is nothing to do before the choice, so the charge is paid with the roll and closing the dialog costs nothing.
+- **A card with a script** gets a request of its own ahead of step 2: `useAction` with `open: true`. The GM's client checks everything, `requirements` included. Without a `before` it writes nothing and the rest goes as above. With one, it pays the charge, runs `before` and writes a card in the state `choosing`, all in one request. The player then chooses and asks `useAction` with `{ message, style, targets }`, which rolls that card. The card has a button for it, so a reload, a lost connection or a closed dialog loses nothing.
+- Scripts run on the GM's client only, on the numbers as they are at that moment, and their changes are written with those of the action. The card keeps their notes and the dice they rolled. What went wrong or was skipped is told to the GM, for it may name a hidden unit.
 - What a player may aim at: tokens that are not hidden, all on one scene, which is active, or which they have permission to see, or which they view while one of their tokens is on it. What walls, light and fog hide is not checked: only the player's own client works that out.
 - The card is shown to whom the asker chose in the chat (`messageMode`, sent as `mode`). The GM who writes it always sees it. Nobody but a GM can reroll or commit a card they are not shown, so a blind roll that waits is decided by the GM.
 - A card names each unit by its token and, unless it is a copy, by its world actor, which stands in when the token is gone.
@@ -76,7 +79,7 @@ One pipeline for every action type, replacing the legacy split between roller, c
 Each transition is one query with one write on the GM's client (`src/net/fight.mjs`): the record, what the start of the turn does to the unit and its card, the countdown of goals, the pools at the start and end of the fight. So it happens once, however many GMs are connected. It does not hang off Foundry's lifecycle callbacks (`_onStartTurn` and the like): `round` and `turn`, which set them off, can be written by any player.
 
 - `combat.system` also holds `step`, the request that moved the fight last, and `uses`, one entry for each use of a card with a limit in this fight: `{ item, round, turn }`. Nothing is ever reset; a new turn or round simply does not count the old entries.
-- `combat.system.members` names who takes part, by `unit.id`, and only a GM changes that. Foundry lets a player delete and create the combatants of their own units, and write `actorLink` and `actorId` of their own tokens, which makes a token another being; without this record each of these would be a way around the turn. So a unit that a player brings into a running fight has a combatant but neither turn nor cards, until a GM takes it out and adds it; the GM is told. Ask `turnUnits` and `fightsOf`, never the combatants.
+- `combat.system.members` names who takes part, by `unit.id`, and only the GM's client writes it. Who gets a combatant in a running fight takes part, whoever added it, and acts from the next round on (`turn.joined`). Foundry lets a player delete and create the combatants of their own units, and write `actorLink` and `actorId` of their own tokens, which makes a token another being; without a record each of these would be a way around the turn. So who a player takes out stays a member, `tokens` remembers for whom each token has stood, and `entered` who has ever taken part, for the dice of the beginning come only once (Q54). Three things count only when a GM does them: making a token another unit, adding the copy of a member, and adding a unit that is in another running fight. When a player does, that unit has a combatant but neither turn nor cards, and the GM is told. The rule is `src/rules/roster.mjs`. Ask `turnUnits` and `fightsOf`, never the combatants.
 - Units are named by `unit.id` (`src/documents/units.mjs`), not by combatant: a being with two combatants has one turn, and keeps it when one is deleted and put back.
 - Foundry's `round` and `turn` follow the record, for its tracker, the marker on the token and effects with a duration. `turn` is null while a side chooses. Written by somebody else, they are put right (`turn-watch.mjs`), and nothing reads them. Meanwhile the Combat document keeps Foundry's turn events back (`_manageTurnEvents`), or effects with a duration would end by a false number.
 - The active GM's client watches for units that are hidden, deleted or change side, and asks for `settle` like for any other step.
@@ -106,12 +109,12 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 
 | Measure | Budget | Legacy |
 | --- | --- | --- |
-| What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (59.6 kB on 2026-12-22, with WP-033) | ~180 kB unminified, 27 requests |
-| `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (22.5 kB on 2026-12-22) | in the above |
-| `src/scripting` as its own file, loaded on demand by the GM's client | ≤ 30 kB | in the above |
+| What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (53.1 kB on 2026-12-22, with WP-039 and WP-022) | ~180 kB unminified, 27 requests |
+| `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (24.9 kB on 2026-12-22; beside it `gm-fights.mjs` 8.4 and `gm-actors.mjs` 5.6 kB) | in the above |
+| `scripted-action.mjs`: the interpreter and what runs scripts in an action, loaded on demand by the GM's client | ≤ 30 kB (24.4 kB on 2026-12-22) | in the above |
 | The recommended cost (`src/scripting/cost`), a file of its own, loaded when a GM edits a card | ≤ 30 kB (25.9 kB on 2026-12-22) | not there |
-| `animaprime.css`, production build | ≤ 40 kB (38.5 kB on 2026-12-22) | 88 kB |
-| Windows a player can open, each a file loaded at its first opening (ADR-0009), all together | ≤ 60 kB code, ≤ 25 kB styles (36.0 and 17.6 kB on 2026-12-22: the sheets of all actors, dialog before an action, row of basic actions, placeholders) | in the above |
+| `animaprime.css`, production build | ≤ 40 kB (38.0 kB on 2026-12-22) | 88 kB |
+| Windows a player can open, each a file loaded at its first opening (ADR-0009), all together | ≤ 60 kB code, ≤ 25 kB styles (35.5 and 11.6 kB on 2026-12-22: character sheet, playing a card with its dialog, row on the hotbar, placeholders) | in the above |
 | Back office and gallery, the same way, without scripting and cost | ≤ 60 kB code, ≤ 15 kB styles (8.6 and 0.9 kB on 2026-12-22: the gallery) | in the above |
 | Runtime npm dependencies | 0 | 0 (plus 2 modules) |
 | External network requests | 0 | Google Fonts |
@@ -122,7 +125,11 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 
 **The GM's part is a file of its own** (2026-12-22, WP-014). With the action pipeline in it, the entry had 19 bytes left. Handlers of queries run on the GM's client only, so `src/gm.mjs` holds them and nothing the entry imports may import them statically (a test guards it). What both need is in a chunk that esbuild makes, and counts for everyone. `npm run build:prod` prints both sums. How it is loaded, and what happens when it is not: `src/net/README.md`. `src/rules` as a whole is not offered to macros: nothing used it, and it cost the GM's file 2.5 kB.
 
-**Scripting is a file of its own** (2026-12-22). With all of `src/scripting` in it, the entry measured 61.9 kB before there was a pipeline, a sheet or a tracker; without it, 37.8 kB. Scripts run on the GM's client only (ADR-0008) and only the GM edits them, so players never need this code. WP-022 loads it with a dynamic `import()`, and nothing the entry imports may import `src/scripting` statically. The converter of old scripts stays out of it too, and is loaded only when a world is converted (WP-053).
+**Scripting is a file of its own** (2026-12-22). With all of `src/scripting` in it, the entry measured 61.9 kB before there was a pipeline, a sheet or a tracker; without it, 37.8 kB. Scripts run on the GM's client only (ADR-0008) and only the GM edits them, so players never need this code. `src/net/use-action.mjs` loads it with a dynamic `import()` when a card with a script is used, and nothing the entry imports may import `src/scripting` statically.
+
+**Playing a card is loaded on demand too** (2026-12-22, WP-022). `src/apps/playing.mjs` holds the checks before a card is used, its dialog and what goes on with a card that waits for a choice. With scripts and the hotbar the entry measured 60.6 kB with it, 52.8 without. What it shares with the GM's client then counts for `gm.mjs`, which had no room for it, so fights and their turns became `gm-fights.mjs`, as actors became `gm-actors.mjs`. Both are loaded with `gm.mjs`, and nothing waits for them.
+
+The converter of old scripts stays out of all of these, and is loaded only when a world is converted (WP-053).
 
 ## 7. Tooling
 

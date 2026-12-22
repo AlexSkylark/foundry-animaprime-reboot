@@ -21,7 +21,7 @@ import {
 
 const request = vi.hoisted(() => vi.fn());
 const openWindow = vi.hoisted(() => vi.fn());
-vi.mock("../../src/apps/play.mjs", () => ({ request }));
+vi.mock("../../src/apps/request.mjs", () => ({ request }));
 vi.mock("../../src/apps/windows.mjs", () => ({ openWindow }));
 stubFoundry();
 const { mayReadNumbers, viewOf } = await import("../../src/apps/actor-view.mjs");

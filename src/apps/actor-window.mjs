@@ -8,7 +8,7 @@ import { CONDITIONS } from "../rules/conditions.mjs";
 import { viewOf } from "./actor-view.mjs";
 import { isOff, loadComponents } from "./components.mjs";
 import { DrawsChanges, selectorOf } from "./draw-changes.mjs";
-import { request } from "./play.mjs";
+import { request } from "./request.mjs";
 import { read, stepped } from "./unit-parts.mjs";
 import { openWindow } from "./windows.mjs";
 

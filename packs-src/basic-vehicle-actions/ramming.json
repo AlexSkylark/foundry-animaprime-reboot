@@ -9,6 +9,23 @@
     "additionalEffect": "Add 1 threat to self after this STRIKE resolves.",
     "cost": 0,
     "basic": true,
+    "script": {
+      "version": 1,
+      "requirements": [],
+      "before": [],
+      "after": [
+        {
+          "type": "changePool",
+          "who": "self",
+          "change": "add",
+          "amount": {
+            "type": "number",
+            "number": 1
+          },
+          "pool": "threat"
+        }
+      ]
+    },
     "scriptValidations": "",
     "scriptBeforeResolve": "",
     "scriptAfterResolve": "",

@@ -199,7 +199,7 @@ Larger sizes on pages 2 to 4 (12 to 55 px texts of the guide itself) belong to t
 | `--ap-box-column` | 296 px | paper column | drawn p1 |
 | `--ap-box-bar` | 34 px | title bar | drawn p1 |
 | `--ap-box-pool` | 86 px | height of a pool | drawn p1 |
-| `--ap-box-defense` | 54 px | defense diamond, corner to corner | drawn p1 |
+| `--ap-box-defense` | 56 px | defense diamond, corner to corner: twice `--ap-cut-portrait` | drawn 54 on p1; owner, 2026-12-22 |
 | `--ap-box-icon-chat` | 46 px | icon in chat | drawn p1 |
 | `--ap-box-button` | 37 px | height of a button | drawn p1 |
 | `--ap-box-icon-card` | 44 px | icon on a card of the sheet | drawn 33 on p1; the owner asked for a somewhat larger one, 2026-12-22 |
@@ -328,7 +328,7 @@ Sizes are those of the compact sheet, 1024 x 736, page 1. "Drawn" and "proposed"
 ### Portrait, wounds, defense
 
 - **Portrait** 202 x 185, cut 28. Fill base, line `--ap-line` at `--ap-line-width-frame`; a second line in accent 4 px in; the picture and a third line in accent 7 px in, 188 x 171. Picture: fills the frame, cropped from the bottom first (proposed). At half height, on both sides, a 25 px line with a diamond of 8 px (`--ap-label-on-paper`) and one of 4 px at its end.
-- **Defense:** a 54 px diamond centred 16 px in and 0 px up from the lower right corner of the portrait: base with `--ap-line`, inside it a 44 px diamond in `--ap-selection` with an accent line, number `--ap-size-defense`. It shows the defense with conditions counted; when they change it, the tooltip explains the sum (proposed).
+- **Defense:** a 56 px diamond that fills the cut lower right corner of the portrait: its upper left edge is the diagonal of the frame, end to end, and the two lines are one (owner, 2026-12-22; drawn 54 and 16 px further left): base with `--ap-line`, inside it a 46 px diamond in `--ap-selection` with an accent line, number `--ap-size-defense`. It shows the defense with conditions counted; when they change it, the tooltip explains the sum (proposed).
 - **Wounds:** box 27 high, cut 6 on its left corners only; its right side ends under the centre of the diamond. 5 px, then circles of 16 px every 20 px, one for each wound the unit can take; the last ends 6 px before the diamond. **The box grows to the left** (guide p4).
 - **Circle:** not taken: `--ap-wound-empty`, line accent. Taken: `--ap-wound`, line `--ap-wound-line`, diagonal stroke 6 x 8 in `--ap-text-on-dark`, 2 px. They fill from the left.
 - **States:** 0, some and up to 6 wounds drawn. All wounds taken (defeated), more than 6, and editing: G12, G13. Hostile, seen by a player: no circles and no defense, G24.

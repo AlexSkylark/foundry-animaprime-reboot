@@ -17,7 +17,8 @@ vi.mock("../../src/net/queries.mjs", () => ({
   },
 }));
 const { QueryError, askGM } = await import("../../src/net/queries.mjs");
-const { createPlay, request } = await import("../../src/apps/play.mjs");
+const { createPlay } = await import("../../src/apps/play.mjs");
+const { request } = await import("../../src/apps/request.mjs");
 
 const ANSWER = { message: "ChatMessage.a", state: "committed", notices: [] };
 
@@ -25,6 +26,7 @@ let told;
 let isAgain;
 let setTargets;
 let chooseOptions;
+let rollOpened;
 let play;
 
 function actorOf(id, type) {
@@ -84,7 +86,8 @@ beforeEach(() => {
   });
   askGM.mockReset().mockResolvedValue(ANSWER);
   chooseOptions = vi.fn(async () => ({ targets: [{ strikeDice: 1 }] }));
-  play = createPlay(chooseOptions);
+  rollOpened = vi.fn(async () => "rolled");
+  play = createPlay(chooseOptions, rollOpened);
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -182,6 +185,58 @@ describe("useItem", () => {
   });
 });
 
+describe("a card with a script", () => {
+  const OPENED = { message: "ChatMessage.b", state: "choosing", notices: [] };
+  const NOT_OPENED = { message: null, state: null, notices: [] };
+  let strike;
+  beforeEach(() => (strike = itemOf(hero, "strike", { hasScripts: true })));
+
+  it("is opened by the GM's client before anything is chosen, and then chosen for", async () => {
+    askGM.mockResolvedValueOnce(OPENED);
+    expect(await play.useItem(strike)).toBe("rolled");
+    const data = { open: true, unit: hero.uuid, item: strike.uuid, targets: [{ unit: foe.uuid }] };
+    expect(askGM).toHaveBeenCalledExactlyOnceWith("useAction", { ...data, mode: "core.messageMode" }, { id: "id1" });
+    expect(rollOpened).toHaveBeenCalledExactlyOnceWith({
+      ...{ uuid: OPENED.message, item: strike, choices: undefined },
+      unit: expect.objectContaining({ id: hero.uuid }),
+      targets: [expect.objectContaining({ token: foe })],
+    });
+    // It is paid and knows whom it is aimed at.
+    expect(setTargets).toHaveBeenCalledExactlyOnceWith([]);
+    expect(chooseOptions).not.toHaveBeenCalled();
+  });
+
+  it("asks as ever when it does nothing before the roll, and costs nothing when that dialog is closed", async () => {
+    askGM.mockResolvedValueOnce(NOT_OPENED);
+    expect(await play.useItem(strike)).toBe(ANSWER);
+    expect(askGM.mock.calls.map(([, { open }]) => open)).toEqual([true, undefined]);
+    expect(rollOpened).not.toHaveBeenCalled();
+    askGM.mockReset().mockResolvedValueOnce(NOT_OPENED);
+    setTargets.mockReset();
+    chooseOptions.mockResolvedValue(null);
+    expect(await play.useItem(strike)).toBeNull();
+    expect(askGM).toHaveBeenCalledOnce();
+    expect(setTargets).not.toHaveBeenCalled();
+  });
+
+  it("shows no dialog when its requirements refuse it, or nobody answered", async () => {
+    askGM.mockRejectedValueOnce(new QueryError("refused", "Needs a friend"));
+    expect(await play.useItem(strike)).toBeNull();
+    askGM.mockRejectedValueOnce(new QueryError("noAnswer", "Silence"));
+    expect(await play.useItem(strike)).toBeNull();
+    expect(told).toEqual(["Needs a friend"]);
+    expect([chooseOptions, rollOpened, setTargets].map(({ mock }) => mock.calls.length)).toEqual([0, 0, 0]);
+  });
+
+  it("passes the choices of a macro on, and leaves the user's targets alone", async () => {
+    askGM.mockResolvedValueOnce(OPENED);
+    const choices = { targets: [{ strikeDice: 2 }] };
+    await play.useItem(strike, { targets: [foe], choices });
+    expect(rollOpened.mock.lastCall[0].choices).toBe(choices);
+    expect(setTargets).not.toHaveBeenCalled();
+  });
+});
+
 it("rollLuck asks for one, with the token it is told or finds", async () => {
   await play.rollLuck(hero);
   expect(askGM.mock.lastCall.slice(0, 2)).toEqual(["rollLuck", { unit: hero.uuid, mode: "core.messageMode" }]);
@@ -225,7 +280,9 @@ it("has a text in both languages for every reason and notice", () => {
     "net/action-logic.mjs",
     "net/use-action.mjs",
     "net/on-demand.mjs",
+    "net/scripted-action.mjs",
     "apps/play.mjs",
+    "apps/request.mjs",
   ].map((path) => read(`src/${path}`));
   const named = [...source.join("").matchAll(/refusal\("(\w+)"/g)].map(([, key]) => `Refusal.${key}`);
   const reasons = ["none", "wrongType", "mixedSides", "tooMany", "completed", "self"].map(

@@ -9,6 +9,8 @@ import {
   migrateStrike,
 } from "../../src/data/migrations.mjs";
 import { parseRollNotation } from "../../src/rules/dice.mjs";
+import { emptyScript } from "../../src/scripting/registry.mjs";
+import { validateScript } from "../../src/scripting/validate.mjs";
 
 const root = new URL("../../packs-src/", import.meta.url);
 const cards = fs.readdirSync(root).flatMap((pack) =>
@@ -46,11 +48,12 @@ const FIELDS = {
 };
 const NUMBERS = ["cost", "sdl", "targets"];
 
-it("lets only a GM say which card is the basic maneuver, and which can bring back the knocked out", () => {
+it("lets only a GM say which card is the basic maneuver, which can bring back the knocked out, and write scripts", () => {
   const manifest = JSON.parse(fs.readFileSync(new URL("../../system.json", import.meta.url), "utf8"));
   for (const type of ACTION_TYPES) {
     const marks = type === "maneuver" ? ["basicManeuver", "raisesFallen"] : ["raisesFallen"];
-    expect(manifest.documentTypes.Item[type].gmOnlyFields, type).toEqual(marks);
+    const scripts = ["script", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"];
+    expect(manifest.documentTypes.Item[type].gmOnlyFields, type).toEqual([...marks, ...scripts]);
   }
 });
 
@@ -73,11 +76,20 @@ describe.each(cards)("$path", ({ card }) => {
 
   it("is stored in the new shape", () => {
     const { system } = card;
-    expect(Object.keys(system).sort()).toEqual([...COMMON_FIELDS, ...FIELDS[card.type]].sort());
+    const fields = [...COMMON_FIELDS, ...FIELDS[card.type], ...("script" in system ? ["script"] : [])];
+    expect(Object.keys(system).sort()).toEqual(fields.sort());
     for (const key of NUMBERS) if (key in system) expect(system[key]).toBeTypeOf("number");
     if ("range" in system) expect(["short", "long"]).toContain(system.range);
     const migrate = migrations[card.type] ?? migrateAction;
     expect(migrate(structuredClone(system))).toEqual(system);
+  });
+
+  it("has a script that runs and is written whole, or none, and no text of an old one", () => {
+    const { script, scriptValidations, scriptBeforeResolve, scriptAfterResolve } = card.system;
+    expect(scriptValidations + scriptBeforeResolve + scriptAfterResolve).toBe("");
+    if (!script) return;
+    expect(Object.keys(script)).toEqual(Object.keys(emptyScript()));
+    expect(validateScript(script, { actionType: card.type })).toEqual([]);
   });
 
   it("has a roll the rules can read, if it rolls", () => {

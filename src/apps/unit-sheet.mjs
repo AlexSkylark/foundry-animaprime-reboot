@@ -11,7 +11,7 @@ import { conditionsOf } from "../data/actor-models.mjs";
 import { actingUnitOf, isFallen, sideOnSheet } from "../documents/units.mjs";
 import { ActorWindow, FIGHT_EVENTS, allConditions } from "./actor-window.mjs";
 import { cardCheck } from "./card-check.mjs";
-import { request } from "./play.mjs";
+import { request } from "./request.mjs";
 import { COUNTS, PART_CONTENT, POOLS, listOf } from "./unit-parts.mjs";
 
 const { DialogV2 } = foundry.applications.api;

@@ -22,6 +22,7 @@ const fields = await vi.hoisted(async () => {
   return made;
 });
 const { chatModels } = await import("../../src/data/chat-models.mjs");
+const { itemModels } = await import("../../src/data/item-models.mjs");
 
 /** Every field of a schema, with its path. */
 function* walk(schema, path) {
@@ -53,6 +54,13 @@ describe("a card refuses what no roll can give", () => {
     expect(options.validate(0)).toBe(true);
   });
 
+  it("longer notes than a card holds, together", () => {
+    const { validate } = at("strike.notes");
+    const notes = (...lengths) => lengths.map((length) => ({ text: "a".repeat(length), target: null }));
+    expect(validate(notes(500, 500))).toBe(true);
+    expect(validate(notes(500, 501))).toBe(false);
+  });
+
   it("more dice than a pool lists, together or not rolled", () => {
     const { validate } = at("strike.targets.element.pool");
     expect(validate({ ability: 300, strike: 300 })).toBe(true);
@@ -76,4 +84,12 @@ describe("a card refuses what no roll can give", () => {
     expect(listed.length).toBeGreaterThan(6);
     expect(numbers.length).toBeGreaterThan(15);
   });
+});
+
+it("a card has scripts when any of its slots has a block", () => {
+  const { get } =
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(itemModels.power.prototype), "hasScripts") ?? {};
+  const has = (slots) => get.call({ script: { version: 1, requirements: [], before: [], after: [], ...slots } });
+  expect(["requirements", "before", "after"].map((slot) => has({ [slot]: [{}] }))).toEqual([true, true, true]);
+  expect(has({})).toBe(false);
 });

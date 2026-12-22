@@ -4,7 +4,7 @@ Single source of truth for status. Updated by the orchestrator at the end of eve
 
 States: `ready` (can start now) · `blocked` (says on what) · `in progress` · `in gate` · `done`
 
-_Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 021, 023, 024, 025 and 026 done; 014, 028 and 030 in progress. The system has loaded in Foundry 14.371._
+_Last updated: 2026-12-22. Ten teams at work; the state of each package is in the tables. The system has loaded in Foundry 14.371._
 
 ## Waiting on the owner
 
@@ -16,7 +16,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 | O4 | Keep id `animaprime`? (ADR-0002) | yes | 2026-12-22: no. New id `animaprime-reboot`; legacy worlds need a converter (WP-053) |
 | O5 | Script language (ADR-0005) | yes | 2026-12-22: visual blocks with control flow, GM only |
 | O6 | Rule questions Q1–Q28 | yes | 2026-12-22: Q13–Q16, Q18–Q22, Q24, Q28 answered; Q26 and Q27 left as they are. Q1–Q6, Q10–Q12, Q25 and Q29 answered; Not brought: Q7, Q9, Q17, Q23 |
-| O7 | Icon source / licence | no |  |
+| O7 | Icon source / licence | no | 2026-12-22: the owner is having icons for the basic actions made with ChatGPT |
 | O8 | Hosting for releases | yes | 2026-12-22: GitHub, `FoundryVTT-AnimaPrimeReboot`; private; first push 2026-12-22 (`03f0f6b`), full history. Releases, public visibility and force pushes are still asked |
 | O10 | Six conversion questions from WP-003 (end of its Result) | no | needed by WP-053; question 3 by WP-018 |
 | O9 | Standing permission to commit | yes | 2026-12-22: yes, each accepted package, and pushing it to the private repository |
@@ -39,18 +39,18 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 | 013 | Query layer | engine | done | [WP-013](packages/WP-013-query-layer.md) |
 | 014 | Action pipeline, reroll, commit | engine | done | [WP-014](packages/WP-014-action-pipeline.md); K1–K17 pass in Foundry but K7, which waits for WP-044 |
 | 015 | Chat message sub-types | engine | done | [WP-015](packages/WP-015-chat-message-types.md); J1–J5 observed |
-| 016 | Combat and Combatant documents | engine | gate | [WP-016](packages/WP-016-combat-documents.md); follow-ups and the owner's answers (Q47–Q50) built (`931ce7d`), second look running; C1–C11 left |
-| 017 | Actor and token lifecycle | engine | gate | [WP-017](packages/WP-017-actor-token-lifecycle.md); built (`931ce7d`); L1–L7 left |
+| 016 | Combat and Combatant documents | engine | gate | [WP-016](packages/WP-016-combat-documents.md); all of the owner's answers built (`7b4416f`), gate of the additions running; C1–C14 left |
+| 017 | Actor and token lifecycle | engine | gate | [WP-017](packages/WP-017-actor-token-lifecycle.md); built (`7b4416f`), gate of the additions running; L1–L8 left |
 | 018 | Script blocks: format, interpreter, converter | engine | done | [WP-018](packages/WP-018-script-blocks.md) |
-| 019 | Boosts and condition effects | engine | blocked: gate of 016 |  |
+| 019 | Boosts and condition effects | engine | in progress | [WP-019](packages/WP-019-boosts.md) |
 | 020 | Apply the owner's turn-order decisions | engine | done | [WP-020](packages/WP-020-owner-turn-order-decisions.md) |
 | 021 | Apply the owner's strike decisions | engine | done | [WP-021](packages/WP-021-owner-strike-decisions.md) |
-| 022 | Scripts in the action pipeline | engine | in progress | [WP-022](packages/WP-022-scripts-in-the-pipeline.md) |
+| 022 | Scripts in the action pipeline | engine | gate | [WP-022](packages/WP-022-scripts-in-the-pipeline.md); built (`7b4416f`); N1–N9 left |
 | 023 | Apply the owner's rule decisions, round 3 | engine | done | [WP-023](packages/WP-023-rule-decisions.md); not run in Foundry |
 | 024 | More script blocks, from the effect catalogue | engine | done | [WP-024](packages/WP-024-more-script-blocks.md); not run in Foundry |
 | 025 | Tokens, actors and sides | engine | done | [WP-025](packages/WP-025-tokens-actors-and-sides.md); I1–I3 observed |
 | 026 | Recovering from a lost connection | engine | done | [WP-026](packages/WP-026-connection-recovery.md); third gate passed; not tried on The Forge |
-| 027 | Cards that fire by themselves, last, ask, or change turns | engine | blocked: 016, 022 |  |
+| 027 | Cards that fire by themselves, last, ask, or change turns | engine | in progress | [WP-027](packages/WP-027-triggers-durations-choices-turns.md); merged after 019 |
 | 028 | Recommended cost | engine | done | [WP-028](packages/WP-028-recommended-cost.md); shown by WP-035 and 042; three open points in [the design](../docs/recommended-cost.md) §6 |
 
 ## Phase 3 — Interface
@@ -59,17 +59,17 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 | --- | --- | --- | --- | --- |
 | 030 | Design system from proofs | interface | done | [WP-030](packages/WP-030-design-system.md); gap proposals pre-approved; not yet seen on a screen |
 | 031 | Shared components | interface | done | [WP-031](packages/WP-031-shared-components.md); gate passed, D1–D6 go with WP-032; `game["animaprime-reboot"].gallery()` |
-| 032 | Character sheet | interface | gate | [WP-032](packages/WP-032-character-sheet.md); built and seen in Foundry (`6574d72`) |
-| 033 | Adversity, ally, vehicle sheets | interface | in progress | [WP-033](packages/WP-033-034-other-sheets.md) |
-| 034 | Goal sheet | interface | in progress | [WP-034](packages/WP-033-034-other-sheets.md); after 033 |
-| 035 | Item sheets | interface | in progress | [WP-035](packages/WP-035-item-sheets.md) |
-| 036 | Combat tracker | interface | in progress | [WP-036](packages/WP-036-combat-tracker.md) |
-| 037 | Roll dialogs | interface | blocked: 014 |  |
-| 038 | Chat cards | interface | blocked: 015, 031 |  |
-| 039 | Cards on the hotbar, row of basic actions | interface | in progress | [WP-039](packages/WP-039-hotbar-actions.md); built (`abd7cad`), not yet seen in Foundry (M1–M10) |
+| 032 | Character sheet | interface | done | [WP-032](packages/WP-032-character-sheet.md); gate passed; E1 goes to WP-035, E3 to E5 to WP-033 |
+| 033 | Adversity, ally, vehicle sheets | interface | gate | [WP-033](packages/WP-033-034-other-sheets.md); built, not yet seen in Foundry (section O of the smoke checklist) |
+| 034 | Goal sheet | interface | gate | [WP-034](packages/WP-033-034-other-sheets.md); built, not yet seen in Foundry (section O of the smoke checklist) |
+| 035 | Item sheets | interface | gate | [WP-035](packages/WP-035-item-sheets.md); built, not yet seen in Foundry (20 steps in the package); fields for the cost and the category are with lead-engine |
+| 036 | Combat tracker | interface | gate | [WP-036](packages/WP-036-combat-tracker.md); built, not yet seen in Foundry (16 steps in the package) |
+| 037 | Roll dialogs | interface | in progress | [WP-037](packages/WP-037-038-dialogs-and-chat-cards.md) |
+| 038 | Chat cards | interface | in progress | [WP-038](packages/WP-037-038-dialogs-and-chat-cards.md); after 037 |
+| 039 | Cards on the hotbar, row of basic actions | interface | in progress | [WP-039](packages/WP-039-hotbar-actions.md); built (`abd7cad`), being tried in Foundry (M1–M10) |
 | 040 | GM tools | interface | blocked: 014 |  |
 | 041 | Settings and localization completion | interface | blocked: Phase 3 |  |
-| 042 | Visual script editor | interface | blocked: 022, 031 |  |
+| 042 | Visual script editor | interface | in progress | brief on branch `wp/042-script-editor` |
 | 043 | Multi-language support | interface | blocked: 015, 041 | Owner's request, 2026-12-22 |
 
 ## Phase 4 — Release
@@ -79,7 +79,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 | 050 | Smoke suite and playtest script | quality | blocked: G2 |  |
 | 051 | Budget and API-hygiene audit | quality | blocked: G3 |  |
 | 052 | CI and release pipeline | quality | blocked: O8 | Draft workflows exist, never run |
-| 053 | Legacy world conversion and rehearsal | engine, quality | blocked: 012, G2 | Grew with ADR-0002: a converter is now needed |
+| 053 | Legacy world conversion and rehearsal | engine, quality | in progress | brief on branch `wp/053-world-converter`; converter first, rehearsal after G2 |
 | 054 | User documentation | interface | blocked: G3 |  |
 
 ## Gates

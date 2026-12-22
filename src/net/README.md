@@ -9,14 +9,18 @@ The one channel through which a client asks the GM's client to act (ADR-0004, AD
 | `on-demand.mjs` | Handlers that are registered in `init` and loaded when first used |
 | `use-action.mjs` | The queries `useAction`, `checkSkill`, `rollLuck`, `rerollCard`, `commitCard`: fetch, ask the logic, write once. GM's client only |
 | `action-logic.mjs` | What an action costs and does, from plain numbers and faces. No Foundry; the place for every such decision. GM's client only |
+| `scripted-action.mjs` | What a card's script does in an action, with the interpreter: requirements, before, after, and a card that is opened before its roll. Loaded by `use-action.mjs` when it is needed. No Foundry; dice through a function it is given |
+| `ledger.mjs` | The numbers and conditions of everybody in an action while it is worked out. No Foundry |
 | `action-checks.mjs` | What speaks against an action before anything is chosen; asked on both clients. No Foundry |
 | `fight.mjs` | The queries `startFight`, `takeTurn`, `endTurn`, `cancelTurn`, `nextRound`, `endFight`, `settleFight`: one step of the turn order each, with all that follows from it. GM's client only |
 | `turn-gate.mjs` | Whether a unit may use a card now: in a fight, standing, by turn and use limit; asked on both clients. And what to write down once it did |
 | `turn-watch.mjs` | Asks for `settleFight` after a change that touches the turn order: a unit that joins, is hidden, deleted, on another side. GM's client only |
-| `beings.mjs` | Units as plain numbers, and changes back into updates |
+| `beings.mjs`, `pools.mjs` | Units and cards as plain values; where each number is stored |
+| `writes.mjs` | What was worked out as updates, effects given and taken, and defeat marks. GM's client only |
 | `sides.mjs` | The query `changeSide` |
 | `basic-actions.mjs` | The queries `settleActor` (basic cards for a new actor, the mark for a copy of the basic maneuver) and `restoreBasics`. GM's client only |
 | `actor-names.mjs` | The query `renameTokens`: tokens, combatants and prototype follow the name of their actor. GM's client only |
+| `number-notice.mjs` | Tells every GM on the screen when a player changes a number of a unit. A second copy of the watch adds no second notice |
 | `actor-watch.mjs` | Asks for `settleActor` and `renameTokens` after a change, and at the start. It notes the names of all actors, which a second copy of it does as well |
 | `window.mjs` | Picks one window when a GM has Foundry open more than once |
 | `connection.mjs` | Notices a lost connection, gets it back, reloads the page. The only file that may use `game.socket` (a test guards it) |
@@ -53,7 +57,7 @@ An id stands for one request with one set of choices. Every repeat gets the firs
 - `user` is the asker, vouched for by the server.
 - The same request id from the same user for the same query runs once. The last 500 per user are remembered, in memory: reloading the GM's client forgets them, as does a change of active GM or window.
 
-Handlers that no player's client needs go into `src/gm.mjs`, a file of its own in the build. `src/animaprime.mjs` registers them in `init` by name through `onDemand`, and a GM's client starts loading the file in `ready`. When it does not come within 5 s, or at all, the request is refused (`ANIMAPRIME.Query.NotLoaded`: nothing was done), and the next one loads it anew, under another address, since some browsers remember a failure. So nothing in `src/gm.mjs` or what only it imports may hold state: there may be two copies.
+Handlers that no player's client needs go into `src/gm.mjs`, a file of its own in the build. `src/animaprime.mjs` registers them in `init` by name through `onDemand`, and a GM's client starts loading the file in `ready`. When it does not come within 5 s, or at all, the request is refused (`ANIMAPRIME.Query.NotLoaded`: nothing was done), and the next one loads it anew, under another address, since some browsers remember a failure. So nothing in `src/gm.mjs` or what only it imports may hold state: there may be two copies. It has two more files beside it, `src/gm-fights.mjs` and `src/gm-actors.mjs`, loaded with it in the same way.
 
 What a handler must do:
 
@@ -63,6 +67,18 @@ What a handler must do:
 - Recognise from stored state that it already ran (a message `committed`, a turn already taken), because the memory above can be lost. When it creates a message, give it `_id: requestId` with `keepId: true` in the same `applyChanges` call. Then look for that message first, and return its result if it is there. Without that look the server still refuses the whole second write, but the asker gets `failed` for something that was done.
 - Read, decide and write without waiting in between, and write everything with one `applyChanges` call. Only that call has a deadline and checks that this client still answers. Two different values for the same field throw: add them up first.
 - Never wait for a person or an animation, and never call `askGM`: the queue would stop for everyone.
+
+## A card with a script
+
+`useAction` takes three forms. Their answers are the same, `{ message, state, notices }`.
+
+| Data | What it does |
+| --- | --- |
+| `{ unit, item, targets, style, mode }`, each target with its dice | Uses the card. Refused with `Refusal.CardChanged` if its script does something before the roll |
+| `{ open: true, unit, item, targets, mode }` | Checks the card and the requirements of its script. If the script does something before the roll, that is done and paid, and `message` is a card in the state `choosing`. If not, nothing is written and `message` is null: go on with the first form |
+| `{ message, style, targets }` | Rolls a card in the state `choosing`. The targets are in the order of `system.aimed`, those that are gone included |
+
+`game["animaprime-reboot"].useItem` does the first two steps by itself; `finishCard(message, { choices })` goes on with a card that waits, as the button on it does. Both are in `src/apps/playing.mjs`, loaded when somebody plays.
 
 ## Moving a fight
 

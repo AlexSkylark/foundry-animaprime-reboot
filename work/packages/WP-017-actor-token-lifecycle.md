@@ -90,8 +90,9 @@ The ticks above mean: shown by tests and by the installed client classes in Node
 | A new vehicle has no side, so it is hostile | Friendly | WP-025 |
 | Every created actor gets cards and defaults, imports, duplicates and compendium entries too, so a duplicate had its basic cards twice; with two GMs everyone did | Only a new actor without cards, once; defaults only where nothing is given | acceptance |
 | Every token created shows its name on hover, whatever was set | The prototype says so, and a GM may set it otherwise | plain bug |
-| A token whose name lacks the actor's gets "undefined"; renaming one copy renames all | It keeps its name; a copy renames its own token | T7 |
-| The prototype always takes the new name | Not when it is called something else or less: "Stranger" and "Count" for "Count Orlok" stay | it would show the players the real name |
+| A token whose name lacks the actor's gets "undefined"; renaming one copy renames all | Linked, it takes the actor's name whole; unlinked, it keeps its own. A copy renames its own token | T7, Q52 |
+| The prototype always takes the new name | Not when it is unlinked and called something else or less: "Stranger" and "Count" for "Count Orlok" stay | it would show the players the real name (Q52) |
+| When a player changes a number: a chat message for everybody, deleted after 5 seconds | A notice on the screen of every GM | Q53 |
 | "Refresh" deletes and creates in two steps | One write, after a look at what goes | — |
 
 ### Checks
@@ -111,11 +112,21 @@ The ticks above mean: shown by tests and by the installed client classes in Node
 - **F4:** `tests/net/gm-start.test.mjs` runs the entry's own `ready` on a GM's page and on a player's: both watches start once, and not for a player. `basic-actions.test.mjs` has a compendium that never answers: refused within the time limit, the next request is not held up, and the cards come later.
 - Checks: 17 mutations of these changes and of the start in `src/animaprime.mjs`, none survives, the control passes before and after. The runs with the installed client classes give the same as before. Commit `6574d72` with only these files: 2180 tests pass; two test files that need npm packages the copy lacks pass in the shared tree. `gm.mjs` grows by 109 bytes. In the shared tree lint, boundaries, i18n and format pass, and so did all 2320 tests; a test of WP-022 that was being written then failed.
 
+### After the owner's answers
+
+2026-12-22, rules-spec Q52 and Q53.
+
+- **Names:** each token, combatant and prototype is asked whether it is linked to the actor. Linked, it takes the new name whole, a name of its own included ("Ana (hurt)" too). Unlinked, everything is as before.
+- **Notice:** `src/net/number-notice.mjs`, started by `watchActors`, so in the file that only a GM's page loads. "Ana changed Goblin (2): Charge Dice 5, Counter 2". One notice for a player and a unit, a second after the last click, with the last value of every number changed meanwhile. The counter has the name the GM gave it. Foundry escapes what goes into the text. The numbers are those of the package, and the maximum charge of a vehicle.
+- It does not ask whether the padlock is open. An owner can change numbers on a locked sheet past the sheet, on the token's bars or in the console, and the GM hears of that too.
+- Checks: 30 mutations of this code, none survives, the control passes before and after. With the installed client classes: a player's changes of a world actor and of an unlinked copy arrive as expected, with two watches one notice; renaming an actor with linked, unlinked and masked tokens in a fight; the earlier runs differ only where a linked token had a name of its own. Commit `abd7cad` with only these files: 2216 tests pass (two test files need npm packages the copy lacks; they pass in the shared tree). In the shared tree all 2476 tests, lint, boundaries, i18n and format pass. This adds 1.3 kB to what a GM's page loads on demand and nothing to what every client loads.
+- That a GM's file loaded twice gives one notice depends on `src/gm-actors.mjs` of WP-022. In a commit without that file there would be two.
+
 ### Not verified
 
 - Everything in a running Foundry: the steps below. In particular the real server, several clients, `gmOnlyFields`, and loading `new-actor` from `dist/`.
 - A rename made while no GM is connected, or whose request fails, is not followed later: nothing stores the old name.
-- The tokens of a duplicate ("Goblin (Copy)", its tokens "Goblin") follow its new name only if the copy was made in the language of the active GM's client or in English. That client cannot know others, so then the tokens keep their name. The same for the copy of a copy. It could be made certain by a mark set where the copy is made.
+- The unlinked tokens of a duplicate ("Goblin (Copy)", its tokens "Goblin") follow its new name only if the copy was made in the language of the active GM's client or in English. That client cannot know others, so then the tokens keep their name. The same for the copy of a copy. Accepted by the orchestrator.
 - A token that a macro renames right after its actor, `await actor.update({ name }); await token.update({ name })`, ends with the actor's name (F2, accepted): our write was worked out before.
 - A module that creates an actor first and gives it cards afterwards ends up with both: the basic cards come in between.
 - If `new-actor.mjs` cannot be loaded, because the connection fails, no actor is created. A part of a grant that a module vetoes is not tried again.
@@ -123,10 +134,9 @@ The ticks above mean: shown by tests and by the installed client classes in Node
 - Restoring on an adversity whose unlinked copy had changed a basic card leaves that copy with its changed card and the fresh one. Foundry's doing; restoring on the copy puts it right.
 - A core tracker shows the old name of a renamed token until the fight changes. WP-036 should take names from the unit (`nameOf`).
 
-### For the owner
+### Answered by the owner
 
-1. **An actor made with traits only** (no action cards) gets the basic cards. Built so, because the traits do not make it ready to play. Right?
-2. **A token with a name of its own**, "Stranger" for "Count Orlok", keeps it when the actor is renamed. The old system wrote the real name into new tokens. Right?
+An actor with traits only gets the basic cards. A token follows its actor's name if it is linked, and keeps a name of its own if not (Q52).
 
 ### For other packages
 
@@ -136,7 +146,7 @@ The ticks above mean: shown by tests and by the installed client classes in Node
 - **WP-034, I16:** that tokens disagree is `sideOnSheet` answering null (WP-025); nothing new here.
 - **Orchestrator:** `gm.mjs` is full (see the sizes). WP-019 and 022 need either a higher limit or a second file; the actor queries and their watch, about 4 kB, could be one, for nobody waits for them.
 
-### Steps for Foundry (L1 to L7)
+### Steps for Foundry (L1 to L8)
 
 World `animaprime-reboot-test`, a GM and a player who may create actors (Foundry's permission "Create New Actors"), in separate browser profiles; for L3 a second GM. `npm run build` with the world closed, so that the compendia are rebuilt. Paste the script on every page.
 
@@ -145,9 +155,10 @@ World `animaprime-reboot-test`, a GM and a player who may create actors (Foundry
 3. **L3:** second GM connected, and the first GM with a second window: `await wp017.make("ally", "twice")` on any page: 7 cards, not 14.
 4. **L4:** both GMs log out. Player: `await wp017.make("character", "mine")` and look: `NEW 0`, linked, friendly. A GM joins: 7 cards, the maneuver with `*`, on both pages. Player: drag _Basic Maneuver_ from the compendium onto their actor, and duplicate the actor: the maneuver gets its `*` each time.
 5. **L5:** GM: delete all cards of one actor, reload: it stays without.
-6. **L6 (I18):** GM: `await wp017.map()`, `wp017.tokens()`; then rename, by the sheet or the console, each followed by `wp017.tokens()` on both pages: `wp017.find("adversity").update({ name: "WP017 orc" })`, `wp017.copy("WP017 orc").update({ name: "Zed" })`, `wp017.find("character").update({ name: "WP017 heroine" })`. Expect the lines below. As the player, rename their own actor: its tokens follow.
+6. **L6 (I18):** GM: `await wp017.map()`, `wp017.tokens()`; then rename, by the sheet or the console, each followed by `wp017.tokens()` on both pages: `wp017.find("adversity").update({ name: "WP017 orc" })`, `wp017.copy("WP017 orc").update({ name: "Zed" })`, `wp017.find("character").update({ name: "WP017 heroine" })`. Expect the lines below: "Hero" is linked and takes the name of the character, "Boss" is unlinked and stays. As the player, rename their own actor: its tokens follow.
 7. **L7:** `v = wp017.find("vehicle")`, `a = await wp017.ask("restoreBasics", { actor: v.uuid })`, `ids = a.value.replaced.map(({ id }) => id)`, then twice `await wp017.ask("restoreBasics", { actor: v.uuid, replace: ids })`: done, then "have changed in the meantime". The same on `wp017.copy("Zed")`: its base actor keeps its cards. Player on their own actor: refused, and allowed after the GM sets `system.enableEdit`.
-8. GM: `await wp017.cleanup()`, and delete what was imported.
+8. **L8 (Q53):** a player's character, open with the padlock. Player: press + on a pool four times quickly, then − on the wounds. Every GM's page shows one notice with both numbers and their last values, for about 5 seconds; the player's page and the chat show nothing. Again on an unlinked copy the player owns: it is called like its token. Player uses a card, GM presses +: no notice. Give the counter the name `<b>x</b>` and press + as the player: the notice shows the tags as text. Once more with Foundry in Portuguese.
+9. GM: `await wp017.cleanup()`, and delete what was imported.
 
 ```
 WP017 adversity | WP017 adversity; 30; false; -1 | 7: Basic Maneuver*, Basic Attack, Confront Challenge, Focus Mind, Movement, Power Strike, Tactical Assist
@@ -159,7 +170,7 @@ WP017 vehicle | WP017 vehicle; 30; true; 1 | 6: Offensive Maneuvers*, Ramming, P
 placed    Angry WP017 adversity (2) | Boss | Hero [WP017 character] | WP017 adversity | WP017 character
 orc       Angry WP017 orc (2) | Boss | Hero [WP017 character] | WP017 character | WP017 orc
 Zed       Angry WP017 orc (2) | Boss | Hero [WP017 character] | WP017 character | Zed
-heroine   Angry WP017 orc (2) | Boss | Hero [WP017 heroine] | WP017 heroine | Zed
+heroine   Angry WP017 orc (2) | Boss | WP017 heroine | WP017 heroine | Zed
 ```
 
 ```js

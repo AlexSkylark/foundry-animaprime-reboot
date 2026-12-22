@@ -1,0 +1,289 @@
+/*
+ * The combat tracker (docs/visual-identity.md, G23 and G24). Its header is Foundry's, on the ground of the sidebar; below
+ * it stand our panels. Foundry styles its rows by `.combatant`, so what it sets for them is set again.
+ */
+@layer system.animaprime.apps {
+  .animaprime.combat-sidebar {
+    &:not(.sidebar-popout),
+    > .window-content {
+      gap: 0;
+    }
+
+    .combat-tracker-header {
+      padding-block-end: var(--ap-space-2);
+    }
+
+    .encounters {
+      flex-wrap: wrap;
+    }
+
+    .encounter-title {
+      text-align: center;
+    }
+
+    [aria-busy] {
+      opacity: 0.6;
+    }
+  }
+
+  .ap-now {
+    flex: none;
+    padding: var(--ap-space-2) var(--ap-space-3);
+    border-block: var(--ap-line-width) solid var(--ap-line);
+    background: var(--ap-selection);
+
+    &:focus-visible {
+      outline: var(--ap-line-width-glyph) solid var(--ap-ring);
+      outline-offset: calc(-1 * var(--ap-line-width-glyph));
+    }
+
+    .ap-buttons {
+      margin-block-start: var(--ap-space-2);
+    }
+  }
+
+  .ap-now__text {
+    margin: 0;
+    font-size: var(--ap-size-value);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+
+  /* Two buttons share the narrow sidebar. */
+  :is(.ap-now, .ap-tracker__steps) .ap-button {
+    min-inline-size: 0;
+  }
+
+  .ap-tracker__steps:not([hidden]) {
+    flex: none;
+    padding: var(--ap-space-2) var(--ap-space-3);
+    border-block-start: var(--ap-line-width) solid var(--ap-line);
+  }
+
+  .ap-tracker {
+    scrollbar-color: var(--ap-scroll-thumb) var(--ap-scroll-track);
+
+    > section:not(:has(li)) {
+      display: none;
+    }
+
+    ol {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .ap-label {
+      padding: var(--ap-space-3) var(--ap-space-2) var(--ap-space-1);
+      border: 0;
+    }
+  }
+
+  /* It stays in sight while its team is scrolled. */
+  .ap-band {
+    position: sticky;
+    z-index: 1;
+    inset-block-start: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--ap-space-2);
+    margin: 0;
+    padding: var(--ap-space-1) var(--ap-space-2);
+    border: var(--ap-line-width-glyph) solid transparent;
+    background: var(--ap-card-maneuver) border-box;
+    color: var(--ap-text-on-dark);
+    font-family: var(--ap-font-display);
+    font-size: var(--ap-size-title);
+    font-weight: 700;
+    line-height: 1.2;
+    text-shadow: none;
+
+    &[data-application-part="hostile"] {
+      background-image: var(--ap-card-strike);
+    }
+
+    &[data-choosing] {
+      border-color: var(--ap-accent);
+    }
+
+    > i {
+      font-size: var(--ap-size-value);
+    }
+  }
+
+  .ap-band__note {
+    margin-inline-start: auto;
+    font-family: var(--ap-font-body);
+    font-size: var(--ap-size-note);
+  }
+
+  .ap-unit {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--ap-space-2);
+    min-block-size: 48px;
+    margin: 0;
+    padding: var(--ap-space-1) var(--ap-space-2);
+    border-block-end: var(--ap-line-width) solid var(--ap-line-on-dark);
+    border-radius: 0;
+    color: var(--ap-text-on-dark);
+    font-size: var(--ap-size-note);
+    line-height: var(--ap-leading-body);
+    cursor: var(--cursor-pointer);
+
+    &:is(:hover, .hover) {
+      background: var(--ap-hover);
+    }
+
+    &.active {
+      background: var(--ap-selection);
+
+      &::before {
+        border: 0;
+        border-inline-start: var(--ap-line-width-glyph) solid var(--ap-accent);
+        border-radius: 0;
+      }
+    }
+
+    &[data-fallen] .ap-unit__picture > img {
+      filter: grayscale(1);
+    }
+  }
+
+  .ap-unit__divider {
+    margin: 0;
+    padding: var(--ap-space-1) var(--ap-space-2);
+    border-block-end: var(--ap-line-width) solid var(--ap-line);
+    color: var(--ap-muted);
+    font-size: var(--ap-size-note);
+  }
+
+  .ap-unit__picture {
+    --cut: var(--ap-cut-box);
+
+    inline-size: 36px;
+    block-size: 36px;
+    margin-block-start: var(--ap-line-width-glyph);
+
+    > img {
+      object-position: top;
+    }
+  }
+
+  .ap-unit__side {
+    flex: none;
+    inline-size: 36px;
+    line-height: var(--ap-leading-body);
+    text-align: center;
+  }
+
+  .ap-unit__body {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .ap-unit__name {
+    justify-content: flex-start;
+    max-inline-size: 100%;
+    font-size: var(--ap-size-body);
+    font-weight: 700;
+    line-height: var(--ap-leading-body);
+    overflow-wrap: anywhere;
+    text-align: start;
+
+    [data-acted] & {
+      color: var(--ap-muted);
+    }
+
+    [data-fallen] & {
+      text-decoration: line-through;
+    }
+  }
+
+  .ap-unit__line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ap-space-1) var(--ap-space-2);
+    padding-block: var(--ap-line-width-glyph);
+
+    .ap-readouts {
+      gap: 0 var(--ap-space-3);
+    }
+
+    .ap-button {
+      --cut: var(--ap-cut-step);
+      --inset: 2px;
+
+      min-inline-size: 0;
+      min-block-size: 26px;
+      margin-inline-start: auto;
+    }
+
+    .ap-button__face {
+      padding-block: 0;
+    }
+  }
+
+  /* Circles of 10 px every 13. */
+  .ap-unit__wounds {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+
+    > i {
+      inline-size: var(--ap-space-gap);
+      block-size: var(--ap-space-gap);
+      border: var(--ap-line-width) solid var(--ap-accent);
+      border-radius: 50%;
+      background: var(--ap-wound-empty);
+
+      &[data-taken] {
+        border-color: var(--ap-wound-line);
+        background: var(--ap-wound);
+      }
+    }
+  }
+
+  .ap-unit__threat {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ap-space-1);
+    font-weight: 700;
+
+    > .ap-sign {
+      color: var(--ap-pool-threat);
+    }
+  }
+
+  .ap-unit__state {
+    color: var(--ap-muted);
+  }
+
+  .ap-unit__countdown {
+    padding-inline: var(--ap-space-1);
+    background: var(--ap-outcome-failure);
+    color: var(--ap-outcome-failure-text);
+  }
+
+  .ap-unit__controls {
+    display: inline-flex;
+    margin-inline-start: auto;
+
+    > button {
+      inline-size: 24px;
+      block-size: 24px;
+      color: var(--ap-muted);
+
+      &:is(:hover, [aria-pressed]) {
+        color: var(--ap-accent);
+      }
+
+      &:focus-visible {
+        outline-offset: calc(-1 * var(--ap-line-width-glyph));
+      }
+    }
+  }
+}

@@ -144,9 +144,9 @@ function addFight(id = "f") {
   fight = Object.assign(new AnimaPrimeCombat(), {
     ...{ id, uuid: `Combat.${id}`, documentName: "Combat", combatants },
   });
-  const turn = { side: "friendly", acting: null, acted: [], started: [] };
+  const turn = { side: "friendly", acting: null, acted: [], started: [], joined: [] };
   const system = {
-    ...{ round: 0, turn, uses: [], step: "", members: [] },
+    ...{ round: 0, turn, uses: [], step: "", members: [], tokens: [], entered: [] },
     get hasBegun() {
       return this.round > 0;
     },
@@ -479,12 +479,12 @@ describe("a change by the GM", () => {
 
   it("puts them right before the fight has begun too", async () => {
     addFight("g");
-    addCombatant(hero);
+    addCombatant(addActor("late", "character"));
     expect(needsSettling(fight)).toBe(false);
     fight.round = 3;
     expect(needsSettling(fight)).toBe(true);
     await settle();
-    expect([fight.round, fight.system.round]).toEqual([0, 0]);
+    expect([fight.round, fight.system.round, fight.system.members]).toEqual([0, 0, []]);
     expect(needsSettling(fight)).toBe(false);
   });
 
@@ -496,23 +496,24 @@ describe("a change by the GM", () => {
     expect([fight.system.turn.side, needsSettling(fight)]).toEqual(["hostile", false]);
   });
 
-  it("lets in who a GM adds, and takes out whose last combatant a GM takes out", async () => {
+  it("lets in who comes, whoever it was, and takes out whose last combatant a GM takes out", async () => {
     const all = [hero, mate, foe].map(({ uuid }) => uuid);
     expect(fight.system.members).toEqual(all);
+    expect(fight.system.tokens).toEqual(
+      [heroIn, mateIn, foeIn].map(({ token }, i) => ({ token: token.uuid, unit: all[i] })),
+    );
     const [late, goal] = [addActor("late", "adversity"), addActor("goal", "goal")];
-    const [lateIn] = [late, goal].map((actor) => addCombatant(actor));
-    // As long as nobody says that a GM did it, a player did.
-    expect([needsSettling(fight), fight.findUnit(late.uuid)?.id]).toEqual([false, late.uuid]);
-    await settle();
-    expect(written).toEqual([]);
-    await ask("endTurn");
-    expect(fight.unitsToGo).toEqual([foe.uuid]);
-    await expect(take(lateIn)).rejects.toMatchObject(refusal("Blocked.unknownCombatant"));
-
+    const goalIn = addCombatant(goal);
+    expect(needsSettling(fight)).toBe(false);
+    const lateIn = addCombatant(late);
+    expect(needsSettling(fight)).toBe(true);
     const { step } = fight.system;
-    await settle([late.uuid, goal.uuid]);
-    expect(fight.system.members).toEqual([...all, late.uuid]);
-    expect([fight.system.step, fight.unitsToGo]).toEqual([step, [foe.uuid, late.uuid]]);
+    await settle();
+    // Who looks at the fight as it was may still end the turn.
+    expect([fight.system.members, fight.system.step]).toEqual([[...all, late.uuid], step]);
+    expect([needsSettling(fight), fight.actingUnit.id]).toEqual([false, hero.uuid]);
+    await settle([goal.uuid]);
+    expect(goalIn.parent.system.members).not.toContain(goal.uuid);
 
     const second = addCombatant(late);
     fight.combatants.splice(fight.combatants.indexOf(lateIn), 1);
@@ -526,26 +527,118 @@ describe("a change by the GM", () => {
     expect(fight.system.members).toEqual(all);
   });
 
-  it("goes on with who a GM has let in, in the same write", async () => {
+  it("gives who comes a turn from the next round on", async () => {
+    const late = addActor("late", "character", { owners: ["player"] });
+    const lateIn = addCombatant(late);
+    await settle();
+    await ask("endTurn");
+    await take(foeIn);
+    await ask("endTurn");
+    expect(fight.unitsToGo).toEqual([mate.uuid]);
+    await expect(take(lateIn, PLAYER)).rejects.toMatchObject(refusal("Blocked.joined"));
+    await take(mateIn);
+    await ask("endTurn");
+    expect([fight.system.round, fight.system.turn.joined]).toEqual([2, []]);
+    expect(fight.unitsToGo).toContain(late.uuid);
+    await take(lateIn, PLAYER);
+    expect(fight.actingUnit.id).toBe(late.uuid);
+  });
+
+  it("gives who comes for the first time the pools of a beginning, in the same write", async () => {
+    const statuses = ["burning"];
+    const system = { actionDice: 0, actionDiceMax: 2, health: { value: 1, max: 3 } };
+    const late = addActor("late", "character", { owners: ["player"], system, statuses });
+    const van = addActor("van", "vehicle", { system: { chargeDice: 1, chargeDiceMax: 6 } });
+    const lateIn = addCombatant(late);
+    addCombatant(van);
+    addCombatant(addActor("goal", "goal"));
+    hero.system.strikeDice = 4;
+    await settle();
+    expect(written).toHaveLength(1);
+    const kept = { chargeDice: 4, edgeDice: 1, guardDice: 1, counter: { value: 2 }, health: { value: 1 } };
+    expect(late.system).toMatchObject({ strikeDice: 0, threatDice: 0, actionDice: 2, ...kept });
+    expect([late.effects.length, van.system.chargeDice, hero.system.strikeDice]).toEqual([1, 6, 4]);
+
+    // Neither its player's nor a GM's taking it out and adding it does that again, nor making it a copy.
+    Object.assign(late.system, { strikeDice: 3, actionDice: 0 });
+    fight.combatants.splice(fight.combatants.indexOf(lateIn), 1);
+    await settle();
+    const again = addCombatant(late);
+    await settle();
+    fight.combatants.splice(fight.combatants.indexOf(again), 1);
+    await settle([late.uuid]);
+    expect(fight.system.members).not.toContain(late.uuid);
+    const third = addCombatant(late);
+    await settle([late.uuid]);
+    unlink(third);
+    const copied = third.token.actor;
+    await settle([copied.uuid]);
+    expect(fight.system.members).toContain(copied.uuid);
+    for (const one of [late, copied]) expect(one.system).toMatchObject({ strikeDice: 3, actionDice: 0 });
+  });
+
+  it("lets in a combatant without a token", async () => {
+    const late = addActor("late", "character", { system: { actionDice: 0, actionDiceMax: 2 } });
+    Object.assign(addCombatant(late), { token: null, tokenId: null });
+    await settle();
+    expect([fight.system.turn.joined, late.system.actionDice]).toEqual([[late.uuid], 2]);
+  });
+
+  it("knows a token that is linked again to be no first time", async () => {
+    const mob = addActor("mob", "adversity");
+    const mobIn = addCombatant(mob);
+    const relink = unlink(mobIn);
+    await settle();
+    expect(mobIn.token.actor.system.strikeDice).toBe(0);
+    relink();
+    await settle([mob.uuid]);
+    expect(fight.system.members).toContain(mob.uuid);
+    expect(mob.system.strikeDice).toBe(5);
+  });
+
+  it("leaves the pools of a unit that is in another running fight", async () => {
+    addFight("g");
+    addCombatant(addActor("other", "adversity"));
+    await ask("startFight");
+    hero.system.strikeDice = 4;
+    addCombatant(hero);
+    await settle([hero.uuid]);
+    expect([fight.system.turn.joined, hero.system.strikeDice]).toEqual([[hero.uuid], 4]);
+  });
+
+  it("ends a round in which only newcomers are left, when asked to", async () => {
     await ask("endTurn");
     for (const one of [mateIn, foeIn]) one.hidden = true;
+    addCombatant(addActor("late", "character"));
     await settle();
-    expect([fight.choosingSide, fight.system.turn.side]).toEqual([null, "hostile"]);
-    const late = addActor("late", "character");
-    addCombatant(late);
-    written.length = 0;
-    await settle([late.uuid]);
-    expect([written.length, fight.choosingSide, needsSettling(fight)]).toEqual([1, "friendly", false]);
+    expect([fight.choosingSide, fight.unitsToGo]).toEqual([null, []]);
+    await ask("endTurn");
+    expect([fight.system.round, fight.unitsToGo]).toEqual([2, [hero.uuid, "Actor.late"]]);
+  });
+
+  it("records a step only when the turn is another one", async () => {
+    const { step } = fight.system;
+    addCombatant(addActor("late", "character"));
+    heroIn.hidden = true;
+    await settle();
+    expect([fight.system.step === step, fight.actingUnit, fight.system.turn.joined]).toEqual([
+      false,
+      null,
+      ["Actor.late"],
+    ]);
+    expect(written).toHaveLength(1);
   });
 
   it("lets nobody in before the fight has begun, which does so by itself", async () => {
     addFight("g");
-    addCombatant(hero);
+    const late = addActor("late", "character");
+    addCombatant(late);
     written.length = 0;
-    await settle([hero.uuid]);
+    expect(needsSettling(fight)).toBe(false);
+    await settle([late.uuid]);
     expect(written).toEqual([]);
     await ask("startFight");
-    expect(fight.system.members).toEqual([hero.uuid]);
+    expect([fight.system.members, fight.system.turn.joined]).toEqual([[late.uuid], []]);
   });
 
   it("is not for players to ask for", async () => {
@@ -810,6 +903,24 @@ describe("using a card in a fight", () => {
     expect(may(again, limited)).toMatchObject({ key: "ANIMAPRIME.Turn.UsedUp.fight" });
   });
 
+  it("is nothing for who has joined in this round, not even a reaction", async () => {
+    await ask("startFight");
+    const late = addActor("late", "character");
+    const lateIn = addCombatant(late);
+    await ask("settleFight", GM, { combat: fight.uuid });
+    const cards = ["power", "reaction"].map((type) => card(late, type));
+    const all = () => cards.map((item) => may(lateIn, item));
+    const joined = refusal("Blocked.joined");
+    expect(all()).toEqual([joined, joined]);
+    await take(mateIn);
+    expect(all()).toEqual([joined, joined]);
+    expect(may(heroIn, card(hero, "reaction"))).toBeNull();
+    await ask("nextRound");
+    expect(all()).toEqual([refusal("NobodyActs"), refusal("NobodyActs")]);
+    await take(mateIn);
+    expect(all()).toEqual([refusal("SomebodyElse"), null]);
+  });
+
   it("gives no second turn and no fresh limits to a token that its player makes another being", async () => {
     const limited = card(hero, "power", 1);
     await ask("startFight");
@@ -829,8 +940,14 @@ describe("using a card in a fight", () => {
     fight.combatants.splice(fight.combatants.indexOf(heroIn), 1);
     heroIn.id = "again";
     fight.combatants.push(heroIn);
+    await ask("settleFight", GM, { combat: fight.uuid });
     await expect(take(heroIn, PLAYER)).rejects.toMatchObject(out);
     expect(may(heroIn, limited)).toEqual(out);
+    // Nor with a copy that was not in the fight yet.
+    const second = addCombatant(hero);
+    unlink(second);
+    expect(needsSettling(fight)).toBe(false);
+    await expect(take(second, PLAYER)).rejects.toMatchObject(out);
     relink();
     await expect(take(heroIn, PLAYER)).rejects.toMatchObject(refusal("Blocked.alreadyActed"));
   });
@@ -843,6 +960,7 @@ describe("using a card in a fight", () => {
     addCombatant(foe);
     await ask("startFight");
     const joined = addCombatant(hero);
+    await ask("settleFight", GM, { combat: fight.uuid });
     expect(may(heroIn, card(hero))).toBeNull();
     await expect(take(joined, PLAYER)).rejects.toMatchObject(refusal("Blocked.unknownCombatant"));
     fight.combatants.pop();
@@ -850,6 +968,26 @@ describe("using a card in a fight", () => {
     fight = first;
     await ask("endTurn");
     expect(may(heroIn, card(hero))).toEqual(refusal("NobodyActs"));
+  });
+
+  it("lets a unit in when its other fight is over", async () => {
+    await ask("startFight");
+    const first = fight;
+    addFight("g");
+    addCombatant(foe);
+    await ask("startFight");
+    addCombatant(mate);
+    const second = fight;
+    expect(needsSettling(second)).toBe(false);
+    fight = first;
+    await ask("endFight");
+    globalThis.game.combats.contents.shift();
+    expect(needsSettling(second)).toBe(true);
+    fight = second;
+    await ask("settleFight", GM, { combat: fight.uuid });
+    expect([fight.system.members, fight.system.turn.joined]).toEqual([[foe.uuid, mate.uuid], [mate.uuid]]);
+    // It takes part here for the first time, with the dice of a beginning.
+    expect([mate.system.actionDice, mate.system.chargeDice]).toEqual([2, 0]);
   });
 
   it("writes nothing down for a card without a limit", async () => {
@@ -915,5 +1053,5 @@ it("every refusal of the turn order has a text in both languages", async () => {
     const { Turn } = JSON.parse(fs.readFileSync(`lang/${lang}.json`, "utf8")).ANIMAPRIME;
     for (const code of [...codes, ...inTernary]) expect(Turn[code] ?? Turn.Blocked[code], code).toBeTruthy();
   }
-  expect(codes).toHaveLength(8);
+  expect(codes).toHaveLength(9);
 });
