@@ -11,6 +11,7 @@ import { AnimaPrimeActor } from "./documents/actor.mjs";
 import { AnimaPrimeItem } from "./documents/item.mjs";
 import { explainReload, watchConnection } from "./net/connection.mjs";
 import { registerQueries, startAnswering } from "./net/queries.mjs";
+import { changeSide } from "./net/sides.mjs";
 import * as rules from "./rules/index.mjs";
 
 Hooks.once("init", () => {
@@ -24,7 +25,7 @@ Hooks.once("init", () => {
   CONFIG.Actor.trackableAttributes = trackableAttributes;
 
   registerStatusEffects();
-  registerQueries({});
+  registerQueries({ changeSide });
   watchConnection();
 
   const { Actors, Items } = foundry.documents.collections;

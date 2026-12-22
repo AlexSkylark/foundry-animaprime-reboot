@@ -91,12 +91,12 @@ Done by the lead alone: few lines, all delicate.
 ## Result
 
 **State:** code, tests and matrix done, the gate's F1 to F3 and F5 to F7 fixed. **Nothing was observed in Foundry**; what is said about 14.371 was read in its
-installed source. The query that writes a change of side is still to be added in `src/net` (below).
+installed source. The query that writes a change of side is in `src/net/sides.mjs` (below).
 
 ### Changed after the gate
 
-- **`changeSide` no longer writes** (F1). It returns `{ document, update }` pairs, at once and not as a promise, and must be passed to `applyChanges`; called alone it does nothing.
-  The name was kept because WP-024 reads the module; `sideChanges` would say better what it does. It refuses an actor of a compendium (F2).
+- **`sideChanges`**, called `changeSide` until then, no longer writes (F1). It returns `{ document, update }` pairs, at once and not as a promise, for `applyChanges`; called alone it
+  does nothing. It refuses an actor of a compendium (F2).
 - **`unitOfToken`, `findUnit`, `unitOfCombatant`** are null as soon as the base actor is deleted (F3).
 - **`turnUnits(combat)`** is new (F6): one turn-order unit per being, without goals; hidden only when all its combatants are, defeated when any is.
 - **Lint** (F5) now also refuses: writes of a disposition through `update`, `updateDocuments`, `updateEmbeddedDocuments` or an `{ update }` pair; `game.combats.active` and `.viewed`,
@@ -104,20 +104,20 @@ installed source. The query that writes a change of side is still to be added in
   taken from `game` or `canvas`. It no longer complains about `_id: actor.id` or `changed.disposition`. Gaps left on purpose, to spare false alarms: `token.id`, ids and
   sides behind another variable name, a disposition written in creation data or `updateSource`. `units.mjs` is exempt only from the identity rules, not from the whole list.
 
-### The query to add in `src/net` when WP-013 is accepted
+### The query `changeSide`
 
-`changeSide`, asked with `{ actor: uuid, side }`. The handler, in this order:
+`src/net/sides.mjs`, registered in `src/animaprime.mjs`. `await askGM("changeSide", { actor: actor.uuid, side })` returns `{ side }`. In this order it
 
-1. Refuses unless `user.isGM`. Ownership is not enough. New text needed, for example "Only a Gamemaster may change sides".
-2. `findDocument(data.actor, "Actor")`: refuses what is missing, malformed or in a compendium. The uuid of a copy's own actor works. If `actor.isToken` and
-   `unitOfToken(actor.token)` is null, its base actor is gone: refuse as `NotFound`.
-3. Refuses a `side` other than `"friendly"` or `"hostile"`, and then a side the type cannot have, `sideOf(actor.type, dispositionOf(side)) !== side`. New text
-   needed, for example "Characters never change sides". Left to `changeSide`, both would throw and reach the asker as a failure instead of a refusal.
-4. `await applyChanges(changeSide(actor, side))`, with nothing awaited between 2 and this. It throws unless everything was written, and that must reach the asker.
-5. Returns `{ side: sideOnSheet(actor) }`, read after the write. If that is not the side asked for, an active effect holds the token's disposition (F4): the sheet must say
-   so and not show success.
+1. refuses anyone who is not a GM; owning the actor is not enough (`ANIMAPRIME.Query.SideNotGM`);
+2. finds the actor, linked or a copy's own; refuses what is missing, malformed or in a compendium, and a copy whose base actor was deleted (`NotFound`);
+3. refuses what is not a side, and a hostile character (`ANIMAPRIME.Query.WrongSide`);
+4. writes `sideChanges` with `applyChanges`, nothing awaited in between, and fails unless all of it was written. A module's veto may leave part of it written: the sheet then
+   shows that the tokens disagree, and asking again settles it;
+5. answers with `sideOnSheet`, read after the write. **The asker compares it with what was asked**: when it differs, or is null, an active effect holds a token (F4), so say that and
+   do not show success.
 
-A repeat writes the same values, so it needs no stored mark. WP-016 decides how `settle` follows; it must also follow effects.
+A repeat writes the same side again, so it needs no stored mark. A repeat sent after the GM's client reloaded could undo a change made in between; accepted, it takes two GMs.
+WP-016 decides how `settle` follows; it must also follow effects.
 
 ### What there is
 
@@ -133,7 +133,7 @@ A repeat writes the same values, so it needs no stored mark. WP-016 decides how 
 | `turnUnits(combat)` | The units for `turn-order.mjs`: one per being, without goals |
 | `goalsInFight(combat)` | Each goal on the scenes of the combatants, once |
 | `sideOnSheet(actor)` | Side for a sheet; null when linked tokens disagree |
-| `changeSide(actor, side)` | What to write, for `applyChanges`: a copy's token, or prototype and all linked tokens. Writes nothing. Refuses a hostile character and a compendium actor |
+| `sideChanges(actor, side)` | What to write, for `applyChanges`: a copy's token, or prototype and all linked tokens. Writes nothing. Refuses a hostile character and a compendium actor |
 
 The first four rows are in `src/rules`, the rest in `src/documents/units.mjs`, except the two validators (`src/rules/targets.mjs`).
 
@@ -199,15 +199,19 @@ shared by tokens of one actor, which is `unit.id`. One remark: permission for a 
   is no unit once its base actor is deleted, though Foundry still gives it an actor; joined combatants as decided.
 - The lint rules refuse the legacy patterns and accept the safe forms in their test; the rest of `src`, others' work included, is clean.
 
+- The query: 26 tests in `tests/net/sides.test.mjs`, through the real `askGM`, queue, window claim and `applyChanges`; only Foundry's documents and server are replaced. Its 10
+  mutations are all caught. Also through the installed 14.371 client classes in Node with an imitation server: each kind of linked actor, a copy, a vetoed token, a refusing server,
+  an owning player, a compendium uuid, a deleted base actor and a character all answer as above.
+
 ### Not verified
 
 - Everything in Foundry: I1 to I3 of the smoke checklist, above all what the real server does with one request for the prototype and tokens of several scenes, and the
-  lookups on a scene nobody views. I3 waits for the query as well.
+  lookups on a scene nobody views. The steps are below.
 - `npm run check` and the build, as instructed.
 
 ### Limits and questions
 
-- When two tokens of one linked actor disagree, a fight goes by the one that comes first in the list, until a change of side settles it.
+- When two tokens of one linked actor disagree, a fight goes by the one that comes first in the list, until the query settles it.
 - Answered by the owner, 2026-12-22: secrecy goes by side alone. An adversity that turns friendly shows its defense, exact health and exact threat; a hostile ally's
   are secret with no exception for an owning player, since only the GM controls allies.
 - **Old worlds (WP-053):** adversities whose tokens happen to be friendly, and allies whose tokens happen to be hostile, now change sides. Linked actors whose prototype and
@@ -219,7 +223,116 @@ shared by tokens of one actor, which is `unit.id`. One remark: permission for a 
   In §3, methodical: "+ if the goal is on the owner's side, − otherwise".
 - rules-spec §3 and §4, targets: "types are roles (Q34): a friendly adversity is an ally, a hostile ally an adversity. Several tokens of one linked actor are one target."
 - foundry-migration: the traps listed above.
-- `lang`: nothing now. WP-034 and 033 need "Friendly", "Hostile" and "Its tokens are on different sides". The query needs the two refusals above.
+- `lang`: nothing now. WP-034 and 033 need "Friendly", "Hostile" and "Its tokens are on different sides".
+
+### Steps for I1 to I3 in Foundry
+
+The script was tried in Node on the installed client classes, except `setup`, `compendium` and `cleanup`, which create and delete documents. World with no other GM connected.
+
+1. `npm run build`, then `npx esbuild src/documents/units.mjs --bundle --format=esm --outfile=dist/wp025-probe.mjs`. Only I1 and I2 need the probe.
+2. Log in as GM, open the console, paste the script, then
+   `wp025.modules = await import("/systems/animaprime-reboot/wp025-probe.mjs"); await wp025.setup()`.
+3. **I1:** `wp025.units()` with "WP025 other" in view. Expect `wrong: []` and the beings `H1=H2, A1, A2, A3, B1, V1=V2, VU, G1=G2, GU, F1, A4`. Before step 5: it expects the sides of
+   the setup.
+4. **I2:** `await game.scenes.getName("WP025 third").activate()`, then `wp025.units()` again. Expect the same, with "WP025 third" viewed and active. Reload, paste and import again, repeat:
+   the same.
+5. **I3:** `await wp025.sides()`. Expect
+   | Step | Answer | Writes | Changed |
+   |---|---|---|---|
+   | linked vehicle | friendly | 1 | van, V1, V2 = 1 |
+   | linked goal | friendly | 1 | ritual, G1, G2 = 1 |
+   | linked ally | hostile | 1 | friend, F1 = -1 |
+   | linked adversity | friendly | 1 | boss, B1 = 1 |
+   | copy A1 | friendly | 1 | A1 = 1 |
+   | copy VU | friendly | 1 | VU = 1 |
+   | base of the copies | friendly | 1 | goblin = 1, no token |
+   | character | refused, `WrongSide` | 0 | nothing |
+   | V1 vetoed | failed | 1 | van, V2 = -1; an error in the console |
+   | again, no veto | hostile | 1 | V1 = -1 |
+6. `await wp025.compendium()`: `sameId: true`, refused with `NotFound`, 0 writes, nothing changed.
+7. Player: as GM `await wp025.actor("van").update({ "ownership.default": 3 })`. In a second browser log in as a player, paste the script and run
+   `await wp025.ask(wp025.actor("van"), "friendly")`: refused with `SideNotGM`, nothing changed.
+8. On both clients `JSON.stringify(wp025.state())`, then reload both and repeat: all four equal, which also shows that the server stored what the GM's client shows.
+9. `await wp025.cleanup()`, delete `dist/wp025-probe.mjs`, `npm run build`.
+
+```js
+globalThis.wp025 = {
+  async setup() {
+    const actor = (name, type, actorLink, disposition) => ({ name: `WP025 ${name}`, type, prototypeToken: { actorLink, disposition } });
+    const sources = [actor("hero", "character", true, 1), actor("goblin", "adversity", false, -1), actor("boss", "adversity", true, -1),
+      actor("van", "vehicle", true, -1), actor("ritual", "goal", true, -1), actor("friend", "ally", true, 1)];
+    await Actor.implementation.createDocuments(sources);
+    const [fight, other, third] = await Scene.implementation.createDocuments(["fight", "other", "third"].map((n) => ({ name: `WP025 ${n}` })));
+    const token = (name, of, actorLink, disposition, i) =>
+      ({ name: `WP025 ${name}`, actorId: this.actor(of).id, actorLink, disposition, x: 100 * (i + 1), y: 100 });
+    await fight.createEmbeddedDocuments("Token", [["H1", "hero", true, 1], ["H2", "hero", true, 1], ["A1", "goblin", false, -1],
+      ["A2", "goblin", false, -1], ["A3", "goblin", false, -1], ["B1", "boss", true, -1], ["V1", "van", true, -1], ["VU", "van", false, -1],
+      ["G1", "ritual", true, -1], ["G2", "ritual", true, -1], ["GU", "ritual", false, -1], ["F1", "friend", true, 1]].map((t, i) => token(...t, i)));
+    await other.createEmbeddedDocuments("Token", [["A4", "goblin", false, -1], ["V2", "van", true, -1]].map((t, i) => token(...t, i)));
+    await other.activate();
+    return third.id;
+  },
+  named: (collection, name) => collection.find((d) => d.name === `WP025 ${name}`),
+  actor(name) { return this.named(game.actors, name); },
+  scenes() { return ["fight", "other"].map((name) => this.named(game.scenes, name)); },
+  token(name) { return this.scenes().map((scene) => this.named(scene.tokens, name)).find(Boolean); },
+  /** I1 and I2: what is wrong, and which scene was viewed. */
+  units() {
+    const own = { hero: "character", goblin: "adversity", boss: "adversity", van: "vehicle", ritual: "goal", friend: "ally" };
+    const wrong = [], ids = {};
+    for (const scene of this.scenes()) for (const token of scene.tokens) {
+      const unit = this.modules.findUnit(token.uuid), base = token.baseActor;
+      const id = token.actorLink ? base.uuid : `${token.uuid}.Actor.${base.id}`;
+      const type = own[base.name.slice(6)], side = type === "character" || type === "ally" ? "friendly" : "hostile";
+      if (unit?.id !== id || unit.token !== token || unit.side !== side || unit.role !== type) wrong.push([token.name, unit?.id, unit?.side, unit?.role]);
+      (ids[unit?.id] ??= []).push(token.name.slice(6));
+    }
+    return { viewed: canvas.scene?.name, active: game.scenes.active?.name, wrong, beings: Object.values(ids).map((names) => names.join("=")) };
+  },
+  state() {
+    const protos = ["hero", "goblin", "boss", "van", "ritual", "friend"].map((n) => [n, this.actor(n).prototypeToken.disposition]);
+    const tokens = this.scenes().flatMap((scene) => [...scene.tokens].map((t) => [t.name.slice(6), t._source.disposition]));
+    return Object.fromEntries([...protos, ...tokens]);
+  },
+  /** One change of side: the raw answer, how many writes this page sent, and every disposition that changed. */
+  async ask(actor, side) {
+    const before = this.state(), { emit } = game.socket;
+    let writes = 0;
+    game.socket.emit = function (event, ...rest) { if (event.startsWith("modifyDocument")) writes += 1; return emit.call(this, event, ...rest); };
+    const data = { actor: actor.uuid ?? actor, side };
+    const answer = await game.users.activeGM.query("animaprime-reboot.changeSide", { id: foundry.utils.randomID(), data }, { timeout: 10000 })
+      .catch((error) => String(error)).finally(() => { game.socket.emit = emit; });
+    const changed = Object.entries(this.state()).filter(([name, value]) => value !== before[name]).map(([name, value]) => `${name}=${value}`);
+    return `${JSON.stringify(answer)} writes ${writes} changed ${changed.join(" ") || "nothing"}`;
+  },
+  async sides() {
+    const out = {}, own = (name) => this.token(name).actor;
+    out["linked vehicle"] = await this.ask(this.actor("van"), "friendly");
+    out["linked goal"] = await this.ask(this.actor("ritual"), "friendly");
+    out["linked ally"] = await this.ask(this.actor("friend"), "hostile");
+    out["linked adversity"] = await this.ask(this.actor("boss"), "friendly");
+    out["copy A1"] = await this.ask(own("A1"), "friendly");
+    out["copy VU, already friendly at base"] = await this.ask(own("VU"), "friendly");
+    out["base of the copies"] = await this.ask(this.actor("goblin"), "friendly");
+    out["character"] = await this.ask(this.actor("hero"), "hostile");
+    const hook = Hooks.on("preUpdateToken", (token) => token.name !== "WP025 V1");
+    out["V1 vetoed"] = await this.ask(this.actor("van"), "hostile").finally(() => Hooks.off("preUpdateToken", hook));
+    out["again, no veto"] = await this.ask(this.actor("van"), "hostile");
+    return out;
+  },
+  async compendium() {
+    const pack = await foundry.documents.collections.CompendiumCollection.createCompendium({ label: "WP025", type: "Actor" });
+    const twin = await pack.importDocument(this.actor("van"), { keepId: true });
+    const answer = await this.ask(twin, "friendly");
+    await pack.deleteCompendium();
+    return { sameId: twin.id === this.actor("van").id, answer };
+  },
+  async cleanup() {
+    for (const [cls, collection] of [[Scene, game.scenes], [Actor, game.actors]])
+      await cls.implementation.deleteDocuments(collection.filter((d) => d.name.startsWith("WP025 ")).map((d) => d.id));
+  },
+};
+```
 
 ## Gate
 

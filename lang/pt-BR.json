@@ -39,7 +39,9 @@
       "NoAnswer": "O cliente do Mestre não respondeu. O pedido ainda pode ter sido aplicado: confira o resultado antes de tentar de novo.",
       "Failed": "O cliente do Mestre encontrou um erro ao processar o pedido, que pode não ter sido aplicado ou ter ficado incompleto. Os detalhes estão no console do navegador dele.",
       "NotFound": "O documento em questão não foi encontrado. Ele pode ter sido excluído.",
-      "NotOwner": "Você não pode agir por este documento."
+      "NotOwner": "Você não pode agir por este documento.",
+      "SideNotGM": "Só um Mestre pode mudar o lado de alguém.",
+      "WrongSide": "Não é possível ficar desse lado. Personagens nunca mudam de lado."
     },
     "Condition": {
       "burning": "Em Chamas",

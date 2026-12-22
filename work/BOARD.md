@@ -47,9 +47,9 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 018, 020 and 021 
 | 020 | Apply the owner's turn-order decisions | engine | done | [WP-020](packages/WP-020-owner-turn-order-decisions.md) |
 | 021 | Apply the owner's strike decisions | engine | done | [WP-021](packages/WP-021-owner-strike-decisions.md) |
 | 022 | Scripts in the action pipeline | engine | blocked: 014 | |
-| 023 | Apply the owner's rule decisions, round 3 | engine | ready | Range, goals, voided bonus dice, minimum threat |
+| 023 | Apply the owner's rule decisions, round 3 | engine | in progress | Range, goals, voided bonus dice, minimum threat |
 | 024 | More script blocks, from the effect catalogue | engine | in progress | [WP-024](packages/WP-024-more-script-blocks.md); first half accepted, second half (fields, rules) next |
-| 025 | Tokens, actors and sides | engine | in progress | [WP-025](packages/WP-025-tokens-actors-and-sides.md); owner's request. Code accepted; its query and Foundry part are next |
+| 025 | Tokens, actors and sides | engine | in progress | [WP-025](packages/WP-025-tokens-actors-and-sides.md); owner's request. Code and query in; the Foundry part (I1–I3) waits for WP-026 to free Foundry |
 | 026 | Recovering from a lost connection | engine | in progress | [WP-026](packages/WP-026-connection-recovery.md); owner's request. Works; follow-ups K1–K7 being fixed |
 | 027 | Cards that fire by themselves, last, ask, or change turns | engine | blocked: 016, 022, 024 | |
 | 028 | Recommended cost | engine | blocked: 024, owner | Owner's request; [design](../docs/recommended-cost.md) written, waiting for the owner's approval |

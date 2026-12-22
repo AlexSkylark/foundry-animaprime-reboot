@@ -39,7 +39,9 @@
       "NoAnswer": "The Gamemaster's client did not answer. The request may still have gone through: check the result before trying again.",
       "Failed": "The Gamemaster's client hit an error while handling the request, so it may be missing or incomplete. The details are in their browser console.",
       "NotFound": "The document this refers to was not found. It may have been deleted.",
-      "NotOwner": "You may not act for this document."
+      "NotOwner": "You may not act for this document.",
+      "SideNotGM": "Only a Gamemaster may change sides.",
+      "WrongSide": "This cannot be on that side. Characters never change sides."
     },
     "Condition": {
       "burning": "Burning",
