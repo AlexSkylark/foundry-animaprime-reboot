@@ -1,7 +1,6 @@
 # Board
 
-Single source of truth for status. Updated by the orchestrator at the end of every session and whenever a package
-changes state. Details of each package: [ROADMAP.md](ROADMAP.md); briefs and results: [packages/](packages/).
+Single source of truth for status. Updated by the orchestrator at the end of every session and whenever a package changes state. Details of each package: [ROADMAP.md](ROADMAP.md); briefs and results: [packages/](packages/).
 
 States: `ready` (can start now) · `blocked` (says on what) · `in progress` · `in gate` · `done`
 
@@ -10,14 +9,14 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 ## Waiting on the owner
 
 | # | Need | Asked | Answer |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | O1 | A Foundry v14 to test in | yes | 2026-12-22: 14.371 desktop build on this machine; paths in WP-001 |
 | O2 | Copy of a legacy world | yes | 2026-12-22: copied to `.local/legacy-world/` (gitignored); core 11.315, system 0.2-rc5 |
 | O3 | Visual proofs | yes | 2026-12-22: received, a PDF in `.local/provas/` (stays out of git) |
 | O4 | Keep id `animaprime`? (ADR-0002) | yes | 2026-12-22: no. New id `animaprime-reboot`; legacy worlds need a converter (WP-053) |
 | O5 | Script language (ADR-0005) | yes | 2026-12-22: visual blocks with control flow, GM only |
 | O6 | Rule questions Q1–Q28 | yes | 2026-12-22: Q13–Q16, Q18–Q22, Q24, Q28 answered; Q26 and Q27 left as they are. Q1–Q6, Q10–Q12, Q25 and Q29 answered; Not brought: Q7, Q9, Q17, Q23 |
-| O7 | Icon source / licence | no | |
+| O7 | Icon source / licence | no |  |
 | O8 | Hosting for releases | yes | 2026-12-22: GitHub, `FoundryVTT-AnimaPrimeReboot`; private; first push 2026-12-22 (`03f0f6b`), full history. Releases, public visibility and force pushes are still asked |
 | O10 | Six conversion questions from WP-003 (end of its Result) | no | needed by WP-053; question 3 by WP-018 |
 | O9 | Standing permission to commit | yes | 2026-12-22: yes, each accepted package, and pushing it to the private repository |
@@ -25,7 +24,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 ## Phase 1 — Ground truth
 
 | WP | Title | Lead | State | Notes |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | 001 | Boot and API verification in v14 | quality | done | [WP-001](packages/WP-001-boot-and-api-verification.md) |
 | 002 | Owner decisions, round 1 | orchestrator | in progress | O4, O5 and O9 answered; O6 in part; O7 and O8 open |
 | 003 | Legacy world survey | engine | done | [WP-003](packages/WP-003-legacy-world-survey.md) |
@@ -33,7 +32,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 ## Phase 2 — Engine
 
 | WP | Title | Lead | State | Notes |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | 010 | Strike and achievement rules | engine | done | [WP-010](packages/WP-010-strike-and-achievement-rules.md) |
 | 011 | Turn-order state machine | engine | done | [WP-011](packages/WP-011-turn-order.md) |
 | 012 | Data hardening, compendium normalisation | engine | done | [WP-012](packages/WP-012-data-hardening.md) |
@@ -41,52 +40,52 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 | 014 | Action pipeline, reroll, commit | engine | in progress | [WP-014](packages/WP-014-action-pipeline.md); K1–K14 pass in Foundry (K7 waits for WP-044); D1–D3 being fixed |
 | 015 | Chat message sub-types | engine | done | [WP-015](packages/WP-015-chat-message-types.md); J1–J5 observed |
 | 016 | Combat and Combatant documents | engine | in progress | [WP-016](packages/WP-016-combat-documents.md) |
-| 017 | Actor and token lifecycle | engine | blocked: 014 | |
+| 017 | Actor and token lifecycle | engine | blocked: 014 |  |
 | 018 | Script blocks: format, interpreter, converter | engine | done | [WP-018](packages/WP-018-script-blocks.md) |
-| 019 | Boosts and condition effects | engine | blocked: 014, 016 | |
+| 019 | Boosts and condition effects | engine | blocked: 014, 016 |  |
 | 020 | Apply the owner's turn-order decisions | engine | done | [WP-020](packages/WP-020-owner-turn-order-decisions.md) |
 | 021 | Apply the owner's strike decisions | engine | done | [WP-021](packages/WP-021-owner-strike-decisions.md) |
-| 022 | Scripts in the action pipeline | engine | blocked: 014 | |
+| 022 | Scripts in the action pipeline | engine | blocked: 014 |  |
 | 023 | Apply the owner's rule decisions, round 3 | engine | done | [WP-023](packages/WP-023-rule-decisions.md); not run in Foundry |
 | 024 | More script blocks, from the effect catalogue | engine | done | [WP-024](packages/WP-024-more-script-blocks.md); not run in Foundry |
 | 025 | Tokens, actors and sides | engine | done | [WP-025](packages/WP-025-tokens-actors-and-sides.md); I1–I3 observed |
 | 026 | Recovering from a lost connection | engine | done | [WP-026](packages/WP-026-connection-recovery.md); third gate passed; not tried on The Forge |
-| 027 | Cards that fire by themselves, last, ask, or change turns | engine | blocked: 016, 022 | |
+| 027 | Cards that fire by themselves, last, ask, or change turns | engine | blocked: 016, 022 |  |
 | 028 | Recommended cost | engine | done | [WP-028](packages/WP-028-recommended-cost.md); shown by WP-035 and 042; three open points in [the design](../docs/recommended-cost.md) §6 |
 
 ## Phase 3 — Interface
 
 | WP | Title | Lead | State | Notes |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | 030 | Design system from proofs | interface | done | [WP-030](packages/WP-030-design-system.md); gap proposals pre-approved; not yet seen on a screen |
 | 031 | Shared components | interface | in progress | [WP-031](packages/WP-031-shared-components.md) |
-| 032 | Character sheet | interface | blocked: 031, 014 | |
-| 033 | Adversity, ally, vehicle sheets | interface | blocked: 031 | |
-| 034 | Goal sheet | interface | blocked: 031 | |
+| 032 | Character sheet | interface | blocked: 031, 014 |  |
+| 033 | Adversity, ally, vehicle sheets | interface | blocked: 031 |  |
+| 034 | Goal sheet | interface | blocked: 031 |  |
 | 035 | Item sheets | interface | blocked: 031 | Script editor after 018 |
-| 036 | Combat tracker | interface | blocked: 016 | |
-| 037 | Roll dialogs | interface | blocked: 014 | |
-| 038 | Chat cards | interface | blocked: 015, 031 | |
-| 039 | Action HUD | interface | blocked: 014, 031 | |
-| 040 | GM tools | interface | blocked: 014 | |
-| 041 | Settings and localization completion | interface | blocked: Phase 3 | |
-| 042 | Visual script editor | interface | blocked: 022, 031 | |
+| 036 | Combat tracker | interface | blocked: 016 |  |
+| 037 | Roll dialogs | interface | blocked: 014 |  |
+| 038 | Chat cards | interface | blocked: 015, 031 |  |
+| 039 | Action HUD | interface | blocked: 014, 031 |  |
+| 040 | GM tools | interface | blocked: 014 |  |
+| 041 | Settings and localization completion | interface | blocked: Phase 3 |  |
+| 042 | Visual script editor | interface | blocked: 022, 031 |  |
 | 043 | Multi-language support | interface | blocked: 015, 041 | Owner's request, 2026-12-22 |
 
 ## Phase 4 — Release
 
 | WP | Title | Lead | State | Notes |
-|---|---|---|---|---|
-| 050 | Smoke suite and playtest script | quality | blocked: G2 | |
-| 051 | Budget and API-hygiene audit | quality | blocked: G3 | |
+| --- | --- | --- | --- | --- |
+| 050 | Smoke suite and playtest script | quality | blocked: G2 |  |
+| 051 | Budget and API-hygiene audit | quality | blocked: G3 |  |
 | 052 | CI and release pipeline | quality | blocked: O8 | Draft workflows exist, never run |
 | 053 | Legacy world conversion and rehearsal | engine, quality | blocked: 012, G2 | Grew with ADR-0002: a converter is now needed |
-| 054 | User documentation | interface | blocked: G3 | |
+| 054 | User documentation | interface | blocked: G3 |  |
 
 ## Gates
 
 | Gate | Condition (orchestration.md §6) | State |
-|---|---|---|
+| --- | --- | --- |
 | G1 | Loads clean in 14.371; open API questions settled; ADR-0002 decided | closed 2026-12-22; V8 (hot reload) and V12 (legacy world, WP-053) stay open, nothing planned depends on them |
 | G2 | Every action type and a full round playable; rules fully tested | open |
 | G3 | Every surface replaced and approved; both languages; budgets | open |
@@ -96,16 +95,13 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 
 _Add here anything a gate or a lead reports that is not yet a package._
 
-- `npm install` prints a warning that install scripts of `esbuild` and `classic-level` were not run (npm 11 default).
-  Both work from prebuilt binaries; no action taken.
+- `npm install` prints a warning that install scripts of `esbuild` and `classic-level` were not run (npm 11 default). Both work from prebuilt binaries; no action taken.
 - One `npm run build` at a time: two builds share `dist/.packs-build` (WP-001).
 - Hot reload is off in the owner's Foundry; turning it on closes V8 and smoke step A13. Optional.
 - Local builds have no manifest URL, so the server logs `Failed to parse URL from undefined` when a GM joins: WP-052.
 - Owner to know: hidden enemy numbers can be kept out of the page, not out of the browser console (ADR-0008).
 - Markdown, JSON and Handlebars files are not covered by Prettier (`format` only targets `.mjs` and `.css`).
 - `.github/workflows/*.yml` are drafts that have never run (no remote exists yet) — WP-052.
-- `npm run test` failed or passed depending on how the shell spelled the drive letter; fixed by `tools/test.mjs`. Calling
-  `npx vitest` directly from `e:\` still fails.
-- Before any public push (O8): the compendium sources in the first commits carry user ids and a world name of the owner. The same
-  data is already in the public legacy repository.
+- `npm run test` failed or passed depending on how the shell spelled the drive letter; fixed by `tools/test.mjs`. Calling `npx vitest` directly from `e:\` still fails.
+- Before any public push (O8): the compendium sources in the first commits carry user ids and a world name of the owner. The same data is already in the public legacy repository.
 - Turn order: three small behaviours lack a test (F4 of the WP-020 gate). Add them when WP-016 opens the test file.

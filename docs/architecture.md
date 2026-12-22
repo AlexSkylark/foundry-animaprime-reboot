@@ -29,17 +29,13 @@ lang/                 en.json (source), pt-BR.json
 packs-src/            compendium documents as JSON
 ```
 
-A layer may import only from layers **above it in this list** (plus itself):
-`rules` ← `config` ← `data`, `scripting` ← `documents` ← `net` ← `apps`.
-`npm run check:boundaries` enforces it; ESLint additionally gives `src/rules` no globals at all.
+A layer may import only from layers **above it in this list** (plus itself): `rules` ← `config` ← `data`, `scripting` ← `documents` ← `net` ← `apps`. `npm run check:boundaries` enforces it; ESLint additionally gives `src/rules` no globals at all.
 
-Why the split is worth it: the rules are the part that must be exactly right and the part hardest to test inside
-Foundry. Kept pure, they are tested in milliseconds in Node, by any agent, with no Foundry licence or browser.
+Why the split is worth it: the rules are the part that must be exactly right and the part hardest to test inside Foundry. Kept pure, they are tested in milliseconds in Node, by any agent, with no Foundry licence or browser.
 
 ## 2. Using an action
 
-One pipeline for every action type, replacing the legacy split between roller, chat hooks and GM appliers
-(legacy-analysis D1–D6).
+One pipeline for every action type, replacing the legacy split between roller, chat hooks and GM appliers (legacy-analysis D1–D6).
 
 ```
   player client (src/apps/play.mjs)                active GM client (src/net/use-action.mjs)
@@ -57,21 +53,14 @@ One pipeline for every action type, replacing the legacy split between roller, c
   10 reroll or commit, if it waits ── query { message, rerolls } ───▶ 11 the same, from what the card holds
 ```
 
-- The player's client sends choices only. Dice, outcome and message are made on the GM client, because a player can edit
-  any message they author (ADR-0008).
-- The acting token and every target are named by token uuid from the first step to the last. A linked actor's item does not say which of its
-  tokens acts, and an unlinked copy shares its `actor.id` with all the others (WP-025).
+- The player's client sends choices only. Dice, outcome and message are made on the GM client, because a player can edit any message they author (ADR-0008).
+- The acting token and every target are named by token uuid from the first step to the last. A linked actor's item does not say which of its tokens acts, and an unlinked copy shares its `actor.id` with all the others (WP-025).
 - A unit without rerolls has the result applied in step 9. With rerolls the card waits, and only what the roll cost is written.
 - A GM using an action takes the same path, on their own client.
-- A reroll (rules-spec §9) replaces the pending message's faces after spending the reroll. No result was applied yet, so
-  there is none to restore (D18 disappears).
-- The order of payment, scripts, roll and results is in rules-spec §4: the charge is paid and `before` runs ahead of the player's choice, the dice are
-  paid when the roll is made, and a commit resolves from what the roll fixed, never from current numbers. Without scripts there is nothing to do before
-  the choice, so the charge is paid with the roll and closing the dialog costs nothing. A card with a `before` gets a request of its own ahead of step 2 (WP-022).
-- What a player may aim at: tokens that are not hidden, all on one scene, which is active, or which they have permission to see, or which they view while
-  one of their tokens is on it. What walls, light and fog hide is not checked: only the player's own client works that out.
-- The card is shown to whom the asker chose in the chat (`messageMode`, sent as `mode`). The GM who writes it always sees it. Nobody but a GM can reroll or commit
-  a card they are not shown, so a blind roll that waits is decided by the GM.
+- A reroll (rules-spec §9) replaces the pending message's faces after spending the reroll. No result was applied yet, so there is none to restore (D18 disappears).
+- The order of payment, scripts, roll and results is in rules-spec §4: the charge is paid and `before` runs ahead of the player's choice, the dice are paid when the roll is made, and a commit resolves from what the roll fixed, never from current numbers. Without scripts there is nothing to do before the choice, so the charge is paid with the roll and closing the dialog costs nothing. A card with a `before` gets a request of its own ahead of step 2 (WP-022).
+- What a player may aim at: tokens that are not hidden, all on one scene, which is active, or which they have permission to see, or which they view while one of their tokens is on it. What walls, light and fog hide is not checked: only the player's own client works that out.
+- The card is shown to whom the asker chose in the chat (`messageMode`, sent as `mode`). The GM who writes it always sees it. Nobody but a GM can reroll or commit a card they are not shown, so a blind roll that waits is decided by the GM.
 - A card names each unit by its token and, unless it is a copy, by its world actor, which stands in when the token is gone.
 - A unit whose token is hidden, characters aside, has no name in the message, the speaker included. `nameOnCard` finds it for the GM and its owners; others read "Unknown".
 - The luck roll (rules-spec §2) is a query of its own, `rollLuck`, like the skill check: verify, roll, write one message.
@@ -82,34 +71,24 @@ One pipeline for every action type, replacing the legacy split between roller, c
 
 ## 3. Turn engine
 
-`rules/turn-order.mjs` is a pure state machine. The record of the round, `{ side, acting, acted[], started[] }`, is stored whole
-in `combat.system`, which players cannot write (ADR-0008). Facts about the units, `{ id, faction, isAlly, defeated, hidden }[]`,
-are read from the documents at every call. The transitions `start`, `takeTurn`, `endTurn`, `cancelTurn`, `nextRound` and `settle` each
-return the new record, the effects to carry out (`startOfTurn`, `roundEnded`) and, when not allowed, a `rejected` code.
-Whose turn it is and who may go is always worked out from both, so nothing the GM does to a combatant can lock the fight.
-The Combat document exposes the transitions, players reach them through queries, and the tracker only renders.
+`rules/turn-order.mjs` is a pure state machine. The record of the round, `{ side, acting, acted[], started[] }`, is stored whole in `combat.system`, which players cannot write (ADR-0008). Facts about the units, `{ id, faction, isAlly, defeated, hidden }[]`, are read from the documents at every call. The transitions `start`, `takeTurn`, `endTurn`, `cancelTurn`, `nextRound` and `settle` each return the new record, the effects to carry out (`startOfTurn`, `roundEnded`) and, when not allowed, a `rejected` code. Whose turn it is and who may go is always worked out from both, so nothing the GM does to a combatant can lock the fight. The Combat document exposes the transitions, players reach them through queries, and the tracker only renders.
 
 Start-of-turn conditions and looming goals hang off the Combat lifecycle callbacks, which Foundry runs once on one GM.
 
 ## 4. Data
 
-- Stored data is declared only in `src/data/*.mjs`. Field names are kept from the legacy system (ADR-0002) and old
-  shapes are repaired in `migrateData`.
+- Stored data is declared only in `src/data/*.mjs`. Field names are kept from the legacy system (ADR-0002) and old shapes are repaired in `migrateData`.
 - Repairs of old shapes are pure functions in `src/data/migrations.mjs`; the models only call them.
 - Derived values are getters on the model (`isDefeated`, `progressPercent`, `gainTable`), never stored.
-- Combat-time state lives in `Combat.system`, not in flags or initiative. Core creates combats and combatants without a
-  type (`base`): register our models for `base` too.
-- Chat cards are ChatMessage sub-types with a schema (ADR-0007). A card holds what the roll fixed and its outcome; `src/data/roll-record.mjs`
-  reads the rest back through the rules. Never the defense, the difficulty or the total needed: every client receives every message. Counts and
-  lists have limits, and a card is drawn only if a GM made it. Sizes: §6.
+- Combat-time state lives in `Combat.system`, not in flags or initiative. Core creates combats and combatants without a type (`base`): register our models for `base` too.
+- Chat cards are ChatMessage sub-types with a schema (ADR-0007). A card holds what the roll fixed and its outcome; `src/data/roll-record.mjs` reads the rest back through the rules. Never the defense, the difficulty or the total needed: every client receives every message. Counts and lists have limits, and a card is drawn only if a GM made it. Sizes: §6.
 
 ## 5. User interface
 
 - Every window is an ApplicationV2 with `PARTS`, so a change re-renders the smallest part that shows it.
 - Templates contain no logic beyond `if`/`each` over a context prepared in the class, and no `<script>`.
 - Events are `data-action` attributes handled by the class. No listeners on `document`.
-- CSS: components consume design tokens (`styles/tokens.css`) only. Re-skinning is editing tokens and component
-  files, not templates. Layer order: `animaprime.tokens, animaprime.base, animaprime.components, animaprime.apps`.
+- CSS: components consume design tokens (`styles/tokens.css`) only. Re-skinning is editing tokens and component files, not templates. Layer order: `animaprime.tokens, animaprime.base, animaprime.components, animaprime.apps`.
 - Both core themes (light, dark) must be legible until the identity says otherwise.
 - Works popped out (`this.element.ownerDocument`, never the global `document`).
 - No remote resources: fonts and images ship in `assets/`.
@@ -119,7 +98,7 @@ Start-of-turn conditions and looming goals hang off the Combat lifecycle callbac
 Checked by `lead-quality` before every release (WP-051). A budget may be raised only with a reason recorded here.
 
 | Measure | Budget | Legacy |
-|---|---|---|
+| --- | --- | --- |
 | What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (56.0 kB on 2026-12-22) | ~180 kB unminified, 27 requests |
 | `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (11.2 kB on 2026-12-22) | in the above |
 | `src/scripting` as its own file, loaded on demand by the GM's client | ≤ 30 kB | in the above |
@@ -131,15 +110,9 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 | Timers used for sequencing | 0 | 5 |
 | Re-render on an unrelated actor update | none | whole tracker and HUD |
 
-**The GM's part is a file of its own** (2026-12-22, WP-014). With the action pipeline in it, the entry had 19 bytes left. Handlers of queries run on
-the GM's client only, so `src/gm.mjs` holds them and nothing the entry imports may import them statically (a test guards it). What both need is in
-a chunk that esbuild makes, and counts for everyone. `npm run build:prod` prints both sums. How it is loaded, and what happens when it is not:
-`src/net/README.md`.
+**The GM's part is a file of its own** (2026-12-22, WP-014). With the action pipeline in it, the entry had 19 bytes left. Handlers of queries run on the GM's client only, so `src/gm.mjs` holds them and nothing the entry imports may import them statically (a test guards it). What both need is in a chunk that esbuild makes, and counts for everyone. `npm run build:prod` prints both sums. How it is loaded, and what happens when it is not: `src/net/README.md`.
 
-**Scripting is a file of its own** (2026-12-22). With all of `src/scripting` in it, the entry measured 61.9 kB before there was a pipeline, a
-sheet or a tracker; without it, 37.8 kB. Scripts run on the GM's client only (ADR-0008) and only the GM edits them, so players never need this code.
-WP-022 loads it with a dynamic `import()`, and nothing the entry imports may import `src/scripting` statically. The converter of old scripts
-stays out of it too, and is loaded only when a world is converted (WP-053).
+**Scripting is a file of its own** (2026-12-22). With all of `src/scripting` in it, the entry measured 61.9 kB before there was a pipeline, a sheet or a tracker; without it, 37.8 kB. Scripts run on the GM's client only (ADR-0008) and only the GM edits them, so players never need this code. WP-022 loads it with a dynamic `import()`, and nothing the entry imports may import `src/scripting` statically. The converter of old scripts stays out of it too, and is loaded only when a world is converted (WP-053).
 
 ## 7. Tooling
 
@@ -151,7 +124,7 @@ stays out of it too, and is loaded only when a world is converted (WP-053).
 ## 8. Testing
 
 | Level | What | How |
-|---|---|---|
+| --- | --- | --- |
 | Unit | `src/rules/**` — every rule, every edge in rules-spec.md | Vitest, in `tests/rules/`. Required with every rules change. |
 | Unit | Script interpreter, data `migrateData` (pure parts) | Vitest |
 | Unit | `src/net/logic.mjs`: queue, repeat guard, grouping of updates | Vitest |

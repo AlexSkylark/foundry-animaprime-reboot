@@ -1,30 +1,23 @@
 # Legacy system analysis
 
-What the Foundry v11 system (`foundryvtt-animaprime`, version 0.2.0.40, commit `f90b2f1`) does and how. A read-only
-snapshot of its sources is in [`reference/legacy-v11/`](../reference/legacy-v11/); paths below are relative to it.
+What the Foundry v11 system (`foundryvtt-animaprime`, version 0.2.0.40, commit `f90b2f1`) does and how. A read-only snapshot of its sources is in [`reference/legacy-v11/`](../reference/legacy-v11/); paths below are relative to it.
 
-This document describes **behaviour and structure**. The game rules extracted from it are specified normatively in
-[rules-spec.md](rules-spec.md). Read this to understand what must exist in the reboot; read the spec to implement it.
+This document describes **behaviour and structure**. The game rules extracted from it are specified normatively in [rules-spec.md](rules-spec.md). Read this to understand what must exist in the reboot; read the spec to implement it.
 
-Size: 27 JS files (~3,500 lines), 30 Handlebars templates, 32 SCSS partials compiled to an 88 kB stylesheet, 2 compendia
-(13 items). No tests, no localization (`lang/en.json` is `{}`), all UI strings hard-coded in English.
+Size: 27 JS files (~3,500 lines), 30 Handlebars templates, 32 SCSS partials compiled to an 88 kB stylesheet, 2 compendia (13 items). No tests, no localization (`lang/en.json` is `{}`), all UI strings hard-coded in English.
 
 ---
 
 ## 1. What the system is
 
-A Foundry implementation of *Anima Prime: REBOOT*, the author's VTT-oriented hack of *Anima Prime: Resurgence*. It is a
-conflict-centric game: units build **strike** and **charge** dice with maneuvers, spend them on strikes and powers, and
-pile **threat** dice onto enemies until a strike beats their defense and wounds them. Goals are a parallel track:
-achievements pile **progress** dice onto a goal until its difficulty is met.
+A Foundry implementation of _Anima Prime: REBOOT_, the author's VTT-oriented hack of _Anima Prime: Resurgence_. It is a conflict-centric game: units build **strike** and **charge** dice with maneuvers, spend them on strikes and powers, and pile **threat** dice onto enemies until a strike beats their defense and wounds them. Goals are a parallel track: achievements pile **progress** dice onto a goal until its difficulty is met.
 
-The system automates almost all of that: turn order, dice pools, roll resolution, applying results to targets, conditions,
-rerolls, and a small scripting facility so individual action cards can modify the rules.
+The system automates almost all of that: turn order, dice pools, roll resolution, applying results to targets, conditions, rerolls, and a small scripting facility so individual action cards can modify the rules.
 
 ## 2. Feature inventory
 
 | # | Feature | Where (legacy) |
-|---|---|---|
+| --- | --- | --- |
 | F1 | Five actor types with dedicated sheets | `src/sheets/*`, `templates/sheets/actor/*` |
 | F2 | Nine item types: 2 traits + 7 action kinds, shown as cards | `src/sheets/AnimaPrimeActionSheet.js`, `templates/cards/item-card` |
 | F3 | Faction-based turn order with a custom combat tracker | `src/AnimaPrimeCombat.js`, `src/sidebars/AnimaPrimeCombatTracker.js` |
@@ -49,22 +42,21 @@ Defined in `template.json` (non-strict: sheets also write fields that are not de
 ### 3.1 Actors
 
 | Type | Role | Stored data |
-|---|---|---|
+| --- | --- | --- |
 | `character` | Player character | unit fields + `actionDice`/`actionDiceMax` (called **Focus** in the UI) + `race`, `concept`, `passion`, `profession`, `background`, `exp`, `expFragment`, `traits.trait1..3.name` |
 | `adversity` | Enemy | unit fields |
 | `ally` | GM-run friendly unit | unit fields |
 | `vehicle` | Vehicle; friendly or hostile by token disposition | unit fields + `chargeDiceMax` (10) |
 | `goal` | Conflict goal | `difficulty`, `progressDice`, `looming`, `loomingTurns` |
 
-Unit fields: `health {value, max}` where **`value` counts wounds taken** (defeated at `value >= max`), `defense` (5),
-`powerScale` (0), `strikeDice`, `chargeDice`, `threatDice`, `reroll`, `enableEdit` (GM toggle letting the owner edit).
+Unit fields: `health {value, max}` where **`value` counts wounds taken** (defeated at `value >= max`), `defense` (5), `powerScale` (0), `strikeDice`, `chargeDice`, `threatDice`, `reroll`, `enableEdit` (GM toggle letting the owner edit).
 
 Declared but unused, dropped in the reboot: `skills[]`, `resistances[]` (both are items), `vehicle.type`.
 
 ### 3.2 Items
 
 | Type | Purpose | Fields beyond the common ones |
-|---|---|---|
+| --- | --- | --- |
 | `skill` | Trait/ability; rolled as a skill check | `rating` (3) |
 | `resistance` | Removes dice from strikes of a matching damage type | `rating` (1); matched by **item name** |
 | `maneuver` | Builds strike/charge dice | `roll` ("6d"), `gain.r1..r6` ∈ fail/strike/charge |
@@ -75,24 +67,18 @@ Declared but unused, dropped in the reboot: `skills[]`, `resistances[]` (both ar
 | `reaction` | Used out of turn on a trigger | `effect`, `trigger` |
 | `extra` | Minor action | `effect` |
 
-Common action fields: `description`, `additionalEffect`, `cost` (charge dice), `basic`, `scriptValidations`,
-`scriptBeforeResolve`, `scriptAfterResolve`, `originalValues` (see D9).
+Common action fields: `description`, `additionalEffect`, `cost` (charge dice), `basic`, `scriptValidations`, `scriptBeforeResolve`, `scriptAfterResolve`, `originalValues` (see D9).
 
-Data-quality problems the reboot's models normalise on load (`src/data/migrations.mjs`):
-numbers stored as strings (`"sdl": "3"`), `targets: "All"` for unlimited (found in a real world), `cost: null`, the misspelt `aditionalEffect` coexisting with
-`additionalEffect`, gain values stored as `"fail"`, `"-"` used as an empty placeholder, a stray `system.img`.
+Data-quality problems the reboot's models normalise on load (`src/data/migrations.mjs`): numbers stored as strings (`"sdl": "3"`), `targets: "All"` for unlimited (found in a real world), `cost: null`, the misspelt `aditionalEffect` coexisting with `additionalEffect`, gain values stored as `"fail"`, `"-"` used as an empty placeholder, a stray `system.img`.
 
 ### 3.3 Compendia
 
-`basic-actions` (granted to characters, adversities, allies): Basic Maneuver, Basic Attack, Confront Challenge,
-Focus Mind, Movement, Power Strike, Tactical Assist. `basic-vehicle-actions`: Offensive Maneuvers, Ramming, Perform
-Task, Defensive Maneuvers, Supercharge Engine, Attack Support. Extracted verbatim to [`packs-src/`](../packs-src/).
-Three of them carry scripts (Focus Mind, Tactical Assist, Power Strike) — the only real-world script samples we have.
+`basic-actions` (granted to characters, adversities, allies): Basic Maneuver, Basic Attack, Confront Challenge, Focus Mind, Movement, Power Strike, Tactical Assist. `basic-vehicle-actions`: Offensive Maneuvers, Ramming, Perform Task, Defensive Maneuvers, Supercharge Engine, Attack Support. Extracted verbatim to [`packs-src/`](../packs-src/). Three of them carry scripts (Focus Mind, Tactical Assist, Power Strike) — the only real-world script samples we have.
 
 ### 3.4 Transient state
 
 | State | Stored in | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | Turn order | `Combatant.initiative` (see §4) | Queue position and whose faction may act |
 | Active boost | `Combat.flags.actionBoost` | `{scriptBeforeResolve, scriptAfterResolve, validActions, identifierId}` |
 | Committed rerolls | `Combat.flags.commitedRerolls` | CSV of the last 10 committed roll ids |
@@ -100,37 +86,26 @@ Three of them carry scripts (Focus Mind, Tactical Assist, Power Strike) — the 
 
 ## 4. Turn order (F3)
 
-There is no initiative roll. Sides alternate; within a side the players choose who acts. The whole state is encoded in
-the numeric `initiative` of each combatant:
+There is no initiative roll. Sides alternate; within a side the players choose who acts. The whole state is encoded in the numeric `initiative` of each combatant:
 
 | `initiative` | State | Tracker section |
-|---|---|---|
+| --- | --- | --- |
 | `> 1000` | **On queue**: has taken a turn this round. The lowest value is the unit acting now. First taker gets 10000, each next one `previous − 10`. | Top list ("main queue") |
-| `1 … 1000` | **Waiting**: its faction is up; shows a *Take Turn* button | Friendly / Hostile lists |
+| `1 … 1000` | **Waiting**: its faction is up; shows a _Take Turn_ button | Friendly / Hostile lists |
 | `≤ 0` | **Not waiting**: other faction, or someone on its side already took the turn | Friendly / Hostile lists, no button |
 
-Hidden combatants are ignored everywhere. Faction: characters and allies are friendly, adversities hostile, vehicles by
-token disposition.
+Hidden combatants are ignored everywhere. Faction: characters and allies are friendly, adversities hostile, vehicles by token disposition.
 
-- **Start combat**: characters' focus refills, vehicles' charge refills, everyone's strike and threat reset to 0;
-  friendlies become *waiting*, hostiles *not waiting*.
-- **Take turn** (owner or GM clicks): the unit goes on queue; everybody else becomes *not waiting*. Start-of-turn
-  conditions fire (doomed, poisoned, burning, bleeding). Allies may only take a turn once no non-ally friendly is waiting.
-- The unit then uses actions. Only the acting unit may act, reactions excepted, and nobody may act while a side is
-  still choosing who goes.
-- **End turn**: if every non-defeated unit has acted → next round. Otherwise the *other* faction's remaining units
-  become waiting; if it has none left, the same faction goes again.
+- **Start combat**: characters' focus refills, vehicles' charge refills, everyone's strike and threat reset to 0; friendlies become _waiting_, hostiles _not waiting_.
+- **Take turn** (owner or GM clicks): the unit goes on queue; everybody else becomes _not waiting_. Start-of-turn conditions fire (doomed, poisoned, burning, bleeding). Allies may only take a turn once no non-ally friendly is waiting.
+- The unit then uses actions. Only the acting unit may act, reactions excepted, and nobody may act while a side is still choosing who goes.
+- **End turn**: if every non-defeated unit has acted → next round. Otherwise the _other_ faction's remaining units become waiting; if it has none left, the same faction goes again.
 - **Next round**: queue cleared, friendlies waiting again; looming goals count down and warn.
-- **Cancel turn**: during a turn, undoes the *Take Turn*; while a side is choosing, resumes the turn that ended last.
-  Clears any active boost.
+- **Cancel turn**: during a turn, undoes the _Take Turn_; while a side is choosing, resumes the turn that ended last. Clears any active boost.
 - **End combat**: all dice pools zeroed, temporary effects deleted, flags cleared.
-- Units joining mid-combat or changing disposition are slotted into the right list, except that a unit whose new side has
-  finished loses its turn (rules-spec Q20).
+- Units joining mid-combat or changing disposition are slotted into the right list, except that a unit whose new side has finished loses its turn (rules-spec Q20).
 
-Players cannot write combat documents, so their clicks are sent over the system socket
-(`takeTurn`, `endTurn`, `cancelTurn`, `turnTakable`) and executed by the GM client, guarded by a `turnTakable` boolean
-against two players clicking at once. The GM broadcasts `refreshSidebar` to raise an "Updating…" curtain on every client
-while it issues its many sequential updates, lowered by a 500 ms timer.
+Players cannot write combat documents, so their clicks are sent over the system socket (`takeTurn`, `endTurn`, `cancelTurn`, `turnTakable`) and executed by the GM client, guarded by a `turnTakable` boolean against two players clicking at once. The GM broadcasts `refreshSidebar` to raise an "Updating…" curtain on every client while it issues its many sequential updates, lowered by a 500 ms timer.
 
 ## 5. Action pipeline (F4, F5, F7)
 
@@ -143,72 +118,51 @@ while it issues its many sequential updates, lowered by a 500 ms timer.
 5. Targets are captured from the user's targeted tokens, then dispatch by type:
 
 | Type | Options dialog | Roll | Applied to the world |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | skill | difficulty 3–6 | rating d6 (+1 with Ctrl = help; 2 dice untrained) | nothing |
 | maneuver | style (characters only) | see spec §3 | owner strike/charge; style side-effects; cost paid at roll time |
 | strike / achievement | one dialog **per target**, sharing the owner's strike and focus budget | see spec §4–5 | target wounds/threat or goal progress; owner's dice and cost |
 | power / boost / reaction / extra | confirm | none | cost; boost arms `flags.actionBoost` |
 
 6. A chat card is posted with the dice grouped and coloured by kind.
-7. **Application is done by the GM client**, in a `createChatMessage` hook that re-reads the snapshots in the message
-   flags. Then `scriptAfterResolve` runs and any active boost is cleared.
+7. **Application is done by the GM client**, in a `createChatMessage` hook that re-reads the snapshots in the message flags. Then `scriptAfterResolve` runs and any active boost is cleared.
 8. For the acting player, a "Confirm End Turn" dialog opens after a resolving action.
 
-**Rerolls.** If the owner is a character or vehicle with `reroll > 0`, the card is posted *unresolved* with **Reroll**
-and **Commit** buttons. Reroll spends one, restores the owner and targets from the snapshot and rolls again with the
-same options. Commit posts an "Action Committed!" message that carries the flags with `enableReroll: false`; that is
-what triggers step 7. Committed ids are remembered so older cards of the same action refuse further clicks.
+**Rerolls.** If the owner is a character or vehicle with `reroll > 0`, the card is posted _unresolved_ with **Reroll** and **Commit** buttons. Reroll spends one, restores the owner and targets from the snapshot and rolls again with the same options. Commit posts an "Action Committed!" message that carries the flags with `enableReroll: false`; that is what triggers step 7. Committed ids are remembered so older cards of the same action refuse further clicks.
 
-**Boosts.** Using a boost stores its scripts on the combat. The next strike/achievement prepends the boost's
-`scriptBeforeResolve` to its own. Any resolved non-boost action clears it; so does deleting the boost's chat message.
+**Boosts.** Using a boost stores its scripts on the combat. The next strike/achievement prepends the boost's `scriptBeforeResolve` to its own. Any resolved non-boost action clears it; so does deleting the boost's chat message.
 
 ## 6. Scripts (F8)
 
 Three free-text fields per action, edited in a CodeMirror window (external `_CodeMirror` module):
 
-- **Validations**: a comma-separated list of `{ "script": "<expression>", "message": "<error>" }` objects, wrapped in
-  `[...]` and `JSON.parse`d; each expression is evaluated with `new Function("action","self","targets", …)`.
-- **BeforeResolve**: statements run before the options dialog; may push per-target modifiers onto `dialogOptions`
-  (e.g. `{ bonusDice: 2 }`), which are added to the player's choices.
+- **Validations**: a comma-separated list of `{ "script": "<expression>", "message": "<error>" }` objects, wrapped in `[...]` and `JSON.parse`d; each expression is evaluated with `new Function("action","self","targets", …)`.
+- **BeforeResolve**: statements run before the options dialog; may push per-target modifiers onto `dialogOptions` (e.g. `{ bonusDice: 2 }`), which are added to the player's choices.
 - **AfterResolve**: statements run on the GM client after application.
 
-Scripts see `action` (item system data), `self` (owner system data), `targets`/`target` (target system data + `name`,
-`id`) and helpers `addCondition(entity, id)` / `checkCondition(entity, id)`. They mutate those objects in place and the
-engine writes them back wholesale with `actor.update({ system })`.
+Scripts see `action` (item system data), `self` (owner system data), `targets`/`target` (target system data + `name`, `id`) and helpers `addCondition(entity, id)` / `checkCondition(entity, id)`. They mutate those objects in place and the engine writes them back wholesale with `actor.update({ system })`.
 
 ## 7. Conditions (F6)
 
-Fourteen custom statuses plus Foundry's dead/unconscious. Only *shielded* is a real Active Effect change (+2 defense);
-the rest are `checkCondition(name)` look-ups scattered through the roll code. Effects are listed in
-[rules-spec.md §6](rules-spec.md).
+Fourteen custom statuses plus Foundry's dead/unconscious. Only _shielded_ is a real Active Effect change (+2 defense); the rest are `checkCondition(name)` look-ups scattered through the roll code. Effects are listed in [rules-spec.md §6](rules-spec.md).
 
 ## 8. User interface
 
-- **Character sheet** (940×790, fixed): name/race/profession header with a GM lock; portrait; wound track and defense
-  with ± buttons; passion, background; traits & abilities list with a *Generic Roll*; personality traits; resistances;
-  four dice pools (focus, strike, charge, threat) with ± buttons; rerolls; two tabs of action cards in two columns.
-- **Adversity / ally / vehicle sheets**: compact read-only view for non-owners, full view for owners and the GM
-  (the window is resized in a `renderActorSheet` hook).
-- **Goal sheet**: type select (GM), difficulty, progress dice, looming turns; players see only a percentage for
-  hostile goals.
+- **Character sheet** (940×790, fixed): name/race/profession header with a GM lock; portrait; wound track and defense with ± buttons; passion, background; traits & abilities list with a _Generic Roll_; personality traits; resistances; four dice pools (focus, strike, charge, threat) with ± buttons; rerolls; two tabs of action cards in two columns.
+- **Adversity / ally / vehicle sheets**: compact read-only view for non-owners, full view for owners and the GM (the window is resized in a `renderActorSheet` hook).
+- **Goal sheet**: type select (GM), difficulty, progress dice, looming turns; players see only a percentage for hostile goals.
 - **Item sheets**: one generic action sheet showing whichever fields the type has; tiny skill/resistance sheets.
-- **Action cards**: icon, name, description/effect/trigger lines, cells for ROLL, COST, SDL, TGTS, RNG, a gear badge
-  when scripted. Click to use. GM Ctrl/Alt-click on a cell bumps the value for one use (D9).
-- **Combat tracker**: queue on top; *Friendly Units* (allies last) and *Hostile Units* lists with *Take Turn*
-  buttons; footer with cancel/end turn. Friendlies show exact wounds and threat; hostiles show two coloured dots.
+- **Action cards**: icon, name, description/effect/trigger lines, cells for ROLL, COST, SDL, TGTS, RNG, a gear badge when scripted. Click to use. GM Ctrl/Alt-click on a cell bumps the value for one use (D9).
+- **Combat tracker**: queue on top; _Friendly Units_ (allies last) and _Hostile Units_ lists with _Take Turn_ buttons; footer with cancel/end turn. Friendlies show exact wounds and threat; hostiles show two coloured dots.
 - **Action HUD**: fixed on-canvas panel listing the acting unit's actions for its owner.
 - **GM HUD**: toggled with Ctrl+Shift+F; name, ability, level → rolls a skill check for an ad-hoc NPC.
-- **Chat cards**: per-type templates; dice colour-coded (ability, strike, focus, threat/progress, bonus, condition),
-  voided dice crossed out, result line, reroll/commit buttons.
-- **Hidden shortcuts**: holding Ctrl+Shift+Alt reveals *Refresh Basic Actions* on a sheet.
-- **Look**: parchment-and-purple, Montserrat/Caveat from Google Fonts, per-client accent colour through HSL variables.
-  This look is being **replaced**, not ported — see [visual-identity.md](visual-identity.md).
+- **Chat cards**: per-type templates; dice colour-coded (ability, strike, focus, threat/progress, bonus, condition), voided dice crossed out, result line, reroll/commit buttons.
+- **Hidden shortcuts**: holding Ctrl+Shift+Alt reveals _Refresh Basic Actions_ on a sheet.
+- **Look**: parchment-and-purple, Montserrat/Caveat from Google Fonts, per-client accent colour through HSL variables. This look is being **replaced**, not ported — see [visual-identity.md](visual-identity.md).
 
 ## 9. Housekeeping hooks (F13, F14)
 
-- `createActor` (GM): grant basic actions from the matching compendium, Basic Maneuver first; set prototype token
-  disposition (friendly for character/ally/goal, hostile for adversity), link actor data for everything but
-  adversities, name display on hover.
+- `createActor` (GM): grant basic actions from the matching compendium, Basic Maneuver first; set prototype token disposition (friendly for character/ally/goal, hostile for adversity), link actor data for everything but adversities, name display on hover.
 - `createToken`: name display on hover.
 - `preUpdateActor` on rename: rename every token of the actor in every scene (preserving prefix/suffix) and its combatants.
 - `updateToken` on disposition change: re-slot the combatant.
@@ -220,7 +174,7 @@ the rest are `checkCondition(name)` look-ups scattered through the roll code. Ef
 Things the reboot must **not** carry over. Each is a requirement on the new design.
 
 | # | Problem | Consequence |
-|---|---|---|
+| --- | --- | --- |
 | D1 | Results are applied in `createChatMessage` hooks on the GM client, from data in message flags | No GM online ⇒ nothing applies. Anyone who can create a message with crafted flags drives GM-side updates. Logic is split between roller and applier. |
 | D2 | Message flags hold full item + actor + target snapshots | Every roll writes tens of kB to the world database and to every client. |
 | D3 | Scripts are arbitrary JS from item data, executed on the GM client | Any player who can edit an item they own can run code with GM privileges. |
@@ -243,8 +197,4 @@ Things the reboot must **not** carry over. Each is a requirement on the new desi
 
 ## 11. What it actually ran on
 
-`system.json` declares v11, but the compendia were last written by core **13.346**: the system has been running on
-Foundry v13 through deprecation shims. Version 14 removed the shims for everything deprecated since v12 (global
-`mergeObject`/`duplicate`, among others the legacy code calls on load), so it is expected not to start there — this
-was not tried. Either way nearly every API it touches is deprecated or redesigned
-(see [foundry-migration.md](foundry-migration.md)); the reboot is a rewrite against v14, not an incremental port.
+`system.json` declares v11, but the compendia were last written by core **13.346**: the system has been running on Foundry v13 through deprecation shims. Version 14 removed the shims for everything deprecated since v12 (global `mergeObject`/`duplicate`, among others the legacy code calls on load), so it is expected not to start there — this was not tried. Either way nearly every API it touches is deprecated or redesigned (see [foundry-migration.md](foundry-migration.md)); the reboot is a rewrite against v14, not an incremental port.

@@ -1,10 +1,9 @@
 # src/net
 
-The one channel through which a client asks the GM's client to act (ADR-0004, ADR-0008), and the only place that writes
-on behalf of another user. May import from `rules`, `config`, `data`, `scripting`, `documents`; never from `apps`.
+The one channel through which a client asks the GM's client to act (ADR-0004, ADR-0008), and the only place that writes on behalf of another user. May import from `rules`, `config`, `data`, `scripting`, `documents`; never from `apps`.
 
 | File | What |
-|---|---|
+| --- | --- |
 | `queries.mjs` | `registerQueries`, `startAnswering`, `askGM`, `QueryRefusal`, `QueryError` |
 | `documents.mjs` | For handlers: `findDocument`, `mayActFor`, `requireOwner`, `applyChanges` |
 | `on-demand.mjs` | Handlers that are registered in `init` and loaded when first used |
@@ -21,96 +20,70 @@ on behalf of another user. May import from `rules`, `config`, `data`, `scripting
 
 ```js
 const id = foundry.utils.randomID();
-const result = await askGM("useAction", { unit: token.uuid, item: item.uuid, targets: [{ unit, strikeDice: 1 }] }, { id });
+const result = await askGM(
+  "useAction",
+  { unit: token.uuid, item: item.uuid, targets: [{ unit, strikeDice: 1 }] },
+  { id },
+);
 ```
 
 `askGM` rejects with a `QueryError` whose `message` is localized. Show it; nothing else will. Its `code` is:
 
 | Code | Was anything applied? | To try again |
-|---|---|---|
+| --- | --- | --- |
 | `noConnection` (this page is offline, or out of date and about to reload), `noGM`, `notPermitted`, `refused` | No | New id |
 | `noAnswer` (10 s timeout, GM left, connection lost, write not confirmed) | Unknown: it may be, or may still be about to be | **Same id**, see below |
 | `failed` (the handler threw, or a module vetoed part of the write) | Whatever had already been written | New id, after a look at the result |
 
-The same id lets the GM's client recognise a repeat, but that alone does not prevent a double: its memory of ids is gone after a reload, which
-is what often follows a `noAnswer`. The handler must recognise it from stored state too (see "Answering").
+The same id lets the GM's client recognise a repeat, but that alone does not prevent a double: its memory of ids is gone after a reload, which is what often follows a `noAnswer`. The handler must recognise it from stored state too (see "Answering").
 
-An id stands for one request with one set of choices. Every repeat gets the first answer, so a request the user has changed after a
-refusal needs a new id, or it is refused again.
+An id stands for one request with one set of choices. Every repeat gets the first answer, so a request the user has changed after a refusal needs a new id, or it is refused again.
 
 ## Answering
 
 `registerQueries({ useAction: async (data, { user, requestId }) => … })`, in `init` on every client. What the channel guarantees:
 
-- Handlers run only on the active GM's client, in one window, one at a time. One that throws does not stop the next. "What can still
-  go wrong" lists the exceptions.
+- Handlers run only on the active GM's client, in one window, one at a time. One that throws does not stop the next. "What can still go wrong" lists the exceptions.
 - `user` is the asker, vouched for by the server.
-- The same request id from the same user for the same query runs once. The last 500 per user are remembered, in memory:
-  reloading the GM's client forgets them, as does a change of active GM or window.
+- The same request id from the same user for the same query runs once. The last 500 per user are remembered, in memory: reloading the GM's client forgets them, as does a change of active GM or window.
 
-Handlers that no player's client needs go into `src/gm.mjs`, a file of its own in the build. `src/animaprime.mjs` registers them in `init` by
-name through `onDemand`, and a GM's client starts loading the file in `ready`. When it does not come within 5 s, or at all, the request is refused
-(`ANIMAPRIME.Query.NotLoaded`: nothing was done), and the next one loads it anew, under another address, since some browsers remember
-a failure. So nothing in `src/gm.mjs` or what only it imports may hold state: there may be two copies.
+Handlers that no player's client needs go into `src/gm.mjs`, a file of its own in the build. `src/animaprime.mjs` registers them in `init` by name through `onDemand`, and a GM's client starts loading the file in `ready`. When it does not come within 5 s, or at all, the request is refused (`ANIMAPRIME.Query.NotLoaded`: nothing was done), and the next one loads it anew, under another address, since some browsers remember a failure. So nothing in `src/gm.mjs` or what only it imports may hold state: there may be two copies.
 
 What a handler must do:
 
 - Treat `data` as hostile: any type, any value. Take documents from `findDocument` and check them with `requireOwner`.
-- Not use `requireOwner` to vouch for a chat message: players own the messages they create, content included. Check that a GM wrote it
-  (`message.author.isGM`), and check ownership of the acting unit.
+- Not use `requireOwner` to vouch for a chat message: players own the messages they create, content included. Check that a GM wrote it (`message.author.isGM`), and check ownership of the acting unit.
 - Refuse with `throw new QueryRefusal(key, values)` before writing anything.
-- Recognise from stored state that it already ran (a message `committed`, a turn already taken), because the memory above can be lost.
-  When it creates a message, give it `_id: requestId` with `keepId: true` in the same `applyChanges` call. Then look for that message
-  first, and return its result if it is there. Without that look the server still refuses the whole second write, but the asker gets
-  `failed` for something that was done.
-- Read, decide and write without waiting in between, and write everything with one `applyChanges` call. Only that call has a deadline and
-  checks that this client still answers. Two different values for the same field throw: add them up first.
+- Recognise from stored state that it already ran (a message `committed`, a turn already taken), because the memory above can be lost. When it creates a message, give it `_id: requestId` with `keepId: true` in the same `applyChanges` call. Then look for that message first, and return its result if it is there. Without that look the server still refuses the whole second write, but the asker gets `failed` for something that was done.
+- Read, decide and write without waiting in between, and write everything with one `applyChanges` call. Only that call has a deadline and checks that this client still answers. Two different values for the same field throw: add them up first.
 - Never wait for a person or an animation, and never call `askGM`: the queue would stop for everyone.
 
 ## Lost connections
 
 What a client misses during a drop, however short, is never sent again. So every client, GM or player:
 
-- watches for signs of life and asks the server for one every 10 s. Anything received counts, and so does an upload that is still going
-  out. After two periods without any, the connection is dead: it is closed and opened anew after 20 to 30 s, where Foundry alone waits up to ten
-  minutes. The same limit holds for a new connection that opens but never gets as far as the login;
+- watches for signs of life and asks the server for one every 10 s. Anything received counts, and so does an upload that is still going out. After two periods without any, the connection is dead: it is closed and opened anew after 20 to 30 s, where Foundry alone waits up to ten minutes. The same limit holds for a new connection that opens but never gets as far as the login;
 - keeps trying to reconnect, at most 10 s apart, instead of leaving for an error page after 10 attempts;
 - stops asking and answering from the moment of the drop (`isUpToDate()` is false), and reloads once the server answers again;
-- waits while no world is running, and returns to the game by itself once it is. The server assigns the login only as a connection is made, and only in
-  a running world, so the page connects anew before it believes that the login ended. If it did, or another world is running, the reload leads
-  to the login page;
+- waits while no world is running, and returns to the game by itself once it is. The server assigns the login only as a connection is made, and only in a running world, so the page connects anew before it believes that the login ended. If it did, or another world is running, the reload leads to the login page;
 - asks Foundry's `api/status` just before it reloads, because a reload without a world or a reachable server ends on an error page that only F5 leaves.
 
-A banner says what is happening, in detached windows too, and a notification after the reload says why. The page does not reload by itself while there is
-unsaved text on it, or after three reloads within five minutes: the banner then has a button. Until it is pressed, or the text is saved, the page takes
-no part. After the login ended the text can only be copied, and the banner says so.
+A banner says what is happening, in detached windows too, and a notification after the reload says why. The page does not reload by itself while there is unsaved text on it, or after three reloads within five minutes: the banner then has a button. Until it is pressed, or the text is saved, the page takes no part. After the login ended the text can only be copied, and the banner says so.
 
-If Foundry's connection is not built as expected, all this switches off with a warning in the console, and Foundry's own behaviour stays. Then a drop
-under 5 s goes unnoticed again, and this channel is weaker: a page may act on old values, a request may be refused as "nothing was done" although another
-window of the GM applied it, and a GM may answer nobody until F5.
+If Foundry's connection is not built as expected, all this switches off with a warning in the console, and Foundry's own behaviour stays. Then a drop under 5 s goes unnoticed again, and this channel is weaker: a page may act on old values, a request may be refused as "nothing was done" although another window of the GM applied it, and a GM may answer nobody until F5.
 
 ## What can still go wrong
 
-- **Two handlers can overlap when the answering client changes** (a GM of higher precedence joins, or the GM opens a second window).
-  Requests still queued are then refused, and a running handler is refused when it writes. What remains is a write already on its way:
-  the new client may read the state from before it, and overwrite it.
-- **A write whose confirmation is lost may have landed.** The asker gets `noAnswer`, the GM's page reloads, and requests queued behind it
-  get `noAnswer` and were not run. Without a drop, the queue waits up to 30 s for the server.
-- **A GM's page that waits for its button answers nobody.** Unsaved text on it after a drop turns every request into `noAnswer` until
-  the GM saves or reloads. Another GM, or another window of the same GM, does take over if there is one, but another GM only
-  once Foundry no longer counts the first as active.
+- **Two handlers can overlap when the answering client changes** (a GM of higher precedence joins, or the GM opens a second window). Requests still queued are then refused, and a running handler is refused when it writes. What remains is a write already on its way: the new client may read the state from before it, and overwrite it.
+- **A write whose confirmation is lost may have landed.** The asker gets `noAnswer`, the GM's page reloads, and requests queued behind it get `noAnswer` and were not run. Without a drop, the queue waits up to 30 s for the server.
+- **A GM's page that waits for its button answers nobody.** Unsaved text on it after a drop turns every request into `noAnswer` until the GM saves or reloads. Another GM, or another window of the same GM, does take over if there is one, but another GM only once Foundry no longer counts the first as active.
 - **Silence takes 20 to 30 s to notice.** Until then the page may show old values, and a request ends in `noAnswer`.
-- **A very large answer over a slow line** gives no sign of life until all of it has arrived. If that takes more than 20 to 30 s, the connection is
-  closed and the page reloads.
-- **The end of an upload over a line slower than about 25 kB/s** gives no sign of life either: the browser has handed everything on, but
-  the system is still sending. The connection may be closed there.
+- **A very large answer over a slow line** gives no sign of life until all of it has arrived. If that takes more than 20 to 30 s, the connection is closed and the page reloads.
+- **The end of an upload over a line slower than about 25 kB/s** gives no sign of life either: the browser has handed everything on, but the system is still sending. The connection may be closed there.
 - **A world that closes while a page is connected** takes the page along at once: Foundry sends everyone to the start page, unsaved text or not.
 - **A drop before `init`**, while Foundry fetches the world, happens before any system can watch. The page stays black and needs F5.
 - **A vetoed part.** If a module's hook stops one document of an `applyChanges` call, the rest is written. The call throws.
-- **A refused write leaves traces on the GM's client.** The server writes nothing, but until a reload the GM's window may show a message
-  nobody else has, and `update…` hooks may have run there for a change that was not saved.
-- **Requests sent while the GM's client loads get `noAnswer`.** Foundry shows a GM as connected before their client can
-  answer, and picks them over a GM who already could. Holding such requests would apply them after the asker had given up.
+- **A refused write leaves traces on the GM's client.** The server writes nothing, but until a reload the GM's window may show a message nobody else has, and `update…` hooks may have run there for a change that was not saved.
+- **Requests sent while the GM's client loads get `noAnswer`.** Foundry shows a GM as connected before their client can answer, and picks them over a GM who already could. Holding such requests would apply them after the asker had given up.
 - **The first request after the primary window was closed gets `noAnswer`.** It reveals that the window is gone; another takes over.
-- **There is no limit per user.** A player who floods the queue delays everyone; about 1,000 written requests pass the timeout. Accepted: it
-  takes a hostile player, and changes nothing they may not change.
+- **There is no limit per user.** A player who floods the queue delays everyone; about 1,000 written requests pass the timeout. Accepted: it takes a hostile player, and changes nothing they may not change.

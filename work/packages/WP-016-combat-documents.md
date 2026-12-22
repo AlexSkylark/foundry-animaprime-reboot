@@ -1,12 +1,12 @@
 # WP-016 · Combat and Combatant documents
 
-| | |
-|---|---|
-| **Lead** | lead-engine |
-| **State** | in progress |
-| **Base commit** | `dd01aaf` |
-| **Branch** | shared working tree on `main`; the orchestrator commits |
-| **Depends on** | WP-011, 013, 014, 025 · **Blocks** WP-019, 027, 036 |
+|                 |                                                         |
+| --------------- | ------------------------------------------------------- |
+| **Lead**        | lead-engine                                             |
+| **State**       | in progress                                             |
+| **Base commit** | `dd01aaf`                                               |
+| **Branch**      | shared working tree on `main`; the orchestrator commits |
+| **Depends on**  | WP-011, 013, 014, 025 · **Blocks** WP-019, 027, 036     |
 
 ## Goal
 
@@ -19,9 +19,7 @@ A fight runs: two sides take turns, start-of-turn and end-of-round effects happe
 
 ## Scope
 
-**In:** the roadmap entry, plus: `mayActNow` passed to the action queries (turn gate) and use limits; plain controls to start a fight, take and end a turn (the real tracker is WP-036).
-**Out:** boosts (WP-019), scripts (WP-022), the tracker's look (WP-036).
-**Files:** `src/documents`, `src/data` (combat), `src/net`, `src/rules`, their tests, own keys in `lang/`, `system.json`. Not `styles/`, `templates/` of components, nor new component files in `src/apps` (WP-031), nor `src/net/action-checks.mjs`, the options dialog and card context while WP-014's D1 to D3 are being fixed.
+**In:** the roadmap entry, plus: `mayActNow` passed to the action queries (turn gate) and use limits; plain controls to start a fight, take and end a turn (the real tracker is WP-036). **Out:** boosts (WP-019), scripts (WP-022), the tracker's look (WP-036). **Files:** `src/documents`, `src/data` (combat), `src/net`, `src/rules`, their tests, own keys in `lang/`, `system.json`. Not `styles/`, `templates/` of components, nor new component files in `src/apps` (WP-031), nor `src/net/action-checks.mjs`, the options dialog and card context while WP-014's D1 to D3 are being fixed.
 
 ## Acceptance
 

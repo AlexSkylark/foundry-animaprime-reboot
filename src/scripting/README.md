@@ -2,15 +2,15 @@
 
 Action scripts (ADR-0005): trees of blocks the GM assembles. Pure: no Foundry globals. May import from `rules` and `config` only.
 
-| File                               | What                                                                                                                                      |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `registry.mjs`                     | `SLOTS`, `BLOCKS`, `VALUES`, `TESTS` described as data, `LIMITS`; `isOffered`, `createNode`, `defaultOf`, `completeBlocks`, `emptyScript` |
-| `validate.mjs`                     | `validateScript(script, { actionType })`: every problem with its path and a localization key                                              |
-| `interpret.mjs`                    | `runScript(script, slot, context)`: what should happen; `advance(context, result)`: the context after it                                  |
-| `convert.mjs`                      | `convertLegacyScripts(card)`: legacy text to blocks, or what was not understood                                                           |
-| `summarize.mjs`                    | `summarize(script, slot, format)`: a valid script as a sentence                                                                           |
-| `operators.mjs`, `target-need.mjs` | Used by `interpret.mjs`: comparing and calculating; whether a script is certain to need a target                                          |
-| `cost/`                            | The recommended cost of a card, for the GM. Below: "The recommended cost"                                                                   |
+| File | What |
+| --- | --- |
+| `registry.mjs` | `SLOTS`, `BLOCKS`, `VALUES`, `TESTS` described as data, `LIMITS`; `isOffered`, `createNode`, `defaultOf`, `completeBlocks`, `emptyScript` |
+| `validate.mjs` | `validateScript(script, { actionType })`: every problem with its path and a localization key |
+| `interpret.mjs` | `runScript(script, slot, context)`: what should happen; `advance(context, result)`: the context after it |
+| `convert.mjs` | `convertLegacyScripts(card)`: legacy text to blocks, or what was not understood |
+| `summarize.mjs` | `summarize(script, slot, format)`: a valid script as a sentence |
+| `operators.mjs`, `target-need.mjs` | Used by `interpret.mjs`: comparing and calculating; whether a script is certain to need a target |
+| `cost/` | The recommended cost of a card, for the GM. Below: "The recommended cost" |
 
 ## The format
 
@@ -25,35 +25,19 @@ Action scripts (ADR-0005): trees of blocks the GM assembles. Pure: no Foundry gl
 
 Every block, value and test is `{ type, …fields }`, and `type` is its id in the registry. A missing slot is an empty one.
 
-**How it evolves.** Without a new version: new blocks, values, tests, choices, slots for a block, and new fields that are `optional`,
-whose default must mean what scripts without them did. The default is the field's `initial`, or else that of its kind (`defaultOf`); it may not hold a
-node that needs the same default again. With `initial: null` the field is absent from new nodes and absence has a meaning of its own ("no condition",
-"the strength of the rules"); a stored `null` is a problem. A block with a new way through its blocks also needs a case in `target-need.mjs`. An id is never removed or given another meaning. Anything else takes
-`version: 2` and a function that brings version 1 up to date. A block or field that this version does not know is a problem, not
-something to skip: a script does all it says or nothing. `tests/scripting/saved-v1.json` holds scripts that must stay valid.
+**How it evolves.** Without a new version: new blocks, values, tests, choices, slots for a block, and new fields that are `optional`, whose default must mean what scripts without them did. The default is the field's `initial`, or else that of its kind (`defaultOf`); it may not hold a node that needs the same default again. With `initial: null` the field is absent from new nodes and absence has a meaning of its own ("no condition", "the strength of the rules"); a stored `null` is a problem. A block with a new way through its blocks also needs a case in `target-need.mjs`. An id is never removed or given another meaning. Anything else takes `version: 2` and a function that brings version 1 up to date. A block or field that this version does not know is a problem, not something to skip: a script does all it says or nothing. `tests/scripting/saved-v1.json` holds scripts that must stay valid.
 
 ## What a script means
 
 - "The target" is the one at hand inside `forEachTarget`, elsewhere the first one. Without one, the run is `refused`.
-- The requirements refuse a card without targets when `before` or `after` is certain to need one, whatever way it takes. Only typed-in
-  numbers and the number of targets are known by then. If it depends on a unit's numbers, conditions or type, or on the roll, the
-  requirements let it pass and `before` or `after` answers `refused` if it gets there, which may be when the cost is spent. So may a
-  target needed in every case but by tests that only exclude each other ("if marked" and later "if not marked"). A GM who writes such
-  a card adds a `require`.
+- The requirements refuse a card without targets when `before` or `after` is certain to need one, whatever way it takes. Only typed-in numbers and the number of targets are known by then. If it depends on a unit's numbers, conditions or type, or on the roll, the requirements let it pass and `before` or `after` answers `refused` if it gets there, which may be when the cost is spent. So may a target needed in every case but by tests that only exclude each other ("if marked" and later "if not marked"). A GM who writes such a card adds a `require`.
 - Later blocks see what earlier ones changed. The same unit id is the same unit, even as self and target.
 - Pools never go below 0. There is no upper limit, not even the focus maximum.
 - A number the unit does not have (focus of an adversity) makes a comparison false, and a pool change is `skipped`.
-- `addDice`, shown as "Change this roll", inside `forEachTarget` is for the roll against that target, elsewhere for every roll. Amounts add up;
-  bonus dice, ignored resistance and extra wounds are never below 0 in total. Of the factors for the ability dice the largest counts. A maneuver has one
-  roll whoever its targets are.
-- "The unit in question" exists only inside `forEachUnit`, which goes through a group as it is when the loop begins, seen from the user's side. "Allies"
-  are the others on that side, without the user. The fallen are in no group and no count. "The target" keeps its meaning in there.
-- Wounds stop at the unit's maximum. When they go up, the unit loses what any wound takes (rules-spec Q3, Q37, `wounds.mjs`): threat, strike dice, the counter, edge and guard
-  dice go to 0 and every condition is cleared, good and bad. A pool it does not have is skipped. `keep` saves only what it names: `nothing` (the default), `threat`,
-  `conditions`, `both` of these, or `everything`, which takes nothing else at all. What a later block adds stays, what an earlier one added is lost. Healing touches nothing else. At the
-  maximum nothing goes up, so there is no wound and all stays. Wounds already above it (the maximum was lowered) stay too, until something lowers them.
-- A condition added without a strength has the number the rules give it. With one, it takes that number, also if it was there; below 1 nothing is
-  added. `conditionStrength` is 0 without the condition, the rules' own number when none is stored, and unknown for a condition without a number (marked, diseased, immobilized).
+- `addDice`, shown as "Change this roll", inside `forEachTarget` is for the roll against that target, elsewhere for every roll. Amounts add up; bonus dice, ignored resistance and extra wounds are never below 0 in total. Of the factors for the ability dice the largest counts. A maneuver has one roll whoever its targets are.
+- "The unit in question" exists only inside `forEachUnit`, which goes through a group as it is when the loop begins, seen from the user's side. "Allies" are the others on that side, without the user. The fallen are in no group and no count. "The target" keeps its meaning in there.
+- Wounds stop at the unit's maximum. When they go up, the unit loses what any wound takes (rules-spec Q3, Q37, `wounds.mjs`): threat, strike dice, the counter, edge and guard dice go to 0 and every condition is cleared, good and bad. A pool it does not have is skipped. `keep` saves only what it names: `nothing` (the default), `threat`, `conditions`, `both` of these, or `everything`, which takes nothing else at all. What a later block adds stays, what an earlier one added is lost. Healing touches nothing else. At the maximum nothing goes up, so there is no wound and all stays. Wounds already above it (the maximum was lowered) stay too, until something lowers them.
+- A condition added without a strength has the number the rules give it. With one, it takes that number, also if it was there; below 1 nothing is added. `conditionStrength` is 0 without the condition, the rules' own number when none is stored, and unknown for a condition without a number (marked, diseased, immobilized).
 - `divide` rounds down, also below 0 (−7 by 2 is −4). A division by 0 is an unknown number, like one the unit does not have.
 - When hampering a goal, bonus dice and edge dice do nothing (Q38): the script runs and answers, the roll leaves them out.
 - The `counter` is one number for each unit. The GM names it on the unit's sheet; scripts do not know the name.
@@ -64,29 +48,21 @@ something to skip: a script does all it says or nothing. `tests/scripting/saved-
 ## Using it
 
 - The order of an action is in rules-spec §4: charge, `before`, the player's choice, payment and roll, then the results and `after`.
-- Give `runScript` the units as they are at that moment, with whatever the pipeline itself intends already applied: the values in
-  `changes` are final and replace the pipeline's own. `advance` does this between two scripts, as with a boost and the action it boosts.
+- Give `runScript` the units as they are at that moment, with whatever the pipeline itself intends already applied: the values in `changes` are final and replace the pipeline's own. `advance` does this between two scripts, as with a boost and the action it boosts.
 - Unit ids are the caller's: use one that is equal for tokens that share an actor.
 - `message` and the texts of `notes` may be a localization key: pass them through `localize`. They are plain text: escape them.
-- `needsRoll` means that the script rolls dice: roll what `roll` says, put the faces in `faces[roll.index]` and run it again with the same context
-  until the answer is another. Keep `faces` with the action: the same faces give the same result. Nothing is random in here. Each slot of each card has a list of its own. Faces that are damaged or do not fit are asked for again.
-- Of a boost and its action, add up `dice`, `modifier`, `ignoredResistance` and `extraWounds`, and take the larger `abilityFactor`. A boost needs
-  `boosted`, the type of the action.
+- `needsRoll` means that the script rolls dice: roll what `roll` says, put the faces in `faces[roll.index]` and run it again with the same context until the answer is another. Keep `faces` with the action: the same faces give the same result. Nothing is random in here. Each slot of each card has a list of its own. Faces that are damaged or do not fit are asked for again.
+- Of a boost and its action, add up `dice`, `modifier`, `ignoredResistance` and `extraWounds`, and take the larger `abilityFactor`. A boost needs `boosted`, the type of the action.
 - `units` is everyone in the fight without the goals, the user included; `side` is needed on every unit, goals included. Without `units` there are no groups.
 - `skipped` is for telling the GM; nothing needs to be done about it.
 
 ## Sentences
 
-`summarize` writes a slot out. Texts are separate for each case instead of inflected: no text agrees in number or gender with
-what is put into it ("dados de foco do alvo: perder 1"), so a translation must keep that up. The two `Who` words are bare
-nouns; the texts around them hold the article ("do {who}").
+`summarize` writes a slot out. Texts are separate for each case instead of inflected: no text agrees in number or gender with what is put into it ("dados de foco do alvo: perder 1"), so a translation must keep that up. The two `Who` words are bare nouns; the texts around them hold the article ("do {who}").
 
-- A node reads as its `summary`. A field with a `clause` stands at its place in it as that text, or as nothing when it is empty or does not
-  matter: the message of a `require`, the `else` of an `if`, what a wound does. The texts bring their own space.
-- A field with `when` matters only while other fields hold certain choices (`matters`). The editor hides it otherwise; what it holds is ignored:
-  `completeBlocks` puts the default there.
-- Lists, under `ANIMAPRIME.Script.Phrase`: `sequence` puts two blocks or branches together, `branch` and `nextBranch` are the cases of
-  an `if`, `nothing` stands for no blocks. Inside a block, several blocks, or one that holds blocks itself, go in a `group`.
+- A node reads as its `summary`. A field with a `clause` stands at its place in it as that text, or as nothing when it is empty or does not matter: the message of a `require`, the `else` of an `if`, what a wound does. The texts bring their own space.
+- A field with `when` matters only while other fields hold certain choices (`matters`). The editor hides it otherwise; what it holds is ignored: `completeBlocks` puts the default there.
+- Lists, under `ANIMAPRIME.Script.Phrase`: `sequence` puts two blocks or branches together, `branch` and `nextBranch` are the cases of an `if`, `nothing` stands for no blocks. Inside a block, several blocks, or one that holds blocks itself, go in a `group`.
 - `all` and `any` put their tests together with their own `join`.
 
 ## Adding a block
@@ -109,18 +85,14 @@ What `docs/recommended-cost.md` describes: advice beside a card's cost, never a 
 
 - **Whatever it is given, it answers** with a whole number of 0 or more. A script that would not run is left out and said so (`badScript`).
 - `recommended` is before the category discount, `cost` after it. Show both. `points` is the exact number.
-- **Lines** come in the order they count: gains, the free points of a turn, the factors of the whole card with the `total` after each, drawbacks. A gain has its
-  own factors in it already. `isTypical` marks an amount only known in play, which deserves the GM's look. `isCounted: false` is a gain of which another one happens instead.
-- **What the GM says** is in `costing`: `added` lines, `corrected` ones, `ticked` enhancements and limitations (offer those with `isTicked` that fit the type), the
-  `moment` of a reaction, and `targets` for a card whose field and requirements do not tell. Unknown ids are ignored, so an old card stays readable.
-- **A correction names a line by what it says**, `target.threat` or `needs.self.marked`, not by its place, so moving blocks does not matter. If two lines are about the same
-  thing the second is `target.threat#2`, and adding another before it does shift them. A correction that fits nothing any more is advice (`unused`), and is never dropped.
+- **Lines** come in the order they count: gains, the free points of a turn, the factors of the whole card with the `total` after each, drawbacks. A gain has its own factors in it already. `isTypical` marks an amount only known in play, which deserves the GM's look. `isCounted: false` is a gain of which another one happens instead.
+- **What the GM says** is in `costing`: `added` lines, `corrected` ones, `ticked` enhancements and limitations (offer those with `isTicked` that fit the type), the `moment` of a reaction, and `targets` for a card whose field and requirements do not tell. Unknown ids are ignored, so an old card stays readable.
+- **A correction names a line by what it says**, `target.threat` or `needs.self.marked`, not by its place, so moving blocks does not matter. If two lines are about the same thing the second is `target.threat#2`, and adding another before it does shift them. A correction that fits nothing any more is advice (`unused`), and is never dropped.
 - Amounts have the sign of the change: `self.threat` at −3 loses three. For a condition the amount is its strength.
 
 Readings of cases the document leaves open:
 
-- A test that only asks whether the card can do its work is no limitation: there is as much as it takes, room for what it gives, the numbers it moves are not in order yet, a goal
-  for a change of progress. So "wounds of at least 1" costs a heal nothing, and "4 threat or more" limits a card that sheds 2.
+- A test that only asks whether the card can do its work is no limitation: there is as much as it takes, room for what it gives, the numbers it moves are not in order yet, a goal for a change of progress. So "wounds of at least 1" costs a heal nothing, and "4 threat or more" limits a card that sheds 2.
 - A card without a word about how many targets it may have is taken to reach all of them where it says "for each target". Bonus dice of a strike are for every one of its rolls, in a loop or not.
 - The basic die of a strike is free against one target only: with more, it counts for each of them. What the card gives up counts once.
 - What happens to the user inside a loop happens once for each round of it, drawbacks too.

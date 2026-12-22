@@ -11,12 +11,10 @@ Read in the installed 14.371 source for WP-025, not observed running. `src/docum
 - `combatant.actor` falls back to the world actor when the token is gone: writing there reaches every unlinked copy.
 - `getCombatantsByActor` matches all copies; `getCombatantsByToken` compares a bare token id, and scene duplication keeps embedded ids.
 - `actor.getDependentTokens({linked: true, concreteOnly: true})` covers all scenes; on a synthetic actor it returns only its own token.
-- `foundry.documents.modifyBatch` takes `{action, documentName, parent, updates}` operations, and *resolves* although hooks vetoed parts or the server refused all: write only through `applyChanges`. An actor of a compendium can share its id with a world one, and an operation without `pack` hits the latter.
+- `foundry.documents.modifyBatch` takes `{action, documentName, parent, updates}` operations, and _resolves_ although hooks vetoed parts or the server refused all: write only through `applyChanges`. An actor of a compendium can share its id with a world one, and an operation without `pack` hits the latter.
 - Reading `token.actor` of an unlinked token builds its actor; `token.baseActor` does not.
 - A copy keeps its actor in memory after its base actor is deleted, until reload; `token.baseActor` is null at once. An active effect can change `token.disposition` with no token update.
 
 - A core owner may change dispositions directly; our `changeSide` query is stricter (GM only). `tests/net/sides.test.mjs` shows how to test a query through the real channel with fake documents.
 
-**How to apply:** when a package handles tokens, check that these hold in a running Foundry (smoke checklist, section I) and correct this note.
-The gate ran the installed client classes in Node (lead-quality memory `foundry-client-in-node`); it found what plain stubs could not. Do that before handing over document code.
-Related: [[probing-src-in-foundry]]
+**How to apply:** when a package handles tokens, check that these hold in a running Foundry (smoke checklist, section I) and correct this note. The gate ran the installed client classes in Node (lead-quality memory `foundry-client-in-node`); it found what plain stubs could not. Do that before handing over document code. Related: [[probing-src-in-foundry]]

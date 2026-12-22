@@ -1,12 +1,12 @@
 # WP-031 · Shared components
 
-| | |
-|---|---|
-| **Lead** | lead-interface |
-| **State** | in progress |
-| **Base commit** | `dd01aaf` |
-| **Branch** | shared working tree on `main`; the orchestrator commits |
-| **Depends on** | WP-030 (done) · **Blocks** WP-032 to 040 |
+|                 |                                                         |
+| --------------- | ------------------------------------------------------- |
+| **Lead**        | lead-interface                                          |
+| **State**       | in progress                                             |
+| **Base commit** | `dd01aaf`                                               |
+| **Branch**      | shared working tree on `main`; the orchestrator commits |
+| **Depends on**  | WP-030 (done) · **Blocks** WP-032 to 040                |
 
 ## Goal
 
@@ -18,9 +18,7 @@ The pieces every screen is built from, looking as the proofs do, and a gallery t
 
 ## Scope
 
-**In:** partials and CSS components: action card, die pip, pool counter with ±, wound track with defense, condition chip, readout indicator, chat card frame, buttons, tabs; a dev-only gallery.
-**Out:** sheets, tracker, HUD, restyling the dialogs and chat cards built so far (WP-037, 038).
-**Files:** `styles/`, `templates/components/`, new component modules and the gallery in `src/apps`, own keys in `lang/`. The entry point only for registering the gallery. Not `src/documents`, `src/data`, `src/net` (WP-016), nor the options dialog and card context (WP-014 fixes).
+**In:** partials and CSS components: action card, die pip, pool counter with ±, wound track with defense, condition chip, readout indicator, chat card frame, buttons, tabs; a dev-only gallery. **Out:** sheets, tracker, HUD, restyling the dialogs and chat cards built so far (WP-037, 038). **Files:** `styles/`, `templates/components/`, new component modules and the gallery in `src/apps`, own keys in `lang/`. The entry point only for registering the gallery. Not `src/documents`, `src/data`, `src/net` (WP-016), nor the options dialog and card context (WP-014 fixes).
 
 ## Acceptance
 

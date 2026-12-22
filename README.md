@@ -1,13 +1,10 @@
 # Anima Prime: REBOOT
 
-Game system for [Foundry Virtual Tabletop](https://foundryvtt.com) **v14**, implementing *Anima Prime: REBOOT* —
-AlexionStar's virtual-tabletop-oriented version of *Anima Prime*.
+Game system for [Foundry Virtual Tabletop](https://foundryvtt.com) **v14**, implementing _Anima Prime: REBOOT_ — AlexionStar's virtual-tabletop-oriented version of _Anima Prime_.
 
-This repository is a ground-up rewrite of the earlier Foundry v11 system (`foundryvtt-animaprime`): current Foundry
-APIs, a much smaller footprint, and a new visual identity.
+This repository is a ground-up rewrite of the earlier Foundry v11 system (`foundryvtt-animaprime`): current Foundry APIs, a much smaller footprint, and a new visual identity.
 
-> **Status: pre-alpha.** The foundation is in place (tooling, data models, first rules, compendia, documentation); the
-> system loads in Foundry 14.371, but the game is not playable yet. See [work/BOARD.md](work/BOARD.md).
+> **Status: pre-alpha.** The foundation is in place (tooling, data models, first rules, compendia, documentation); the system loads in Foundry 14.371, but the game is not playable yet. See [work/BOARD.md](work/BOARD.md).
 
 ## Development
 
@@ -19,11 +16,10 @@ npm run check        # lint, layer boundaries, i18n, unit tests, build
 npm run dev          # rebuild dist/ on change
 ```
 
-To load the build in Foundry, copy `foundry.config.example.json` to `foundry.config.json`, set `dataPath` to your
-Foundry user-data folder, and run `npm run link` once: it links `dist/` as `Data/systems/animaprime-reboot`.
+To load the build in Foundry, copy `foundry.config.example.json` to `foundry.config.json`, set `dataPath` to your Foundry user-data folder, and run `npm run link` once: it links `dist/` as `Data/systems/animaprime-reboot`.
 
 | Path | Contents |
-|---|---|
+| --- | --- |
 | `src/` | The system: `rules` (pure game rules) · `data` (data models) · `documents` · `net` · `scripting` · `apps` · `config` |
 | `templates/`, `styles/`, `lang/`, `assets/` | Handlebars templates, CSS, localization (English, Português do Brasil), images |
 | `packs-src/` | Compendium content as JSON; compiled into `dist/packs` by the build |
@@ -33,8 +29,7 @@ Foundry user-data folder, and run `npm run link` once: it links `dist/` as `Data
 | `work/` | [Roadmap](work/ROADMAP.md), [status board](work/BOARD.md), work packages, [smoke checklist](work/smoke-checklist.md) |
 | `reference/legacy-v11/` | Read-only snapshot of the v11 system's sources, kept as the reference for behaviour |
 
-The project is developed with Claude Code by a team of agents defined in `.claude/agents/`; the process is described
-in [docs/orchestration.md](docs/orchestration.md).
+The project is developed with Claude Code by a team of agents defined in `.claude/agents/`; the process is described in [docs/orchestration.md](docs/orchestration.md).
 
 ## Licence
 

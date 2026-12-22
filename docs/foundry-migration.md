@@ -1,34 +1,29 @@
 # Foundry API migration: v11 → v14
 
-How every Foundry API the legacy system uses maps onto the current one, and which newer facilities replace hand-built
-machinery. Researched on 2026-12-22 against the official release notes and the Version 14 API reference.
+How every Foundry API the legacy system uses maps onto the current one, and which newer facilities replace hand-built machinery. Researched on 2026-12-22 against the official release notes and the Version 14 API reference.
 
-**Target: Foundry VTT 14.371** ("Version 14 Stable 13", 2026-11-26) — the newest release. Version 15 development had
-not started. Server needs Node.js 24.22.3+ (LTS) or 26.13.1+.
+**Target: Foundry VTT 14.371** ("Version 14 Stable 13", 2026-11-26) — the newest release. Version 15 development had not started. Server needs Node.js 24.22.3+ (LTS) or 26.13.1+.
 
 ## How to read the confidence marks
 
 | Mark | Meaning |
-|---|---|
+| --- | --- |
 | ✔ obs | **Observed in 14.371** by WP-001 (2026-12-22): run in the test world, not only read |
 | ✔ API | Read in the v14 API reference (`foundryvtt.com/api/`, footer "14.371 Stable") |
 | ✔ R13.x / R14.x | Stated in that build's release notes (`foundryvtt.com/releases/<build>`) |
 | ◐ | Known from earlier versions or secondary sources; **not** confirmed against v14 in this research |
 | ✘ | Sources conflict or the detail could not be found — settle it in a running v14 before relying on it |
 
-The first version of this file was written without a running Foundry. WP-001 then ran the skeleton in 14.371; §6 holds the
-results, and rows marked ✔ obs were seen working. Every other mark is still documentation only. When you confirm or
-refute an item, edit this file.
+The first version of this file was written without a running Foundry. WP-001 then ran the skeleton in 14.371; §6 holds the results, and rows marked ✔ obs were seen working. Every other mark is still documentation only. When you confirm or refute an item, edit this file.
 
-Reference entry points: API <https://foundryvtt.com/api/> · release notes <https://foundryvtt.com/releases/> ·
-v14 breaking-changes board <https://github.com/orgs/foundryvtt/projects/67/views/8>.
+Reference entry points: API <https://foundryvtt.com/api/> · release notes <https://foundryvtt.com/releases/> · v14 breaking-changes board <https://github.com/orgs/foundryvtt/projects/67/views/8>.
 
 ---
 
 ## 1. Timeline that matters
 
 | Version | What happened | Mark |
-|---|---|---|
+| --- | --- | --- |
 | v12 | ApplicationV2 introduced. Many renames (`label`→`name`, `icon`→`img`, `user`→`author`, …) with shims. | ◐ |
 | v13 (13.341, Apr 2025) | Core UI rebuilt on ApplicationV2, incl. CombatTracker, ChatLog, Sidebar, TokenHUD. CSS cascade layers. Light/dark themes. CodeMirror built in. `User#query`. CombatantGroup. Default Actor/Item sheet registrations removed. Compatibility for v11-era deprecations **removed**. | ✔ R13.332–13.341 |
 | v14 (14.359, Apr 2026) | Scene Levels, Active Effects V2, pop-out windows, MeasuredTemplate → Scene Regions, TinyMCE removed, `template.json` deprecated, chat visibility modes, everything deprecated since v12 removed. | ✔ R14.349–14.359 |
@@ -44,7 +39,7 @@ Legacy column cites where the usage lives under `reference/legacy-v11/src/`.
 ### 2.1 Bootstrap, config, manifest
 
 | Legacy | v14 | Mark |
-|---|---|---|
+| --- | --- | --- |
 | `template.json` | `documentTypes` in `system.json` + `TypeDataModel` classes in `CONFIG.Actor.dataModels` / `CONFIG.Item.dataModels` | ✔ obs |
 | `gridDistance`, `gridUnits` | `grid: { distance, units }` | ✔ obs |
 | `compatibility.minimum: "0.10.0"` | `{ minimum: "14", verified: "14.371" }` | ✔ API |
@@ -61,7 +56,7 @@ Legacy column cites where the usage lives under `reference/legacy-v11/src/`.
 ### 2.2 Applications
 
 | Legacy | v14 | Mark |
-|---|---|---|
+| --- | --- | --- |
 | `class X extends ActorSheet` / `ItemSheet` | `HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2 \| ItemSheetV2)` | ✔ API |
 | `static get defaultOptions()` | `static DEFAULT_OPTIONS = { classes, position, window: { title, icon, resizable, controls }, actions, form: { handler, submitOnChange, closeOnSubmit } }` (merged up the class chain) | ✔ API |
 | `get template()` | `static PARTS = { name: { template, scrollable, classes } }`; re-render one with `render({ parts: ["name"] })` (the other parts keep their DOM nodes) | ✔ obs |
@@ -86,7 +81,7 @@ Legacy column cites where the usage lives under `reference/legacy-v11/src/`.
 ### 2.3 Documents and data
 
 | Legacy | v14 | Mark |
-|---|---|---|
+| --- | --- | --- |
 | `this._source.img = x; await this.updateSource()` in `_preCreate` | `this.updateSource({ img })` | ◐ |
 | `actor.update({ system: wholeObject })` | Update only changed paths: `actor.update({ "system.threatDice": n })`; batch across documents with `Actor.updateDocuments([...])` | ◐ |
 | `actor.temporaryEffects.filter(e => e.name == x)` | `actor.statuses.has(id)` | ✔ API |
@@ -108,7 +103,7 @@ Legacy column cites where the usage lives under `reference/legacy-v11/src/`.
 ### 2.4 Chat and dice
 
 | Legacy | v14 | Mark |
-|---|---|---|
+| --- | --- | --- |
 | `ChatMessage.create({ user: game.user._id, … })` | `author` (defaults to the current user — omit it) | ✔ API (field) |
 | `message.type == 5` | `message.isRoll`; presentation is `style` (`CONST.CHAT_MESSAGE_STYLES`); `type` is now the document **sub-type** | ✔ API (`isRoll`, `style`, `type`) · ◐ (constants) |
 | Everything in `message.flags` | `ChatMessage` has `type` + `system`: register sub-types with data models in `CONFIG.ChatMessage.dataModels` and declare them under `documentTypes.ChatMessage` | ✔ obs |
@@ -124,116 +119,75 @@ Legacy column cites where the usage lives under `reference/legacy-v11/src/`.
 
 ### 3.1 Queries: the GM-authority channel ✔ obs
 
-`await user.query(queryName, queryData, { timeout })` runs a handler registered in `CONFIG.queries[queryName]` on that
-user's client and resolves with its JSON-serialisable return value. `game.users.activeGM` is the GM to ask.
-`User.queryMany` fans out (✔ R14.352, not run). Observed between a player and a GM client:
+`await user.query(queryName, queryData, { timeout })` runs a handler registered in `CONFIG.queries[queryName]` on that user's client and resolves with its JSON-serialisable return value. `game.users.activeGM` is the GM to ask. `User.queryMany` fans out (✔ R14.352, not run). Observed between a player and a GM client:
 
 - Handler signature: `async (queryData, { user, timeout }) => result`. `user` is the sending `User` document.
 - The name must also be registered on the **sender**, or `query` throws `User query '…' is not registered`.
 - An error thrown in the handler rejects the sender's promise with the same message.
-- `timeout` rejects with `operation has timed out`. Nothing cancels the handler on the GM (read in the client source, not
-  observed), so it may still apply its changes: a retry must be harmless. Without `timeout`, a 1.5 s handler was
-  awaited normally.
+- `timeout` rejects with `operation has timed out`. Nothing cancels the handler on the GM (read in the client source, not observed), so it may still apply its changes: a retry must be harmless. Without `timeout`, a 1.5 s handler was awaited normally.
 - A user may query themself, so a GM can use the same path as a player.
 - The sender needs the `QUERY_USER` permission; the Player role has it by default and the GM can take it away.
-- The query goes to **every window** the asked user has open; each runs the handler and the first answer wins.
-  `src/net/window.mjs` picks one window.
-- Always pass `timeout`. Without one, an asked user who disconnects leaves the asker waiting for ever (read in the server
-  code). If the asker's own connection drops, neither answer nor timeout arrives; `askGM` keeps its own deadline.
+- The query goes to **every window** the asked user has open; each runs the handler and the first answer wins. `src/net/window.mjs` picks one window.
+- Always pass `timeout`. Without one, an asked user who disconnects leaves the asker waiting for ever (read in the server code). If the asker's own connection drops, neither answer nor timeout arrives; `askGM` keeps its own deadline.
 - Queries that arrive while a client loads are held and delivered just before `ready` (read in the client source).
-- `foundry.documents.modifyBatch` writes several operations in one request, and the server checks all before writing any.
-  It does not reject when the server refuses (it returns fewer results), and it skips an invalid update but writes the
-  rest (read). `create` with `keepId: true` fails if the `_id` exists.
-- One batch may hold updates of an unlinked token's actor (sent as its `ActorDelta`), updates and deletions of effects on it, and a new message
-  (run with the installed client classes in Node and an imitation server, WP-014; not in Foundry).
+- `foundry.documents.modifyBatch` writes several operations in one request, and the server checks all before writing any. It does not reject when the server refuses (it returns fewer results), and it skips an invalid update but writes the rest (read). `create` with `keepId: true` fails if the `_id` exists.
+- One batch may hold updates of an unlinked token's actor (sent as its `ActorDelta`), updates and deletions of effects on it, and a new message (run with the installed client classes in Node and an imitation server, WP-014; not in Foundry).
 
-This replaces the socket protocol, the `turnTakable` lock, the "Updating…" curtain and the `createChatMessage`
-appliers (D1, D5): the player awaits one call, the GM client validates and applies, the promise resolves when it is done.
+This replaces the socket protocol, the `turnTakable` lock, the "Updating…" curtain and the `createChatMessage` appliers (D1, D5): the player awaits one call, the GM client validates and applies, the promise resolves when it is done.
 
 #### 3.1.1 Lost connections (WP-026)
 
-- The server pings every 20 s and allows 600 s for the answer, so a connection that dies in silence goes unnoticed for up to about ten
-  minutes (read in the installed source).
-- After a noticed drop core tries 10 times, about 0.5 s apart, then leaves for an error page (read). It reloads after a drop of 5 s or more;
-  after a shorter one the page goes on without what it missed (✔ obs).
-- `src/net/connection.mjs` replaces both. `game.socket.io.reconnectionAttempts()` and `reconnectionDelayMax()` can be set on the live
-  socket, and `game.socket.io.engine.close()` starts the reconnection (✔ obs).
+- The server pings every 20 s and allows 600 s for the answer, so a connection that dies in silence goes unnoticed for up to about ten minutes (read in the installed source).
+- After a noticed drop core tries 10 times, about 0.5 s apart, then leaves for an error page (read). It reloads after a drop of 5 s or more; after a shorter one the page goes on without what it missed (✔ obs).
+- `src/net/connection.mjs` replaces both. `game.socket.io.reconnectionAttempts()` and `reconnectionDelayMax()` can be set on the live socket, and `game.socket.io.engine.close()` starts the reconnection (✔ obs).
 - `<prose-mirror>.isDirty()` stays true after its value was reset, as in the chat input (✔ obs).
-- Until the interface exists, core's `disconnect` listener throws, and socket.io then never reconnects (✔ obs). `game.socket.connect()` starts it
-  again.
-- After each connection the server sends `session`: `null` when the session is gone, followed by a disconnect (read); `userId: null` when the user
-  is no longer logged in to the world (✔ obs).
+- Until the interface exists, core's `disconnect` listener throws, and socket.io then never reconnects (✔ obs). `game.socket.connect()` starts it again.
+- After each connection the server sends `session`: `null` when the session is gone, followed by a disconnect (read); `userId: null` when the user is no longer logged in to the world (✔ obs).
 - `foundry.applications.detached.querySelectorAll()` searches the main and all detached windows (✔ obs).
 
 ### 3.2 Combatant and Combat data models ✔ obs
 
-Turn state becomes explicit data (`combatant.system.turnState: "waiting" | "acted" | "idle"`, `system.actedOrder`)
-instead of magic initiative ranges; boost and reroll bookkeeping becomes `combat.system`. `_sortCombatants` orders the
-tracker from it.
+Turn state becomes explicit data (`combatant.system.turnState: "waiting" | "acted" | "idle"`, `system.actedOrder`) instead of magic initiative ranges; boost and reroll bookkeeping becomes `combat.system`. `_sortCombatants` orders the tracker from it.
 
-Observed write access of a **player** (no query involved): `system` of a combatant they own, and `round` and `turn` of any
-combat, can be written; `combat.system` and other users' combatants cannot. Turn state that must be trustworthy
-belongs in `combat.system`, or the GM side must not trust `combatant.system`.
+Observed write access of a **player** (no query involved): `system` of a combatant they own, and `round` and `turn` of any combat, can be written; `combat.system` and other users' combatants cannot. Turn state that must be trustworthy belongs in `combat.system`, or the GM side must not trust `combatant.system`.
 
-Core UI creates combats and combatants **without a type**, which makes them `base`. Registering the model for `base`
-(`CONFIG.Combatant.dataModels.base = Model` during `init`) covers those documents and needs no `documentTypes` entry;
-observed for `Combatant`, including after a reload.
+Core UI creates combats and combatants **without a type**, which makes them `base`. Registering the model for `base` (`CONFIG.Combatant.dataModels.base = Model` during `init`) covers those documents and needs no `documentTypes` entry; observed for `Combatant`, including after a reload.
 
 ### 3.3 ChatMessage sub-types ✔ obs
 
-One sub-type per card kind (`skill`, `maneuver`, `strike`, `achievement`, `action`), each with a small schema: actor and
-item UUIDs, choices made, die faces, computed outcome, commit state. Kills D2 and makes cards re-renderable in a new
-visual identity without touching stored messages.
+One sub-type per card kind (`skill`, `maneuver`, `strike`, `achievement`, `action`), each with a small schema: actor and item UUIDs, choices made, die faces, computed outcome, commit state. Kills D2 and makes cards re-renderable in a new visual identity without touching stored messages.
 
-Observed: a message with 3 faces, an actor UUID and a state, with empty `content`, took 586 bytes, and re-rendered when
-its `system` changed. **An author can edit their own message**, faces and state included, after posting it: neither is
-proof of anything for the GM side.
+Observed: a message with 3 faces, an actor UUID and a state, with empty `content`, took 586 bytes, and re-rendered when its `system` changed. **An author can edit their own message**, faces and state included, after posting it: neither is proof of anything for the GM side.
 
 Read in the installed 14.371 source for WP-015, not run:
 
-- The server sends every client the whole world: all messages, whispers to others included, and all settings of all users. **No field of a
-  world document can be secret.** Whispers and blind messages are only hidden by the client.
-- A player can create messages of any type, only with themselves as `author`, and cannot change or delete those of others. So a card is
-  genuine when a GM wrote it.
+- The server sends every client the whole world: all messages, whispers to others included, and all settings of all users. **No field of a world document can be secret.** Whispers and blind messages are only hidden by the client.
+- A player can create messages of any type, only with themselves as `author`, and cannot change or delete those of others. So a card is genuine when a GM wrote it.
 - `ChatMessage#renderHTML(options)` hands unknown options on to the third argument of the `renderChatMessageHTML` hook, which runs before it returns.
 - A `system` with its own `renderHTML` replaces the whole message, header and buttons included, and its hook gets no third argument.
 - Each serialized `Roll` in `rolls` takes about 250 bytes and 31 more for each die. `isRoll` looks at `rolls` only.
-- `TypedObjectField` stores only the keys it is given, and `new NumberField({ required: false, initial: undefined })` nothing when it has no value
-  (✔ obs in Node, with Foundry's own `common`).
+- `TypedObjectField` stores only the keys it is given, and `new NumberField({ required: false, initial: undefined })` nothing when it has no value (✔ obs in Node, with Foundry's own `common`).
 
 Read in the installed 14.371 source for WP-014, and the first point observed in Node with its client classes:
 
-- `ChatMessage.applyMode(data, mode)` takes `game.user` for the roller: "self" whispers to them, "gm" to the GMs without them. Whoever writes a message for
-  somebody else has to fill `whisper` and `blind` itself. `game.settings.get("core", "messageMode")` is a client setting: `public`, `gm`, `blind`,
-  `self`, `ic`, or a module's. Rolls treat `ic` as public.
+- `ChatMessage.applyMode(data, mode)` takes `game.user` for the roller: "self" whispers to them, "gm" to the GMs without them. Whoever writes a message for somebody else has to fill `whisper` and `blind` itself. `game.settings.get("core", "messageMode")` is a client setting: `public`, `gm`, `blind`, `self`, `ic`, or a module's. Rolls treat `ic` as public.
 - A message without `rolls` that is whispered to others is not in the log at all, where a roll shows "rolled privately".
-- `Scene#view` asks for no permission. Navigation offers a scene that is active, in view, or has `navigation` and LIMITED permission; a GM or a teleporter can pull
-  anyone to any scene. `user.viewedScene` is what that user's client says of itself; the server passes it on unchecked.
-- A dynamic `import()` that failed is fetched again on the next call in Chrome and Edge (✔ obs), but older rules let a browser remember the failure for the
-  address until the page reloads: use another address, such as `?attempt=1`.
+- `Scene#view` asks for no permission. Navigation offers a scene that is active, in view, or has `navigation` and LIMITED permission; a GM or a teleporter can pull anyone to any scene. `user.viewedScene` is what that user's client says of itself; the server passes it on unchecked.
+- A dynamic `import()` that failed is fetched again on the next call in Chrome and Edge (✔ obs), but older rules let a browser remember the failure for the address until the page reloads: use another address, such as `?attempt=1`.
 
-Documents created together come back in arbitrary order (✔ obs, 14.371: scenes, actors, tokens and items; 7 to 9 of 12 runs differed). Never match a
-result to its input by position.
+Documents created together come back in arbitrary order (✔ obs, 14.371: scenes, actors, tokens and items; 7 to 9 of 12 runs differed). Never match a result to its input by position.
 
 ### 3.4 Effect expiry events ✔ obs
 
-"Until the end of combat" is a duration, not cleanup code. *Supported* ("until your next maneuver") can be a custom
-event announced through `ActiveEffect.registry`. Observed:
+"Until the end of combat" is a duration, not cleanup code. _Supported_ ("until your next maneuver") can be a custom event announced through `ActiveEffect.registry`. Observed:
 
-- `duration: { expiry: "combatEnd" }` with no `value` lasted until the combat was deleted (combat started, actor in it;
-  by the source, an actor outside the combat does not expire). Core events: `combatStart`,
-  `roundStart`, `turnStart`, `combatEnd`, `roundEnd`, `turnEnd`. The duration can sit in the `CONFIG.statusEffects`
-  entry, so toggling the condition carries it.
-- Custom event: register `CONFIG.ActiveEffect.expiryEvents["animaprime-reboot.x"] = label`, then call
-  `ActiveEffect.registry.refresh("animaprime-reboot.x", { actors: new Set([actor]) })`. Only the active GM's client writes.
-- **Set `CONFIG.ActiveEffect.expiryAction = "delete"`.** The default `"update"` keeps the effect with
-  `duration.expired: true`. The status goes away, but `toggleStatusEffect(id, { active: true })` then finds the expired
-  effect, returns `true` and applies nothing: the condition cannot be applied again until that effect is deleted.
+- `duration: { expiry: "combatEnd" }` with no `value` lasted until the combat was deleted (combat started, actor in it; by the source, an actor outside the combat does not expire). Core events: `combatStart`, `roundStart`, `turnStart`, `combatEnd`, `roundEnd`, `turnEnd`. The duration can sit in the `CONFIG.statusEffects` entry, so toggling the condition carries it.
+- Custom event: register `CONFIG.ActiveEffect.expiryEvents["animaprime-reboot.x"] = label`, then call `ActiveEffect.registry.refresh("animaprime-reboot.x", { actors: new Set([actor]) })`. Only the active GM's client writes.
+- **Set `CONFIG.ActiveEffect.expiryAction = "delete"`.** The default `"update"` keeps the effect with `duration.expired: true`. The status goes away, but `toggleStatusEffect(id, { active: true })` then finds the expired effect, returns `true` and applies nothing: the condition cannot be applied again until that effect is deleted.
 
 ### 3.5 `<code-mirror>` and data-model forms ✔ API
 
-Script editing needs no dependency and no extra window. `formGroup`/`formInput` render inputs straight from model fields
-with labels from `LOCALIZATION_PREFIXES`.
+Script editing needs no dependency and no extra window. `formGroup`/`formInput` render inputs straight from model fields with labels from `LOCALIZATION_PREFIXES`.
 
 ### 3.6 `DialogV2.query` ✔ API
 
@@ -241,9 +195,7 @@ Ask one specific user something — e.g. offer a reaction to its owner, or confi
 
 ### 3.7 Not needed, but be aware
 
-CombatantGroup documents (✔ R13.338) could model factions; token turn markers (✔ R13.332) highlight the acting unit for
-free; Scene Regions replaced measured templates (✔ R14.352) should zones ever be modelled; ProseMirror is the only rich
-text editor.
+CombatantGroup documents (✔ R13.338) could model factions; token turn markers (✔ R13.332) highlight the acting unit for free; Scene Regions replaced measured templates (✔ R14.352) should zones ever be modelled; ProseMirror is the only rich text editor.
 
 ## 4. Rules for new code
 
@@ -257,27 +209,21 @@ text editor.
 
 ## 5. Legacy world upgrade path
 
-The package id is `animaprime-reboot`, so a legacy world (bound to `animaprime`) does not open in this system by itself:
-it needs a conversion, always on a copy ([ADR-0002](adr/0002-system-id.md), WP-003, WP-053).
+The package id is `animaprime-reboot`, so a legacy world (bound to `animaprime`) does not open in this system by itself: it needs a conversion, always on a copy ([ADR-0002](adr/0002-system-id.md), WP-003, WP-053).
 
-- Actor/item data: `src/data/migrations.mjs` repairs every shape found in the extracted compendia and in a real world
-  (WP-003, WP-012). Migrations also run on partial updates, whose values may be update operators: convert only text and null.
-  One value is dropped on purpose: the older `dice.actionDiceMax`, until the owner says which maximum is right.
-- Read with 14.371's own `common` library (WP-003): cleaning casts numeric strings, clamps to `min` and replaces null in
-  non-nullable fields without `migrateData`. `ActorDelta#system` is a raw `ObjectField`; the type model runs only on the
-  merged actor. Flag values must be objects: any other value is cleaned to `{}`.
+- Actor/item data: `src/data/migrations.mjs` repairs every shape found in the extracted compendia and in a real world (WP-003, WP-012). Migrations also run on partial updates, whose values may be update operators: convert only text and null. One value is dropped on purpose: the older `dice.actionDiceMax`, until the owner says which maximum is right.
+- Read with 14.371's own `common` library (WP-003): cleaning casts numeric strings, clamps to `min` and replaces null in non-nullable fields without `migrateData`. `ActorDelta#system` is a raw `ObjectField`; the type model runs only on the merged actor. Flag values must be objects: any other value is cleaned to `{}`.
 - Combats in progress and old chat cards: not migrated. Old cards render as plain messages.
 - A v11/v13 world must be opened by Foundry v14 itself first (core migration), on a **copy**.
 
 ## 6. Verified in a running v14 (WP-001)
 
-Foundry 14.371, Chrome, no modules, 2026-12-22. Observations used package id `animaprime-reboot`; V1 and V2's record
-shape were also seen under the former id `animaprime`.
+Foundry 14.371, Chrome, no modules, 2026-12-22. Observations used package id `animaprime-reboot`; V1 and V2's record shape were also seen under the former id `animaprime`.
 
 | # | Check | Observed |
-|---|---|---|
+| --- | --- | --- |
 | V1 | The skeleton loads with no console errors or deprecation warnings | **Yes.** GM (English and Portuguese) and player: no warning, no error. All resources came from the local server, none failed. |
-| V2 | `CONFIG.statusEffects` assigned as a record of `{ id, name, img }` shows our conditions on the Token HUD, localized | **Yes.** All 14, plus core's *Dead* and *Unconscious* (kept by our code), in both languages. Toggling sets and clears `actor.statuses`. The effect stores the name in the language of whoever applied it. *Dead*/*Unconscious* stay English in Portuguese: they are core strings and no core translation is installed. |
+| V2 | `CONFIG.statusEffects` assigned as a record of `{ id, name, img }` shows our conditions on the Token HUD, localized | **Yes.** All 14, plus core's _Dead_ and _Unconscious_ (kept by our code), in both languages. Toggling sets and clears `actor.statuses`. The effect stores the name in the language of whoever applied it. _Dead_/_Unconscious_ stay English in Portuguese: they are core strings and no core translation is installed. |
 | V3 | Where `changes` live on a v14 ActiveEffect, and the `type` string for "add" | `effect.system.changes`, `type: "add"`. `{ key: "system.defense", type: "add", value: "2" }` took defense from 5 to 7. Expiry: §3.4. |
 | V4 | `CONFIG.queries` handler signature and how to address the active GM | `(queryData, { user, timeout })`; `game.users.activeGM.query(name, data, { timeout })`. Details in §3.1. |
 | V5 | Registering ChatMessage / Combatant / Combat sub-types; whether `base` is still creatable | `documentTypes.<Doc>.<type>` in the manifest plus `CONFIG.<Doc>.dataModels.<type>` in `init` works for all three. `base` is still creatable and is what you get when no type is given. An undeclared type or an invalid value is refused with a console error. §3.2, §3.3. |

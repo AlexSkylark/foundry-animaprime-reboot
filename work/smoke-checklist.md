@@ -1,95 +1,70 @@
 # Smoke checklist
 
-Manual checks run in a real Foundry v14 by `qa-tester` (or by the owner). Unit tests cover the rules; this covers what
-only a running Foundry can show. Owned by `lead-quality`; every package that adds a user-visible behaviour adds or
-updates steps here, and WP-050 completes it for release.
+Manual checks run in a real Foundry v14 by `qa-tester` (or by the owner). Unit tests cover the rules; this covers what only a running Foundry can show. Owned by `lead-quality`; every package that adds a user-visible behaviour adds or updates steps here, and WP-050 completes it for release.
 
-**For every step** record: done / failed / blocked, what was seen, and any console message from `systems/animaprime-reboot`
-(errors **and** deprecation warnings count as failures). Never record a step you did not execute.
+**For every step** record: done / failed / blocked, what was seen, and any console message from `systems/animaprime-reboot` (errors **and** deprecation warnings count as failures). Never record a step you did not execute.
 
-**Environment to note in every report:** Foundry build, browser, world name, `game.system.version`, modules enabled
-(none, unless the step says otherwise), user role.
+**Environment to note in every report:** Foundry build, browser, world name, `game.system.version`, modules enabled (none, unless the step says otherwise), user role.
 
-Section status: **A** is testable now. **B–H** describe what must be covered; their steps get written by the package
-named next to each, when the feature exists. **✔** behind a number: passed on 2026-12-22 in Foundry 14.371, details in the package.
+Section status: **A** is testable now. **B–H** describe what must be covered; their steps get written by the package named next to each, when the feature exists. **✔** behind a number: passed on 2026-12-22 in Foundry 14.371, details in the package.
 
 ---
 
-## A. Boot and data  (testable now · WP-001)
+## A. Boot and data (testable now · WP-001)
 
-Setup: `npm run check` → `npm run build` → `npm run link` → start Foundry → create a world on *Anima Prime: REBOOT*
-with no modules → log in as GM, console open.
+Setup: `npm run check` → `npm run build` → `npm run link` → start Foundry → create a world on _Anima Prime: REBOOT_ with no modules → log in as GM, console open.
 
 | # | Step | Expect |
-|---|---|---|
+| --- | --- | --- |
 | A1 | Load the world | No error or warning mentioning `animaprime`. `game.system.id === "animaprime-reboot"`, `game.system.version` equals `package.json` version |
 | A2 | `Object.keys(CONFIG.Actor.dataModels)` and `Object.keys(CONFIG.Item.dataModels)` in the console | 5 actor types, 9 item types, as in `system.json` |
 | A3 | Create an actor of each type from the sidebar | Type names localized; each opens the placeholder sheet without error |
 | A4 | For each: `actor.system.toObject()` | Defaults as in `src/data/actor-models.mjs` (units: defense 5, health 0 of 2 …) |
 | A5 | Create an item of each type | Default icon per type; opens; `item.system.toObject()` matches `src/data/item-models.mjs` |
 | A6 | Open both compendia; open every entry (7 + 6) | All open; names, icons, `system` fields present; no validation warnings |
-| A7 | Drag *Basic Maneuver* from the compendium onto a character | Item appears on the actor; `system.gain.r1…r6` are numbers |
-| A8 | Place a character token; open the Token HUD status palette | 14 system conditions + core's *Dead* and *Unconscious*, with icons and English names |
-| A9 | Toggle *Poisoned* on, then off | `actor.statuses.has("poisoned")` true then false; icon on the token |
+| A7 | Drag _Basic Maneuver_ from the compendium onto a character | Item appears on the actor; `system.gain.r1…r6` are numbers |
+| A8 | Place a character token; open the Token HUD status palette | 14 system conditions + core's _Dead_ and _Unconscious_, with icons and English names |
+| A9 | Toggle _Poisoned_ on, then off | `actor.statuses.has("poisoned")` true then false; icon on the token |
 | A10 | Token configuration → resource bar | `health` is offered as a bar attribute |
 | A11 | Switch the client language to Português (Brasil), reload | Actor/item type names and conditions in Portuguese; no raw `ANIMAPRIME.*` keys visible |
 | A12 | Switch core theme light ↔ dark with a placeholder sheet open | Sheet readable in both |
 | A13 | Edit `styles/placeholder.css` while `npm run dev` runs | Change appears without a full reload. Needs the server option **hotReload** on (Foundry's application configuration, off by default); without it the step is blocked |
 | A14 | Log in as a player (second browser profile) owning one character | Loads clean; can open the owned sheet; cannot open an unowned adversity |
 
-## B. Actions, as GM and as a player  (WP-014, 018, 019)
+## B. Actions, as GM and as a player (WP-014, 018, 019)
 
-One step group per action type — skill check, maneuver (each style), strike (single target, multi-target, vs
-resistance/weakness, vs a different power scale), achievement (friendly and hostile goal), power, boost, reaction,
-extra — each asserting: gate messages when not allowed; the pool offered; the chat card; the documents changed and by
-how much; exactly one update per document (count with a temporary `Hooks.on("updateActor")` counter).
-Plus: reroll then commit; commit without reroll; a player attempting to commit a tampered message.
-Plus: one strike by a unit at power scale 1 on two targets, at scale 0 and scale 1: each target is resolved with its own
-scale (doubled for the first, unchanged for the second).
+One step group per action type — skill check, maneuver (each style), strike (single target, multi-target, vs resistance/weakness, vs a different power scale), achievement (friendly and hostile goal), power, boost, reaction, extra — each asserting: gate messages when not allowed; the pool offered; the chat card; the documents changed and by how much; exactly one update per document (count with a temporary `Hooks.on("updateActor")` counter). Plus: reroll then commit; commit without reroll; a player attempting to commit a tampered message. Plus: one strike by a unit at power scale 1 on two targets, at scale 0 and scale 1: each target is resolved with its own scale (doubled for the first, unchanged for the second).
 
-## C. Combat round  (WP-016, 036)
+## C. Combat round (WP-016, 036)
 
-Start with 2 characters, 1 ally, 2 adversities, 1 goal. Take / end / cancel turn from each side; alternation; side
-continuing alone; ally last; defeated unit skipped; unit joining mid-round; token disposition flipped mid-combat;
-round rollover; looming goal countdown; combat end resets pools. Verify on the GM **and** a player client that the
-tracker agrees after every step.
+Start with 2 characters, 1 ally, 2 adversities, 1 goal. Take / end / cancel turn from each side; alternation; side continuing alone; ally last; defeated unit skipped; unit joining mid-round; token disposition flipped mid-combat; round rollover; looming goal countdown; combat end resets pools. Verify on the GM **and** a player client that the tracker agrees after every step.
 
-## D. Conditions  (WP-016, 019)
+## D. Conditions (WP-016, 019)
 
-For each of the 14: apply, observe the mechanical effect of rules-spec §6 in play, observe removal/expiry. DoT
-conditions roll at start of turn and can cleanse.
+For each of the 14: apply, observe the mechanical effect of rules-spec §6 in play, observe removal/expiry. DoT conditions roll at start of turn and can cleanse.
 
-## E. Sheets and HUDs  (WP-031 … 040)
+## E. Sheets and HUDs (WP-031 … 040)
 
-Every surface of legacy-analysis §8: opens, edits persist, edit lock respected, drag/drop and sorting, popped-out
-window, both themes, both languages, narrow width. Screenshots attached.
+Every surface of legacy-analysis §8: opens, edits persist, edit lock respected, drag/drop and sorting, popped-out window, both themes, both languages, narrow width. Screenshots attached.
 
-## F. Information asymmetry  (WP-033, 034, 036, 038)
+## F. Information asymmetry (WP-033, 034, 036, 038)
 
-As a player, for hostile units and goals: only coarse readouts are visible; search the page DOM for the exact threat /
-health / progress numbers and confirm they are absent (`document.body.innerHTML.includes(...)`), on sheets, tracker,
-chat cards and tooltips.
+As a player, for hostile units and goals: only coarse readouts are visible; search the page DOM for the exact threat / health / progress numbers and confirm they are absent (`document.body.innerHTML.includes(...)`), on sheets, tracker, chat cards and tooltips.
 
-## G. Multi-client and authority  (WP-013, 014, 016)
+## G. Multi-client and authority (WP-013, 014, 016)
 
-Two GMs connected: lifecycle effects (basic actions granted, start-of-turn rolls) happen once. No GM connected: a
-player's action fails with a clear message and changes nothing. Player without ownership cannot act for a unit.
+Two GMs connected: lifecycle effects (basic actions granted, start-of-turn rolls) happen once. No GM connected: a player's action fails with a clear message and changes nothing. Player without ownership cannot act for a unit.
 
-## H. Legacy world and release  (WP-053, 052)
+## H. Legacy world and release (WP-053, 052)
 
-A **copy** of a legacy world opened by Foundry v14, then by this system: actors and items load without validation
-errors, scripts are converted or reported, old chat messages render. Clean install from the manifest URL into an
-empty user-data folder.
+A **copy** of a legacy world opened by Foundry v14, then by this system: actors and items load without validation errors, scripts are converted or reported, old chat messages render. Clean install from the manifest URL into an empty user-data folder.
 
-## I. Tokens, actors and sides  (WP-025 now; then WP-014, 016, 017, 033, 034, 036, 039)
+## I. Tokens, actors and sides (WP-025 now; then WP-014, 016, 017, 033, 034, 036, 039)
 
-The legacy system's most recurrent bugs. Setup: two scenes; the GM views and activates the second, the fight is on the first unless a step says otherwise.
-Tokens on the first scene: one linked character twice (H1, H2), three unlinked copies of one adversity (A1, A2, A3),
-a linked and an unlinked vehicle, a linked goal twice, an unlinked goal. One more copy of the adversity on the second scene (A4).
-*Defect* is the row in `work/packages/WP-025-tokens-actors-and-sides.md`.
+The legacy system's most recurrent bugs. Setup: two scenes; the GM views and activates the second, the fight is on the first unless a step says otherwise. Tokens on the first scene: one linked character twice (H1, H2), three unlinked copies of one adversity (A1, A2, A3), a linked and an unlinked vehicle, a linked goal twice, an unlinked goal. One more copy of the adversity on the second scene (A4). _Defect_ is the row in `work/packages/WP-025-tokens-actors-and-sides.md`.
 
 | # | Defect | Step | Expect | Run by |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | I1 ✔ | T1, T2 | `findUnit(uuid)` for every token above | H1 and H2 have one `id`; each copy has its own; `side` and `role` follow the token | WP-025 |
 | I2 ✔ | T3 | The same while neither scene is viewed | Same answers | WP-025 |
 | I3 ✔ | G1, G2 | Through the query that changes a side: the sidebar actor of the linked goal, vehicle, ally and adversity, then a copy. Again with a hook that vetoes one token, as a player who owns the actor, and from a compendium sheet | Prototype and all linked tokens change in one request; copies stay as they were. A copy changes alone; its base actor and the other copies stay. Veto: reported as failed. Player and compendium: refused, nothing changes, neither does a world actor with the same id | WP-025, once the query exists |
@@ -115,12 +90,12 @@ a linked and an unlinked vehicle, a linked goal twice, an unlinked goal. One mor
 | I23 | — | Delete the adversity in the sidebar while A1 is in the fight and has the turn; reload a second client | A1 leaves the fight at once and on both clients; the round goes on | WP-016 |
 | I24 | F2 of the Result | A script that adds and checks a condition on `self`, then on two tokens of one actor | `self` gets it and the check finds it; the shared actor gets it once | WP-022 |
 
-## J. Chat cards  (WP-015 now; then WP-014, 038)
+## J. Chat cards (WP-015 now; then WP-014, 038)
 
 The script and exact steps are in `work/packages/WP-015-chat-message-types.md`.
 
 | # | Step | Expect | Run by |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | J1 ✔ | Create one card of each kind; read the log as GM and as a player; reload both | All six are drawn, the same after the reload, with empty `content` | WP-015 |
 | J2 ✔ | A hit of several wounds on a secret target, read in the player's page | "Several wounds", the number nowhere in the DOM; the GM reads it | WP-015 |
 | J3 ✔ | As a player: update and delete a card of the GM, post one in the GM's name, then one in their own | Update and delete refused. The two posts are stored under the player's own name, and show only the line that they were not made by a GM | WP-015 |
@@ -128,12 +103,12 @@ The script and exact steps are in `work/packages/WP-015-chat-message-types.md`.
 | J5 ✔ | Cards in both languages, in a chat pop-out, and with a module that changes messages on `renderChatMessageHTML` | Translated; the module finds the card in place | WP-015, 038 |
 | J6 | A strike with 3D dice | The dice shown are those of the card | WP-014, 044 |
 
-## K. Using actions  (WP-014 now; then WP-016, 019, 022, 037)
+## K. Using actions (WP-014 now; then WP-016, 019, 022, 037)
 
 The script and exact steps are in `work/packages/WP-014-action-pipeline.md`.
 
 | # | Step | Expect | Run by |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | K1 ✔ | Every action type and a skill check, as a player and as GM, with fixed dice | The numbers of the package's table; one update for each being and one message each; refusals write nothing | WP-014 |
 | K2 ✔ | The same through the dialog, with targets marked on the canvas; then close a dialog | Choices arrive as made, targets are released; a closed dialog spends nothing. No defense, difficulty or total needed in the dialog | WP-014, 037 |
 | K3 ✔ | A maneuver with the basic card and with another; the basic card dragged from the compendium by a GM and by a player | Styles only with the marked card; note whether the player's copy keeps the mark | WP-014, 017 |
@@ -148,6 +123,6 @@ The script and exact steps are in `work/packages/WP-014-action-pipeline.md`.
 | K12 ✔ | A strike at two targets, the damage type changed for one of them; again in the dialog | The card names the chosen type at that target only | WP-014, 037 |
 | K13 ✔ | The supportive style of a character at itself, by either of its tokens; at a friendly unit | Refused with a text, nothing spent; allowed | WP-014 |
 | K14 ✔ | A hidden adversity strikes the hero, and as GM is struck; reveal it | Player: "Unknown" as header and target; GM: the name. The name is nowhere in the message | WP-014 |
-| K15 | The options dialog with 1, 2 and 5 targets, on a page 934 px high and a low one; make the page lower while it is open | Opens at the top; only the fields scroll, by wheel too; *Use* always in sight | WP-014, 037 |
+| K15 | The options dialog with 1, 2 and 5 targets, on a page 934 px high and a low one; make the page lower while it is open | Opens at the top; only the fields scroll, by wheel too; _Use_ always in sight | WP-014, 037 |
 | K16 | Too many dice in the dialog, corrected, then used; Escape after a refusal | It stays open with the reason and every choice kept; then the card as chosen; Escape spends nothing | WP-014, 037 |
 | K17 | K6 again, and a maneuver whose character is deleted while it waits | The card says for everybody who took nothing and why, also after a reload; the other targets as before | WP-014 |

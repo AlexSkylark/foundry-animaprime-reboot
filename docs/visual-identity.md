@@ -1,16 +1,13 @@
 # Visual identity
 
-**Status (2026-12-22): the proofs have arrived and are written down here (WP-030). The whole document is the specification to build from.**
-Section 4 fills what the proofs do not show with our own proposals. The owner approved them in advance and adjusts them later.
+**Status (2026-12-22): the proofs have arrived and are written down here (WP-030). The whole document is the specification to build from.** Section 4 fills what the proofs do not show with our own proposals. The owner approved them in advance and adjusts them later.
 
 - Never hard-code a colour, font, size or line outside `styles/tokens.css`. A component package adds there the tokens for the one-off measures of its own component, as sections 3 and 4 give them.
 - Do not port legacy SCSS, nor the legacy look. It is in `reference/legacy-v11/templates/**.scss` for layout reference only.
-- The proofs are the owner's and are not in the repository. "Proof page 1" is the character sheet with the chat log; pages 2 to 4 are the
-  owner's guide. No picture, icon or portrait from them may be committed.
+- The proofs are the owner's and are not in the repository. "Proof page 1" is the character sheet with the chat log; pages 2 to 4 are the owner's guide. No picture, icon or portrait from them may be committed.
 - The guide says that texts, numbers and extra skills in the pictures are examples. The rules and the real card texts win.
 
-**Where values come from.** The proofs are vector drawings at 1 unit = 1 CSS px, so all values are exact, not sampled from pixels. **Stated**: the
-guide writes it. **Drawn**: read from the drawing. **Proposed** or **ours**: by us, not in the proofs; the owner adjusts later.
+**Where values come from.** The proofs are vector drawings at 1 unit = 1 CSS px, so all values are exact, not sampled from pixels. **Stated**: the guide writes it. **Drawn**: read from the drawing. **Proposed** or **ours**: by us, not in the proofs; the owner adjusts later.
 
 ## The five steps (WP-030)
 
@@ -23,10 +20,8 @@ guide writes it. **Drawn**: read from the drawing. **Proposed** or **ours**: by 
 ## Constraints the identity must respect
 
 - Dice kinds must be distinguishable without relying on colour alone (shape, icon or label as well).
-- Text contrast at least 4.5:1 against its background in both core themes, unless the identity defines its own
-  surfaces — then on those. (It does: see section 2.)
-- The six surfaces players stare at during play come first: action card, chat card, tracker, action HUD, character
-  sheet, roll dialog.
+- Text contrast at least 4.5:1 against its background in both core themes, unless the identity defines its own surfaces — then on those. (It does: see section 2.)
+- The six surfaces players stare at during play come first: action card, chat card, tracker, action HUD, character sheet, roll dialog.
 - Performance budgets in architecture.md §6 apply: no multi-megabyte textures, no web fonts fetched at runtime.
 
 ---
@@ -34,14 +29,14 @@ guide writes it. **Drawn**: read from the drawing. **Proposed** or **ours**: by 
 ## 1. Inventory
 
 | Proof page | Shows |
-|---|---|
+| --- | --- |
 | 1 | Character sheet at 1024 x 736: title bar, portrait, traits, name header, passion, resistances, rerolls, four pools, two tabs, four action cards. Chat log, 344 wide, with three trait checks: failure, partial, success |
 | 2 | Guide: the two typefaces and their sizes, one card up close, six named colours, notes on size, sample texts and chat |
 | 3 | Guide: focus counter empty, in between and full; the other three counters; trait list with long names and scroll; resistances scrolled |
 | 4 | Guide: portrait with wounds 0 of 2, 3 of 5 and 2 of 6; how the wound box grows; the defense diamond. Drawn 1.25 times larger than on page 1 |
 
 | Screen | In the proofs | What is missing |
-|---|---|---|
+| --- | --- | --- |
 | Character sheet | partly shown | Unlocked state, wounds and defense controls, personality traits, resistance ratings, conditions, edge, guard, counter, power scale, empty lists (G11 to G20, G38) |
 | Adversity, ally, vehicle sheets, full | missing | All (G25). The pieces of the character sheet serve |
 | The same, compact view for non-owners | missing | All (G26) |
@@ -58,21 +53,19 @@ guide writes it. **Drawn**: read from the drawing. **Proposed** or **ours**: by 
 | Settings | missing | Nothing of ours to draw but the accent colour question (G33) |
 | Connection banner | missing | All (G33) |
 | Component gallery (developers) | missing | Needs no design: it shows section 3 on both surfaces |
-| Hidden shortcut *Refresh Basic Actions* | missing | A teal button in the unlocked sheet (G19) |
+| Hidden shortcut _Refresh Basic Actions_ | missing | A teal button in the unlocked sheet (G19) |
 | Foundry's sidebar and chat log around our cards | shown on page 1 | Proposed to be left to Foundry (G35) |
 
-**The guide checked against the drawing.** These agree: type sizes 36, 20, 21, 25 and 13/17; 4 px between icon and card line; 17 px for each extra
-line; action area 401 px high; messages 320 px wide; dice 32 px with 10 px between; Rerolls centred over Threat Dice; the box of six wounds
-ends 4 px before the cut of the portrait. These do not agree, with each other or with the game:
+**The guide checked against the drawing.** These agree: type sizes 36, 20, 21, 25 and 13/17; 4 px between icon and card line; 17 px for each extra line; action area 401 px high; messages 320 px wide; dice 32 px with 10 px between; Rerolls centred over Threat Dice; the box of six wounds ends 4 px before the cut of the portrait. These do not agree, with each other or with the game:
 
 | # | Contradiction | Reading used here |
-|---|---|---|
+| --- | --- | --- |
 | C1 | The padlock is closed on page 1, yet all − and + are active. In the old system a locked sheet hides them | G11 |
-| C2 | *Basic Attack* is 185 high on page 2 and 196.5 on page 1. The pairs on page 1 (196.5 and 194.5) are taller than their text, stretched to fill 401 | The guide's rule: the taller card sets the pair. No stretching |
+| C2 | _Basic Attack_ is 185 high on page 2 and 196.5 on page 1. The pairs on page 1 (196.5 and 194.5) are taller than their text, stretched to fill 401 | The guide's rule: the taller card sets the pair. No stretching |
 | C3 | The chat card shortens a name ("Local Knowl.: Varennia") | Names are never shortened; they wrap |
 | C4 | "Total Failure" and "Total Success" are not names in the rules, which have four outcomes | The rules' names, G4 |
-| C5 | *Roll Luck* was no roll of the rules; it is one since 2026-12-22 | G18 |
-| C6 | RNG shows 0; range is now Short or Long. *Focus Mind* recovers one die; the real card fills the pool | The rules |
+| C5 | _Roll Luck_ was no roll of the rules; it is one since 2026-12-22 | G18 |
+| C6 | RNG shows 0; range is now Short or Long. _Focus Mind_ recovers one die; the real card fills the pool | The rules |
 | C7 | The title bar has Sheet, Tokenizer, Prototype Token and Close, as in older Foundry versions. Tokenizer is another module's button | Foundry decides which controls exist; we only style them (G35) |
 | C8 | The scroll bar is drawn three ways: gold (resistances), dull gold (cards), brown on beige (traits, page 3) | One for dark, one for paper: see Scroll bar |
 | C9 | Resistances have a box of their own on page 3 and none on page 1 | Page 1. The box is taken as the guide's way to show the piece alone |
@@ -84,21 +77,17 @@ ends 4 px before the cut of the portrait. These do not agree, with each other or
 
 ## 2. Tokens
 
-**The identity has its own surfaces, the same whatever Foundry theme is chosen.** There are no light and dark values. A component must therefore set
-background *and* text colour together, never inherit text colour from Foundry. Where Foundry's own controls stand on our surfaces (inputs, selects,
-checkboxes, `<prose-mirror>`, `<color-picker>`, tooltips, context menus):
+**The identity has its own surfaces, the same whatever Foundry theme is chosen.** There are no light and dark values. A component must therefore set background _and_ text colour together, never inherit text colour from Foundry. Where Foundry's own controls stand on our surfaces (inputs, selects, checkboxes, `<prose-mirror>`, `<color-picker>`, tooltips, context menus):
 
-- A dark surface (base, panel) opts into Foundry's dark theme and a paper surface into the light one, so what we did not restyle stays legible. Core
-  has `.themed` with `.theme-dark` or `.theme-light` for this (foundry-migration.md §2). *To be verified in Foundry:* that a nested element may differ from
-  its window, and that it holds in a popped-out window.
-- Then core's custom properties for inputs and buttons are set from our tokens on that surface. *To be verified in Foundry:* their names in 14.371.
+- A dark surface (base, panel) opts into Foundry's dark theme and a paper surface into the light one, so what we did not restyle stays legible. Core has `.themed` with `.theme-dark` or `.theme-light` for this (foundry-migration.md §2). _To be verified in Foundry:_ that a nested element may differ from its window, and that it holds in a popped-out window.
+- Then core's custom properties for inputs and buttons are set from our tokens on that surface. _To be verified in Foundry:_ their names in 14.371.
 - Tooltips and context menus are drawn outside our window and stay Foundry's.
-- *To be verified in Foundry:* how the core font-size setting reaches our windows. Sizes are px, as in the proofs, and would ignore it.
+- _To be verified in Foundry:_ how the core font-size setting reaches our windows. Sizes are px, as in the proofs, and would ignore it.
 
 ### 2.1 Colours
 
 | Token | Value | Use | Origin |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `--ap-surface-base` | #102331 | title bar, − and + buttons, portrait frame, wound box | stated p2 "Fundo" |
 | `--ap-surface-panel` | #172F40 | window body, chat card | stated p2 "Painéis" |
 | `--ap-surface-paper` | #F3EDDF | card body, dice area | stated p2 "Papel" |
@@ -123,10 +112,10 @@ checkboxes, `<prose-mirror>`, `<color-picker>`, tooltips, context menus):
 | `--ap-fill-selection` | #134C50, #266A6B | selected row, left to right | drawn p1, p3 |
 | `--ap-fill-button` | #346069, #123C44 | teal button, top to bottom | drawn p1, p3 |
 | `--ap-fill-button-gold` | #F5DCA5, #D9B472 | gold button, top to bottom | drawn p1, p3 |
-| `--ap-card-strike` | #732B39, #984143 | title band, left to right | drawn p1 *Basic Attack* |
-| `--ap-card-maneuver` | #224476, #305C88 | the same | drawn p1 *Basic Maneuver* |
-| `--ap-card-power` | #513967, #695186 | the same | drawn p1 *Focus Mind* |
-| `--ap-card-extra` | #4B4A4D, #676568 | the same | the legacy grey, G5; p1 *Movement* draws #285253, #386B68 |
+| `--ap-card-strike` | #732B39, #984143 | title band, left to right | drawn p1 _Basic Attack_ |
+| `--ap-card-maneuver` | #224476, #305C88 | the same | drawn p1 _Basic Maneuver_ |
+| `--ap-card-power` | #513967, #695186 | the same | drawn p1 _Focus Mind_ |
+| `--ap-card-extra` | #4B4A4D, #676568 | the same | the legacy grey, G5; p1 _Movement_ draws #285253, #386B68 |
 | `--ap-card-achievement` | #1B5443, #2C6F58 | the same | the legacy green, G5 |
 | `--ap-card-boost` | #7F4419, #9F5A26 | the same | the legacy orange, G5 |
 | `--ap-card-reaction` | #16586A, #287386 | the same | the legacy cyan, G5 |
@@ -158,7 +147,7 @@ checkboxes, `<prose-mirror>`, `<color-picker>`, tooltips, context menus):
 ### 2.2 Type
 
 | Token | Value | Use | Origin |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `--ap-font-display` | Cormorant Garamond | names and titles | stated p2 |
 | `--ap-font-body` | Inter | everything else | stated p2 |
 | `--ap-font-mono` | system monospace | scripts, developer views | ours |
@@ -186,13 +175,12 @@ checkboxes, `<prose-mirror>`, `<color-picker>`, tooltips, context menus):
 | `--ap-tracking-label` | 1 px | labels | ours, G21 (drawn 1.1, 1.45, 1.5 and 1.8 on smaller letters) |
 | `--ap-tracking-tight` | 0.8 px | cells, pool labels, window title (drawn 0.7, 0.9 and 0.82: **merged**) | drawn p1 |
 
-Larger sizes on pages 2 to 4 (12 to 55 px texts of the guide itself) belong to the guide, not to a screen, and are left out.
-Cormorant Garamond draws old-style figures ("3 de 5" on page 4), as the proofs do. Numbers that matter in play are always in Inter.
+Larger sizes on pages 2 to 4 (12 to 55 px texts of the guide itself) belong to the guide, not to a screen, and are left out. Cormorant Garamond draws old-style figures ("3 de 5" on page 4), as the proofs do. Numbers that matter in play are always in Inter.
 
 ### 2.3 Space, lines, corners, boxes
 
 | Token | Value | Use | Origin |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `--ap-space-1` `--ap-space-2` `--ap-space-3` `--ap-space-4` | 4, 8, 12, 16 px | general spacing. 4 = icon to card line (stated); 8 = between the two buttons; 12 = around chat cards; 16 = sides of the right column | ours, all seen on p1 |
 | `--ap-space-gap` | 10 px | between cards, pools and dice | dice stated p2, rest drawn |
 | `--ap-space-inset` | 11 px | inside a card, a pool, a chat card | drawn p1 |
@@ -223,28 +211,26 @@ Cormorant Garamond draws old-style figures ("3 de 5" on page 4), as the proofs d
 | `--ap-box-mark` | 6 px | small ornamental diamond (drawn 5.6, 6 and 6.8: **merged**) | drawn |
 | `--ap-box-scrollbar` | 3 px | scroll thumb (drawn 2.8 to 3.4: **merged**) | drawn |
 
-**Lines inside lines.** A second line parallel to a cut corner, `d` px further in, has a cut of `outer cut − 0.586 × d`. This gives the inner lines of the
-portrait (25.7 and 23.9), of the buttons (5.2, drawn 5) and the frame of the card icon (5.7), so they need no tokens.
+**Lines inside lines.** A second line parallel to a cut corner, `d` px further in, has a cut of `outer cut − 0.586 × d`. This gives the inner lines of the portrait (25.7 and 23.9), of the buttons (5.2, drawn 5) and the frame of the card icon (5.7), so they need no tokens.
 
-**Shadows and motion:** the proofs draw no blurred shadow, so there is no token for one. Motion cannot be seen in them: `--ap-motion` (120 ms) and `--ap-motion-wound` (200 ms) are ours, G36,
-and both become 0 when the computer asks for reduced motion.
+**Shadows and motion:** the proofs draw no blurred shadow, so there is no token for one. Motion cannot be seen in them: `--ap-motion` (120 ms) and `--ap-motion-wound` (200 ms) are ours, G36, and both become 0 when the computer asks for reduced motion.
 
 ### 2.4 Contrast
 
 WCAG ratios. Text needs 4.5. For a gradient: the worst point under the text, then the colours at its stops, left to right or top to bottom.
 
-| Text | Background | Ratio |
-|---|---|---|
-| `--ap-text-on-dark` #F7F1E1 | base / panel / `--ap-selection` | 14.25 / 12.28 / 8.55 |
-| `--ap-text-on-dark-muted` #C2D0D4 | base / panel | 10.15 / 8.75 |
-| `--ap-label-on-dark` #E6C689 | base / panel | 9.80 / 8.44 |
-| `--ap-text-on-paper` #172D37 | paper / cells / rating | 12.26 / 10.81 / 10.62 |
-| `--ap-text-on-paper` | `--ap-accent` (rating of the selected row) | 8.73 |
-| `--ap-text-on-paper-muted` #526168 | cells / paper | 4.85 / 5.50 |
-| `--ap-label-on-paper` #876537 | paper, flat | 4.56 |
+| Text                               | Background                                 | Ratio                 |
+| ---------------------------------- | ------------------------------------------ | --------------------- |
+| `--ap-text-on-dark` #F7F1E1        | base / panel / `--ap-selection`            | 14.25 / 12.28 / 8.55  |
+| `--ap-text-on-dark-muted` #C2D0D4  | base / panel                               | 10.15 / 8.75          |
+| `--ap-label-on-dark` #E6C689       | base / panel                               | 9.80 / 8.44           |
+| `--ap-text-on-paper` #172D37       | paper / cells / rating                     | 12.26 / 10.81 / 10.62 |
+| `--ap-text-on-paper`               | `--ap-accent` (rating of the selected row) | 8.73                  |
+| `--ap-text-on-paper-muted` #526168 | cells / paper                              | 4.85 / 5.50           |
+| `--ap-label-on-paper` #876537      | paper, flat                                | 4.56                  |
 
 | Text on a gradient | Worst under the text | At the stops |
-|---|---|---|
+| --- | --- | --- |
 | Name on `--ap-fill-header` | 8.09 | 8.01, 10.19, 12.61 |
 | Race, #E6C689, on `--ap-fill-header` | 5.56 | 5.51, 7.01, 8.67 |
 | Traits, #172D37, on `--ap-fill-paper` | 12.01 | 10.82, 13.28, 12.17, 12.62, 10.72 |
@@ -258,14 +244,14 @@ WCAG ratios. Text needs 4.5. For a gradient: the worst point under the text, the
 | Pool number: focus / strike / charge / threat | 11.62 / 10.64 / 9.57 / 10.09 | as the label |
 | "/ 2", #DAC2FF | 8.20 | 5.46, 8.89, 10.39 |
 
-| Text | Background | Ratio |
-|---|---|---|
-| Result: failure / partial / success | its own bar | 6.58 / 6.02 / 6.80 |
-| Face of a die, #172D37 | plain / success / six | 13.94 / 10.20 / 9.52 |
-| Sign on − and +: focus / strike / charge / threat | base | 10.06 / 9.43 / 11.96 / 10.97 |
+| Text                                              | Background            | Ratio                        |
+| ------------------------------------------------- | --------------------- | ---------------------------- |
+| Result: failure / partial / success               | its own bar           | 6.58 / 6.02 / 6.80           |
+| Face of a die, #172D37                            | plain / success / six | 13.94 / 10.20 / 9.52         |
+| Sign on − and +: focus / strike / charge / threat | base                  | 10.06 / 9.43 / 11.96 / 10.97 |
 
 | Ours, on the worst point | Ratio |
-|---|---|
+| --- | --- |
 | Critical bar; title of achievement / boost / reaction / unusable card | 6.25; 5.75 / 7.31 / 10.38 / 10.38 |
 | Marks strike / focus / threat / progress on a success face; threat on a six | 5.51 / 6.22 / 5.02 / 6.62; 4.69 |
 | Maneuver dice: number on the strike / charge face; its mark | 8.40 / 10.65; 4.54 / 4.83 |
@@ -274,17 +260,17 @@ WCAG ratios. Text needs 4.5. For a gradient: the worst point under the text, the
 | Die not rolled, on paper: "×3" and dashed outline #526168; its red stroke (not text) | 5.50; 3.69 |
 | Under the mouse: teal / gold button; signs of the pools and muted text on #243B48 | 5.55 / 8.73; 6.86 or more |
 
-| Ours, marks and bars (at least 3) | Ratio |
-|---|---|
-| Level diamonds on panel: threat #98DFFF; health #CF4F4D, with its line #FFBC97 | 9.45; 3.22, 8.50 |
-| Bar of a goal: fill #A6EAD6 / outline #837656, on its track; outline on panel | 11.76 / 3.59; 3.09 |
-| Line of a red bar or button #FFBCB3 on panel; gold line on the red / blue band of a team | 8.63; 4.04 / 4.25 |
-| Brown line #876537 on paper / on a row under the mouse; line of a faulty block #CF4F4D on paper | 4.56 / 3.95; 3.69 |
+| Ours, marks and bars (at least 3)                                                               | Ratio              |
+| ----------------------------------------------------------------------------------------------- | ------------------ |
+| Level diamonds on panel: threat #98DFFF; health #CF4F4D, with its line #FFBC97                  | 9.45; 3.22, 8.50   |
+| Bar of a goal: fill #A6EAD6 / outline #837656, on its track; outline on panel                   | 11.76 / 3.59; 3.09 |
+| Line of a red bar or button #FFBCB3 on panel; gold line on the red / blue band of a team        | 8.63; 4.04 / 4.25  |
+| Brown line #876537 on paper / on a row under the mouse; line of a faulty block #CF4F4D on paper | 4.56 / 3.95; 3.69  |
 
 **Text under 4.5:1**
 
 | Pair | Ratio | What to do |
-|---|---|---|
+| --- | --- | --- |
 | Section label #876537 at the edges of the paper column | 3.99 right, 4.02 left | BACKGROUND, where it really stands, passes with 4.52. A label on the column must stay between 14% and 81% of its width (42 to 240 px from the left edge) |
 | Section label #876537 on `--ap-surface-cells` | 4.02 | Not in the proofs. Do not combine; use `--ap-text-on-paper-muted` |
 | Gold #E6C689 on the title band of a card | 3.69 to 4.25 at the right end | Not in the proofs. Do not combine; use `--ap-text-on-dark` |
@@ -293,7 +279,7 @@ WCAG ratios. Text needs 4.5. For a gradient: the worst point under the text, the
 **Parts that are not text, under 3:1**
 
 | Part | Ratio | Does it matter? |
-|---|---|---|
+| --- | --- | --- |
 | Line #B79B67 on paper; on the rating diamond | 2.28; 1.97 | No, ornament. The number carries the rating |
 | Rating diamond #E8DDC5 on paper | 1.15 | No, same reason |
 | Lines between traits and cells #C9BA9D on paper / cells | 1.64 / 1.44 | No, spacing separates them too |
@@ -311,151 +297,156 @@ Sizes are those of the compact sheet, 1024 x 736, page 1. "Drawn" and "proposed"
 
 **Rules for all**
 
-- **Enemies: no player sees a number of a hostile unit**, on any surface, tooltips and spoken names included: not its defense, wounds, threat, strike or charge dice, edge, guard, counter, the strength of a condition (*shielded* and
-  *unguarded* too) or its power scale. Players get the words of G24 and the names of conditions; the GM sees everything. What is hidden is not sent to the template, not just made invisible. It goes by the side (rules-spec §4, §8).
-  The strike card is the exception and stays as WP-015 builds it: every die rolled, and that power scale changed a result. Decided by the owner (2026-12-22): that card also goes on telling everyone the threat an enemy gains and how many dice its guard or
-  resistance removed, and the card of a condition goes on telling the threat it gives: they happened in the roll, in view of the table.
-- **Cut corners:** cut the layer that paints (a pseudo-element or an inner element), not the control itself; `clip-path` on a control also cuts off its `outline`,
-  and with it the focus ring. The line is a second layer 1 px larger, not `border`, which does not follow the cut.
+- **Enemies: no player sees a number of a hostile unit**, on any surface, tooltips and spoken names included: not its defense, wounds, threat, strike or charge dice, edge, guard, counter, the strength of a condition (_shielded_ and _unguarded_ too) or its power scale. Players get the words of G24 and the names of conditions; the GM sees everything. What is hidden is not sent to the template, not just made invisible. It goes by the side (rules-spec §4, §8). The strike card is the exception and stays as WP-015 builds it: every die rolled, and that power scale changed a result. Decided by the owner (2026-12-22): that card also goes on telling everyone the threat an enemy gains and how many dice its guard or resistance removed, and the card of a condition goes on telling the threat it gives: they happened in the roll, in view of the table.
+- **Cut corners:** cut the layer that paints (a pseudo-element or an inner element), not the control itself; `clip-path` on a control also cuts off its `outline`, and with it the focus ring. The line is a second layer 1 px larger, not `border`, which does not follow the cut.
 - **Text grows.** No fixed height on anything with text; sizes in this section are minimums. Portuguese is up to 40% longer; widths given for Portuguese texts are measured with the shipped fonts, which reproduce the widths drawn in the proofs. Names wrap and are never shortened.
 - **Hover, focus-visible, pressed, disabled** are the same everywhere, see G22, and named below only where they differ.
 - Ornaments (diamonds, lines) are decoration: hidden from screen readers.
 
 ### Window frame and title bar
+
 - **Size:** 1024 x 736, square corners, frame `--ap-line` at `--ap-line-width-frame`. Title bar 34 high (`--ap-box-bar`), inside the 736.
-- **Structure:** on `--ap-surface-base`: a hollow 12 px diamond with a filled one inside, "Anima Prime: Reboot" (`--ap-size-window`, accent),
-  the document's name (`--ap-size-control`, muted), controls at the right (`--ap-size-control`), × 9 px. A line `--ap-line` below. Body on `--ap-surface-panel`.
+- **Structure:** on `--ap-surface-base`: a hollow 12 px diamond with a filled one inside, "Anima Prime: Reboot" (`--ap-size-window`, accent), the document's name (`--ap-size-control`, muted), controls at the right (`--ap-size-control`), × 9 px. A line `--ap-line` below. Body on `--ap-surface-panel`.
 - **States:** default drawn. Long name: cut with an ellipsis here only, as the full name is in the header below. Narrow: the system's name goes first.
 
 ### Paper column
+
 - 296 wide (`--ap-box-column`), full height, `--ap-fill-paper`, right edge a frame line. Two thin upright lines `--ap-line` 7 px from each side and 5 px from top and bottom.
 - Order from the top of the column: portrait at 17; BACKGROUND at 241 and its text at 263 (baselines); divider at 276; list title at 302 (baseline); list from 311 to 637; line at 640; buttons at 650; 15 px left below.
 - **Only the list scrolls; the buttons stay** (guide p3). Longer background text wraps and takes the height from the list.
 
 ### Section label
+
 - Capitals, bold, `--ap-size-label`, `--ap-tracking-label`; accent on dark, `--ap-label-on-paper` on paper. BACKGROUND and pool labels are `--ap-size-label-strong`; pool labels and the labels of cells take `--ap-tracking-tight`.
 - With a line (guide p2, p3): label, 21 px, a line `--ap-line-soft` to the end of the row, a 6 px diamond on its end. Long: wraps; the line starts after the longest line.
 
 ### Divider with diamond
+
 - Two lines `--ap-line`, 14 px apart, a 6.8 px diamond `--ap-line` in the middle. In the column 244 wide; in a card from inset to inset, 13 px above the bottom.
 
 ### Portrait, wounds, defense
-- **Portrait** 202 x 185, cut 28. Fill base, line `--ap-line` at `--ap-line-width-frame`; a second line in accent 4 px in; the picture and a third line in accent 7 px in, 188 x 171.
-  Picture: fills the frame, cropped from the bottom first (proposed). At half height, on both sides, a 25 px line with a diamond of 8 px (`--ap-label-on-paper`) and one of 4 px at its end.
-- **Defense:** a 54 px diamond centred 16 px in and 0 px up from the lower right corner of the portrait: base with `--ap-line`, inside it a 44 px diamond in `--ap-selection` with an accent line,
-  number `--ap-size-defense`. It shows the defense with conditions counted; when they change it, the tooltip explains the sum (proposed).
-- **Wounds:** box 27 high, cut 6 on its left corners only; its right side ends under the centre of the diamond. 5 px, then circles of 16 px every 20 px, one for each wound the unit
-  can take; the last ends 6 px before the diamond. **The box grows to the left** (guide p4).
+
+- **Portrait** 202 x 185, cut 28. Fill base, line `--ap-line` at `--ap-line-width-frame`; a second line in accent 4 px in; the picture and a third line in accent 7 px in, 188 x 171. Picture: fills the frame, cropped from the bottom first (proposed). At half height, on both sides, a 25 px line with a diamond of 8 px (`--ap-label-on-paper`) and one of 4 px at its end.
+- **Defense:** a 54 px diamond centred 16 px in and 0 px up from the lower right corner of the portrait: base with `--ap-line`, inside it a 44 px diamond in `--ap-selection` with an accent line, number `--ap-size-defense`. It shows the defense with conditions counted; when they change it, the tooltip explains the sum (proposed).
+- **Wounds:** box 27 high, cut 6 on its left corners only; its right side ends under the centre of the diamond. 5 px, then circles of 16 px every 20 px, one for each wound the unit can take; the last ends 6 px before the diamond. **The box grows to the left** (guide p4).
 - **Circle:** not taken: `--ap-wound-empty`, line accent. Taken: `--ap-wound`, line `--ap-wound-line`, diagonal stroke 6 x 8 in `--ap-text-on-dark`, 2 px. They fill from the left.
 - **States:** 0, some and up to 6 wounds drawn. All wounds taken (defeated), more than 6, and editing: G12, G13. Hostile, seen by a player: no circles and no defense, G24.
 
 ### Name header and padlock
+
 - 73 high, `--ap-fill-header`, line `--ap-line` below. Name `--ap-size-name` 18 px from the left. Below: race as a label, a 5.6 px diamond, profession in `--ap-size-lead`.
 - **Padlock** 38 x 34, cut 6, base with `--ap-line`, 18 px from the right, centred. Icon 18 x 21 in accent.
 - **States:** locked drawn; open: G19. Only a GM can press it; others see it without hover. Long name: wraps to two lines at line height 36, the header grows by 36. Race or profession empty: its text and the diamond go away.
 
 ### Info band
+
 - 75 high, three parts: passion 240, resistances 300, rerolls 188. Upright lines `--ap-line-on-dark`, 52 high. Labels on one line.
 - **Passion:** `--ap-size-passion`, italic. Long: wraps; the band grows. Empty: a dash in muted text (proposed).
-- **Resistances:** two columns of 125 px, rows of 18 px, each with a 5.6 px diamond in `--ap-line` and `--ap-size-body` text. Own scroll, two rows visible; "1–4 of 6" at the right tells which are visible of how
-  many (guide p3). **Long names use both columns.** Up to four: no scroll bar and no count (proposed).
+- **Resistances:** two columns of 125 px, rows of 18 px, each with a 5.6 px diamond in `--ap-line` and `--ap-size-body` text. Own scroll, two rows visible; "1–4 of 6" at the right tells which are visible of how many (guide p3). **Long names use both columns.** Up to four: no scroll bar and no count (proposed).
 - **Rerolls:** centred over Threat Dice; − and + in accent, as far apart as in a pool; number `--ap-size-counter`. Adversities and allies have none.
 
 ### Pool counter
+
 - 166.5 x 86, cut 11, four in a row with 10 px between, sharing the width equally. Fill from `-top` to `-mid` at half to `--ap-pool-end`. Line in the bright colour. On the top edge a 3 px strip: `-mid`, bright at the centre, `-mid`.
 - Label centred, `--ap-size-label-strong`, `--ap-tracking-tight`, 18 px down (baseline). Number `--ap-size-pool`, centred. − and + in the bright colour, 11 px from the sides, 35 px from the top.
 - **Focus** adds "/ 2" in the bright colour (`--ap-size-limit`) and, 76 px down, a 9 px diamond every 19 px for each die of the maximum: filled when there, hollow when not.
-- **States:** default, 0 (− disabled) and focus at its maximum (**+ disabled**) drawn p3. The other pools have no maximum on characters: + is always on. Focus above its maximum: G14. A vehicle's charge: G25.
-  Read-only: no buttons, the number stays centred (proposed).
+- **States:** default, 0 (− disabled) and focus at its maximum (**+ disabled**) drawn p3. The other pools have no maximum on characters: + is always on. Focus above its maximum: G14. A vehicle's charge: G25. Read-only: no buttons, the number stays centred (proposed).
 - Three digits fit (59 of 92 px). Long label ("DADOS DE AMEAÇA", 131 of 144 px) fits; longer wraps and the counter grows.
 
 ### Step button (− and +)
+
 - 26 x 26, cut 5, base, line 1 px and sign 10 px at `--ap-line-width-glyph`, both in the colour of what it changes; accent for rerolls.
 - **States:** default drawn; disabled drawn p3 (`--ap-disabled` for line and sign, same fill); hover and pressed G22. Each has a spoken name with the pool ("Add one strike die").
 
 ### Tabs
-- Row 31 high above a line `--ap-line-soft`. Two tabs of 348. Closed: display regular, muted. Open: a shape in `--ap-selection`, 13 px narrower on each side at the top, display bold, a 6 px accent diamond at both sides,
-  an accent line of 2 px below.
+
+- Row 31 high above a line `--ap-line-soft`. Two tabs of 348. Closed: display regular, muted. Open: a shape in `--ap-selection`, 13 px narrower on each side at the top, display bold, a 6 px accent diamond at both sides, an accent line of 2 px below.
 - Open and closed drawn. Long ("Ações do Personagem", 172 of 300 px) fits. More than two: G37.
 
 ### Trait row and rating diamond
+
 - Row at least 31 high; **each extra line adds 17** (guide p3). Text 37 px from the edge of the column, at most 185 wide (proposed; the breaks drawn agree). Line `--ap-line-on-paper` between rows, 236 wide.
 - **Rating:** 25 px diamond at the right, `--ap-surface-rating` with `--ap-line`, bold `--ap-size-body`, **centred on the height of the name**.
 - **Selected:** `--ap-fill-selection`, 264 wide (254 beside a scroll bar), over the whole item with all its lines; bold text on dark; a 6 px accent diamond before it; rating diamond in accent. It hides the lines above and below it.
 - Default, selected and long drawn. Clicking a row rolls it. Hover: `--ap-surface-rating` behind the row (proposed). Editing G19, empty list G20.
 
 ### Buttons
+
 - 124 x 37 at least, cut 7, a second line 3 px in, bold `--ap-size-body`. A pair shares the width with 8 px between.
 - **Teal:** `--ap-fill-button`, outer line base, inner line `--ap-line`, text on dark. **Gold:** `--ap-fill-button-gold`, both lines `--ap-label-on-paper`, text on paper.
 - Default drawn. Disabled: fill `--ap-wound-empty`, lines and text `--ap-text-on-dark-muted` (7.4:1), no inner line (proposed). Which one is for what: G28.
 - Long ("Rolagem genérica", 114 of 102 px in a pair; the pair stays, G18): the text wraps and the button grows; in a pair both grow.
 
 ### Action card
+
 - 343 wide, two in a row, 10 px between, cut 8, `--ap-surface-paper`, line `--ap-line`. The whole card is the button that uses the action.
 - **Title band** 31.5 high in the colour of the type, `--ap-size-title`, 11 px from the left. **It continues around the icon** (guide p2): 42.5 px from the right it steps down 9.5 px along a slanted cut, and is 41 high from there. Line `--ap-line` below, following the step.
 - **Icon** 44 x 44 (owner, 2026-12-22; drawn 33), 4 px from top and right (stated), accent line, cut 5.7. The step of the band follows it: it begins 11 px further left and ends 11 px lower than drawn, and the text of the card starts beside it, not below.
 - **Body:** `--ap-size-body` on `--ap-leading-body`, 11 px at the sides, first line 54 px down (baseline). A named line ("**Damage type** Physical") starts 4 px lower than a normal line, its name bold.
 - **Foot with cells** 29 high, `--ap-surface-cells`, line `--ap-line-on-paper` above. Cells are as wide as their content needs and share what is left, lines of 17 px between them; not equal quarters, since "DADOS 10d+2" needs 96 px of the 85. Label `--ap-size-label`, `--ap-tracking-tight`, muted; value bold `--ap-size-value`. One cell stands in the centre.
 - **No cells:** no foot, a divider with diamond instead.
-- **Height:** the taller card sets the height of the pair; foot and divider stand at the bottom of both. **If they do not fit, the action area scrolls; effects are never cut** (guide p2). Seen alone, *Basic Attack* is 185 high.
+- **Height:** the taller card sets the height of the pair; foot and divider stand at the bottom of both. **If they do not fit, the action area scrolls; effects are never cut** (guide p2). Seen alone, _Basic Attack_ is 185 high.
 - **States:** default drawn. Hover: line in accent, 2 px. Cannot be used, changed by the GM, gear: G6, G10. Title too long: wraps, at most 285 px wide, the band grows and the icon stays at the top. Longer cells: G6.
 
 ### Chat card
-- 320 wide at most, fills what there is (*to be verified in Foundry:* the width of the chat column). Cut 8, panel, line `--ap-line-soft`, 9 px between cards.
-- **Head** 35: who, `--ap-size-speaker`; when, `--ap-size-meta`, muted. **Title band** 60: `--ap-fill-chat-title`; at the left an icon box 59 x 60 in base with `--ap-line`, its right corners cut 9, icon 46 with accent line; label, name (`--ap-size-background`, bold), difficulty at the right (`--ap-size-note`).
-  **Dice** 58: paper, dice centred, 13 px above. **Result bar** 35: bold `--ap-size-value`, centred, "4 successes · Success".
+
+- 320 wide at most, fills what there is (_to be verified in Foundry:_ the width of the chat column). Cut 8, panel, line `--ap-line-soft`, 9 px between cards.
+- **Head** 35: who, `--ap-size-speaker`; when, `--ap-size-meta`, muted. **Title band** 60: `--ap-fill-chat-title`; at the left an icon box 59 x 60 in base with `--ap-line`, its right corners cut 9, icon 46 with accent line; label, name (`--ap-size-background`, bold), difficulty at the right (`--ap-size-note`). **Dice** 58: paper, dice centred, 13 px above. **Result bar** 35: bold `--ap-size-value`, centred, "4 successes · Success".
 - **The result is written in words** (guide p2), not only shown by colour. Three tones drawn: failure, partial, success.
 - Dice wrap after 7 at full width, 10 px between rows. Long: name wraps and the band grows by 21 a line; a difficulty that does not fit beside the label goes below the name; the result wraps.
 - Foundry replaces nothing here: with our own `renderHTML` head and buttons are ours to draw (foundry-migration.md §3). Other kinds of card: G7 to G9.
 
 ### Die
+
 - 32 x 32, `--ap-radius`, face colour by result. **Outline and lower edge (2 px) are darker tones of the face, never grey** (owner, 2026-12-22): `--ap-die-line…` and `--ap-die-ledge…` of the result. Number `--ap-size-die`, bold.
 - Drawn: white = failed, green = success, blue = 6. Kind of die, lost dice, dice not rolled: G2.
 
 ### Condition chip (proposed, G15)
+
 - 24 high, cut 5, base, line 1 px, icon 14, name `--ap-size-note` on dark, then a strength other than the rules' own in bold accent. Line in accent for conditions that help (supported, shielded, quickened, empowered), `--ap-wound-line` for the rest; the name always says which it is.
 - **On an enemy, for players: icon and name only**, never the strength, nor the number of edge, guard or counter.
 - 8 px between, wraps. The same shape carries edge, guard, counter and armed boost, with their number.
 
 ### Tracker row (proposed, G23)
-- At least 48 high; portrait 36 with cut 6; name bold `--ap-size-body`, wraps; below it wounds (circles of 10 px every 13 px) and threat (▼ and number). **Hostile unit seen by a player: neither circles nor number, only the two words of G24 with their diamonds.** At the right the *Take Turn* button, 26 high. On paper would be too bright beside Foundry's sidebar: panel, line `--ap-line-on-dark` between rows.
+
+- At least 48 high; portrait 36 with cut 6; name bold `--ap-size-body`, wraps; below it wounds (circles of 10 px every 13 px) and threat (▼ and number). **Hostile unit seen by a player: neither circles nor number, only the two words of G24 with their diamonds.** At the right the _Take Turn_ button, 26 high. On paper would be too bright beside Foundry's sidebar: panel, line `--ap-line-on-dark` between rows.
 
 ### Scroll bar
+
 - **Dark:** track `--ap-line-on-dark` 2 px, thumb accent 3 px. Drawn so for the resistances; the cards have `--ap-line` instead: accent for both, as it stands out from its track (4.06 against 2.50). **Merged, C8.**
 - **Paper:** track `--ap-line-on-paper`, thumb `--ap-label-on-paper` (p3).
-- In a gutter of 16 px of its own, never over text. Hover: thumb 6 px (proposed). *To be verified in Foundry:* what core sets for scroll bars, and that all browsers in use can draw it.
+- In a gutter of 16 px of its own, never over text. Hover: thumb 6 px (proposed). _To be verified in Foundry:_ what core sets for scroll bars, and that all browsers in use can draw it.
 
 ### Field (mostly proposed; only the message box of page 1 is drawn)
+
 - **On dark:** base, line `--ap-line-soft`, cut 7, text on dark, placeholder muted. **On paper:** `--ap-die-face`, line `--ap-label-on-paper` (5.18 against the field, 4.56 against the paper), text on paper, placeholder `--ap-text-on-paper-muted`. At least 28 high, 8 px at the sides, `--ap-size-body`.
 - Focus: line 2 px (G22). Wrong value: line `--ap-wound`, 2 px, and the reason in words below. Read-only: no box, only the text. Checkbox: a 16 px diamond, filled when on. Label above the field, so longer words never squeeze it.
 
 ### Dialog (proposed, G28)
+
 - Same frame and title bar. 480 wide, height by content, at most 80% of the window's height; only the middle scrolls. Panel, 16 px inside. Buttons at the foot, at the right: gold for the step forward, teal for the others.
 - **Strike, block of a target**, on 448 px, labels above the controls, lines 8 px apart, 12 px and a line `--ap-line-on-dark` between blocks. Name in bold; then:
   1. three columns of 142 px, 10 px between: strike, focus and bonus dice, each − number +. Focus only for characters. + stops when the shared budget is used up;
   2. extra successes (the modifier; − number +, 142 px; starts at the action's, never below 0) and the damage type (text field, 296 px, starts with the action's);
-  3. weakness: a box to tick with its sentence, over the full width.
-  Portuguese fits: the longest label, "SUCESSOS EXTRAS", needs 132 of 142 px; the sentence wraps if needed. **Achievement:** the same without damage type and weakness. Narrower than 440 px: one column.
+  3. weakness: a box to tick with its sentence, over the full width. Portuguese fits: the longest label, "SUCESSOS EXTRAS", needs 132 of 142 px; the sentence wraps if needed. **Achievement:** the same without damage type and weakness. Narrower than 440 px: one column.
 
 ---
 
 ## 4. Gaps: what the proofs do not show
 
-**Everything in this section is proposed by us, not in the proofs; the owner adjusts later.** It is approved in advance (2026-12-22) and is the specification to build.
-Proposals use only what is already in the proofs: cut corners, gold line, paper on navy, diamonds, and the existing colours; none adds a new one.
-Signs in this table: ▲ strike, ◆ focus, ⬢ charge, ▼ threat. The most important for play come first. The owner answered the four open questions (G3, G11, G18, G38) on 2026-12-22.
+**Everything in this section is proposed by us, not in the proofs; the owner adjusts later.** It is approved in advance (2026-12-22) and is the specification to build. Proposals use only what is already in the proofs: cut corners, gold line, paper on navy, diamonds, and the existing colours; none adds a new one. Signs in this table: ▲ strike, ◆ focus, ⬢ charge, ▼ threat. The most important for play come first. The owner answered the four open questions (G3, G11, G18, G38) on 2026-12-22.
 
 | # | What is missing | Why it matters | What we build | Origin |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | G1 | The pools change colour. Before: charge blue, focus yellow, threat purple. In the proofs: **focus purple, strike red, charge gold, threat blue** | Players who know the old colours will confuse purple and blue for a while | Follow the proofs everywhere: pools, dice, costs, dialogs. Each pool also gets its sign (▲ ◆ ⬢ ▼) next to its name, so nobody depends on colour | ours |
-| G2 | Dice in chat are coloured by **result**. Which **kind** of die it is (ability, strike, focus, threat, progress, bonus, edge, condition), and dice that were lost, are not shown | A strike rolls up to seven kinds together, and players want to see what each brought. Green and blue also look the same to some people | The face keeps the colour of the result. **Success:** the outline is 3 px, in the darker tone of its own face; failure: 1 px. **Kind:** a 9 px sign in the upper left corner, the number moving 1.5 px right and down: ability none, strike ▲, focus ◆, threat ▼ and progress ■ in the token of the same name (`--ap-die-strike` and so on), and bonus ✚, edge ❯, condition ● in `--ap-die-other`. Extra dice of a maneuver: reckless ✚, quickened and supported ●. Below the dice, when there is more than one kind, a line in words: "▲ 3 strike  ◆ 1 focus". **Success lost** (weakened, dazed...): `--ap-die-face`, number `--ap-text-on-paper-muted`, a 2 px stroke `--ap-wound` across, like a wound. **Not rolled** (resisted, guarded): only a dashed outline and "×3" in `--ap-text-on-paper-muted`, and the stroke. The reason is written below the dice | ours |
+| G2 | Dice in chat are coloured by **result**. Which **kind** of die it is (ability, strike, focus, threat, progress, bonus, edge, condition), and dice that were lost, are not shown | A strike rolls up to seven kinds together, and players want to see what each brought. Green and blue also look the same to some people | The face keeps the colour of the result. **Success:** the outline is 3 px, in the darker tone of its own face; failure: 1 px. **Kind:** a 9 px sign in the upper left corner, the number moving 1.5 px right and down: ability none, strike ▲, focus ◆, threat ▼ and progress ■ in the token of the same name (`--ap-die-strike` and so on), and bonus ✚, edge ❯, condition ● in `--ap-die-other`. Extra dice of a maneuver: reckless ✚, quickened and supported ●. Below the dice, when there is more than one kind, a line in words: "▲ 3 strike ◆ 1 focus". **Success lost** (weakened, dazed...): `--ap-die-face`, number `--ap-text-on-paper-muted`, a 2 px stroke `--ap-wound` across, like a wound. **Not rolled** (resisted, guarded): only a dashed outline and "×3" in `--ap-text-on-paper-muted`, and the stroke. The reason is written below the dice | ours |
 | G3 | Why is a 6 blue? | The rule has to be the same on every card | In a trait check three or more sixes are a critical success, so blue marks the dice that count toward it (**confirmed by the owner**, 2026-12-22). Blue therefore appears **only in trait checks**; elsewhere a 6 is a success like any other | ours |
 | G4 | The fourth result, **critical success**, and the names of the others | The rules have failure, partial success, success and critical success. The proofs have "Total Failure", "Partial Success" and "Total Success" | Critical: bar in the blue of threat (`--ap-pool-threat-top`, cream text, 6.25:1), to go with the blue sixes, with a gold diamond at both sides of the words. Keep the names of the rules | ours |
-| G5 | Title colours for three of the seven types of card | A player finds a card by its colour | **The colours of the legacy cards are the base, adapted to the tones of the proofs** (owner, 2026-12-22): strike crimson, maneuver blue and power purple are as drawn; achievement green, boost orange, reaction cyan, extra grey. The drawn *Movement* is green, not grey: the grey follows the owner's later word, and keeps extras apart from achievements. Cream text on all seven, 4.7:1 or more at the light end. As colour alone is not enough, the name of the type stands in small capitals at the right end of the title band, in the colour of the title; if the title needs the room, it is the first line of the text. Note: *Focus Mind* is purple because it is a power, not because it is about focus | owner; tones ours |
+| G5 | Title colours for three of the seven types of card | A player finds a card by its colour | **The colours of the legacy cards are the base, adapted to the tones of the proofs** (owner, 2026-12-22): strike crimson, maneuver blue and power purple are as drawn; achievement green, boost orange, reaction cyan, extra grey. The drawn _Movement_ is green, not grey: the grey follows the owner's later word, and keeps extras apart from achievements. Cream text on all seven, 4.7:1 or more at the light end. As colour alone is not enough, the name of the type stands in small capitals at the right end of the title band, in the colour of the title; if the title needs the room, it is the first line of the text. Note: _Focus Mind_ is purple because it is a power, not because it is about focus | owner; tones ours |
 | G6 | Cards: the cost, a trigger, the gear of a card with a script, and room for five cells | Cost decides whether a card can be used. A strike has five values and Portuguese words are longer | **Cost** is the first cell, with ⬢, and only when it is above 0 (the four cards drawn all cost 0). Damage type stays a line of text, as drawn; trigger ("**Trigger** ...") and what a boost serves ("**For** strikes") too, the trigger first. **Up to four cells** as drawn. **Five:** the foot is 41 high with the label above the value, five columns of 68 px. Range in words. Labels: COST ROLL SDL TGTS RNG; in Portuguese CUSTO DADOS LIM. ALVOS ALC., full words in the tooltip. Gear: 14 px, cream, in the title band left of the icon, for whoever may open the card | ours |
 | G7 | Chat cards other than trait checks | Most cards in a fight are strikes and maneuvers | Same frame, label = type, icon = the card's. The bar says the result. **A hit with more than one wound on an enemy** reads "several wounds" for players, never the number, which would give the defense away; the GM and friendly targets get the number. **Green:** hit, goal completed, maneuver that gained dice. **Brown:** no hit but threat caused, progress added or taken. **Red:** miss, held, nothing gained. **Maneuver** dice take the light colour of what they gave, with its sign in the lower right corner: face `--ap-pool-strike` with ▲ `--ap-die-strike`, face `--ap-pool-charge` with ⬢ `--ap-die-charge`. **Power, reaction, extra:** no dice and no bar, the card's text on paper, targets listed below. **Conditions:** one row each: chip (on an enemy without strength), die, result in words. **Trait check with help:** "+ help" after the difficulty | ours |
 | G8 | A strike at several targets | One card may hold five results | One section for each target: name in bold on paper, its dice, its own bar 28 high. From the fourth target on, a section shows only name and result and opens with a click. An enemy's defense is never shown to a player, nor how many wounds a hit caused: "several wounds", as in G7 | ours |
-| G9 | A roll that waits for a reroll; a cancelled one | Until it is accepted, nothing has happened yet | The frame turns `--ap-accent`, `--ap-line-width-frame`; below the result, on navy, "Waiting: nothing has been applied yet" and two buttons: *Roll again* (teal, with the rerolls left) and *Accept* (gold). Only who may press them sees them. Cancelled: bar in grey-blue (`--ap-wound-empty`) with the word in `--ap-text-on-dark`, dice in `--ap-die-face` without ring | ours |
+| G9 | A roll that waits for a reroll; a cancelled one | Until it is accepted, nothing has happened yet | The frame turns `--ap-accent`, `--ap-line-width-frame`; below the result, on navy, "Waiting: nothing has been applied yet" and two buttons: _Roll again_ (teal, with the rerolls left) and _Accept_ (gold). Only who may press them sees them. Cancelled: bar in grey-blue (`--ap-wound-empty`) with the word in `--ap-text-on-dark`, dice in `--ap-die-face` without ring | ours |
 | G10 | A card that cannot be used now, and a value the GM changed for one use | A player should see it before clicking | **Cannot be used:** title band turns grey-blue (`--ap-card-unusable`), icon at half strength, text stays fully legible; tooltip says why. If it is the cost, its cell takes the colours of a failure. **Changed for one use:** that cell in `--ap-accent`, all in `--ap-text-on-paper` (8.73:1), with the old value struck out ("~~3~~ 5") and the line "GM: this use only" above the cells | ours |
 | G11 | In the picture the padlock is closed and − and + are there. Who may press them on a locked sheet? | In the old system they could not: only the GM could | **With the padlock closed, only the GM uses − and +** (confirmed by the owner, 2026-12-22). Players then see the numbers without them, and the GM always has them (the picture is the GM's view). The guide's "os controles laterais permitem gastar ou somar um dado por vez" (page 3: the side buttons let one spend or add a die at a time) holds for the GM, and for players while the padlock is open | ours |
 | G12 | How to change wounds and defense | They change in every fight | Whoever may change them clicks an empty circle to take a wound and a red one to heal it. The place to click is 20 x 27 px, larger than the circle. Highest wounds and defense: with the padlock open, a click on box or diamond opens a small paper panel with − and + for each | ours |
@@ -464,19 +455,19 @@ Signs in this table: ▲ strike, ◆ focus, ⬢ charge, ▼ threat. The most imp
 | G15 | Conditions, edge dice, guard dice, the GM's counter, an armed boost | They change the next roll | One strip of chips between pools and tabs, **shown only when there is something in it**; the cards below then lose 34 px of 401. Edge, guard and counter ("Fury 3") have − and + where the pools have them. On an enemy players see names without numbers. The GM adds a condition with a + chip at the end | ours |
 | G16 | The three personality traits | They are on the old sheet | A label PERSONALITY in the paper column below the background, the three words in one line with small diamonds between; it wraps. The trait list loses about 40 px, one or two rows. The other choice is to leave them out | ours |
 | G17 | The rating of a resistance | "Fire" alone does not say how many dice it removes | The number in bold after the name: "Fire **2**" | ours |
-| G18 | ***Roll Luck*** | The rules had no such roll; the old sheet had only *Generic Roll* (2 dice) | **It has a rule now** (owner, 2026-12-22; rules-spec §2): one die, 1 to 3 negative, 4 to 6 positive, for events that come purely from chance. So **the button is in**, beside *Generic Roll* as drawn, "Sorte" in Portuguese; it opens no dialog. Its card says "Negative" or "Positive" and is type `luck`: the die in the colour of a failure or a success, never blue (G3) | ours |
-| G19 | The sheet with the padlock open | The GM, or a player allowed to, edits there | Padlock open, `--ap-text-on-paper` on `--ap-accent`. Texts turn into fields in the same place and size. Each trait, resistance and card gets a pencil and a bin; each list a last row "+ Add". Bin asks before deleting. *Refresh Basic Actions* is a teal button below the basic actions, no longer a secret key combination | ours |
+| G18 | _**Roll Luck**_ | The rules had no such roll; the old sheet had only _Generic Roll_ (2 dice) | **It has a rule now** (owner, 2026-12-22; rules-spec §2): one die, 1 to 3 negative, 4 to 6 positive, for events that come purely from chance. So **the button is in**, beside _Generic Roll_ as drawn, "Sorte" in Portuguese; it opens no dialog. Its card says "Negative" or "Positive" and is type `luck`: the die in the colour of a failure or a success, never blue (G3) | ours |
+| G19 | The sheet with the padlock open | The GM, or a player allowed to, edits there | Padlock open, `--ap-text-on-paper` on `--ap-accent`. Texts turn into fields in the same place and size. Each trait, resistance and card gets a pencil and a bin; each list a last row "+ Add". Bin asks before deleting. _Refresh Basic Actions_ is a teal button below the basic actions, no longer a secret key combination | ours |
 | G20 | Empty lists | A new character has nothing | One line in muted text where the list would be: "No traits yet." With the padlock open, "+ Add" below it. No resistances: a dash | ours |
 | G21 | Very small texts: labels 10.5 and 11, time and "1–4 of 6" 11.5 | Hard to read on a laptop at normal distance. Brown labels are also slightly too pale at the edges of the paper column (3.99, the usual minimum is 4.5) | Nothing below 12 px: labels to 12 with less space between letters (1 px), time to 12. Measured with the real fonts, everything drawn still fits. Brown labels keep their colour and stay away from the edges | ours |
 | G22 | What a control looks like under the mouse, reached by keyboard, pressed | Without it one does not know what can be clicked | **Mouse:** line `--ap-accent` (on paper `--ap-label-on-paper`), and the fill: `--ap-hover-on-dark` for − and +, closed tabs, chips and rows on navy; `--ap-hover-on-paper` for rows on paper; `--ap-fill-button-hover` and `--ap-fill-button-gold-hover` for the two buttons, which keep their lines. Cards and HUD buttons change only the line, 2 px. **Keyboard:** a 2 px ring 2 px outside the control, `--ap-focus-on-dark` (8.44:1) or `--ap-focus-on-paper` (8.26:1). **Pressed:** moves 1 px down | ours |
-| G23 | Combat tracker | The one list everybody watches; no initiative, two teams | Two sections, each with a band (name and icon in `--ap-text-on-dark`) and the team's name in words. **Blue team:** band of the maneuver cards, a shield, shown first; allies last under a thin line "after the players". **Red team:** band of the strike cards, a sword. On top, on `--ap-selection` between two lines `--ap-line`, who acts now, with *End Turn* (gold) and *Cancel* (teal). The band of the side that chooses has a 2 px line `--ap-accent` and the words "chooses who acts". Has acted: muted name and "acted". Defeated: name struck out and "defeated". Hidden, for the GM: "hidden". Goals in a list of their own at the bottom | ours |
+| G23 | Combat tracker | The one list everybody watches; no initiative, two teams | Two sections, each with a band (name and icon in `--ap-text-on-dark`) and the team's name in words. **Blue team:** band of the maneuver cards, a shield, shown first; allies last under a thin line "after the players". **Red team:** band of the strike cards, a sword. On top, on `--ap-selection` between two lines `--ap-line`, who acts now, with _End Turn_ (gold) and _Cancel_ (teal). The band of the side that chooses has a 2 px line `--ap-accent` and the words "chooses who acts". Has acted: muted name and "acted". Defeated: name struck out and "defeated". Hidden, for the GM: "hidden". Goals in a list of their own at the bottom | ours |
 | G24 | What players see of enemies instead of numbers | Exact values are secret | The word, always ("Injured", "Exposed"), and behind it small diamonds filled up to the level: 4 for health, filled `--ap-wound` with the line `--ap-wound-line`; 5 for threat, filled and lined `--ap-pool-threat`. Empty ones have the same line and no fill. 9 px every 13 px, on panel. The more are filled, the worse off the enemy is | ours |
 | G25 | Full sheets of adversity, ally and vehicle | The GM uses them all the time | The character sheet without what they do not have: no focus, passion, background and traits; the three pools share the row. Resistances in the paper column. **Vehicle:** charge with its maximum as "4 / 10", no diamonds, and rerolls. The GM's category of an adversity (common, boss...) as a label beside the name | ours |
 | G26 | The same for players who do not own them | They should see little, and no secret | A window of 420 px: portrait, name, conditions. Friendly: wounds, defense and threat as numbers. Hostile: the words of G24, conditions by name only | ours |
-| G27 | Goal sheet | Goals are half of the game | 420 px: name header; a bar 16 high, cut 5, track `--ap-surface-base` with the line `--ap-line-soft`, fill `--ap-outcome-success-text`; beside it, not on it, "7 / 12" (enemy goals, for players: only "58%"); progress with − and + for the GM; "2 rounds left" in the colours of a failure for a looming goal; "Completed" on a bar `--ap-outcome-success` with its text colour, with *Reopen* for the GM; "Repeatable, completed 2 times" in words | ours |
-| G28 | Roll dialogs, and which button is the main one | Used for every strike | **Gold = the step forward, one in each window; teal = the rest.** (*Generic Roll* stays teal, as drawn.) **Strike:** on top "▲ 3 left  ◆ 1 left"; below, one block for each target, its layout under "Dialog" in section 3: − number + for strike, focus and bonus dice and for extra successes, the damage type to write in, and a box to tick when the target is weak to it. Threat, edge and condition dice are named as "added by themselves", an enemy's threat only in the words of G24. The total needed only where the player may know it. **Maneuver:** styles as a list with their effect in words. **Trait check:** four difficulties as buttons, *with help* as a box to tick. **Deleting:** the button in `--ap-outcome-failure`, text and lines `--ap-outcome-failure-text` | ours |
+| G27 | Goal sheet | Goals are half of the game | 420 px: name header; a bar 16 high, cut 5, track `--ap-surface-base` with the line `--ap-line-soft`, fill `--ap-outcome-success-text`; beside it, not on it, "7 / 12" (enemy goals, for players: only "58%"); progress with − and + for the GM; "2 rounds left" in the colours of a failure for a looming goal; "Completed" on a bar `--ap-outcome-success` with its text colour, with _Reopen_ for the GM; "Repeatable, completed 2 times" in words | ours |
+| G28 | Roll dialogs, and which button is the main one | Used for every strike | **Gold = the step forward, one in each window; teal = the rest.** (_Generic Roll_ stays teal, as drawn.) **Strike:** on top "▲ 3 left ◆ 1 left"; below, one block for each target, its layout under "Dialog" in section 3: − number + for strike, focus and bonus dice and for extra successes, the damage type to write in, and a box to tick when the target is weak to it. Threat, edge and condition dice are named as "added by themselves", an enemy's threat only in the words of G24. The total needed only where the player may know it. **Maneuver:** styles as a list with their effect in words. **Trait check:** four difficulties as buttons, _with help_ as a box to tick. **Deleting:** the button in `--ap-outcome-failure`, text and lines `--ap-outcome-failure-text` | ours |
 | G29 | Action HUD on the map | The acting player's quick list | No window: a column at the left of buttons 200 x 33 in the colour of the type, icon, name in bold, cost ⬢ at the right; two groups, own and basic. Name and text of the card on hover. It scrolls when it is higher than the screen | ours |
-| G30 | GM panel for a quick roll, and the GM's one-use changes | Asked for in the old system | A small window, 320 px, on navy: name, ability, dice with − and +, difficulty, a gold *Roll*. One-use changes: right-click on a cell opens − and + for that cell; it looks as in G10 | ours |
+| G30 | GM panel for a quick roll, and the GM's one-use changes | Asked for in the old system | A small window, 320 px, on navy: name, ability, dice with − and +, difficulty, a gold _Roll_. One-use changes: right-click on a cell opens − and + for that cell; it looks as in G10 | ours |
 | G31 | Item sheets | Where the GM makes cards | 560 px: title band in the colour of the type with the icon, as on the card; fields on paper, labels above; the result of each face of a maneuver as six dice, a click changes nothing, strike, charge; recommended cost beside the cost, for the GM. Skill and resistance: the same, 360 px, name and rating | ours |
 | G32 | Script editor | GM only | Three parts on navy: list of blocks at the left, the script in the middle, summary in words below. Each block is a small paper card with a 3 px line `--ap-label-on-paper` at the left; a block inside another is moved in by 16 px. A faulty block: that line in `--ap-wound`, and the reason in words | ours |
 | G33 | Connection warning; settings; the old choice of an accent colour | The warning must be noticed; the rest is Foundry's window | Warning at the top centre, cut 8, line `--ap-accent`, in the colours of the result bar: partial success while waiting, failure when lost, with icon and words. Settings stay as Foundry draws them. **No accent colour choice any more:** the colours of this identity have meanings | ours |
@@ -484,7 +475,7 @@ Signs in this table: ▲ strike, ◆ focus, ⬢ charge, ▼ threat. The most imp
 | G35 | Foundry's own sidebar, chat log and windows. The proof draws the whole chat log | Restyling them breaks with other modules and with each Foundry update | Style only what is ours: our windows (with the title bar as drawn, its buttons being Foundry's), our dialogs and our chat cards. Sidebar, message box and other windows stay Foundry's | ours |
 | G36 | Movement | Too much tires, none feels dead | Only short changes of colour, 120 ms, and a wound circle that fills in 200 ms. Nothing moves that must be read or waited for. With "reduce motion" on in the computer: none at all | ours |
 | G37 | More than two tabs | Notes, or a third group of cards, may come | They share the width; from the fourth on, or when a word does not fit, the diamonds go and the text is 18 px | ours |
-| G38 | Power scale | It doubles or halves strikes, and no proof shows it | "SCALE +1" as a label in the name header before the padlock, only when it is not 0. For enemies only the GM sees it, on sheet, tracker and dialog. The strike card goes on saying, to everyone, that scale changed a result (WP-015). Players see neither an enemy's power scale nor how strong *shielded* or *unguarded* is on it (**confirmed by the owner**, 2026-12-22). The chat cards go on telling the threat an enemy gains and the dice its guard or resistance removed (owner, 2026-12-22). | ours |
+| G38 | Power scale | It doubles or halves strikes, and no proof shows it | "SCALE +1" as a label in the name header before the padlock, only when it is not 0. For enemies only the GM sees it, on sheet, tracker and dialog. The strike card goes on saying, to everyone, that scale changed a result (WP-015). Players see neither an enemy's power scale nor how strong _shielded_ or _unguarded_ is on it (**confirmed by the owner**, 2026-12-22). The chat cards go on telling the threat an enemy gains and the dice its guard or resistance removed (owner, 2026-12-22). | ours |
 
 ---
 
@@ -493,28 +484,25 @@ Signs in this table: ▲ strike, ◆ focus, ⬢ charge, ▼ threat. The most imp
 Families are the owner's choice, stated in the guide. They ship in `assets/fonts/` and are declared in `styles/tokens.css`; nothing is fetched at runtime.
 
 | File | Size | Covers | Used for |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `cormorant-garamond.woff2` | 37.6 kB | weights 300 to 700 in one file | 700: name, section and card titles, open tab, chat names, window title. 400: closed tab |
 | `cormorant-garamond-italic.woff2` | 23.7 kB | 400 italic | passion, background |
 | `inter.woff2` | 48.4 kB | weights 100 to 900 in one file | 400: running text. 700: labels, numbers, buttons |
 
 - **Use only 400 and 700**, and italic only in Cormorant Garamond. The proofs use Inter italic once, in Foundry's message box, which stays Foundry's (G35).
-- **Characters:** the Latin set of the source: English, Portuguese and western European languages, and – — … · × − “ ”. Not in it: ≥ and the letters of Polish, Czech or Turkish, which appear in the fallback
-  font. A translation that needs them adds the source's *latin-ext* files (WP-043). The signs of G1 and G2 are drawn shapes, not letters.
+- **Characters:** the Latin set of the source: English, Portuguese and western European languages, and – — … · × − “ ”. Not in it: ≥ and the letters of Polish, Czech or Turkish, which appear in the fallback font. A translation that needs them adds the source's _latin-ext_ files (WP-043). The signs of G1 and G2 are drawn shapes, not letters.
 - **Checked:** text set in these files has the widths drawn in the proofs, in both families (Portuguese widths in section 3 were measured the same way).
 
-**Licence:** both under the SIL Open Font License 1.1, which allows shipping them inside any software as long as the copyright notice and the licence go with them and the fonts are not sold by themselves.
-The fonts stay under that licence whatever the system's own is. Texts: `assets/fonts/OFL-CormorantGaramond.txt` and `OFL-Inter.txt`. **Source:** Google Fonts; addresses in `assets/fonts/README.md`.
+**Licence:** both under the SIL Open Font License 1.1, which allows shipping them inside any software as long as the copyright notice and the licence go with them and the fonts are not sold by themselves. The fonts stay under that licence whatever the system's own is. Texts: `assets/fonts/OFL-CormorantGaramond.txt` and `OFL-Inter.txt`. **Source:** Google Fonts; addresses in `assets/fonts/README.md`.
 
 ---
 
 ## Recorded decisions
 
-The choice of the two typefaces, the six named colours, the sizes the guide states and the layout of the drawn screens are the owner's, given with the proofs. Readings in section 1 (C1 to C12)
-and all of section 4 are ours.
+The choice of the two typefaces, the six named colours, the sizes the guide states and the layout of the drawn screens are the owner's, given with the proofs. Readings in section 1 (C1 to C12) and all of section 4 are ours.
 
 | Date | Decision |
-|---|---|
+| --- | --- |
 | 2026-12-22 | **All proposals of section 4 approved in advance**: "pode pré-autorizar. Se precisar de ajustes, eu peço depois". The owner had not read them yet: each stays marked as ours, and any may change when he sees it |
 | 2026-12-22 | The two fonts of the guide may be downloaded and shipped with the system |
 
