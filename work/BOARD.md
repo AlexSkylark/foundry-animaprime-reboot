@@ -63,7 +63,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 033 | Adversity, ally, vehicle sheets | interface | in progress | [WP-033](packages/WP-033-034-other-sheets.md) |
 | 034 | Goal sheet | interface | in progress | [WP-034](packages/WP-033-034-other-sheets.md); after 033 |
 | 035 | Item sheets | interface | in progress | [WP-035](packages/WP-035-item-sheets.md) |
-| 036 | Combat tracker | interface | in progress | [WP-036](packages/WP-036-combat-tracker.md) |
+| 036 | Combat tracker | interface | gate | [WP-036](packages/WP-036-combat-tracker.md); built, not yet seen in Foundry (16 steps in the package) |
 | 037 | Roll dialogs | interface | in progress | [WP-037](packages/WP-037-038-dialogs-and-chat-cards.md) |
 | 038 | Chat cards | interface | in progress | [WP-038](packages/WP-037-038-dialogs-and-chat-cards.md); after 037 |
 | 039 | Cards on the hotbar, row of basic actions | interface | in progress | [WP-039](packages/WP-039-hotbar-actions.md); built (`abd7cad`), being tried in Foundry (M1–M10) |
