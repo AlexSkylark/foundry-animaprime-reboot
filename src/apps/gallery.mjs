@@ -331,6 +331,7 @@ export class Gallery extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** @this {Gallery} */
   static #step(event, target) {
+    if (parts.isOff(target)) return null;
     const id = target.closest("[data-sample]")?.dataset.sample;
     this.#changes.set(id, (this.#changes.get(id) ?? 0) + Number(target.dataset.by));
     return this.render();

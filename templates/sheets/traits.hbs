@@ -1,0 +1,21 @@
+<section class="unit-sheet__traits">
+  <h3 class="unit-sheet__title">{{localize "ANIMAPRIME.Sheet.Traits"}}</h3>
+  <div class="unit-sheet__trait-list ap-scroll">
+    {{#if traits}}
+    <ul>
+      {{#each traits}}
+      <li class="unit-trait draggable" data-item-id="{{id}}"{{#if isAsking}} data-asking{{/if}}>
+        <button type="button" class="ap-bare unit-trait__roll" data-action="rollTrait">
+          <span class="unit-trait__name">{{name}}</span>
+          <span class="unit-trait__rating"><b>{{rating}}</b></span>
+        </button>
+        {{#if ../isEditing}}{{> ap-sheet-tools}}{{/if}}
+      </li>
+      {{/each}}
+    </ul>
+    {{else}}
+    <p class="unit-sheet__empty">{{localize "ANIMAPRIME.Sheet.Empty.traits"}}</p>
+    {{/if}}
+    {{#if isEditing}}<button type="button" class="ap-bare unit-sheet__add" data-action="addItem" data-type="skill"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{localize "ANIMAPRIME.Sheet.Add.trait"}}</button>{{/if}}
+  </div>
+</section>

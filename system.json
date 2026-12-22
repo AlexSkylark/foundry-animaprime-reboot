@@ -28,10 +28,18 @@
   ],
   "documentTypes": {
     "Actor": {
-      "character": {},
-      "adversity": {},
-      "ally": {},
-      "vehicle": {},
+      "character": {
+        "gmOnlyFields": ["enableEdit"]
+      },
+      "adversity": {
+        "gmOnlyFields": ["enableEdit"]
+      },
+      "ally": {
+        "gmOnlyFields": ["enableEdit"]
+      },
+      "vehicle": {
+        "gmOnlyFields": ["enableEdit"]
+      },
       "goal": {}
     },
     "Item": {

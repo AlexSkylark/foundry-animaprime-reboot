@@ -1,0 +1,19 @@
+<section class="unit-sheet__background">
+  <h3 class="unit-sheet__label">{{localize "ANIMAPRIME.Sheet.Background"}}</h3>
+  {{#if isEditing}}
+  <span class="ap-field ap-cut"><input type="text" name="system.background" value="{{background}}" aria-label="{{localize "ANIMAPRIME.Sheet.Background"}}"></span>
+  {{else}}
+  <p class="unit-sheet__origin-text">{{#if background}}{{background}}{{else}}{{localize "ANIMAPRIME.Sheet.None"}}{{/if}}</p>
+  {{/if}}
+  {{#if traits}}
+  <h3 class="unit-sheet__label">{{localize "ANIMAPRIME.Sheet.Personality"}}</h3>
+  {{#if isEditing}}
+  <div class="unit-sheet__fields">
+    {{#each traits}}<span class="ap-field ap-cut"><input type="text" name="system.traits.{{id}}.name" value="{{name}}" aria-label="{{localize "ANIMAPRIME.Sheet.Personality"}}"></span>{{/each}}
+  </div>
+  {{else}}
+  <ul class="unit-sheet__words">{{#each traits}}<li>{{name}}</li>{{/each}}</ul>
+  {{/if}}
+  {{/if}}
+  <div class="ap-divider" aria-hidden="true"><i></i></div>
+</section>

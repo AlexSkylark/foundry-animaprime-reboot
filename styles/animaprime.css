@@ -5,19 +5,21 @@
  * ours explicitly. Every colour, size and font comes from a custom property
  * defined in tokens.css — components never hard-code them. The identity is
  * specified in docs/visual-identity.md.
+ *
+ * Here is what is needed from the first moment and what several windows share. The styles of one window are a file of
+ * their own in windows/, loaded with it (ADR-0009, src/apps/windows.mjs).
  */
 @layer animaprime.tokens, animaprime.base, animaprime.components, animaprime.apps;
 
 @import "./tokens.css";
 @import "./components/base.css";
 @import "./components/controls.css";
+@import "./components/window.css";
+@import "./components/field.css";
 @import "./components/pool.css";
 @import "./components/unit.css";
 @import "./components/chip.css";
 @import "./components/card.css";
 @import "./components/die.css";
 @import "./components/chat.css";
-@import "./gallery.css";
 @import "./connection.css";
-@import "./action-dialog.css";
-@import "./placeholder.css";

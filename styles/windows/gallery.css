@@ -1,5 +1,5 @@
-/* The component gallery: only its layout. Kept small, as every client downloads it. */
-@layer animaprime.apps {
+/* The component gallery: only its layout. */
+@layer system.animaprime.apps {
   .animaprime.gallery {
     .window-content {
       padding: 0;
@@ -53,6 +53,10 @@
 
     .gallery__row > li {
       margin: 0;
+    }
+
+    .gallery__row .ap-pool--plain {
+      inline-size: 166px;
     }
 
     .gallery__row > .ap-button {

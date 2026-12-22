@@ -1,0 +1,14 @@
+<section class="unit-sheet__resistances">
+  <h3 class="unit-sheet__label">{{localize "ANIMAPRIME.Sheet.Resistances"}}</h3>
+  <span class="unit-sheet__range" aria-hidden="true"></span>
+  {{#if resistances}}
+  <ul class="ap-scroll" tabindex="0" aria-label="{{localize "ANIMAPRIME.Sheet.Resistances"}}">
+    {{#each resistances}}
+    <li class="draggable{{#if isLong}} unit-sheet__long{{/if}}" data-item-id="{{id}}"><span>{{name}} <b>{{rating}}</b></span>{{#if ../isEditing}}{{> ap-sheet-tools}}{{/if}}</li>
+    {{/each}}
+  </ul>
+  {{else}}
+  <p class="unit-sheet__empty">{{localize "ANIMAPRIME.Sheet.None"}}</p>
+  {{/if}}
+  {{#if isEditing}}<button type="button" class="ap-bare unit-sheet__add" data-action="addItem" data-type="resistance"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{localize "ANIMAPRIME.Sheet.Add.resistance"}}</button>{{/if}}
+</section>

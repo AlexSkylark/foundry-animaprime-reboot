@@ -3,10 +3,9 @@
  * Wires the layers together; holds no game logic of its own.
  */
 import { cardRenderers } from "./apps/chat-cards.mjs";
-import { chooseOptions } from "./apps/options-dialog.mjs";
-import { PlaceholderActorSheet, PlaceholderItemSheet } from "./apps/placeholder-sheet.mjs";
 import { createPlay, request } from "./apps/play.mjs";
 import { addTurnControls } from "./apps/turn-controls.mjs";
+import { loadWindow, openWindow, sheetOnDemand } from "./apps/windows.mjs";
 import { SYSTEM_ID } from "./config/constants.mjs";
 import { registerStatusEffects } from "./config/status-effects.mjs";
 import { actorModels, trackableAttributes } from "./data/actor-models.mjs";
@@ -40,11 +39,17 @@ const onGM = onDemand(
   loadGmQueries,
 );
 
+/** The dialog before an action. When it cannot be loaded, nothing is chosen, as when it is closed. */
+const chooseOptions = async (...asked) => (await openWindow("options-dialog"))?.chooseOptions(...asked) ?? null;
+
 Hooks.once("init", () => {
   // Public surface for macros, modules and the browser console.
   game[SYSTEM_ID] = {
     ...createPlay(chooseOptions),
-    gallery: async () => new (await import("./apps/gallery.mjs")).Gallery().render({ force: true }),
+    gallery: async () => {
+      const module = await openWindow("gallery");
+      return module && new module.Gallery().render({ force: true });
+    },
   };
 
   CONFIG.Actor.documentClass = AnimaPrimeActor;
@@ -70,18 +75,29 @@ Hooks.once("init", () => {
   watchConnection();
 
   const { Actors, Items } = foundry.documents.collections;
-  Actors.registerSheet(SYSTEM_ID, PlaceholderActorSheet, {
+  const CharacterSheet = sheetOnDemand("CharacterSheet", "character-sheet", "unit-sheet");
+  const ActorSheet = sheetOnDemand("PlaceholderActorSheet", "placeholder-sheet");
+  const ItemSheet = sheetOnDemand("PlaceholderItemSheet", "placeholder-sheet");
+  const label = "ANIMAPRIME.Sheet.Placeholder";
+  Actors.registerSheet(SYSTEM_ID, CharacterSheet, {
+    types: ["character"],
     makeDefault: true,
-    label: "ANIMAPRIME.Sheet.Placeholder",
+    label: "ANIMAPRIME.Sheet.Character",
+    // Our windows look the same in both themes of Foundry, so there is none to choose.
+    themes: null,
   });
-  Items.registerSheet(SYSTEM_ID, PlaceholderItemSheet, {
+  Actors.registerSheet(SYSTEM_ID, ActorSheet, {
+    types: ["adversity", "ally", "vehicle", "goal"],
     makeDefault: true,
-    label: "ANIMAPRIME.Sheet.Placeholder",
+    label,
   });
+  Items.registerSheet(SYSTEM_ID, ItemSheet, { makeDefault: true, label });
 });
 
 Hooks.once("ready", () => {
   explainReload();
   startAnswering();
   if (game.user.isGM) onGM.preload();
+  // Everybody will open one. A failure is told when somebody does.
+  loadWindow("character-sheet", "unit-sheet").catch(() => {});
 });

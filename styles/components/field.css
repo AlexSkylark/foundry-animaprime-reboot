@@ -1,0 +1,38 @@
+/* A field to write in: `.ap-field.ap-cut` around the input, which paints nothing itself (docs/visual-identity.md, section 3). */
+@layer animaprime.components {
+  .animaprime {
+    .ap-field {
+      --cut: var(--ap-cut-button);
+      --line: var(--ap-field-line);
+      --fill: var(--ap-field-fill);
+
+      display: flex;
+      min-inline-size: 0;
+      min-block-size: 28px;
+
+      &:focus-within {
+        --line: var(--ap-ring);
+        --line-w: var(--ap-line-width-glyph);
+      }
+
+      > input {
+        inline-size: 100%;
+        block-size: auto;
+        min-inline-size: 0;
+        margin: 0;
+        padding: 0 var(--ap-space-2);
+        border: 0;
+        outline: 0;
+        background: none;
+        box-shadow: none;
+        color: inherit;
+        font: inherit;
+        text-align: inherit;
+
+        &::placeholder {
+          color: var(--ap-muted);
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,603 @@
+/* Sheets of units (docs/visual-identity.md, section 3; G11 to G22, G34, G38). Measures without a token are drawn there. */
+@layer system.animaprime.apps {
+  .animaprime.unit-sheet {
+    &:not(.minimized, .minimizing, .maximizing) {
+      min-inline-size: 720px;
+      min-block-size: 560px;
+    }
+
+    > .window-content {
+      flex-direction: row;
+    }
+
+    /* Not inside of a card: this layer would win over the card's own rules. */
+    :where(h2, h3, p, ul, li):where(:not(.ap-card *)) {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      color: inherit;
+      font: inherit;
+      text-shadow: none;
+      list-style: none;
+    }
+
+    .unit-sheet__label {
+      color: var(--ap-label);
+      font-size: var(--ap-size-label);
+      font-weight: 700;
+      letter-spacing: var(--ap-tracking-label);
+      line-height: var(--ap-leading-body);
+      text-transform: uppercase;
+    }
+
+    .unit-sheet__empty {
+      color: var(--ap-muted);
+    }
+
+    .unit-sheet__fields {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ap-space-1);
+
+      > .ap-field {
+        flex: 1 1 0;
+      }
+    }
+
+    /* What is there only while the sheet is edited: grip, pencil and bin of an item, and the button that adds one. */
+    .unit-tools {
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      gap: var(--ap-line-width-glyph);
+      color: var(--ap-label);
+      font-size: var(--ap-size-note);
+    }
+
+    .unit-tools__grip {
+      padding: var(--ap-space-1);
+      cursor: grab;
+    }
+
+    :is(.unit-tools__button, .unit-sheet__add) {
+      min-block-size: var(--ap-box-chip);
+      color: var(--ap-label);
+      font-size: var(--ap-size-note);
+
+      &:hover {
+        background: var(--ap-hover);
+      }
+    }
+
+    .unit-tools__button {
+      inline-size: var(--ap-box-chip);
+    }
+
+    .unit-sheet__add {
+      gap: var(--ap-space-1);
+      padding: var(--ap-space-1) var(--ap-space-2);
+      font-weight: 700;
+    }
+
+    /* The paper column. */
+    .unit-sheet__column {
+      --side: var(--ap-space-4);
+
+      position: relative;
+      flex: none;
+      display: flex;
+      flex-direction: column;
+      inline-size: var(--ap-box-column);
+      /* With many fields in a low window the list keeps three rows and the column scrolls. */
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--ap-scroll-thumb) var(--ap-scroll-track);
+      border-inline-end: var(--ap-line-width-frame) solid var(--ap-line);
+
+      > * {
+        flex: none;
+      }
+
+      /* A thin upright line along each side. */
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 5px 7px;
+        border-inline: var(--ap-line-width) solid var(--ap-line);
+        pointer-events: none;
+      }
+    }
+
+    .unit-sheet__portrait {
+      position: relative;
+      align-self: center;
+      margin-block-start: 17px;
+
+      > .unit-tools__button {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-end: 0;
+      }
+    }
+
+    .unit-sheet__background {
+      padding-inline: calc(var(--side) + var(--ap-space-gap));
+      text-align: center;
+
+      > .unit-sheet__label ~ .unit-sheet__label {
+        margin-block-start: var(--ap-space-1);
+      }
+
+      > .ap-divider {
+        margin-block-start: var(--ap-space-1);
+      }
+    }
+
+    .unit-sheet__origin-text {
+      font-family: var(--ap-font-display);
+      font-size: var(--ap-size-background);
+      font-style: italic;
+      line-height: 22px;
+    }
+
+    /* Words in a line with a small diamond between two. */
+    .unit-sheet__words {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      column-gap: var(--ap-space-2);
+
+      > li + li::before {
+        content: "";
+        display: inline-block;
+        inline-size: var(--ap-box-mark);
+        block-size: var(--ap-box-mark);
+        margin-inline-end: var(--ap-space-2);
+        vertical-align: middle;
+        background: var(--ap-line);
+        clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+      }
+    }
+
+    .unit-sheet__title {
+      padding-block: 3px 2px;
+      font-family: var(--ap-font-display);
+      font-size: var(--ap-size-section);
+      font-weight: 700;
+      line-height: 27px;
+      text-align: center;
+    }
+
+    .unit-sheet__column > .unit-sheet__traits {
+      --row: 31px;
+
+      flex: 1 1 0;
+      display: flex;
+      flex-direction: column;
+      min-block-size: calc(3 * var(--row) + 32px);
+    }
+
+    .unit-sheet__trait-list {
+      flex: 1;
+      min-block-size: 0;
+      margin-inline: var(--side) var(--ap-space-2);
+      padding-inline-end: var(--ap-box-mark);
+      scrollbar-gutter: auto;
+
+      > .unit-sheet__empty {
+        padding: var(--ap-space-2);
+        text-align: center;
+      }
+    }
+
+    .unit-trait {
+      position: relative;
+      display: flex;
+      align-items: center;
+
+      &:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        inset-inline: var(--ap-space-3) var(--ap-space-4);
+        inset-block-end: 0;
+        border-block-end: var(--ap-line-width) solid var(--ap-line-on-paper);
+      }
+
+      &:is([data-asking], :has(+ [data-asking]))::after {
+        display: none;
+      }
+    }
+
+    .unit-trait__roll {
+      position: relative;
+      flex: 1;
+      gap: var(--ap-space-2);
+      min-inline-size: 0;
+      min-block-size: var(--row);
+      padding: 7px 14px 7px 21px;
+      justify-content: space-between;
+      line-height: var(--ap-leading-body);
+      text-align: start;
+
+      &:focus-visible {
+        outline-offset: calc(-1 * var(--ap-line-width-glyph));
+      }
+
+      &:hover:not(:disabled) {
+        background: var(--ap-hover);
+      }
+    }
+
+    .unit-trait__name {
+      max-inline-size: 185px;
+      min-inline-size: 0;
+      overflow-wrap: break-word;
+    }
+
+    /* A diamond of 25 px that does not make a row higher. */
+    .unit-trait__rating {
+      --size: var(--ap-box-rating);
+
+      position: relative;
+      isolation: isolate;
+      flex: none;
+      display: grid;
+      place-items: center;
+      inline-size: var(--size);
+      block-size: var(--size);
+      margin-block: -4px;
+      font-weight: 700;
+
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        background: var(--ap-line);
+        clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+      }
+
+      &::after {
+        inset: var(--ap-line-width-frame);
+        background: var(--ap-surface-rating);
+      }
+    }
+
+    .unit-trait[data-asking] .unit-trait__roll {
+      background: var(--ap-fill-selection);
+      color: var(--ap-text-on-dark);
+      font-weight: 700;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset-inline-start: 7px;
+        inline-size: var(--ap-box-mark);
+        block-size: var(--ap-box-mark);
+        background: var(--ap-accent);
+        clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+      }
+
+      .unit-trait__rating {
+        color: var(--ap-text-on-paper);
+
+        &::after {
+          background: var(--ap-accent);
+        }
+      }
+    }
+
+    .unit-sheet__rolls {
+      margin-inline: var(--side) calc(var(--side) - var(--ap-line-width-frame));
+      padding-block: 9px 15px;
+      border-block-start: var(--ap-line-width) solid var(--ap-line);
+    }
+
+    /* Everything beside the column. */
+    .unit-sheet__main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-inline-size: 0;
+      /* Only in a window so low that the cards have no room left. */
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--ap-scroll-thumb) var(--ap-scroll-track);
+
+      > * {
+        flex: none;
+      }
+    }
+
+    .unit-sheet__header {
+      display: flex;
+      align-items: center;
+      gap: var(--ap-space-3);
+      min-block-size: 73px;
+      padding: var(--ap-line-width-glyph) 18px;
+      border-block-end: var(--ap-line-width) solid var(--ap-line);
+      background: var(--ap-fill-header);
+    }
+
+    .unit-sheet__identity {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: var(--ap-line-width-glyph);
+      min-inline-size: 0;
+    }
+
+    .unit-sheet__name {
+      font-family: var(--ap-font-display);
+      font-size: var(--ap-size-name);
+      font-weight: 700;
+      line-height: 36px;
+      overflow-wrap: anywhere;
+    }
+
+    .unit-sheet__origin {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: var(--ap-space-4);
+      min-block-size: var(--ap-leading-body);
+      font-size: var(--ap-size-lead);
+
+      > * + * {
+        display: flex;
+        align-items: center;
+        gap: var(--ap-space-4);
+
+        &::before {
+          content: "";
+          flex: none;
+          inline-size: var(--ap-box-mark);
+          block-size: var(--ap-box-mark);
+          background: var(--ap-accent);
+          clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+        }
+      }
+    }
+
+    .unit-sheet__lock {
+      --cut: var(--ap-cut-box);
+      --line: var(--ap-line);
+      --fill: var(--ap-surface-base);
+
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      inline-size: 38px;
+      block-size: var(--ap-box-bar);
+      color: var(--ap-accent);
+      font-size: var(--ap-size-window);
+
+      &:is([data-open], [aria-pressed="true"]) {
+        --fill: var(--ap-accent);
+
+        color: var(--ap-text-on-paper);
+      }
+
+      &:is(button):hover {
+        --line: var(--ap-accent);
+      }
+
+      &:is(button):not([data-open], [aria-pressed="true"]):hover {
+        --fill: var(--ap-hover-on-dark);
+      }
+    }
+
+    .unit-sheet__band {
+      display: grid;
+      grid-template-columns: minmax(0, 240fr) minmax(0, 300fr) 188px;
+      min-block-size: 75px;
+      padding-block-start: 8.5px;
+
+      > * {
+        position: relative;
+        min-inline-size: 0;
+      }
+
+      /* An upright line of 52 px between two parts. */
+      > * + *::before {
+        content: "";
+        position: absolute;
+        inset-block: var(--ap-line-width-glyph) var(--ap-space-3);
+        inset-inline-start: 0;
+        border-inline-start: var(--ap-line-width) solid var(--ap-line-on-dark);
+      }
+
+      > .ap-pool {
+        margin-block-start: -7px;
+        padding-inline: var(--ap-space-gap) var(--ap-space-4);
+
+        &::before {
+          inset-block-start: 9px;
+        }
+      }
+    }
+
+    .unit-sheet__passion {
+      padding: 0 var(--ap-space-4) var(--ap-space-2) 20px;
+    }
+
+    .unit-sheet__passion-text {
+      padding-block-start: var(--ap-space-1);
+      font-family: var(--ap-font-display);
+      font-size: var(--ap-size-passion);
+      font-style: italic;
+      line-height: 30px;
+      overflow-wrap: break-word;
+    }
+
+    .unit-sheet__resistances {
+      display: flex;
+      flex-wrap: wrap;
+      align-content: flex-start;
+      justify-content: space-between;
+      padding: 0 var(--ap-space-3) var(--ap-space-2) 21px;
+
+      > * {
+        flex: 0 0 100%;
+      }
+
+      > :is(.unit-sheet__label, .unit-sheet__range) {
+        flex: none;
+      }
+
+      > ul {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-content: start;
+        max-block-size: 38px;
+        padding-block-start: var(--ap-line-width-glyph);
+        scrollbar-gutter: auto;
+
+        &:focus-visible {
+          outline: var(--ap-line-width-glyph) solid var(--ap-ring);
+        }
+
+        &:has(.unit-tools) {
+          grid-template-columns: minmax(0, 1fr);
+          max-block-size: 80px;
+        }
+
+        > li {
+          display: flex;
+          align-items: baseline;
+          gap: var(--ap-space-gap);
+          line-height: 18px;
+
+          &::before {
+            content: "";
+            flex: none;
+            inline-size: var(--ap-box-mark);
+            block-size: var(--ap-box-mark);
+            translate: 0 calc(-1 * var(--ap-line-width-glyph));
+            background: var(--ap-line);
+            clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+          }
+
+          > span:first-child {
+            flex: 1;
+            min-inline-size: 0;
+            overflow-wrap: break-word;
+          }
+
+          &:has(.unit-tools) {
+            align-items: center;
+          }
+        }
+      }
+
+      .unit-sheet__long {
+        grid-column: 1 / -1;
+      }
+    }
+
+    .unit-sheet__range {
+      color: var(--ap-muted);
+      font-size: var(--ap-size-meta);
+    }
+
+    /* No room for three parts: the resistances take a line of their own. */
+    @container (width < 640px) {
+      .unit-sheet__band {
+        grid-template-columns: minmax(0, 1fr) 188px;
+
+        > .unit-sheet__resistances {
+          grid-area: 2 / 1 / auto / -1;
+          padding-inline-start: 20px;
+
+          &::before {
+            display: none;
+          }
+        }
+      }
+    }
+
+    .unit-sheet__pools {
+      margin-inline: var(--ap-space-4);
+    }
+
+    .unit-sheet__chips {
+      margin: var(--ap-space-gap) var(--ap-space-4) 0;
+
+      &[hidden] {
+        display: none;
+      }
+
+      .unit-sheet__counter-name {
+        flex: 0 1 180px;
+        min-block-size: var(--ap-box-chip);
+      }
+
+      .unit-sheet__condition[aria-pressed="false"] {
+        opacity: 0.6;
+      }
+
+      .unit-sheet__choose {
+        inline-size: var(--ap-box-chip);
+        block-size: var(--ap-box-chip);
+        color: var(--ap-accent);
+      }
+
+      :is(.unit-sheet__condition, .unit-sheet__choose):hover {
+        background: var(--ap-hover);
+      }
+    }
+
+    .ap-tabs {
+      margin: 13px var(--ap-space-4) 0;
+    }
+
+    .unit-sheet__cards {
+      /* Around the cards, for the ring of the focus and the line of the pointer: what stands out of a list is cut off. */
+      --room: calc(2 * var(--ap-line-width-glyph));
+
+      /* The gutter of the scroll bar is the margin at this side. */
+      margin: 0 0 15px calc(var(--ap-space-4) - var(--room));
+      padding: var(--ap-space-gap) var(--room) var(--room);
+
+      &::-webkit-scrollbar {
+        inline-size: calc(var(--ap-space-4) - var(--room));
+      }
+
+      &.active {
+        flex: 1 0 160px;
+        block-size: 0;
+      }
+
+      .ap-cards > li {
+        display: flex;
+        flex-direction: column;
+        min-inline-size: 0;
+
+        > .ap-card {
+          flex: 1;
+        }
+
+        > .unit-tools {
+          align-self: flex-end;
+        }
+      }
+
+      /* Somebody who may only look. */
+      .ap-card:has(.ap-card__use:disabled) {
+        --line: var(--ap-line);
+
+        cursor: default;
+      }
+    }
+
+    .unit-sheet__more {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--ap-space-2);
+      margin-block-start: var(--ap-space-2);
+    }
+  }
+}

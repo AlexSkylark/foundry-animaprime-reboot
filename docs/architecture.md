@@ -106,13 +106,13 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 
 | Measure | Budget | Legacy |
 | --- | --- | --- |
-| What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (58.8 kB on 2026-12-22) | ~180 kB unminified, 27 requests |
-| `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (24.8 kB on 2026-12-22) | in the above |
+| What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (58.8 kB on 2026-12-22, with WP-032) | ~180 kB unminified, 27 requests |
+| `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (22.5 kB on 2026-12-22) | in the above |
 | `src/scripting` as its own file, loaded on demand by the GM's client | ≤ 30 kB | in the above |
 | The recommended cost (`src/scripting/cost`), a file of its own, loaded when a GM edits a card | ≤ 30 kB (25.9 kB on 2026-12-22) | not there |
-| `animaprime.css`, production build | ≤ 40 kB (37.3 kB on 2026-12-22) | 88 kB |
-| Windows a player can open, each a file loaded at its first opening (ADR-0009), all together | ≤ 60 kB code, ≤ 25 kB styles | in the above |
-| Back office and gallery, the same way, without scripting and cost | ≤ 60 kB code, ≤ 15 kB styles | in the above |
+| `animaprime.css`, production build | ≤ 40 kB (38.0 kB on 2026-12-22) | 88 kB |
+| Windows a player can open, each a file loaded at its first opening (ADR-0009), all together | ≤ 60 kB code, ≤ 25 kB styles (21.2 and 10.4 kB on 2026-12-22: character sheet, dialog before an action, placeholders) | in the above |
+| Back office and gallery, the same way, without scripting and cost | ≤ 60 kB code, ≤ 15 kB styles (8.6 and 0.9 kB on 2026-12-22: the gallery) | in the above |
 | Runtime npm dependencies | 0 | 0 (plus 2 modules) |
 | External network requests | 0 | Google Fonts |
 | Database writes to resolve one action | ≤ 1 per affected document + 1 message | 4–10 sequential |

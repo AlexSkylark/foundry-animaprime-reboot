@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ACTION_TYPES, SYSTEM_ID } from "../../src/config/constants.mjs";
+import { ACTION_TYPES, SYSTEM_ID, UNIT_TYPES } from "../../src/config/constants.mjs";
 import {
   migrateAchievement,
   migrateAction,
@@ -52,6 +52,11 @@ it("lets only a GM say which card is the basic maneuver, and which can bring bac
     const marks = type === "maneuver" ? ["basicManeuver", "raisesFallen"] : ["raisesFallen"];
     expect(manifest.documentTypes.Item[type].gmOnlyFields, type).toEqual(marks);
   }
+});
+
+it("lets only a GM open the padlock of a unit's sheet", () => {
+  const manifest = JSON.parse(fs.readFileSync(new URL("../../system.json", import.meta.url), "utf8"));
+  for (const type of UNIT_TYPES) expect(manifest.documentTypes.Actor[type].gmOnlyFields, type).toEqual(["enableEdit"]);
 });
 
 it("finds the shipped cards", () => {

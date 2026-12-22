@@ -92,8 +92,17 @@
       }
     }
 
-    button.ap-wound:hover:not(:disabled) > span {
+    button.ap-wound:hover:not(:disabled, [aria-disabled]) > span {
       border-color: var(--ap-text-on-dark);
+    }
+
+    /* Inside: the box is no higher than the circle's button, and outside of it the ring would lie on paper. */
+    button.ap-wound:focus-visible {
+      outline-offset: calc(-1 * var(--ap-line-width-glyph));
+    }
+
+    button.ap-wound[aria-disabled] {
+      opacity: 0.6;
     }
 
     .ap-wounds--small .ap-wound {

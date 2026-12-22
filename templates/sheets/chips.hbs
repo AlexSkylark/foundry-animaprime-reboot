@@ -1,0 +1,12 @@
+<div class="unit-sheet__chips"{{#unless isShown}} hidden{{/unless}}>
+  <div class="ap-chips">
+    {{#each counts}}{{> ap-chip}}{{/each}}
+    {{#if counterName}}<span class="unit-sheet__counter-name ap-field ap-cut"><input type="text" name="system.counter.name" value="{{counterName.value}}" placeholder="{{localize "ANIMAPRIME.Sheet.CounterName"}}" aria-label="{{localize "ANIMAPRIME.Sheet.CounterName"}}"></span>{{/if}}
+    {{#if choice}}
+    {{#each choice}}<button type="button" class="ap-bare unit-sheet__condition" data-action="toggleCondition" data-condition="{{id}}" name="condition.{{id}}" aria-pressed="{{#if isOn}}true{{else}}false{{/if}}">{{> ap-chip chip}}</button>{{/each}}
+    {{else}}
+    {{#each conditions}}{{> ap-chip}}{{/each}}
+    {{/if}}
+    {{#if isGM}}<button type="button" class="ap-bare unit-sheet__choose" data-action="chooseConditions" name="chooseConditions" aria-expanded="{{#if choice}}true{{else}}false{{/if}}" aria-label="{{localize "ANIMAPRIME.Sheet.Conditions"}}" data-tooltip><i class="fa-solid {{#if choice}}fa-check{{else}}fa-plus{{/if}}" aria-hidden="true"></i></button>{{/if}}
+  </div>
+</div>

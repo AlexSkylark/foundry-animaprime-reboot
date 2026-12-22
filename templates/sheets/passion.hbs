@@ -1,0 +1,8 @@
+<section class="unit-sheet__passion">
+  <h3 class="unit-sheet__label">{{localize "ANIMAPRIME.Sheet.Passion"}}</h3>
+  {{#if isEditing}}
+  <span class="ap-field ap-cut"><input type="text" name="system.passion" value="{{passion}}" aria-label="{{localize "ANIMAPRIME.Sheet.Passion"}}"></span>
+  {{else}}
+  <p class="unit-sheet__passion-text">{{#if passion}}{{passion}}{{else}}{{localize "ANIMAPRIME.Sheet.None"}}{{/if}}</p>
+  {{/if}}
+</section>

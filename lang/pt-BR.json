@@ -31,7 +31,62 @@
   "ANIMAPRIME": {
     "Sheet": {
       "Placeholder": "Ficha provisória",
-      "PlaceholderNotice": "Ficha temporária. A definitiva ainda não foi construída."
+      "PlaceholderNotice": "Ficha temporária. A definitiva ainda não foi construída.",
+      "Character": "Ficha de personagem do Anima Prime",
+      "Name": "Nome",
+      "Race": "Raça",
+      "Profession": "Profissão",
+      "Passion": "Paixão",
+      "Background": "Antecedente",
+      "Personality": "Personalidade",
+      "Traits": "Traços e Habilidades",
+      "Resistances": "Resistências",
+      "Range": "{from}–{to} de {count}",
+      "None": "—",
+      "Untrained": "Rolagem genérica",
+      "Luck": "Sorte",
+      "Scale": "Escala {scale}",
+      "Tab": {
+        "own": "Ações do Personagem",
+        "basic": "Ações Básicas"
+      },
+      "Empty": {
+        "traits": "Nenhum traço ainda.",
+        "own": "Nenhuma ação própria ainda.",
+        "basic": "Nenhuma ação básica."
+      },
+      "Add": {
+        "trait": "Adicionar traço",
+        "resistance": "Adicionar resistência",
+        "card": "Adicionar carta"
+      },
+      "Setup": {
+        "focusMax": "Máximo de foco",
+        "woundsMax": "Máximo de ferimentos",
+        "defense": "Defesa",
+        "scale": "Escala de poder"
+      },
+      "CounterName": "Nome do contador",
+      "Conditions": "Dar ou tirar condições",
+      "Sort": "Arraste para ordenar",
+      "Edit": "Editar {name}",
+      "Delete": "Excluir {name}",
+      "EditPortrait": "Trocar o retrato",
+      "EditSheet": "Editar a ficha",
+      "Lock": {
+        "Open": "Trancada: só o Mestre altera esta ficha. Clique para liberar ao jogador.",
+        "Close": "Aberta: o jogador também altera esta ficha. Clique para trancar.",
+        "IsClosed": "Trancada: só o Mestre altera esta ficha.",
+        "IsOpen": "Aberta: você pode alterar esta ficha."
+      },
+      "Restore": {
+        "Button": "Restaurar ações básicas",
+        "Replaced": "Estas ações básicas de {name} serão excluídas:",
+        "Added": "Estas serão adicionadas:"
+      }
+    },
+    "Window": {
+      "NotLoaded": "Não foi possível carregar a janela. Verifique a conexão e abra de novo."
     },
     "Connection": {
       "Silent": "O servidor não está respondendo. Aguardando…",

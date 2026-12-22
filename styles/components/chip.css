@@ -31,6 +31,17 @@
       &:has(.ap-step) {
         padding-inline: var(--ap-line-width-glyph);
       }
+
+      /* The names are the user's. */
+      > span {
+        min-inline-size: 0;
+        overflow-wrap: anywhere;
+      }
+
+      /* On the dark ground of the chip, whatever is behind it. */
+      .ap-step:focus-visible {
+        outline-offset: calc(-1 * var(--ap-line-width-glyph));
+      }
     }
 
     /* The icons of the conditions are light, one is green, and some have a black ground, which `screen` leaves out. */

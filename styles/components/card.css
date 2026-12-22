@@ -172,6 +172,7 @@
       font-size: var(--ap-size-title);
       font-weight: 700;
       line-height: 24px;
+      overflow-wrap: anywhere;
     }
 
     /* Its ::after makes the whole card the button. */

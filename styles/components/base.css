@@ -11,6 +11,8 @@
       --ap-muted: var(--ap-text-on-dark-muted);
       --ap-rule: var(--ap-line-soft);
       --ap-hover: var(--ap-hover-on-dark);
+      --ap-field-fill: var(--ap-surface-base);
+      --ap-field-line: var(--ap-line-soft);
       --ap-mark-threat: var(--ap-pool-threat);
       --ap-mark-wound: var(--ap-wound-line);
       --ap-scroll-thumb: var(--ap-accent);
@@ -32,6 +34,8 @@
       --ap-muted: var(--ap-text-on-paper-muted);
       --ap-rule: var(--ap-line);
       --ap-hover: var(--ap-hover-on-paper);
+      --ap-field-fill: var(--ap-die-face);
+      --ap-field-line: var(--ap-label-on-paper);
       --ap-mark-threat: var(--ap-pool-threat-top);
       --ap-mark-wound: var(--ap-wound);
       --ap-scroll-thumb: var(--ap-label-on-paper);
@@ -70,8 +74,12 @@
       container-type: inline-size;
     }
 
-    /* Core styles buttons and text elements in earlier layers: every property it sets is set again, once. */
+    /*
+     * Core styles buttons and text elements in earlier layers: every property it sets is set again, once. `ap-bare` is for a
+     * button that is no component of its own.
+     */
     :where(
+      button.ap-bare,
       button.ap-step,
       button.ap-button,
       button.ap-tab,
@@ -102,12 +110,19 @@
         background-color var(--ap-motion);
     }
 
-    :where(button.ap-step, button.ap-button, button.ap-tab, button.ap-wound, button.ap-card__gear):focus-visible {
+    :where(
+      button.ap-bare,
+      button.ap-step,
+      button.ap-button,
+      button.ap-tab,
+      button.ap-wound,
+      button.ap-card__gear
+    ):focus-visible {
       outline: var(--ap-line-width-glyph) solid var(--ap-ring, var(--ap-focus-on-dark));
       outline-offset: var(--ap-line-width-glyph);
     }
 
-    :where(.ap-step, .ap-button, .ap-tab, .ap-wound):active:not(:disabled) {
+    :where(.ap-bare, .ap-step, .ap-button, .ap-tab, .ap-wound):active:not(:disabled, [aria-disabled]) {
       translate: 0 var(--ap-line-width);
     }
 

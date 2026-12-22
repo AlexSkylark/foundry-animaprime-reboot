@@ -2,7 +2,7 @@
   <div class="ap-wounds__box"{{#if isEditable}} role="group" aria-label="{{label}}"{{/if}}>
     {{#each circles}}
     {{#if by}}
-    <button type="button" class="ap-wound" data-action="stepWound" data-by="{{by}}" name="{{name}}" aria-label="{{label}}"{{#if isDisabled}} disabled{{/if}}{{#if isTaken}} data-taken{{/if}}><span aria-hidden="true"></span></button>
+    <button type="button" class="ap-wound" data-action="stepWound" data-by="{{by}}" name="{{name}}" aria-label="{{label}}"{{#if isDisabled}} aria-disabled="true"{{/if}}{{#if isTaken}} data-taken{{/if}}><span aria-hidden="true"></span></button>
     {{else}}
     <span class="ap-wound" aria-hidden="true"{{#if isTaken}} data-taken{{/if}}><span></span></span>
     {{/if}}

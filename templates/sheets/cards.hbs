@@ -1,0 +1,15 @@
+<section class="unit-sheet__cards tab ap-scroll ap-area{{#if isActive}} active{{/if}}" data-group="primary" data-tab="{{list}}">
+  {{#if cards}}
+  <ul class="ap-cards">
+    {{#each cards}}<li class="draggable" data-item-id="{{id}}">{{> ap-card card}}{{#if ../isEditing}}{{> ap-sheet-tools}}{{/if}}</li>{{/each}}
+  </ul>
+  {{else}}
+  <p class="unit-sheet__empty">{{empty}}</p>
+  {{/if}}
+  {{#if isEditing}}
+  <div class="unit-sheet__more">
+    <button type="button" class="ap-bare unit-sheet__add" data-action="addItem" data-list="{{list}}"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{localize "ANIMAPRIME.Sheet.Add.card"}}</button>
+    {{#if restore}}{{> ap-button restore}}{{/if}}
+  </div>
+  {{/if}}
+</section>

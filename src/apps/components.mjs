@@ -16,6 +16,9 @@
  * - `openCard`   the same
  * - `tab`        Foundry's own, with data-group and data-tab
  * - a button of the `button` partial has the `action` it is given
+ *
+ * A − or + at its limit and the last wound circle are off by `aria-disabled` alone. With `disabled` they would drop the
+ * keyboard focus, and the next Tab would select a token on the map. So a handler asks `isOff(target)` first.
  */
 import { templatePath } from "../config/constants.mjs";
 import { conditionStrength } from "../rules/conditions.mjs";
@@ -30,6 +33,9 @@ export const COMPONENTS = Object.fromEntries(PARTIALS.map((n) => [`ap-${n}`, tem
 /** Registers the partials. Await it before the first render of a template that uses them. */
 export const loadComponents = () => foundry.applications.handlebars.loadTemplates(COMPONENTS);
 
+/** Whether a button that was pressed is to do nothing. @param {HTMLElement} target */
+export const isOff = (target) => target.getAttribute("aria-disabled") === "true";
+
 /** @typedef {(key: string, data?: object) => string} Say */
 
 /**
@@ -38,7 +44,7 @@ export const loadComponents = () => foundry.applications.handlebars.loadTemplate
  * @property {-1|1} by
  * @property {string} label       Its spoken name.
  * @property {string} name        Tells Foundry which button to give the focus back to after a render.
- * @property {boolean} isDisabled
+ * @property {boolean} isDisabled  At its limit. It keeps the keyboard focus, so it can still be pressed: see `isOff`.
  */
 
 /** @returns {{ less: StepView, more: StepView }} */
@@ -95,14 +101,16 @@ export function poolCounter({ pool, value, max = null, canEdit }, say) {
 export function woundTrack({ wounds, max, defense = null, canEdit }, say) {
   const isDefeated = healthReadout(wounds, max) === null;
   const isMany = max > 9;
-  // From 10 wounds: one red circle and the numbers. Who may change them also gets an empty one to take another.
+  // From 10 wounds: one circle, red when there are any, and the numbers. Who may change them heals with it, and gets an empty
+  // one to take another.
   const length = isMany ? (canEdit ? 2 : 1) : max;
   const circles = Array.from({ length }, (_, i) => {
-    const isTaken = isMany ? i === 0 : i < wounds;
+    const isTaken = i < (isMany ? Math.min(wounds, 1) : wounds);
     if (!canEdit) return { isTaken };
-    const by = isTaken ? -1 : 1;
-    const label = say(`${KEY}Wounds.${isTaken ? "Heal" : "Take"}`);
-    const isDisabled = isTaken ? wounds <= 0 : isDefeated;
+    const isHealing = isMany ? i === 0 : isTaken;
+    const by = isHealing ? -1 : 1;
+    const label = say(`${KEY}Wounds.${isHealing ? "Heal" : "Take"}`);
+    const isDisabled = isHealing ? wounds <= 0 : isDefeated;
     return { isTaken, by, label, name: `stepWound.${i}`, isDisabled };
   });
   return {

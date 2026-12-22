@@ -477,6 +477,17 @@ Sizes are those of the compact sheet, 1024 x 736, page 1. "Drawn" and "proposed"
 | G37 | More than two tabs | Notes, or a third group of cards, may come | They share the width; from the fourth on, or when a word does not fit, the diamonds go and the text is 18 px | ours |
 | G38 | Power scale | It doubles or halves strikes, and no proof shows it | "SCALE +1" as a label in the name header before the padlock, only when it is not 0. For enemies only the GM sees it, on sheet, tracker and dialog. The strike card goes on saying, to everyone, that scale changed a result (WP-015). Players see neither an enemy's power scale nor how strong _shielded_ or _unguarded_ is on it (**confirmed by the owner**, 2026-12-22). The chat cards go on telling the threat an enemy gains and the dice its guard or resistance removed (owner, 2026-12-22). | ours |
 
+**Added with the character sheet (WP-032), ours too:**
+
+| # | What | Proposal |
+| --- | --- | --- |
+| G39 | Highest focus and wounds, defense and power scale (replaces the paper panel of G12) | While the sheet is edited, the strip of chips (G15) carries them with − and +, beside edge, guard and counter. One place for all numbers without a counter of their own, and it works by keyboard |
+| G40 | The GM edits a sheet whose padlock is closed | A pencil beside the padlock, of the same shape, turns the fields on. So the GM's sheet looks as drawn during play, and need not be released to be edited |
+| G41 | Which trait is "selected" in the proof | The one whose roll is being asked for: marked from the click until the roll is made or the dialog closed |
+| G42 | Cards outside a fight | They keep their colours, though no card can be used then (rules-spec Q48): with all of them grey one could not tell them apart. A click says why. In a fight, G10 holds |
+| G43 | Grip, pencil and bin of an item | In a row at the right, below a card or at the end of a line. The grip is what one drags to sort |
+| G44 | The GM gives and takes conditions | The + of G15 opens the strip into all conditions, those that hold in full colour and the others pale; a click changes one |
+
 ---
 
 ## 5. Fonts

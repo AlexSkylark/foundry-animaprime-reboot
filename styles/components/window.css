@@ -1,0 +1,91 @@
+/*
+ * The frame of our windows (docs/visual-identity.md, section 3): add the class `ap-window`. The buttons are Foundry's.
+ * A sheet may add `.ap-window__system` before the title.
+ */
+@layer animaprime.components {
+  .animaprime.ap-window {
+    --header-height: var(--ap-box-bar);
+    --button-focus-outline-color: var(--ap-focus-on-dark);
+
+    border: var(--ap-line-width-frame) solid var(--ap-line);
+    border-radius: 0;
+    background: var(--ap-surface-panel);
+    font-family: var(--ap-font-body);
+
+    > .window-header {
+      gap: var(--ap-space-1);
+      padding-inline: var(--ap-space-4) var(--ap-space-2);
+      border-block-end: var(--ap-line-width) solid var(--ap-line);
+      background: var(--ap-surface-base);
+      color: var(--ap-text-on-dark);
+
+      /* A hollow diamond with a filled one inside. */
+      &::before {
+        content: "";
+        flex: none;
+        inline-size: var(--ap-space-3);
+        block-size: var(--ap-space-3);
+        margin-inline-end: var(--ap-space-1);
+        background: var(--ap-accent);
+        clip-path: polygon(
+          evenodd,
+          50% 0,
+          100% 50%,
+          50% 100%,
+          0 50%,
+          50% 0,
+          50% 14%,
+          14% 50%,
+          50% 86%,
+          86% 50%,
+          50% 14%,
+          50% 30%,
+          70% 50%,
+          50% 70%,
+          30% 50%,
+          50% 30%
+        );
+      }
+
+      > .window-title {
+        flex: 1 1 auto;
+        min-inline-size: 0;
+        color: var(--ap-text-on-dark-muted);
+        font-family: var(--ap-font-body);
+        font-size: var(--ap-size-control);
+        text-shadow: none;
+      }
+
+      > button.header-control {
+        color: var(--ap-text-on-dark);
+
+        &:hover {
+          color: var(--ap-accent);
+        }
+      }
+    }
+
+    > .window-content {
+      padding: 0;
+    }
+
+    /* The name of the system gives way first. */
+    .ap-window__system {
+      flex: 0 1000 auto;
+      min-inline-size: 0;
+      margin-inline: var(--ap-space-1) var(--ap-space-4);
+      overflow: hidden;
+      color: var(--ap-accent);
+      font-family: var(--ap-font-display);
+      font-size: var(--ap-size-window);
+      font-weight: 700;
+      letter-spacing: var(--ap-tracking-tight);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &:is(.minimized, .minimizing) .ap-window__system {
+      display: none;
+    }
+  }
+}

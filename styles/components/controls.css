@@ -12,12 +12,12 @@
       block-size: var(--step-size, var(--ap-box-step));
       color: var(--step, var(--ap-accent));
 
-      &:hover:not(:disabled) {
+      &:hover:not(:disabled, [aria-disabled]) {
         --line: var(--ap-accent);
         --fill: var(--ap-hover-on-dark);
       }
 
-      &:disabled {
+      &:is(:disabled, [aria-disabled]) {
         --line: var(--ap-disabled);
 
         color: var(--ap-disabled);
@@ -90,7 +90,9 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      min-inline-size: 0;
       padding: var(--ap-space-1) var(--ap-space-2);
+      overflow-wrap: anywhere;
       text-align: center;
     }
 
@@ -128,6 +130,7 @@
       font-family: var(--ap-font-display);
       font-size: var(--ap-size-title);
       line-height: 1.2;
+      overflow-wrap: anywhere;
       text-align: center;
 
       &:hover:not(.active) {

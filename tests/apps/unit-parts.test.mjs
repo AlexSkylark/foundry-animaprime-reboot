@@ -1,0 +1,144 @@
+import { describe, expect, it } from "vitest";
+import {
+  PART_CONTENT,
+  cardsPart,
+  chipsPart,
+  headerPart,
+  poolPart,
+  portraitPart,
+  stepped,
+} from "../../src/apps/unit-parts.mjs";
+import { languages, sayIn } from "./language.mjs";
+
+const say = sayIn("en");
+const card = (id, name, system = {}, type = "strike") => ({
+  ...{ id, name, type, img: "a.webp" },
+  system: { cost: 0, description: "", basic: false, hasScripts: false, ...system },
+});
+
+function viewOf(changes = {}, stored = {}) {
+  const system = {
+    ...{ health: { value: 1, max: 3 }, defense: 4, powerScale: 0, enableEdit: false },
+    ...{ actionDice: 1, actionDiceMax: 2, strikeDice: 3, chargeDice: 2, threatDice: 1, reroll: 2 },
+    ...{ edgeDice: 0, guardDice: 0, counter: { value: 0, name: "" } },
+    ...{ race: "Hume", profession: "Biologist", passion: "", background: "" },
+    traits: { trait1: { name: "Calm" }, trait2: { name: "" }, trait3: { name: "" } },
+    ...stored,
+  };
+  return {
+    ...{ name: "Hero", img: "hero.webp", system, stored: system, defense: 4, isFallen: false, conditions: {} },
+    items: [
+      card("s", "Strike"),
+      card("b", "Basic", { basic: true }),
+      card("t", "Driving", { rating: 3 }, "skill"),
+      card("r", "Fire", { rating: 2 }, "resistance"),
+    ],
+    allConditions: [
+      { id: "burning", icon: "burning.svg" },
+      { id: "shielded", icon: "shielded.svg" },
+    ],
+    ...{ refusalOf: () => null, asking: new Set(), isChoosingConditions: false },
+    ...{ isOwner: true, mayChange: false, isEditing: false, isGM: false },
+    ...changes,
+  };
+}
+const editing = { mayChange: true, isEditing: true };
+
+describe("who may change what", () => {
+  it("offers nothing to somebody who may not", () => {
+    const view = viewOf({ conditions: { burning: true } }, { edgeDice: 2 });
+    const all = JSON.stringify(Object.entries(PART_CONTENT).map(([id, part]) => [id, part(view, say)]));
+    expect(all).not.toMatch(/step(Pool|Wound|Count)/);
+    expect(all).not.toContain('"isEditing":true');
+    expect(headerPart(view, say)).toMatchObject({ pencil: null, lock: { isGM: false } });
+  });
+
+  it("offers the numbers to the GM of a locked sheet, and a pencil for the rest", () => {
+    const view = viewOf({ mayChange: true, isGM: true });
+    expect(poolPart("strike", view, say)).toHaveProperty("less");
+    expect(headerPart(view, say).pencil).toEqual({ isPressed: false });
+    expect(portraitPart(view, say).portrait.track.isEditable).toBe(true);
+  });
+
+  it("offers the fields without a pencil while the padlock is open", () => {
+    expect(headerPart(viewOf(editing, { enableEdit: true }), say)).toMatchObject({ pencil: null, isEditing: true });
+  });
+
+  it("offers conditions and the name of the counter to the GM only", () => {
+    expect(chipsPart(viewOf(editing), say)).toMatchObject({ counterName: null, isGM: false });
+    const seen = chipsPart(viewOf({ ...editing, isGM: true, isChoosingConditions: true }), say);
+    expect(seen.counterName).toEqual({ value: "" });
+    expect(seen.choice.map(({ id, isOn }) => [id, isOn])).toEqual([
+      ["burning", false],
+      ["shielded", false],
+    ]);
+  });
+});
+
+describe("numbers", () => {
+  it("stops at the limits, and comes back from above them", () => {
+    expect(stepped(0, -1)).toBe(0);
+    expect(stepped(1, 1, { most: 2 })).toBe(2);
+    expect(stepped(2, 1, { most: 2 })).toBe(2);
+    expect(stepped(4, 1, { most: 2 })).toBe(4);
+    expect(stepped(4, -1, { most: 2 })).toBe(3);
+    expect(stepped(0, -1, { least: -Infinity })).toBe(-1);
+  });
+
+  it("shows counts only when there is something in them", () => {
+    expect(chipsPart(viewOf(), say)).toMatchObject({ isShown: false, counts: [] });
+    const fury = chipsPart(viewOf({}, { counter: { value: 0, name: "Fury" } }), say);
+    expect(fury.counts.map(({ name, value }) => [name, value])).toEqual([["Fury", "0"]]);
+  });
+
+  it("shows all of them while editing, and lets the power scale go below 0", () => {
+    const { isShown, counts } = chipsPart(viewOf(editing), say);
+    expect(isShown).toBe(true);
+    expect(counts.map(({ kind }) => kind).join(" ")).toBe("edge guard counter focusMax woundsMax defense scale");
+    expect(counts.at(-1).less.isDisabled).toBe(false);
+    expect(counts[0].less.isDisabled).toBe(true);
+  });
+
+  it("names the power scale only when it is not 0", () => {
+    expect(headerPart(viewOf(), say).scale).toBe("");
+    expect(headerPart(viewOf({}, { powerScale: 1 }), say).scale).toBe("Scale +1");
+    expect(headerPart(viewOf({}, { powerScale: -2 }), say).scale).toBe("Scale −2");
+  });
+
+  it("marks a unit knocked out by the GM although it has wounds left", () => {
+    const { track } = portraitPart(viewOf({ isFallen: true }), say).portrait;
+    expect(track).toMatchObject({ isDefeated: true, defeated: say("ANIMAPRIME.Component.Defeated") });
+  });
+});
+
+describe("cards", () => {
+  it("lists the basic ones apart", () => {
+    const names = (list) => cardsPart(list, viewOf(), say).cards.map(({ name }) => name);
+    expect([names("own"), names("basic")]).toEqual([["Strike"], ["Basic"]]);
+  });
+
+  it("says why one cannot be used, and marks the cost when that is why", () => {
+    const refusalOf = () => ({ key: "ANIMAPRIME.Refusal.Charge", data: { cost: 3, held: 2 } });
+    const items = [card("s", "Strike", { cost: 3 })];
+    const [{ card: shown }] = cardsPart("own", viewOf({ refusalOf, items }), say).cards;
+    expect(shown.isUsable).toBe(false);
+    expect(shown.reason).toContain("3");
+    expect(shown.cells[0].isCostShort).toBe(true);
+  });
+
+  it("tells somebody who does not own the unit no reasons", () => {
+    const refusalOf = () => ({ key: "ANIMAPRIME.Turn.KnockedOut" });
+    expect(cardsPart("own", viewOf({ refusalOf, isOwner: false }), say).cards[0].card.reason).toBe("");
+  });
+});
+
+it.each(Object.keys(languages))("has every word it asks for in %s", (language) => {
+  const views = [
+    viewOf(),
+    viewOf({ items: [] }),
+    viewOf({ ...editing, isGM: true }, { enableEdit: true, powerScale: 1 }),
+    viewOf({ mayChange: true, isGM: true }),
+    viewOf({}, { enableEdit: true }),
+  ];
+  for (const view of views) for (const part of Object.values(PART_CONTENT)) part(view, sayIn(language));
+});

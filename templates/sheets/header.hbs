@@ -1,0 +1,25 @@
+<header class="unit-sheet__header">
+  <div class="unit-sheet__identity">
+    {{#if isEditing}}
+    <span class="unit-sheet__name ap-field ap-cut"><input type="text" name="name" value="{{name}}" aria-label="{{localize "ANIMAPRIME.Sheet.Name"}}"></span>
+    {{#if hasOrigin}}
+    <div class="unit-sheet__fields">
+      <span class="ap-field ap-cut"><input type="text" name="system.race" value="{{race}}" placeholder="{{localize "ANIMAPRIME.Sheet.Race"}}" aria-label="{{localize "ANIMAPRIME.Sheet.Race"}}"></span>
+      <span class="ap-field ap-cut"><input type="text" name="system.profession" value="{{profession}}" placeholder="{{localize "ANIMAPRIME.Sheet.Profession"}}" aria-label="{{localize "ANIMAPRIME.Sheet.Profession"}}"></span>
+    </div>
+    {{/if}}
+    {{else}}
+    <h2 class="unit-sheet__name">{{name}}</h2>
+    <p class="unit-sheet__origin">{{#if race}}<span class="unit-sheet__label">{{race}}</span>{{/if}}{{#if profession}}<span>{{profession}}</span>{{/if}}</p>
+    {{/if}}
+  </div>
+  {{#if scale}}<span class="unit-sheet__label">{{scale}}</span>{{/if}}
+  {{#if pencil}}
+  <button type="button" class="ap-bare unit-sheet__lock ap-cut" data-action="toggleEditing" aria-pressed="{{#if pencil.isPressed}}true{{else}}false{{/if}}" aria-label="{{localize "ANIMAPRIME.Sheet.EditSheet"}}" data-tooltip><i class="fa-solid fa-pencil" aria-hidden="true"></i></button>
+  {{/if}}
+  {{#if lock.isGM}}
+  <button type="button" class="ap-bare unit-sheet__lock ap-cut" data-action="toggleLock"{{#if lock.isOpen}} data-open{{/if}} aria-label="{{lock.label}}" data-tooltip><i class="fa-solid {{#if lock.isOpen}}fa-lock-open{{else}}fa-lock{{/if}}" aria-hidden="true"></i></button>
+  {{else}}
+  <span class="unit-sheet__lock ap-cut"{{#if lock.isOpen}} data-open{{/if}} role="img" aria-label="{{lock.label}}" data-tooltip><i class="fa-solid {{#if lock.isOpen}}fa-lock-open{{else}}fa-lock{{/if}}" aria-hidden="true"></i></span>
+  {{/if}}
+</header>

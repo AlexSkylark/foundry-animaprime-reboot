@@ -4,8 +4,9 @@
  *   dist/system.json        manifest (version injected from package.json)
  *   dist/animaprime.mjs     what every client loads, with the chunk it shares with gm.mjs
  *   dist/gm.mjs             what only the GM's client runs, loaded on demand
- *   dist/chunk-*.mjs        code that both use, so that it is there once; esbuild makes it
- *   dist/animaprime.css     single bundled stylesheet
+ *   dist/animaprime.css     the stylesheet every client loads
+ *   dist/windows/<name>.mjs|css   a window, loaded when it is first opened (ADR-0009)
+ *   dist/chunk-*.mjs        code that several of them use, so that it is there once; esbuild makes it
  *   dist/templates|lang|assets   copied as-is
  *   dist/packs/<name>       LevelDB compendia compiled from ./packs-src
  *
@@ -29,6 +30,18 @@ const args = new Set(process.argv.slice(2));
 const PROD = args.has("--prod");
 const WATCH = args.has("--watch");
 const PACKS = !args.has("--no-packs");
+
+/**
+ * The windows by budget of docs/architecture.md §6: what a player can open, and the back office. `code` are files of
+ * src/apps, `styles` files of styles/windows.
+ */
+const WINDOWS = {
+  play: {
+    code: ["character-sheet", "options-dialog", "placeholder-sheet"],
+    styles: ["unit-sheet", "options-dialog", "placeholder-sheet"],
+  },
+  office: { code: ["gallery"], styles: ["gallery"] },
+};
 
 const STATIC_DIRS = ["templates", "lang", "assets"];
 const STATIC_FILES = ["LICENSE"];
@@ -73,8 +86,15 @@ async function copyStatic() {
 function bundleOptions() {
   return {
     absWorkingDir: ROOT,
-    entryPoints: { animaprime: "src/animaprime.mjs", gm: "src/gm.mjs", "animaprime-css": "styles/animaprime.css" },
-    entryNames: "[name]",
+    entryPoints: [
+      { in: "src/animaprime.mjs", out: "animaprime" },
+      { in: "src/gm.mjs", out: "gm" },
+      { in: "styles/animaprime.css", out: "animaprime" },
+      ...Object.values(WINDOWS).flatMap(({ code, styles }) => [
+        ...code.map((name) => ({ in: `src/apps/${name}.mjs`, out: `windows/${name}` })),
+        ...styles.map((name) => ({ in: `styles/windows/${name}.css`, out: `windows/${name}` })),
+      ]),
+    ],
     outdir: DIST,
     outExtension: { ".js": ".mjs" },
     bundle: true,
@@ -104,23 +124,20 @@ function loadedBy(outputs, file, found = new Set()) {
 /** What the budgets of docs/architecture.md §6 are about, in bytes. */
 function measure({ outputs }) {
   const sum = (files) => [...files].reduce((bytes, file) => bytes + outputs[file].bytes, 0);
-  const [entry, gm] = ["animaprime.mjs", "gm.mjs"].map((file) => loadedBy(outputs, `${rel(DIST)}/${file}`));
-  return { everyone: sum(entry), gm: sum([...gm].filter((file) => !entry.has(file))) };
-}
-
-/** esbuild names the CSS entry after its key; give it the manifest's name. */
-async function renameCss() {
-  for (const ext of [".css", ".css.map"]) {
-    const from = path.join(DIST, `animaprime-css${ext}`);
-    try {
-      let content = await fs.readFile(from, "utf8");
-      content = content.replaceAll("animaprime-css.css", "animaprime.css");
-      await fs.writeFile(path.join(DIST, `animaprime${ext}`), content);
-      await fs.rm(from);
-    } catch (err) {
-      if (err.code !== "ENOENT") throw err;
-    }
-  }
+  const startingWith = (names) => new Set(names.flatMap((name) => [...loadedBy(outputs, `${rel(DIST)}/${name}`)]));
+  const everyone = startingWith(["animaprime.mjs"]);
+  // Code of a player's window that the back office uses too is counted for the player.
+  const besides = (names, known) => startingWith(names).difference(known);
+  const modules = ({ code }) => code.map((name) => `windows/${name}.mjs`);
+  const styles = ({ styles: names }) => sum(names.map((name) => `${rel(DIST)}/windows/${name}.css`));
+  const { play, office } = WINDOWS;
+  const played = besides(modules(play), everyone);
+  return {
+    everyone: { js: sum(everyone), css: sum([`${rel(DIST)}/animaprime.css`]) },
+    "the GM's queries": { js: sum(besides(["gm.mjs"], everyone)) },
+    "the windows of a player": { js: sum(played), css: styles(play) },
+    "the back office": { js: sum(besides(modules(office), everyone.union(played))), css: styles(office) },
+  };
 }
 
 async function buildOnce() {
@@ -128,7 +145,6 @@ async function buildOnce() {
   await emptyDist();
   await Promise.all([writeManifest(), copyStatic()]);
   const { metafile } = await esbuild.build(bundleOptions());
-  await renameCss();
   if (PACKS) {
     try {
       await compilePacks({ root: ROOT, dist: DIST });
@@ -137,20 +153,14 @@ async function buildOnce() {
       console.warn("! packs not rebuilt: the compendium databases are locked (is Foundry running a world?)");
     }
   }
-  const { everyone, gm } = measure(metafile);
-  const css = (await fs.stat(path.join(DIST, "animaprime.css"))).size;
-  console.log(
-    `built ${rel(DIST)} in ${Math.round(performance.now() - started)} ms` +
-      ` — bytes of js for everyone ${everyone}, for the GM besides ${gm}; css ${css}`,
-  );
+  console.log(`built ${rel(DIST)} in ${Math.round(performance.now() - started)} ms. Bytes for`);
+  for (const [whom, { js, css }] of Object.entries(measure(metafile)))
+    console.log(`  ${whom}: js ${js}${css === undefined ? "" : `, css ${css}`}`);
 }
 
 async function watchMode() {
   await buildOnce();
-  const ctx = await esbuild.context({
-    ...bundleOptions(),
-    plugins: [{ name: "rename-css", setup: (b) => b.onEnd(renameCss) }],
-  });
+  const ctx = await esbuild.context(bundleOptions());
   await ctx.watch();
 
   let timer = null;

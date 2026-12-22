@@ -1,5 +1,5 @@
 /* The dialog before an action: only its fields scroll, so the button is always in reach. Looks come with WP-037. */
-@layer animaprime.apps {
+@layer system.animaprime.apps {
   .animaprime.action-dialog {
     /* Of the form Foundry makes. */
     .dialog-form {

@@ -31,7 +31,62 @@
   "ANIMAPRIME": {
     "Sheet": {
       "Placeholder": "Placeholder sheet",
-      "PlaceholderNotice": "Temporary sheet. The real one is not built yet."
+      "PlaceholderNotice": "Temporary sheet. The real one is not built yet.",
+      "Character": "Anima Prime character sheet",
+      "Name": "Name",
+      "Race": "Race",
+      "Profession": "Profession",
+      "Passion": "Passion",
+      "Background": "Background",
+      "Personality": "Personality",
+      "Traits": "Traits and Abilities",
+      "Resistances": "Resistances",
+      "Range": "{from}–{to} of {count}",
+      "None": "—",
+      "Untrained": "Generic Roll",
+      "Luck": "Roll Luck",
+      "Scale": "Scale {scale}",
+      "Tab": {
+        "own": "Character Actions",
+        "basic": "Basic Actions"
+      },
+      "Empty": {
+        "traits": "No traits yet.",
+        "own": "No actions of its own yet.",
+        "basic": "No basic actions."
+      },
+      "Add": {
+        "trait": "Add trait",
+        "resistance": "Add resistance",
+        "card": "Add card"
+      },
+      "Setup": {
+        "focusMax": "Maximum focus",
+        "woundsMax": "Maximum wounds",
+        "defense": "Defense",
+        "scale": "Power scale"
+      },
+      "CounterName": "Name of the counter",
+      "Conditions": "Give or take conditions",
+      "Sort": "Drag to sort",
+      "Edit": "Edit {name}",
+      "Delete": "Delete {name}",
+      "EditPortrait": "Change the portrait",
+      "EditSheet": "Edit the sheet",
+      "Lock": {
+        "Open": "Locked: only the Gamemaster changes this sheet. Click to let the player.",
+        "Close": "Open: the player changes this sheet too. Click to lock it.",
+        "IsClosed": "Locked: only the Gamemaster changes this sheet.",
+        "IsOpen": "Open: you can change this sheet."
+      },
+      "Restore": {
+        "Button": "Restore basic actions",
+        "Replaced": "These basic actions of {name} will be deleted:",
+        "Added": "These will be added:"
+      }
+    },
+    "Window": {
+      "NotLoaded": "The window could not be loaded. Check the connection and open it again."
     },
     "Connection": {
       "Silent": "The server is not answering. Waiting…",

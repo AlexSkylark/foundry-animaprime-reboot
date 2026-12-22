@@ -1,6 +1,6 @@
 # 0009 — Each window is loaded when it is first opened
 
-Status: accepted (2026-12-22). Not yet built: WP-032 proves it with the character sheet.
+Status: accepted (2026-12-22). Built in WP-032 (`src/apps/windows.mjs`, `WINDOWS` in `tools/build.mjs`); seen in Foundry 14.371 the same day, with a missing and a slow file too.
 
 ## Context
 

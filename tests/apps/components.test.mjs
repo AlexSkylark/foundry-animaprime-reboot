@@ -155,7 +155,10 @@ describe("wounds", () => {
   it("are one circle and the numbers from 10, with an empty one for who may take another", () => {
     expect(track(3, 12, false)).toMatchObject({ circles: [{ isTaken: true }], total: "3 / 12", isSmall: false });
     expect(track(3, 12).circles.map(({ by }) => by)).toEqual([-1, 1]);
-    expect(track(0, 12).circles[0].isDisabled).toBe(true);
+    expect(track(0, 12).circles[0]).toMatchObject({ isTaken: false, by: -1, isDisabled: true });
+    expect(track(0, 12, false).circles).toEqual([{ isTaken: false }]);
+    expect(track(1, 10).circles).toHaveLength(2);
+    expect(track(1, 10).total).toBe("1 / 10");
     expect(track(12, 12).circles[1].isDisabled).toBe(true);
   });
 

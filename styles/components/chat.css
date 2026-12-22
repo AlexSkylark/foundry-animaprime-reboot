@@ -47,6 +47,8 @@
     }
 
     .ap-chat__speaker {
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
       font-family: var(--ap-font-display);
       font-size: var(--ap-size-speaker);
       font-weight: 700;
