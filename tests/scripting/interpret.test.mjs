@@ -34,7 +34,7 @@ describe("the result", () => {
     const nothing = {
       ...{ status: "done", message: null, path: null, problems: [], changes: [], conditions: [] },
       ...{ dice: [0, 0], modifier: [0, 0], ignoredResistance: [0, 0], extraWounds: [0, 0], abilityFactor: [1, 1] },
-      ...{ notes: [], skipped: [], disarmed: [], roll: null },
+      ...{ notes: [], skipped: [], disarmed: [], raised: [], roll: null },
     };
     expect(after([])).toEqual(nothing);
     expect(runScript({ version: 1 }, "before", context())).toEqual(nothing);
@@ -187,9 +187,46 @@ describe("wounds", () => {
       expect(after([gains], over)).toMatchObject({ changes: [], conditions: [] });
     }
     const down = [wound("remove", 1), wound("set", 5), wound("set", 0)];
-    expect(down.map((block) => values(after([block], over)))).toEqual(
+    expect(down.map((block) => values(after([block], { ...over, raisesFallen: true })))).toEqual(
       [5, 5, 0].map((value) => ({ "a system.health.value": value })),
     );
+  });
+  it("of the knocked out are healed only by a card that can bring them back (Q49)", () => {
+    const heals = [wound("remove", 1), wound("set", 2), wound("add", -1)];
+    const full = unit("a", { health: { value: 4, max: 4 } });
+    const marked = unit("a", { health: { value: 3, max: 4 } }, { isFallen: true });
+    for (const target of [full, marked]) {
+      for (const heal of heals) {
+        const without = after([heal], { targets: [target] });
+        expect(without).toMatchObject({ changes: [], raised: [], skipped: [{ unit: "a" }] });
+        const result = after([heal], { targets: [target], raisesFallen: true });
+        expect(result).toMatchObject({ changes: [{ unit: "a" }], raised: ["a"], skipped: [] });
+      }
+    }
+    // Only marked, not wounded: there is nothing to heal, but it gets up.
+    const unhurt = unit("a", { health: { value: 0, max: 4 } }, { isFallen: true });
+    for (const heal of [wound("remove", 1), wound("set", 0)]) {
+      expect(after([heal], { targets: [unhurt], raisesFallen: true })).toMatchObject({ changes: [], raised: ["a"] });
+    }
+    // Who stands is healed by any card, and is not raised.
+    expect(after([wound("remove", 1)], { targets: [unit("a")] })).toMatchObject({ changes: [{}], raised: [] });
+  });
+  it("still all taken after some healing do not bring anybody back", () => {
+    const over = unit("a", { health: { value: 6, max: 4 } });
+    const result = after([wound("remove", 1)], { targets: [over], raisesFallen: true });
+    expect(result).toMatchObject({ changes: [{ value: 5 }], raised: [] });
+  });
+  it("healed by such a card make the unit count again, in this script and the next", () => {
+    const down = unit("a", { health: { value: 4, max: 4 } }, { side: "friendly", isFallen: true });
+    const self = unit("self", {}, { side: "friendly" });
+    const given = { self, targets: [down], units: [self, down], raisesFallen: true };
+    const counted = pool("self", "set", unitCount("allies"), "charge");
+    expect(values(after([counted], given))).toEqual({ "self system.chargeDice": 0 });
+    const heal = wound("remove", 1);
+    expect(values(after([heal, counted], given))["self system.chargeDice"]).toBe(1);
+    const next = advance(context(given), after([heal], given));
+    expect(values(after([counted], { ...given, ...next }))).toEqual({ "self system.chargeDice": 1 });
+    expect(advance(context(given), after([], given)).targets[0].isFallen).toBe(true);
   });
   it("keep something only where the card can say so", () => {
     const odd = after([wound("remove", -1, "both")], { targets: [hurt()] });

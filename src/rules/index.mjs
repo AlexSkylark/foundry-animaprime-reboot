@@ -1,5 +1,6 @@
 export * from "./conditions.mjs";
 export * from "./dice.mjs";
+export * from "./fallen.mjs";
 export * from "./fight.mjs";
 export * from "./goals.mjs";
 export * from "./luck.mjs";

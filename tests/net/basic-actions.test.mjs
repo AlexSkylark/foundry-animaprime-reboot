@@ -1,0 +1,252 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SYSTEM_ID } from "../../src/config/constants.mjs";
+import { needsSettling, restoreBasics, settleActor } from "../../src/net/basic-actions.mjs";
+import { askGM, registerQueries, startAnswering } from "../../src/net/queries.mjs";
+import { addActor, addItem, addScene, addToken, PLAYER, setUpWorld, text, world } from "./actor-helpers.mjs";
+
+const BASICS = [
+  ...["Basic Maneuver", "Basic Attack", "Confront Challenge", "Focus Mind"],
+  ...["Movement", "Power Strike", "Tactical Assist"],
+];
+const VEHICLE_BASICS = [
+  ...["Offensive Maneuvers", "Ramming", "Perform Task"],
+  ...["Defensive Maneuvers", "Supercharge Engine", "Attack Support"],
+];
+
+const maneuver = (name, system) => ({
+  name,
+  type: "maneuver",
+  system: { basic: true, basicManeuver: false, ...system },
+});
+const claw = { name: "Claw", type: "power", system: { basic: false } };
+const trait = { name: "Agile", type: "skill", system: { rating: 3 } };
+
+const inOrder = ({ items }) => items.toSorted((a, b) => a.sort - b.sort).map(({ name }) => name);
+const marked = ({ items }) => items.filter(({ system }) => system.basicManeuver).map(({ name }) => name);
+const isNew = ({ flags }) => flags[SYSTEM_ID]?.isNew;
+const settle = (actor) => askGM("settleActor", { actor: actor.uuid });
+const restore = (actor, replace) => askGM("restoreBasics", { actor: actor.uuid, replace });
+
+beforeEach(async () => {
+  setUpWorld();
+  registerQueries({ settleActor, restoreBasics });
+  await startAnswering();
+});
+afterEach(() => vi.unstubAllGlobals());
+
+async function expectRefusal(request, key) {
+  await expect(request).rejects.toMatchObject({ code: "refused", message: text(key) });
+  expect(world.requests).toEqual([]);
+}
+
+describe("a new actor", () => {
+  it.each([
+    ["character", BASICS],
+    ["adversity", BASICS],
+    ["ally", BASICS],
+    ["vehicle", VEHICLE_BASICS],
+  ])("%s: gets its basic cards in order, one of them marked, in one write", async (type, names) => {
+    const actor = addActor("x", { type, isNew: true });
+    expect(needsSettling(actor)).toBe(true);
+    await settle(actor);
+    expect(inOrder(actor)).toEqual(names);
+    expect(marked(actor)).toEqual([names[0]]);
+    expect(new Set(actor.items.map(({ sort }) => sort)).size).toBe(names.length);
+    expect(world.requests).toHaveLength(1);
+    expect(needsSettling(actor)).toBe(false);
+  });
+
+  it("knows where its cards came from, and takes nothing else of the compendium along", async () => {
+    const actor = addActor("x", { isNew: true });
+    await settle(actor);
+    for (const { data } of actor.items) {
+      expect(data._stats).toEqual({ compendiumSource: expect.stringMatching(/^Compendium\.animaprime-reboot\./) });
+      expect(Object.keys(data)).not.toEqual(
+        expect.arrayContaining([expect.stringMatching(/^(_id|ownership|folder)$/)]),
+      );
+    }
+  });
+
+  it("gets them once, however often and by how many windows it is asked", async () => {
+    const actor = addActor("x", { isNew: true });
+    await Promise.all([settle(actor), settle(actor), settle(actor)]);
+    await settle(actor);
+    expect(actor.items).toHaveLength(7);
+    expect(world.requests).toHaveLength(1);
+  });
+
+  it("gets none when it has cards by then, only loses the mark", async () => {
+    const actor = addActor("x", { isNew: true, items: [trait] });
+    world.beforeCards = () => actor.items.length === 1 && addItem(actor, claw);
+    await settle(actor);
+    expect(inOrder(actor)).toEqual(["Agile", "Claw"]);
+    expect(isNew(actor)).toBeUndefined();
+  });
+
+  it("gets them next to its traits", async () => {
+    const actor = addActor("x", { isNew: true, items: [trait] });
+    await settle(actor);
+    expect(actor.items).toHaveLength(8);
+  });
+
+  it("gets none without the mark: a GM may have taken them all away", async () => {
+    const actor = addActor("x");
+    expect(needsSettling(actor)).toBe(false);
+    await settle(actor);
+    expect(world.requests).toEqual([]);
+  });
+
+  it("that is a goal only loses the mark", async () => {
+    const goal = addActor("x", { type: "goal", isNew: true });
+    await settle(goal);
+    expect([goal.items, isNew(goal)]).toEqual([[], undefined]);
+    expect(world.requests).toMatchObject([[{ action: "update" }]]);
+  });
+
+  it("that is deleted while the cards are read is refused, and nothing is written", async () => {
+    const actor = addActor("x", { isNew: true });
+    world.beforeCards = () => world.documents.delete(actor.uuid);
+    await expectRefusal(settle(actor), "ANIMAPRIME.Query.NotFound");
+  });
+
+  it("gets only basic cards that Foundry can read, should a GM have changed the compendium", async () => {
+    const { cards } = globalThis.game.packs.get(`${SYSTEM_ID}.basic-actions`);
+    cards.find(({ name }) => name === "Movement").invalid = true;
+    cards.find(({ name }) => name === "Focus Mind").system.basic = false;
+    const actor = addActor("x", { isNew: true });
+    await settle(actor);
+    expect(inOrder(actor)).toEqual(BASICS.filter((name) => !["Movement", "Focus Mind"].includes(name)));
+  });
+});
+
+describe("the mark of the basic maneuver", () => {
+  it("is put on a copy that lacks it, by its name or by where it came from", async () => {
+    const source = "Compendium.animaprime-reboot.basic-actions.Item.dxIZ0ggAkWeYkKNA";
+    const renamed = { ...maneuver("Manobra"), _stats: { compendiumSource: source } };
+    const actor = addActor("x", { items: [maneuver("Basic Maneuver"), renamed, claw] });
+    expect(needsSettling(actor)).toBe(true);
+    await settle(actor);
+    expect(marked(actor)).toEqual(["Basic Maneuver", "Manobra"]);
+    expect(actor.items).toHaveLength(3);
+    expect(world.requests).toHaveLength(1);
+    expect(needsSettling(actor)).toBe(false);
+  });
+
+  it.each([
+    ["another maneuver", maneuver("Swift Dance")],
+    ["a card of that name that is not basic", maneuver("Basic Maneuver", { basic: false })],
+    ["a card of that name that is no maneuver", { ...claw, name: "Basic Maneuver", system: { basic: true } }],
+    ["the basic maneuver of vehicles", maneuver("Offensive Maneuvers")],
+  ])("is not put on %s", async (_what, item) => {
+    const actor = addActor("x", { items: [item] });
+    await settle(actor);
+    expect(world.requests).toEqual([]);
+  });
+
+  it("is not put on copies of another maneuver that a GM has added to the compendium", async () => {
+    const { cards } = globalThis.game.packs.get(`${SYSTEM_ID}.basic-actions`);
+    cards.push({ ...cards.find(({ type }) => type === "maneuver"), ...maneuver("Dodge"), uuid: "Compendium.dodge" });
+    await settle(addActor("x", { items: [maneuver("Dodge")] }));
+    expect(world.requests).toEqual([]);
+  });
+
+  it("is put on the card of an unlinked copy alone", async () => {
+    const goblin = addActor("goblin", { type: "adversity", items: [claw] });
+    const token = addToken(addScene("s"), "a", goblin, {
+      actorLink: false,
+      delta: { items: [maneuver("Basic Maneuver")] },
+    });
+    await settle(token.actor);
+    expect([marked(token.actor), marked(goblin)]).toEqual([["Basic Maneuver"], []]);
+  });
+});
+
+describe("restoring the basic cards", () => {
+  const old = [
+    { ...maneuver("Basic Maneuver", { basicManeuver: true }), sort: 9 },
+    { ...claw, sort: 5 },
+  ];
+  const changed = { name: "My Attack", type: "strike", system: { basic: true }, sort: 2 };
+  let actor;
+  beforeEach(() => {
+    actor = addActor("x", { items: [...old, changed, trait], owner: PLAYER.id });
+  });
+  const idsOf = ({ replaced }) => replaced.map(({ id }) => id);
+
+  it("says what it would replace, and writes nothing", async () => {
+    const answer = await restore(actor);
+    expect(answer.replaced.map(({ name }) => name)).toEqual(["My Attack", "Basic Maneuver"]);
+    expect(answer.added).toEqual(BASICS.map((name) => ({ name })));
+    expect(world.requests).toEqual([]);
+  });
+
+  it("replaces them in one write once that is confirmed, and leaves the rest alone", async () => {
+    const kept = actor.items.filter(({ name }) => ["Claw", "Agile"].includes(name));
+    const answer = await restore(actor);
+    expect(await restore(actor, idsOf(answer).toReversed())).toEqual(answer);
+    expect(inOrder(actor)).toEqual(["Agile", "Claw", ...BASICS]);
+    expect(actor.items).toEqual(expect.arrayContaining(kept));
+    expect(marked(actor)).toEqual(["Basic Maneuver"]);
+    expect(world.requests).toHaveLength(1);
+  });
+
+  it("gives them back to an actor that has none left", async () => {
+    const bare = addActor("y", { type: "vehicle", items: [claw] });
+    expect(await restore(bare, [])).toMatchObject({ replaced: [] });
+    expect(inOrder(bare)).toEqual(["Claw", ...VEHICLE_BASICS]);
+  });
+
+  it("does it once: whoever asks again names cards that are gone", async () => {
+    const ids = idsOf(await restore(actor));
+    await restore(actor, ids);
+    await expect(restore(actor, ids)).rejects.toMatchObject({ message: text("ANIMAPRIME.Basics.Changed") });
+    expect(world.requests).toHaveLength(1);
+  });
+
+  it.each([[[]], [["nobody"]], [null], ["item1"], [{}], [5]])(
+    "refuses what is not what was shown: %j",
+    async (replace) => {
+      await expectRefusal(restore(actor, replace), "ANIMAPRIME.Basics.Changed");
+    },
+  );
+
+  it("refuses when a basic card was added since", async () => {
+    const ids = idsOf(await restore(actor));
+    addItem(actor, changed);
+    await expectRefusal(restore(actor, ids), "ANIMAPRIME.Basics.Changed");
+  });
+
+  it("is for a GM, and for an owner only while the sheet is unlocked", async () => {
+    world.asker = PLAYER;
+    await expectRefusal(restore(actor), "ANIMAPRIME.Basics.Locked");
+    actor.system.enableEdit = true;
+    expect(await restore(actor)).toMatchObject({ replaced: [{ name: "My Attack" }, { name: "Basic Maneuver" }] });
+    actor.owner = null;
+    await expectRefusal(restore(actor), "ANIMAPRIME.Query.NotOwner");
+  });
+
+  it("refuses a goal, which has none", async () => {
+    await expectRefusal(restore(addActor("g", { type: "goal" })), "ANIMAPRIME.Basics.None");
+  });
+});
+
+describe("refusing what is no actor of the world", () => {
+  it.each(["settleActor", "restoreBasics"])("%s", async (query) => {
+    const goblin = addActor("goblin", { type: "adversity" });
+    const token = addToken(addScene("s"), "a", goblin, { actorLink: false });
+    addActor("shelved", { uuid: "Compendium.world.shelf.Actor.shelved", pack: "world.shelf", isNew: true });
+    for (const actor of ["Actor.nobody", token.uuid, "Compendium.world.shelf.Actor.shelved", 5, null, undefined])
+      await expectRefusal(askGM(query, { actor }), "ANIMAPRIME.Query.NotFound");
+    await expectRefusal(askGM(query, null), "ANIMAPRIME.Query.NotFound");
+    // Foundry keeps the actor of a copy in memory after its base actor is deleted.
+    token.actor.flags = { [SYSTEM_ID]: { isNew: true } };
+    world.beforeCards = () => (token.baseActor = null);
+    await expectRefusal(askGM(query, { actor: token.actor.uuid }), "ANIMAPRIME.Query.NotFound");
+    await expectRefusal(askGM(query, { actor: token.actor.uuid }), "ANIMAPRIME.Query.NotFound");
+  });
+
+  it("nor one that is not the asker's", async () => {
+    world.asker = PLAYER;
+    await expectRefusal(settle(addActor("x", { isNew: true })), "ANIMAPRIME.Query.NotOwner");
+  });
+});

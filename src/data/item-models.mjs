@@ -74,6 +74,11 @@ function actionSchema() {
       }),
     }),
     /**
+     * The card can be aimed at the knocked out, and its healing brings them back (rules-spec §8). Only a GM can write it:
+     * see system.json.
+     */
+    raisesFallen: new BooleanField({ initial: false }),
+    /**
      * Action scripts, stored verbatim from the legacy system. Their format and
      * execution model are being redesigned: docs/adr/0005-action-scripts.md.
      */

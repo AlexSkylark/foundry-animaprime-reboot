@@ -51,9 +51,10 @@ One hand (the lead), in this order. Everything a fight does is one query and one
 
 ### What there is
 
-- **A fight** is `Combat` with `system` = `{ round, turn, uses, step }`. For the interface: `actingUnit`, `choosingSide`, `unitsToGo` (ids), `findUnit(id)`; it moves through Foundry's own methods, `startCombat`, `nextTurn` (end), `previousTurn` (cancel), `nextRound`, `endCombat`, and the query `takeTurn` `{ combatant }`. Seven queries in `src/net/fight.mjs`, each with one write.
+- **A fight** is `Combat` with `system` = `{ round, turn, members, uses, step }`. For the interface: `actingUnit`, `choosingSide`, `unitsToGo` (ids), `findUnit(id)`; it moves through Foundry's own methods, `startCombat`, `nextTurn` (end), `previousTurn` (cancel), `nextRound`, `endCombat`, and the query `takeTurn` `{ combatant }`. Seven queries in `src/net/fight.mjs`, each with one write.
 - **Plain controls:** Foundry's tracker with its own buttons, and "Take turn" where the initiative would stand.
 - **The turn gate:** `mayActNow` before the dialog and again on the GM's client; `recordUse` writes a use together with the card, in the same request.
+- **Knocked out** (Q49): `isFallen(unit)` in `src/documents/units.mjs`; `raisesFallen` on every type of action, for the GM alone (`gmOnlyFields`); the third `skipped`, `"fallen"`.
 - How it works: architecture §3, `src/net/README.md` "Moving a fight", rules-spec §6 to §8.
 
 ### Decisions on the way
@@ -61,61 +62,81 @@ One hand (the lead), in this order. Everything a fight does is one query and one
 - **Units by `unit.id`,** not by combatant as ADR-0008 words it, so that a being with two combatants has one turn. The ADR needs that word changed (orchestrator).
 - **Nothing on Foundry's lifecycle callbacks:** a player can set them off by writing `round`.
 - **A hidden unit's start-of-turn card** goes to the GMs only, for nobody asked for it and it would tell that somebody unseen acts. Refusals never name the acting unit. Countdown notices go to the GM alone.
-- **`game["animaprime-reboot"].rules`** exists on a GM's page only, once `gm.mjs` is loaded. In the entry the whole of it cost 4 kB and broke the budget; nothing in the code used it.
+- **`game["animaprime-reboot"].rules`** is gone (orchestrator, at acceptance): nothing in the code used it, and it cost 4 kB in the entry, then 2.5 kB in `gm.mjs`.
+- **`members`: who is in the fight, by `unit.id`, where no player can write.** Whoever joins is added; only a combatant that a GM takes out takes its unit along. In two running fights, each has to allow the card, and a use counts in both.
+- **Foundry's turn events only for true numbers:** `_manageTurnEvents` does nothing while Foundry's `round` or `turn` differ from the record, and the way back from a wrong number is no event either.
+- **What is not settled by the text of Q47 to Q50 and was built in the plainest way** is listed under "Readings".
 - **No expiry on the conditions** themselves: outside a fight Foundry would end them when world time moves. `endFight` removes them.
 
 ### Size
 
-Production bundle in memory, not in `dist/`, with WP-031's work of that moment in the tree: every client 59,745 bytes (limit 60 kB), `gm.mjs` 19,271 (limit 25 kB). **255 bytes are left for every later package that adds to the entry.**
+Production bundle in memory, not in `dist/`, with the work of WP-017 and WP-031 of that moment in the tree: every client 59,953 bytes (limit 60,000), `gm.mjs` 24,962 (limit 25,000, about 4 kB of it from WP-017). WP-017 then added 135 bytes to the latter: 25,097, over the limit. With WP-032's windows loaded on demand, in the tree since, it is 58,817 and 24,835. The watch over the turn order moved to `gm.mjs`, for only the GM's client needs it (560 bytes less for everyone). The members (D1) cost every client 45 bytes, the turn events (D2) 150, `nextCombatant` (D4) 32.
 
 ### Verified
 
-- Unit tests, `check:boundaries`: pass. The other checks: see the report; what fails there is in files of WP-031 or `.local/`.
-- 39 mutations of the new code against a passing control in a scratch copy: 9 went unnoticed at first. Tests were added, one line was superfluous and is gone, and none is missed now.
-- **With the installed client classes of 14.371 in Node**, an imitation server in place of the real one: the script below, whose rows are the table, and cases beyond it: a change of side by an effect that starts and expires, a combatant removed and put back, a unit that joins, the sidebar actor deleted during a turn, a request on an older state.
+- `npm run lint`, `format:check`, `check:boundaries`, `check:i18n`, `npm test`: see the report.
+- Mutations of the follow-up's code against a passing control in a scratch copy: 76, of which 5 went unnoticed at first. Tests were added and those 5 run again: none is missed now. The four of D7 are among the 76 or have a test of their own.
+- **With the installed client classes of 14.371 in Node**, an imitation server in place of the real one: the script below, whose rows are the table (it now includes a wrong round of a thousand million, which neither blocks nor ends the effect "lasting"), and cases beyond it: a player's own unit taken out and put back and the same by a GM, a second running fight, effects with each kind of expiry, a change of side by an effect that starts and expires, a unit that joins, the sidebar actor deleted during a turn, a request on an older state.
 
 ### Not verified
 
-- Anything in Foundry: the tracker and its buttons, a second page, a second GM, permissions of the server, Portuguese on screen (C1 to C9).
+- Anything in Foundry: the tracker and its buttons, a second page, a second GM, permissions of the server, Portuguese on screen (C1 to C11).
 - Foundry's hooks `combatStart`, `combatTurn` and `combatRound` are not called, and world time does not move with the rounds, since our queries replace the methods that do it. `combatTurnChange` still is. A module that listens to the first three hears nothing.
 
 ### For other packages
 
 - **WP-019:** cancelling a turn (`cancelTurn` in `src/net/fight.mjs`) must disarm a boost and refund it. The gate is `gmQueries()` in `src/gm.mjs`: pass `armedBoost` there.
 - **WP-022, 027:** `fight.system.round` and `turnUnits(fight)`; never `fight.round`.
+- **WP-022, durations:** in rounds only, or an own count. Foundry counts a duration in turns by rows of the tracker: it jumps over the second token of a being and goes back while a side chooses, so 3 turns may last 2 (D5).
+- **WP-022, bringing back:** the interpreter answers with `raised`, the units whose mark has to go. What to write is in `src/scripting/README.md`. Nothing writes it yet, so a card with `raisesFallen` can be aimed at a knocked-out unit but does not heal it by itself.
+- **WP-017:** a player who copies a card loses `raisesFallen`, as with `isBasicManeuver`.
+- **WP-035:** the card's sheet shows the mark `raisesFallen` to the GM.
 - **WP-036:** replace `src/apps/turn-controls.mjs`. A row is one unit, not one combatant. `AnimaPrimeCombatant#visible` hides units whose token is hidden from players.
 - **WP-040:** a refunded action should also remove its entry in `uses`.
-- **Not checked by anybody yet:** whether a fallen unit may react or be aimed at.
 
-### For the owner
+### Readings
 
-1. **Reactions between turns.** While a side is choosing who goes, nobody can use anything, not even a reaction. So it was in the old system. Keep it?
-2. **Cards outside a fight** can be used freely, limits not counted. The old system refused every action without a fight. Is free right?
-3. **A unit with all its wounds counts as fallen by itself,** and can act again once healed. In the old system only the GM's mark counted. Right?
-4. **Use limits:** "per turn" means the turn in progress, whoever has it (for reactions), and cancelling a turn gives the uses back, though what the cards did stays. Right?
+The owner has answered the four questions (rules-spec Q47 to Q50). What the text left open was built like this:
 
-### Steps for Foundry (C1 to C9)
+1. A reroll is refused, and spends nothing, only when everybody aimed at would take nothing. With one left, it goes on.
+2. Who is knocked out while an own roll waits may still reroll and commit it, and gains what it brings.
+3. A card with `raisesFallen` goes on working if its target falls while it waits.
+4. A knocked-out unit may still make skill checks and luck rolls.
+5. Who falls in the own turn keeps the turn until it is ended, but can use nothing in it.
+6. A unit with the GM's mark but wounds left counts as knocked out too, and such a card takes the mark away. Foundry's status "dead" counts as the mark.
+7. A player can take the mark off the own combatant, as they can change the wounds on their own sheet: Foundry allows the owner to.
+8. A unit that is in another running fight keeps its pools and conditions when one ends. Beginning a second fight still sets its pools, as beginning any fight does.
+9. A combatant taken out by a GM while the active GM's page is still loading leaves its unit in the fight, until it is added and taken out again.
+
+### What became of the gate's findings
+
+- **D1:** settled both ways, with tests of both routes. **D2:** settled as suggested. **D3:** nobody waits for it, and an error is a warning in the console. **D4:** fixed. **D5:** see WP-022 above. **D6:** the text of rules-spec §8 is corrected, and see reading 8. **D7:** tests for all four.
+
+### Steps for Foundry (C1 to C11)
 
 A world with this system, a GM, one player, and if possible a second GM and a second player, in separate browser profiles. `npm run build`, restart the world, paste the script on every page, again after each reload. English first.
 
-1. GM: `await wp016.setup(game.users.getName("<player>").id)`, with a second player's id as second argument if there is one. Expect the first row of the table. Open the combat tracker on every page.
+1. GM: `await wp016.setup(game.users.getName("<player>").id)`, with a second player's id as second argument if there is one. Expect the first row of the table: state only. Open the combat tracker on every page.
 2. **C1:** on every page `wp016.watch()`; GM: `rows = await wp016.rounds()`. Expect the table: name of the step, state, what the page saw written, what it said. Then compare `JSON.stringify(wp016.watched)` of all pages: a page may see a state in between that another skips, but the last ten must agree. Then GM: `await wp016.end()`: the last lines. No console error or deprecation warning from the system.
 3. **C2:** with a second GM connected, `cleanup()`, `setup()` and C1 again. `game.messages` has two cards of type `condition`, one for each goblin, and `G1` goes 2, 1, 0. Then the active GM logs out in the middle of a turn; the other ends it and takes the next.
 4. **C3:** `cleanup()`, `setup()`; the GM starts the fight with the tracker's button. Player: "Take turn" stands at H1 and H2 (and M1 if owned), nowhere else. Take it, end it with Foundry's button, and see the GM's page agree. During the GM's turn for A1 the player's buttons are gone or refused with a text. Cancel one's own turn. With a second player: `wp016.take("M1")` as the first is refused ("You may not act for this document").
 5. **C4:** during A1's turn, player: `wp016.use("H1", "power")` is refused, `wp016.use("H1", "react")` works once and is refused the second time. The same with the client in Portuguese.
 6. **C5:** GM: `wp016.token("A2").update({ name: "Zorvath", hidden: true })`, then `wp016.take("A2")` when the hostile side goes. Player: no "Zorvath" in tracker, chat or `document.body.innerHTML`; no card. GM: the card with the name. Player: `wp016.use("H1", "power")` says that it is another unit's turn, without a name.
 7. **C6:** in a running turn reload each page and compare `wp016.state()`. On the GM's page: `const q = "animaprime-reboot.endTurn", id = foundry.utils.randomID(), data = { combat: wp016.fight.uuid, step: wp016.fight.system.step }; await game.user.query(q, { id, data })`; note `id` and `data`, reload, ask the same again: an answer with `value`, state as before.
-8. **C7:** player: `wp016.fight.update({ round: 9, turn: 3 })`: `wp016.state()` on every page is as before within a moment. `wp016.fight.update({ "system.round": 9 })`: an error of missing permission.
+8. **C7:** player: `wp016.fight.update({ round: 1e9, turn: 3 })`: no page hangs, `wp016.state()` on every page is as before within a moment, and A1 still has its effect "WP016 lasting". `wp016.fight.update({ "system.round": 9 })`: an error of missing permission.
 9. **C8:** two GMs with the tracker open press _End turn_ as close together as they can, several times: never two turns ended by one pair; the later one reads "The fight has moved on in the meantime".
-10. **C9:** end the fight with Foundry's button: it asks. `wp016.nums("A1")` is all 0, its effect "WP016 rest" is still there, the conditions are not.
-11. Deleted token (I19): GM deletes the token of A2 during its turn. The turn ends, on every page; note whether Foundry removes the combatant by itself.
-12. GM: `await wp016.cleanup()`.
+10. **C10, knocked out:** GM: `wp016.token("M1").actor.update({ "system.health.value": 3 })`. In H1's turn, player: `wp016.use("H1", "power", "M1")` is refused, `wp016.use("H1", "raise", "M1")` works; `wp016.use("M1", "react")` is refused. The same in Portuguese ("a nocaute").
+11. **C11, leaving a fight:** in a turn of the GM's, player: `rows = await wp016.leave()`. Expect: "power" refused as another unit's turn, "react" works. The GM's `wp016.fight.system.members` still has five entries at the end. Then the GM runs `wp016.leave()`: "power" and "react" are refused, for cards are used in a fight only.
+12. **C9:** end the fight with Foundry's button: it asks. `wp016.nums("A1")` is all 0, its effect "WP016 rest" is still there, the conditions are not.
+13. Deleted token (I19): GM deletes the token of A2 during its turn. The turn ends, on every page; note whether Foundry removes the combatant by itself.
+14. GM: `await wp016.cleanup()`.
 
 The state reads: round, who acts or which side chooses; who may go; order; Foundry's round, turn and combatant.
 
 ```
 0 nobody chooses; free ; order H1,H2,M1,AL,A1,A2,G1,G2; core 0 null -
-H1 power | 0 nobody chooses; free ; order H1,H2,M1,AL,A1,A2,G1,G2; core 0 null - | createChatMessage 1
+H1 power | 0 nobody chooses; free ; order H1,H2,M1,AL,A1,A2,G1,G2; core 0 null - | Cards are used in a fight only. Outside one, use traits and skills.
+H1 luck | 0 nobody chooses; free ; order H1,H2,M1,AL,A1,A2,G1,G2; core 0 null - | createChatMessage 1
 startCombat | 1 friendly chooses; free H1,H2,M1; order H1,H2,M1,AL,A1,A2,G1,G2; core 1 null - | updateActor 5 | updateCombat 1
 H1: 0 4 2 0 1 1 0 | A1: 0 4 - 0 1 1 0 burning doomed | G1: 2
 H1 power | 1 friendly chooses; free H1,H2,M1; order H1,H2,M1,AL,A1,A2,G1,G2; core 1 null - | Nobody has taken the turn yet. A unit has to take it first.
@@ -153,14 +174,21 @@ A2 hostile | 2 friendly chooses; free H1,H2,M1; order H1,H2,M1,A2,AL,A1,G1,G2; c
 M1 falls | 2 friendly chooses; free H1,H2; order H1,H2,M1,A2,AL,A1,G1,G2; core 2 null - | updateActor 1
 nextRound | 3 friendly chooses; free H1,H2; order H1,H2,M1,AL,A1,A2,G1,G2; core 3 null - | updateActor 1 | updateCombat 1 | The looming goal G1 has expired.
 G1: 0
-previousRound | 3 friendly chooses; free H1,H2; order H1,H2,M1,AL,A1,A2,G1,G2; core 3 null - | A round cannot be taken back.
+previousRound | 3 friendly chooses; free H1,H2; order H1,H2,M1,AL,A1,A2,G1,G2; core 3 null - | ANIMAPRIME.Turn.NoWayBack
 take H1 | 3 H1 acts; free ; order H1,H2,M1,AL,A1,A2,G1,G2; core 3 0 H1 | updateCombat 1
+H1 power M1 | 3 H1 acts; free ; order H1,H2,M1,AL,A1,A2,G1,G2; core 3 0 H1 | A target is knocked out. Only a card that can bring back the knocked out can be aimed at it.
+H1 raise M1 | 3 H1 acts; free ; order H1,H2,M1,AL,A1,A2,G1,G2; core 3 0 H1 | createChatMessage 1
+M1 react | 3 H1 acts; free ; order H1,H2,M1,AL,A1,A2,G1,G2; core 3 0 H1 | This unit is knocked out, so it cannot use cards.
+H1 strike A2 | 3 H1 acts; free ; order H1,H2,M1,AL,A1,A2,G1,G2; core 3 0 H1 | createChatMessage 1 | updateActor 2
+A2 falls | 3 H1 acts; free ; order H1,H2,M1,AL,A1,A2,G1,G2; core 3 0 H1 | updateActor 1
+commit | 3 H1 acts; free ; order H1,H2,M1,AL,A1,A2,G1,G2; core 3 0 H1 | A2 was knocked out in the meantime and takes nothing from this roll. | fallen
 wrong round and turn | 3 H1 acts; free ; order H1,H2,M1,AL,A1,A2,G1,G2; core 3 0 H1 | updateCombat 2
+A1 effects: WP016 doom,WP016 rest,WP016 lasting
 [
   'H1: 0 0 0 0 0 0 0; effects 0',
   'M1: 0 0 0 0 0 0 3; effects 0',
   'A1: 0 0 - 0 0 0 0; effects 1',
-  'A2: 0 0 - 0 0 0 0; effects 1'
+  'A2: 0 0 - 0 0 0 3; effects 1'
 ]
 ```
 
@@ -172,12 +200,12 @@ globalThis.wp016 = {
   async setup(first, second = first) {
     const { id } = this,
       img = "icons/svg/sword.svg";
-    const card = (name, type, times = null, per = "turn") => ({
+    const card = (name, type, times = null, per = "turn", more = {}) => ({
       _id: id(name),
       name: `WP016 ${name}`,
       type,
       img,
-      system: { cost: 0, useLimit: { times, per } },
+      system: { cost: 0, useLimit: { times, per }, ...more },
     });
     const system = {
       defense: 3,
@@ -190,6 +218,7 @@ globalThis.wp016 = {
       counter: { value: 2, name: "Rage" },
     };
     const effect = (name, statuses = []) => ({ _id: id(name), name: `WP016 ${name}`, img, statuses });
+    const lasting = { ...effect("lasting"), duration: { value: 5, units: "rounds" } };
     const actor = (name, type, more, actorLink = true, disposition = 1) => ({
       _id: id(name),
       name: `WP016 ${name}`,
@@ -213,22 +242,27 @@ globalThis.wp016 = {
       [
         actor("hero", "character", {
           ownership: { default: 0, [first]: 3 },
-          system: { ...system, actionDice: 0, actionDiceMax: 2 },
+          system: { ...system, actionDice: 0, actionDiceMax: 2, reroll: 1 },
           items: [
             card("power", "power"),
             card("turn", "power", 1),
             card("fight", "power", 1, "fight"),
             card("react", "reaction", 1, "round"),
+            card("strike", "strike"),
+            card("raise", "power", null, "turn", { raisesFallen: true }),
           ],
         }),
-        actor("mate", "character", { ownership: { default: 0, [second]: 3 }, items: [card("power", "power")] }),
+        actor("mate", "character", {
+          ownership: { default: 0, [second]: 3 },
+          items: [card("power", "power"), card("react", "reaction")],
+        }),
         actor("pal", "ally"),
         actor(
           "gob",
           "adversity",
           {
             items: [card("power", "power")],
-            effects: [effect("burn", ["burning"]), effect("doom", ["doomed"]), effect("rest")],
+            effects: [effect("burn", ["burning"]), effect("doom", ["doomed"]), effect("rest"), lasting],
           },
           false,
           -1,
@@ -256,13 +290,7 @@ globalThis.wp016 = {
   /** GM: a new fight with everybody in it, not begun. */
   async gather() {
     await Combat.implementation.create({ _id: this.id("combat"), active: true }, { keepId: true });
-    const combatants = this.names.map((name) => ({
-      _id: this.id(name),
-      tokenId: this.id(name),
-      sceneId: this.id("scene"),
-      actorId: this.token(name).actorId,
-    }));
-    await this.fight.createEmbeddedDocuments("Combatant", combatants, { keepId: true });
+    await this.join(...this.names);
     return this.state();
   },
   get fight() {
@@ -314,7 +342,7 @@ globalThis.wp016 = {
     const seen = {},
       said = [],
       hooks = [],
-      { warn } = ui.notifications;
+      { warn, info } = ui.notifications;
     for (const hook of ["updateCombat", "updateActor", "createChatMessage", "deleteActiveEffect"])
       hooks.push([
         hook,
@@ -322,15 +350,16 @@ globalThis.wp016 = {
           seen[hook] = (seen[hook] ?? 0) + 1;
         }),
       ]);
-    ui.notifications.warn = function (text, ...rest) {
-      said.push(text);
-      return warn.call(this, text, ...rest);
-    };
+    for (const [kind, tell] of Object.entries({ warn, info }))
+      ui.notifications[kind] = function (text, ...rest) {
+        said.push(text);
+        return tell.call(this, text, ...rest);
+      };
     try {
       await run();
       await new Promise((resolve) => setTimeout(resolve, 300));
     } finally {
-      ui.notifications.warn = warn;
+      Object.assign(ui.notifications, { warn, info });
       for (const [hook, number] of hooks) Hooks.off(hook, number);
     }
     const row = [
@@ -353,11 +382,51 @@ globalThis.wp016 = {
   press(button) {
     return this.step(button, () => this.fight[button]());
   },
-  use(name, card) {
-    const token = this.token(name);
-    return this.step(`${name} ${card}`, () =>
-      game["animaprime-reboot"].useItem(token.actor.items.get(this.id(card)), { token, targets: [], choices: {} }),
+  use(name, card, ...aimed) {
+    const token = this.token(name),
+      targets = aimed.map((one) => this.token(one)),
+      choices = { targets: aimed.map(() => ({})) };
+    return this.step([name, card, ...aimed].join(" "), () =>
+      game["animaprime-reboot"].useItem(token.actor.items.get(this.id(card)), { token, targets, choices }),
     );
+  },
+  luck(name) {
+    const token = this.token(name);
+    return this.step(`${name} luck`, () => game["animaprime-reboot"].rollLuck(token.actor, { token }));
+  },
+  /** Commits the last card that waits, as its button does, and tells what became of its first target. */
+  async commit() {
+    const message = game.messages.contents.findLast(({ system }) => system.state === "pending"),
+      { uuid, system } = message;
+    const row = await this.step("commit", () =>
+      this.fight.constructor.ask("commitCard", { message: uuid, rerolls: system.rerolls }),
+    );
+    return `${row} | ${message.system.targets[0].skipped ?? "applied"}`;
+  },
+  /** A player, in a fight: takes the own hero out, tries its cards, and brings it back. */
+  async leave() {
+    const names = ["H1", "H2"],
+      rows = [];
+    rows.push(
+      await this.step("leave", () =>
+        this.fight.deleteEmbeddedDocuments(
+          "Combatant",
+          names.map((name) => this.id(name)),
+        ),
+      ),
+    );
+    for (const card of ["power", "react"]) rows.push(await this.use("H1", card));
+    rows.push(await this.step("return", () => this.join(...names)));
+    return rows;
+  },
+  join(...names) {
+    const combatants = names.map((name) => ({
+      _id: this.id(name),
+      tokenId: this.id(name),
+      sceneId: this.id("scene"),
+      actorId: this.token(name).actorId,
+    }));
+    return this.fight.createEmbeddedDocuments("Combatant", combatants, { keepId: true });
   },
   /** GM: two rounds. Compare the rows with the table. */
   async rounds() {
@@ -365,6 +434,7 @@ globalThis.wp016 = {
       add = async (row) => rows.push(await row),
       note = (...names) => rows.push(names.map((name) => `${name}: ${this.nums(name)}`).join(" | "));
     await add(this.use("H1", "power"));
+    await add(this.luck("H1"));
     await add(this.press("startCombat"));
     note("H1", "A1", "G1");
     await add(this.use("H1", "power"));
@@ -401,7 +471,21 @@ globalThis.wp016 = {
     note("G1");
     await add(this.press("previousRound"));
     await add(this.take("H1"));
-    await add(this.step("wrong round and turn", () => this.fight.update({ round: 9, turn: 5 })));
+    for (const [card, ...aimed] of [
+      ["power", "M1"],
+      ["raise", "M1"],
+    ])
+      await add(this.use("H1", card, ...aimed));
+    await add(this.use("M1", "react"));
+    await add(this.use("H1", "strike", "A2"));
+    await add(this.step("A2 falls", () => this.token("A2").actor.update({ "system.health.value": 3 })));
+    await add(this.commit());
+    await add(this.step("wrong round and turn", () => this.fight.update({ round: 1e9, turn: 5 })));
+    rows.push(
+      `A1 effects: ${this.token("A1")
+        .actor.effects.map(({ name }) => name)
+        .join()}`,
+    );
     this.face();
     return rows;
   },
@@ -437,3 +521,33 @@ globalThis.wp016 = {
   },
 };
 ```
+
+---
+
+## Gate
+
+**Verdict on the code of `ee661d0`: pass with follow-ups** (lead-quality, 2026-12-22). D1 and D2 have to be settled before the package is accepted; they fit into the follow-up commit. C1 to C9 are open: nothing here was seen in Foundry. The owner's four questions are not counted, nor the two behaviours being changed after Q47 to Q50 (cards outside a fight, units with all wounds taken).
+
+**Checks run**, in a scratch clone of `ee661d0`
+
+| Check | Result |
+| --- | --- |
+| `npm run check` and `build:prod` | pass; 59,598 bytes for everyone (limit 60,000), `gm.mjs` 19,181 (limit 25,000) |
+| Installed client classes of 14.371 in Node, imitation server: 2 × 1,200 random steps by a GM and two players, with units hidden, removed, put back, defeated, healed, changing side, and Foundry's `round` and `turn` written at random | no unit acts twice in a round, nobody moves another's turn, no refusal writes, the fight is always settled, the marker always on the acting unit, at most 2 requests for one step: no loop. A fault put in on purpose is seen |
+| Every query twice through the bare handlers, past the memory of ids | the second time nothing is written; `endFight` is refused, as documented |
+| Use limits: refused, waiting, rerolled, committed, cancelled, used by the other token, three at once | counted once, never for a refusal; per turn, round and fight right |
+| Hidden acting unit | no name in the card, card for the GMs only, no row for the player, refusals name nobody |
+| Reload in a running turn | order, marker and turn as before |
+| 25 mutations | 4 not noticed, see D7 |
+
+**Defects**
+
+- **D1 (medium): a player can take their unit out of the fight, and with it out of the turn gate.** `src/net/turn-gate.mjs:12`, `mayActNow`. Foundry lets an owner delete and create a combatant (`common/documents/combatant.mjs`, `OWNER`; the server asks nothing more). Player, in the console: deletes the own combatants, uses any card out of turn and a "once per turn" card twice, puts them back, and takes the turn as usual. Reproduced. The new rule "cards only in a fight" should close this way: to be checked with the follow-up. It leaves a narrower one: with a second fight running, the player adds the own unit there, takes its turn there, and the gate passes, because one fight that allows it is enough. Reproduced too. Suggestion: write down in `combat.system`, which players cannot change, who is in the fight; or refuse as soon as one running fight says no.
+- **D2 (medium): what a player writes into `round` has lasting effects before it is put right.** `src/animaprime.mjs` (`expiryAction = "delete"`) and `src/documents/combat.mjs`, which keeps Foundry's `_manageTurnEvents`. Player: `combat.update({ round: 9 })`. The numbers are right again at once, but the GM's client has already walked through the rounds and **deleted every effect with a duration in rounds or turns**, on both sides. Reproduced with a 3-round effect. A large number also keeps the GM's page busy: 100,000 took 4.5 s, and it grows with the number. Suggestion: override `_manageTurnEvents` and do nothing while `round` and `turn` are not those of `mirrorOf`.
+- **D3 (low): `tellEffects` waits for the server without a deadline, after the move is written.** `src/net/fight.mjs`, `finishTurn`, `startFight`, `takeTurn`. If it fails, the asker reads "failed" though the turn was taken; if it never answers, the queue stands still for everybody, which README.md rules out for anything but `applyChanges`. Both reproduced with a registry that throws or hangs. Suggestion: do not wait for it, and catch.
+- **D4 (low): Foundry's "next up" sound goes by the list.** `Combat#nextCombatant` takes the first row while a side chooses: whoever acted first is told "next up" after every turn. Only with a combat theme chosen; the default is none. Suggestion: `nextCombatant` answers null.
+- **D5 (low): durations in turns count rows, not turns.** The index jumps over second tokens and goes back while a side chooses: an effect of 3 turns given in H1's turn went from 3 to 1, back to 3, and ended as the second turn after it began. For WP-022: rounds only, or an own count.
+- **D6 (low): the end of a fight and beings outside of it.** Effects on goals are deleted, though rules-spec §8 says that goals are not touched (the old system deleted them too: change the text or the code). A unit that is also in another running fight loses its pools and conditions there.
+- **D7 (tests):** not noticed are: cancelling while a side chooses forgets all uses; the watch ignores `actorId` and `actorLink`; a wrong `round` alone is not put right; `useItem` no longer asks `mayActNow` before the dialog.
+
+**Not verified:** everything in Foundry (C1 to C9, and K15 to K17 of WP-014): real permissions of the server, a second GM and page, tracker and buttons, sound, Portuguese on screen. Two GMs were only read in the code: the step refuses the later one.

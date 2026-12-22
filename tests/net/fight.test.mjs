@@ -19,12 +19,22 @@ vi.mock("../../src/net/documents.mjs", async (original) => ({
 }));
 
 const refreshed = [];
+let registryWork;
+const told = [];
 class ActiveEffect {
-  static registry = { refresh: async (event) => refreshed.push(event) };
+  static registry = {
+    refresh: async (event) => {
+      refreshed.push(event);
+      await registryWork;
+    },
+  };
   static implementation = ActiveEffect;
 }
 class BaseCombat {
   prepareDerivedData() {}
+  async _manageTurnEvents() {
+    told.push([this.previous, this.current].map(({ round, turn }) => [round, turn]));
+  }
 }
 class BaseCombatant {
   get isDefeated() {
@@ -51,7 +61,7 @@ vi.stubGlobal("foundry", {
   documents: { Combat: BaseCombat, Combatant: BaseCombatant, ActiveEffect, ChatMessage: { getSpeaker: () => ({}) } },
   utils: { fromUuidSync: (uuid) => documents.get(uuid) ?? null, getProperty: readPath },
 });
-const { fightQueries } = await import("../../src/net/fight.mjs");
+const { fightQueries, needsSettling } = await import("../../src/net/fight.mjs");
 const { mayActNow, recordUse } = await import("../../src/net/turn-gate.mjs");
 const { AnimaPrimeCombat } = await import("../../src/documents/combat.mjs");
 const { AnimaPrimeCombatant } = await import("../../src/documents/combatant.mjs");
@@ -89,6 +99,9 @@ function addActor(id, type, { owners = [], system, statuses = [] } = {}) {
     get appliedEffects() {
       return this.effects;
     },
+    get statuses() {
+      return new Set(this.effects.flatMap((effect) => [...effect.statuses]));
+    },
   };
   documents.set(actor.uuid, actor);
   return actor;
@@ -114,13 +127,15 @@ function addCombatant(actor, { hidden = false, side } = {}) {
   return combatant;
 }
 
-function addFight() {
+function addFight(id = "f") {
   const combatants = [];
   Object.defineProperty(combatants, "contents", { get: () => [...combatants] });
-  fight = Object.assign(new AnimaPrimeCombat(), { id: "f", uuid: "Combat.f", documentName: "Combat", combatants });
+  fight = Object.assign(new AnimaPrimeCombat(), {
+    ...{ id, uuid: `Combat.${id}`, documentName: "Combat", combatants },
+  });
   const turn = { side: "friendly", acting: null, acted: [], started: [] };
   const system = {
-    ...{ round: 0, turn, uses: [], step: "" },
+    ...{ round: 0, turn, uses: [], step: "", members: [] },
     get hasBegun() {
       return this.round > 0;
     },
@@ -128,6 +143,8 @@ function addFight() {
   Object.assign(fight, { system, round: 0, turn: null, apply: applyTo });
   Object.defineProperty(fight, "_source", { get: () => fight });
   documents.set(fight.uuid, fight);
+  globalThis.game.combats.contents.push(fight);
+  return fight;
 }
 
 const nextId = () => `request${(lastId += 1)}`;
@@ -160,9 +177,10 @@ beforeEach(() => {
     i18n: { localize: (key, data) => [key, data?.name, data?.count].join(" ") },
   });
   vi.stubGlobal("ui", { notifications: { warn: (text) => warnings.push(text) } });
-  vi.stubGlobal("CONFIG", { sounds: { dice: "dice.wav" } });
+  vi.stubGlobal("CONFIG", { sounds: { dice: "dice.wav" }, specialStatusEffects: { DEFEATED: "dead" } });
   addFight();
-  globalThis.game.combats.contents.push(fight);
+  registryWork = undefined;
+  told.length = 0;
   hero = addActor("hero", "character", { owners: ["player"], system: { actionDice: 0, actionDiceMax: 2 } });
   mate = addActor("mate", "character", { owners: ["mate"], system: { actionDice: 1, actionDiceMax: 2 } });
   foe = addActor("foe", "adversity");
@@ -260,10 +278,6 @@ describe("a turn", () => {
     await expect(take(heroIn, PLAYER)).rejects.toMatchObject(refusal("Blocked.defeated"));
     hero.system.isDefeated = false;
     await take(heroIn, PLAYER);
-    // Nobody has set a maximum: that is no defeat.
-    mate.system.health.max = 0;
-    mate.system.isDefeated = true;
-    expect(mateIn.isDefeated).toBe(false);
   });
 });
 
@@ -365,6 +379,35 @@ describe("ending a fight", () => {
     expect(foe.system).not.toHaveProperty("actionDice");
   });
 
+  it("leaves the pools and conditions of a unit that is in another running fight", async () => {
+    hero.effects = [{ id: "burning", active: true, statuses: new Set(["burning"]), flags: {} }];
+    await ask("startFight");
+    const first = fight;
+    addFight("g");
+    addCombatant(hero);
+    fight = first;
+    hero.system.strikeDice = 4;
+    // The other one has not begun, so nothing in it can need them.
+    globalThis.game.combats.contents[1].system.round = 1;
+    await ask("endFight");
+    expect([hero.system.strikeDice, hero.effects.length, mate.system.chargeDice]).toEqual([4, 1, 0]);
+    fight = globalThis.game.combats.contents[1];
+    globalThis.game.combats.contents.shift();
+    await ask("endFight");
+    expect([hero.system.strikeDice, hero.effects.length]).toEqual([0, 0]);
+  });
+
+  it("empties a unit whose other fight has not begun", async () => {
+    await ask("startFight");
+    const first = fight;
+    addFight("g");
+    addCombatant(hero);
+    fight = first;
+    hero.system.strikeDice = 4;
+    await ask("endFight");
+    expect(hero.system.strikeDice).toBe(0);
+  });
+
   it("changes nobody when it had not begun", async () => {
     await ask("endFight");
     expect(written).toEqual([
@@ -379,13 +422,13 @@ describe("a change by the GM", () => {
     await take(heroIn);
     written.length = 0;
   });
-  const settle = () => ask("settleFight", GM, { combat: fight.uuid });
+  const settle = (left) => ask("settleFight", GM, { combat: fight.uuid, left });
 
   it("ends the turn of a unit that is hidden, for good", async () => {
-    expect(fight.needsSettling).toBe(false);
+    expect(needsSettling(fight)).toBe(false);
     const before = seen();
     heroIn.hidden = true;
-    expect(fight.needsSettling).toBe(true);
+    expect(needsSettling(fight)).toBe(true);
     await settle();
     await settle();
     expect(written).toHaveLength(1);
@@ -394,12 +437,59 @@ describe("a change by the GM", () => {
     await expect(ask("cancelTurn", GM, before)).rejects.toMatchObject(refusal("MovedOn"));
   });
 
-  it("puts Foundry's own round and turn right, which any player can write", async () => {
-    Object.assign(fight, { round: 7, turn: 2 });
-    expect(fight.actingUnit.id).toBe(hero.uuid);
+  it.each([{ round: 7, turn: 2 }, { round: 7 }, { turn: 2 }])(
+    "puts Foundry's own round and turn right, which any player can write: %o",
+    async (wrong) => {
+      Object.assign(fight, wrong);
+      expect(needsSettling(fight)).toBe(true);
+      expect(fight.actingUnit.id).toBe(hero.uuid);
+      const { step } = fight.system;
+      await settle();
+      expect([fight.round, fight.turn, fight.system.step]).toEqual([1, 0, step]);
+    },
+  );
+
+  it("puts them right before the fight has begun too", async () => {
+    addFight("g");
+    addCombatant(hero);
+    expect(needsSettling(fight)).toBe(false);
+    fight.round = 3;
+    expect(needsSettling(fight)).toBe(true);
+    await settle();
+    expect([fight.round, fight.system.round]).toEqual([0, 0]);
+    expect(needsSettling(fight)).toBe(false);
+  });
+
+  it("follows a unit that changes side in its turn, though Foundry's numbers stay", async () => {
+    heroIn.token.disposition = -1;
+    hero.type = "adversity";
+    expect([fight.isInStep, needsSettling(fight)]).toEqual([true, true]);
+    await settle();
+    expect([fight.system.turn.side, needsSettling(fight)]).toEqual(["hostile", false]);
+  });
+
+  it("knows who is in the fight: who is added is, until a GM takes out its last combatant", async () => {
+    const all = [hero, mate, foe].map(({ uuid }) => uuid);
+    expect(fight.system.members).toEqual(all);
+    const late = addActor("late", "adversity");
+    addCombatant(addActor("goal", "goal"));
+    expect(needsSettling(fight)).toBe(false);
+    const lateIn = addCombatant(late);
+    expect(needsSettling(fight)).toBe(true);
     const { step } = fight.system;
     await settle();
-    expect([fight.round, fight.turn, fight.system.step]).toEqual([1, 0, step]);
+    expect(fight.system.members).toEqual([...all, late.uuid]);
+    expect([fight.system.step, needsSettling(fight)]).toEqual([step, false]);
+
+    const second = addCombatant(late);
+    fight.combatants.splice(fight.combatants.indexOf(lateIn), 1);
+    await settle([late.uuid]);
+    expect(fight.system.members).toContain(late.uuid);
+    fight.combatants.splice(fight.combatants.indexOf(second), 1);
+    // Its player took it out, so nobody says that it has left.
+    expect(needsSettling(fight)).toBe(false);
+    await settle([late.uuid]);
+    expect(fight.system.members).toEqual(all);
   });
 
   it("is not for players to ask for", async () => {
@@ -417,6 +507,120 @@ it("tells effects with a duration what Foundry's own turn does not", async () =>
   expect(refreshed).toEqual(["combatStart", "turnStart", "turnEnd", "turnStart"]);
 });
 
+describe("what comes after the write", () => {
+  it("does not keep the asker waiting", async () => {
+    registryWork = new Promise(() => {});
+    await ask("startFight");
+    await take(heroIn);
+    await ask("endTurn");
+    expect(refreshed).toHaveLength(3);
+  });
+
+  it("does not turn a step that is done into a failure", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    registryWork = Promise.reject(new Error("a module's effect"));
+    registryWork.catch(() => {});
+    await ask("startFight");
+    await take(heroIn);
+    await ask("endTurn");
+    await Promise.resolve();
+    expect([fight.actingUnit, warn.mock.calls.length]).toEqual([null, 3]);
+  });
+});
+
+describe("the turn events of Foundry", () => {
+  /** What Foundry does with a new round and turn before it calls the method. */
+  async function write(numbers) {
+    const prior = fight.current;
+    Object.assign(fight, numbers);
+    fight.current = { round: fight.round, turn: fight.turn };
+    for (const key in fight.previous) delete fight.previous[key];
+    Object.assign(fight.previous, prior);
+    await fight._manageTurnEvents();
+  }
+  const follow = () => write(fight.mirrorOf(fight.system));
+
+  beforeEach(async () => {
+    fight.current = { round: 0, turn: null };
+    fight.previous = { ...fight.current };
+    await ask("startFight");
+    await follow();
+    await take(heroIn);
+    await follow();
+  });
+
+  it("come with each step", () => {
+    expect(told).toEqual([
+      [
+        [0, null],
+        [1, null],
+      ],
+      [
+        [1, null],
+        [1, 0],
+      ],
+    ]);
+  });
+
+  it("do not come from numbers that somebody else wrote, nor from putting them right", async () => {
+    told.length = 0;
+    for (const wrong of [{ round: 1e9 }, { round: 1, turn: 2 }, { round: 0, turn: null }]) await write(wrong);
+    expect(told).toEqual([]);
+    await follow();
+    // From the same to the same, which is no event for Foundry.
+    expect(told).toEqual([
+      [
+        [1, 0],
+        [1, 0],
+      ],
+    ]);
+  });
+
+  it("do not come either when the page was loaded in the middle of the fight", async () => {
+    const loaded = addFight("g");
+    addCombatant(hero);
+    await ask("startFight");
+    fight.current = { round: 1, turn: null };
+    fight.previous = { ...fight.current };
+    told.length = 0;
+    await write({ round: 1e9 });
+    await follow();
+    expect([loaded.isInStep, told]).toEqual([
+      true,
+      [
+        [
+          [1, null],
+          [1, null],
+        ],
+      ],
+    ]);
+  });
+
+  it("come once for a step that also puts them right", async () => {
+    told.length = 0;
+    await write({ round: 1e9 });
+    await ask("endTurn");
+    await follow();
+    expect(told).toEqual([
+      [
+        [1, 0],
+        [1, null],
+      ],
+    ]);
+  });
+
+  it("leave effects alone while the numbers are wrong", async () => {
+    refreshed.length = 0;
+    fight.apply = function (update) {
+      applyTo.call(this, update);
+      // A player's own write comes right after.
+      this.round = 1e9;
+    };
+    await ask("endTurn");
+    expect([fight.actingUnit, refreshed]).toEqual([null, []]);
+  });
+});
+
 describe("using a card in a fight", () => {
   const card = (actor, type = "power", times = null, per = "turn") => ({
     ...{ uuid: `${actor.uuid}.Item.${type}`, name: type, type, system: { useLimit: { times, per } } },
@@ -429,7 +633,6 @@ describe("using a card in a fight", () => {
   };
 
   it("needs the turn, a reaction only that somebody has it", async () => {
-    expect(may(heroIn, card(hero))).toBeNull();
     await ask("startFight");
     expect(may(heroIn, card(hero))).toEqual(refusal("NobodyActs"));
     expect(may(heroIn, card(hero, "reaction"))).toEqual(refusal("NobodyActs"));
@@ -439,12 +642,31 @@ describe("using a card in a fight", () => {
     expect(may(mateIn, card(mate))).toBeNull();
   });
 
-  it("is free for a unit that is in no fight", async () => {
+  it("needs a fight that has begun, and the unit in it", async () => {
+    expect(may(heroIn, card(hero, "reaction"))).toEqual(refusal("NoFight"));
     await ask("startFight");
     const bystander = addActor("bystander", "character");
     const being = { id: bystander.uuid, actor: bystander };
-    expect(mayActNow(being, card(bystander, "power", 1))).toBeNull();
-    expect(recordUse(being, card(bystander, "power", 1))).toEqual([]);
+    expect(mayActNow(being, card(bystander, "power", 1))).toEqual(refusal("NoFight"));
+  });
+
+  it("is not for the knocked out, by wounds or by either mark, not even in their own turn", async () => {
+    await ask("startFight");
+    await take(heroIn);
+    const all = () => ["power", "reaction"].map((type) => may(heroIn, card(hero, type)));
+    const refused = Array(2).fill(refusal("KnockedOut"));
+    hero.system.isDefeated = true;
+    expect(all()).toEqual(refused);
+    hero.system.isDefeated = false;
+    heroIn.defeated = true;
+    expect(all()).toEqual(refused);
+    heroIn.defeated = false;
+    hero.effects = [{ id: "dead", active: true, statuses: new Set(["dead"]), flags: {} }];
+    expect(all()).toEqual(refused);
+    hero.effects = [];
+    // The mark on somebody else.
+    mateIn.defeated = true;
+    expect(all()).toEqual([null, null]);
   });
 
   it("counts up to the limit, and a cancelled turn gives its uses back", async () => {
@@ -474,19 +696,59 @@ describe("using a card in a fight", () => {
     expect(fight.system.uses.filter(({ item }) => item === limited.uuid)).toHaveLength(1);
   });
 
-  it("goes by the fight that lets it, for a unit that is in two", async () => {
+  it("loses no use when what is cancelled is the choice of a side", async () => {
+    await ask("startFight");
+    await take(heroIn);
+    use(heroIn, card(hero, "power", 1, "fight"));
+    await ask("endTurn");
+    const { uses } = fight.system;
+    await ask("cancelTurn");
+    expect(uses).toHaveLength(1);
+    expect(fight.system.uses).toEqual(uses);
+  });
+
+  it("needs every fight the unit is in to let it, and counts in all of them", async () => {
+    const limited = card(hero, "power", 1, "fight");
+    await ask("startFight");
+    await take(mateIn);
+    const first = fight;
+    // A second one, where the hero acts.
+    const second = addFight("g");
+    const heroInSecond = addCombatant(hero);
+    await ask("startFight");
+    expect(may(heroIn, card(hero, "reaction"))).toEqual(refusal("NobodyActs"));
+    await take(heroInSecond);
+    expect(may(heroIn, limited)).toEqual(refusal("SomebodyElse"));
+    globalThis.game.combats.contents.reverse();
+    expect(may(heroIn, limited)).toEqual(refusal("SomebodyElse"));
+
+    fight = first;
+    await ask("endTurn");
+    await ask("nextRound");
+    await take(heroIn);
+    use(heroIn, limited);
+    expect([first, second].map(({ system }) => system.uses.length)).toEqual([1, 1]);
+    expect(may(heroIn, limited)).toMatchObject({ key: "ANIMAPRIME.Turn.UsedUp.fight" });
+  });
+
+  it("knows a unit whose player has taken it out of the fight", async () => {
     const limited = card(hero, "power", 1, "fight");
     await ask("startFight");
     await take(heroIn);
-    const first = fight;
-    addFight();
-    fight.uuid = "Combat.g";
-    documents.set(fight.uuid, fight).set(first.uuid, first);
-    globalThis.game.combats.contents.unshift(fight);
-    addCombatant(hero);
-    await ask("startFight");
-    expect(may(heroIn, limited)).toBeNull();
-    expect(recordUse(unit(heroIn), limited).map(({ document }) => document)).toEqual([first]);
+    use(heroIn, limited);
+    await ask("endTurn");
+    await take(foeIn);
+    const being = unit(heroIn);
+    fight.combatants.splice(fight.combatants.indexOf(heroIn), 1);
+    await ask("settleFight", GM, { combat: fight.uuid });
+    expect(mayActNow(being, limited)).toEqual(refusal("SomebodyElse"));
+    expect(mayActNow(being, card(hero, "reaction"))).toBeNull();
+    // Back in and at turn, it still has used its card.
+    const again = addCombatant(hero);
+    await ask("endTurn");
+    await ask("nextRound");
+    await take(again);
+    expect(may(again, limited)).toMatchObject({ key: "ANIMAPRIME.Turn.UsedUp.fight" });
   });
 
   it("writes nothing down for a card without a limit", async () => {
@@ -509,6 +771,10 @@ describe("the tracker", () => {
     fight.prepareDerivedData();
     expect(fight.turns).toEqual([mateIn, foeIn, heroIn, late, ally, goal]);
     expect(fight.turns[fight.turn]).toBe(foeIn);
+  });
+
+  it("tells nobody that they are next, which only the side decides", () => {
+    expect(fight.nextCombatant).toBeNull();
   });
 
   it("marks a combatant that players see, when the unit has a hidden one too", async () => {

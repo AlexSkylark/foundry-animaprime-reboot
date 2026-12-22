@@ -46,9 +46,12 @@ const FIELDS = {
 };
 const NUMBERS = ["cost", "sdl", "targets"];
 
-it("lets only a GM mark a card as the basic maneuver", () => {
+it("lets only a GM say which card is the basic maneuver, and which can bring back the knocked out", () => {
   const manifest = JSON.parse(fs.readFileSync(new URL("../../system.json", import.meta.url), "utf8"));
-  expect(manifest.documentTypes.Item.maneuver.gmOnlyFields).toEqual(["basicManeuver"]);
+  for (const type of ACTION_TYPES) {
+    const marks = type === "maneuver" ? ["basicManeuver", "raisesFallen"] : ["raisesFallen"];
+    expect(manifest.documentTypes.Item[type].gmOnlyFields, type).toEqual(marks);
+  }
 });
 
 it("finds the shipped cards", () => {

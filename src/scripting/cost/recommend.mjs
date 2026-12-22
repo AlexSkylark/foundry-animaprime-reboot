@@ -98,7 +98,13 @@ export function recommendCost(card, owner) {
   const boosted = list(system.actionTypes);
   const isManeuver =
     type === "maneuver" || (type === "boost" && boosted.length > 0 && boosted.every((id) => id === "maneuver"));
-  const pricer = new Pricer({ type, isManeuver, targets: read.targets, targetSide: read.targetSide });
+  const pricer = new Pricer({
+    type,
+    raisesFallen: system.raisesFallen === true,
+    isManeuver,
+    targets: read.targets,
+    targetSide: read.targetSide,
+  });
 
   const corrections = new Map(list(costing.corrected).map((correction) => [correction.line, correction]));
   const correct = (line) => corrected(line, corrections.get(line.id));

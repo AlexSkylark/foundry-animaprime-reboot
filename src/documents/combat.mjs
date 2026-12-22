@@ -1,4 +1,4 @@
-import { actingId, choosingSide, settle, takeTurnBlocker } from "../rules/turn-order.mjs";
+import { actingId, choosingSide, takeTurnBlocker } from "../rules/turn-order.mjs";
 import { turnUnits, unitOfCombatant } from "./units.mjs";
 
 /** Where a combatant that has not acted stands: characters and vehicles of the friendly side, allies, the others, goals. */
@@ -62,18 +62,15 @@ export class AnimaPrimeCombat extends foundry.documents.Combat {
    * @returns {{ round: number, turn: number|null }}
    */
   mirrorOf({ round, turn }) {
-    if (!round || turn.acting === null) return { round, turn: null };
     const order = this.combatants.contents.sort(compareIn(turn));
     const place = order.findIndex((one) => !one.hidden && unitOfCombatant(one)?.id === turn.acting);
     return { round, turn: place < 0 ? null : place };
   }
 
-  /** Whether the record must follow a change of the units, or Foundry's numbers the record. See `settleFight`. */
-  get needsSettling() {
-    const { hasBegun, round, turn } = this.system;
-    if (hasBegun && settle(turn, turnUnits(this)).turn !== turn) return true;
-    const mirror = this.mirrorOf({ round, turn });
-    return this._source.round !== mirror.round || (this._source.turn ?? null) !== mirror.turn;
+  /** Whether Foundry's numbers are those of the record. Any player can write others, until `settleFight` puts them right. */
+  get isInStep() {
+    const { round, turn } = this.mirrorOf(this.system);
+    return this._source.round === round && (this._source.turn ?? null) === turn;
   }
 
   /* -------------------------------------------- */
@@ -89,6 +86,26 @@ export class AnimaPrimeCombat extends foundry.documents.Combat {
   prepareDerivedData() {
     super.prepareDerivedData();
     this.turns?.sort(this._sortCombatants);
+  }
+
+  /** The numbers whose turn events have happened. */
+  #told;
+
+  /**
+   * Foundry goes through every turn since the numbers before, and ends the effects whose time is over. Not for numbers that
+   * are not true, nor on the way back from them. @override
+   */
+  async _manageTurnEvents() {
+    this.#told ??= { ...this.previous };
+    if (!this.isInStep) return;
+    this.previous = this.#told;
+    this.#told = this.current;
+    await super._manageTurnEvents();
+  }
+
+  /** For the sound "next up". Who is next is not known before a side has chosen. @override */
+  get nextCombatant() {
+    return null;
   }
 
   /* -------------------------------------------- */

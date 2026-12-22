@@ -159,6 +159,7 @@ Observed for WP-016 with the installed client classes of 14.371 in Node, without
 
 - `Combat#setupTurns` hands `_sortCombatants` to `sort` without `this`, and runs again only when `combatants` changed. An order that depends on `system` needs a sort in `prepareDerivedData`.
 - The lifecycle callbacks and the expiry events `turnStart` and `turnEnd` come from a change of `round` or `turn`. With `turn` null in between, Foundry reports neither the end of a turn nor the start of the first one of a round: call `ActiveEffect.registry.refresh("turnStart", { combat })` oneself. `roundEnd` and `roundStart` effects expire already when a fight begins.
+- `Combat#_manageTurnEvents` walks through every turn between `previous` and `current` on the active GM's client, and effects end on the way. Any player can write `round` and `turn`, so a false number ends effects for good, and a large one blocks the page. `ActiveEffect.registry.refresh`, with any event, also ends whatever is over by the `round` of the moment. Read in the source of 14.371 and seen with its classes in Node, not in a running Foundry (WP-016).
 - `ActiveEffect#isTemporary` is true only with an expiry or a finite duration. In v11 every effect with a status was temporary; now a condition without a duration is not.
 - The hooks `create…`, `update…` and `deleteActiveEffect` run before the token of the actor has its new values, `disposition` for one. Both happen without a pause, so a microtask later all is up to date.
 - Deleting a Combat refreshes `combatEnd` by itself. Effects deleted before it in the same `modifyBatch` are gone by then.
@@ -206,6 +207,21 @@ Ask one specific user something — e.g. offer a reaction to its owner, or confi
 ### 3.7 Not needed, but be aware
 
 CombatantGroup documents (✔ R13.338) could model factions; token turn markers (✔ R13.332) highlight the acting unit for free; Scene Regions replaced measured templates (✔ R14.352) should zones ever be modelled; ProseMirror is the only rich text editor.
+
+### 3.8 Actors, their tokens and their names (WP-017)
+
+Read in the installed 14.371 client, and seen with its client classes in Node against an imitated server; not yet in a running Foundry:
+
+- Renaming an actor changes nothing else: neither its prototype nor its tokens. A duplicate is called "Goblin (Copy)", its prototype still "Goblin".
+- An unlinked token that is created under another name than its actor's, "Goblin (2)" for one, gets that name in `delta.name` too. So `delta.name` does not mean that somebody renamed the copy.
+- A combatant shows a new token name only once the combat is prepared again: `name` is filled in when it is empty, and then stays.
+- `_preCreate(data)` of an actor gets only what the creator asked for, `prototypeToken` without defaults. A copy, an import and `Actor.create(new Actor(…))` bring all of it.
+- `WorldCollection#fromCompendium` drops `sort` unless told `clearSort: false`. Items made from compendium data keep it if one copies the data oneself.
+- The world setting `prototypeTokenOverrides` has the last word over what `_preCreate` writes. The part for one actor type does not reach a new actor before the page is loaded again.
+- Creating and deleting items of an actor, of an unlinked copy too, and an update of the actor go into one `modifyBatch`.
+- Replacing an item of a base actor leaves a copy that had changed that item with both: its changed one is now a card of its own.
+- `createItem` is not called for the items an actor is created with; `updateActor` is called for a copy when its delta changes, `createActor` never.
+- `gmOnlyFields`: on creation by a player the value is dropped (read in the server code), so a player's duplicate of an actor loses them.
 
 ## 4. Rules for new code
 

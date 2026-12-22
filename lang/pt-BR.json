@@ -56,6 +56,11 @@
       "SideNotGM": "Só um Mestre pode mudar o lado de alguém.",
       "WrongSide": "Não é possível ficar desse lado. Personagens nunca mudam de lado."
     },
+    "Basics": {
+      "Locked": "Só um Mestre pode restaurar as ações básicas, a não ser que libere esta ficha para você.",
+      "None": "Este tipo de ator não tem ações básicas.",
+      "Changed": "As ações básicas deste ator mudaram nesse meio-tempo, por isso nada foi substituído. Confira de novo."
+    },
     "Range": {
       "short": "Curto",
       "long": "Longo"
@@ -66,6 +71,7 @@
       "fight": "Luta"
     },
     "Target": {
+      "fallen": "Um dos alvos está a nocaute. Só uma carta capaz de trazer de volta quem está a nocaute pode mirar nele.",
       "completed": "Este objetivo já foi concluído. O Mestre pode reabri-lo.",
       "self": "Uma unidade não pode apoiar a si mesma: este estilo precisa de outra.",
       "none": "Esta ação precisa de um alvo. Marque um antes.",
@@ -75,6 +81,8 @@
     },
     "Turn": {
       "Take": "Assumir turno",
+      "NoFight": "Cartas só são usadas em combate. Fora dele, use traços e habilidades.",
+      "KnockedOut": "Esta unidade está a nocaute e não pode usar cartas.",
       "NobodyActs": "Ninguém assumiu o turno ainda. Uma unidade precisa assumi-lo primeiro.",
       "SomebodyElse": "É o turno de outra unidade. Agora só é possível usar reações.",
       "UsedUp": {
@@ -85,7 +93,7 @@
       "Blocked": {
         "unknownCombatant": "Esta unidade não está no combate.",
         "hidden": "Esta unidade está oculta e por isso não assume turnos.",
-        "defeated": "Esta unidade está derrotada e não pode assumir o turno.",
+        "defeated": "Esta unidade está a nocaute e não pode assumir o turno.",
         "alreadyActed": "Esta unidade já agiu nesta rodada.",
         "turnInProgress": "O turno de outra unidade ainda está em andamento.",
         "wrongSide": "Agora é a vez do outro lado.",
@@ -134,6 +142,8 @@
       "UnknownGone": "Um alvo que os jogadores não viam não está mais em jogo e não recebe nada desta rolagem.",
       "GoalCompleted": "{name} foi concluído nesse meio-tempo, então esta rolagem não muda nada nele.",
       "UnknownCompleted": "Um objetivo que os jogadores não viam foi concluído nesse meio-tempo, então esta rolagem não muda nada nele.",
+      "UnitFallen": "{name} foi a nocaute nesse meio-tempo e não recebe nada desta rolagem.",
+      "UnknownFallen": "Um alvo que os jogadores não viam foi a nocaute nesse meio-tempo e não recebe nada desta rolagem.",
       "Blind": "Rolagem às cegas: só o Mestre vê o cartão e decide sobre ele.",
       "DiceCut": "{name}: {count} dados ficaram de fora, porque nenhuma rolagem passa de 200 contra um alvo."
     },
@@ -211,6 +221,7 @@
       "Hampered": "{target}: −{count} progresso",
       "NotHampered": "{target}: nada foi atrapalhado.",
       "Skipped": {
+        "fallen": "{target} foi a nocaute nesse meio-tempo: nada foi aplicado.",
         "gone": "{target} não está mais em jogo: nada foi aplicado.",
         "completed": "{target} foi concluído nesse meio-tempo: nada foi aplicado.",
         "owner": "A unidade que rolou não está mais em jogo: ela não ganhou nada."
@@ -282,7 +293,7 @@
         "dice": "dados de bônus na rolagem",
         "modifier": "modificador fixo",
         "boost": "um reforço armado é perdido",
-        "revive": "trazer de volta quem foi derrotado, ferimentos curados",
+        "revive": "trazer de volta quem está a nocaute, ferimentos curados",
         "lostTurn": "turnos perdidos pelo alvo",
         "extraTurn": "turnos extras",
         "weakness": "fraqueza a um tipo de dano",

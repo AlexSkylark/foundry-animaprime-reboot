@@ -46,12 +46,14 @@ The script and exact steps are in `work/packages/WP-016-combat-documents.md`.
 | C1 | `wp016.rounds()` as GM, with `wp016.watch()` on every page | The rows of the package's table; `wp016.watched` ends the same on every page | WP-016 |
 | C2 | The same with a second GM connected, and once more after the active GM left | One card, one start of turn, one countdown for each; the numbers as in C1 | WP-016 |
 | C3 | Tracker as a player: "Take turn", end and cancel one's own turn; another's; the first of a round | The button stands only at units that may go and are one's own; refusals with a text, nothing written | WP-016, 036 |
-| C4 | A card out of turn, a reaction in and out of a turn, a limited card once too often, in both languages | Refused before the dialog, with the reason; charge and uses as before | WP-016, 039 |
+| C4 | A card outside a fight and out of turn, a reaction in and out of a turn, a limited card once too often, in both languages | Refused before the dialog, with the reason; charge and uses as before | WP-016, 039 |
 | C5 | A hidden adversity takes its turn with _doomed_; look at tracker and chat as a player | Neither its name nor a card; the GM has both. A refusal does not name it | WP-016, 036 |
 | C6 | Reload a player's and the GM's page in a running turn; ask for the last step again under its old id | The turn, the order and the uses are as before; the repeat changes nothing | WP-016 |
-| C7 | As a player in the console, `combat.update({ round: 9, turn: 3 })`, and `{ "system.round": 9 }` | The first is put right within a moment, no turn starts; the second is refused by the server | WP-016 |
+| C7 | As a player in the console, `combat.update({ round: 1e9, turn: 3 })`, and `{ "system.round": 9 }` | The first is put right within a moment, no turn starts, no page hangs, no effect with a duration ends; the second is refused by the server | WP-016 |
 | C8 | Two GMs press _End turn_ at the same moment | One turn ends; the other GM reads that the fight has moved on | WP-016 |
 | C9 | End the fight with Foundry's button | It asks; then pools 0, conditions gone, an effect without a duration stays, the fight is gone, in one request | WP-016 |
+| C10 | A unit with all wounds: its own cards, cards aimed at it, one with `raisesFallen`, a roll that waits while it falls, in both languages | Refused before the dialog, with the reason; the one card goes through; the roll says that the unit took nothing more | WP-016, 022 |
+| C11 | A player takes the own unit out of the fight (`wp016.leave()`) and uses cards; then a GM does | For the player nothing changes: out of turn is refused, limits count. After the GM the unit is out: no card at all | WP-016 |
 
 ## D. Conditions (WP-016, 019)
 
@@ -140,3 +142,17 @@ The script and exact steps are in `work/packages/WP-014-action-pipeline.md`.
 | K15 | The options dialog with 1, 2 and 5 targets, on a page 934 px high and a low one; make the page lower while it is open | Opens at the top; only the fields scroll, by wheel too; _Use_ always in sight | WP-014, 037 |
 | K16 | Too many dice in the dialog, corrected, then used; Escape after a refusal | It stays open with the reason and every choice kept; then the card as chosen; Escape spends nothing | WP-014, 037 |
 | K17 | K6 again, and a maneuver whose character is deleted while it waits | The card says for everybody who took nothing and why, also after a reload; the other targets as before | WP-014 |
+
+## L. New actors, copies and names (WP-017 now)
+
+The script, the exact steps and the expected output are in `work/packages/WP-017-actor-token-lifecycle.md`.
+
+| # | Step | Expect | From |
+| --- | --- | --- | --- |
+| L1 | GM creates an actor of every type | Token settings and basic cards by the package's table | WP-017 |
+| L2 | Duplicate a character, export it to a compendium, import it; create an ally in the compendium | 7 cards each; none inside the compendium, 7 after the import | WP-017 |
+| L3 | The same with a second GM, and a GM with two windows | 7 cards, not 14 | WP-017 |
+| L4 | A player creates an actor while no GM is connected, then a GM joins; the player drags the basic maneuver in | The cards come with the GM; the maneuver gets its mark | WP-017 |
+| L5 | Delete all cards of an actor, reload | It stays without | WP-017 |
+| L6 | Rename actors and unlinked copies, on several scenes and in a fight | Tokens, combatants and prototype follow, on every page; a name of its own stays | WP-017 |
+| L7 | `restoreBasics` as GM and as a player, on a locked and an open sheet, and twice with the same ids | Done; refused while locked; the repeat reads that the actions have changed | WP-017, 032 |

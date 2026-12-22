@@ -148,6 +148,8 @@ Run after I1 to I3, whose steps are in [WP-025](WP-025-tokens-actors-and-sides.m
 7. **J5:** pop the chat out and look; switch the player to Portuguese, reload, look; then in the player's console `Hooks.on("renderChatMessageHTML", (m, html) => console.log(m.type, Boolean(html.querySelector(".chat-card"))))` and let the GM update a card: `true`.
 8. `await wp015.cleanup()`, delete `dist/wp015-probe.mjs`, `npm run build`.
 
+Since WP-016 the system no longer offers `game["animaprime-reboot"].rules`: to run this again, take the three pool functions from `src/rules`.
+
 ```js
 globalThis.wp015 = {
   type: (type, system, more = {}) => ({

@@ -56,6 +56,11 @@
       "SideNotGM": "Only a Gamemaster may change sides.",
       "WrongSide": "This cannot be on that side. Characters never change sides."
     },
+    "Basics": {
+      "Locked": "Only a Gamemaster may restore the basic actions, unless they unlock this sheet for you.",
+      "None": "This kind of actor has no basic actions.",
+      "Changed": "The basic actions of this actor have changed in the meantime, so nothing was replaced. Look again."
+    },
     "Range": {
       "short": "Short",
       "long": "Long"
@@ -66,6 +71,7 @@
       "fight": "Fight"
     },
     "Target": {
+      "fallen": "A target is knocked out. Only a card that can bring back the knocked out can be aimed at it.",
       "completed": "This goal is already completed. The Gamemaster can reopen it.",
       "self": "A unit cannot support itself: this style needs somebody else.",
       "none": "This action needs a target. Mark one first.",
@@ -75,6 +81,8 @@
     },
     "Turn": {
       "Take": "Take turn",
+      "NoFight": "Cards are used in a fight only. Outside one, use traits and skills.",
+      "KnockedOut": "This unit is knocked out, so it cannot use cards.",
       "NobodyActs": "Nobody has taken the turn yet. A unit has to take it first.",
       "SomebodyElse": "It is another unit's turn. Only reactions can be used now.",
       "UsedUp": {
@@ -85,7 +93,7 @@
       "Blocked": {
         "unknownCombatant": "This unit is not in the fight.",
         "hidden": "This unit is hidden, so it takes no turn.",
-        "defeated": "This unit is defeated and cannot take a turn.",
+        "defeated": "This unit is knocked out and cannot take a turn.",
         "alreadyActed": "This unit has already acted in this round.",
         "turnInProgress": "Another unit's turn is still in progress.",
         "wrongSide": "The other side goes now.",
@@ -134,6 +142,8 @@
       "UnknownGone": "A target that players did not see is no longer there and takes nothing from this roll.",
       "GoalCompleted": "{name} was completed in the meantime, so this roll changes nothing for it.",
       "UnknownCompleted": "A goal that players did not see was completed in the meantime, so this roll changes nothing for it.",
+      "UnitFallen": "{name} was knocked out in the meantime and takes nothing from this roll.",
+      "UnknownFallen": "A target that players did not see was knocked out in the meantime and takes nothing from this roll.",
       "Blind": "Blind roll: only the Gamemaster sees the card and decides about it.",
       "DiceCut": "{name}: {count} dice were left out, because no roll has more than 200 at one target."
     },
@@ -211,6 +221,7 @@
       "Hampered": "{target}: −{count} progress",
       "NotHampered": "{target} was not hampered.",
       "Skipped": {
+        "fallen": "{target} was knocked out in the meantime: nothing was applied.",
         "gone": "{target} is no longer there: nothing was applied.",
         "completed": "{target} was completed in the meantime: nothing was applied.",
         "owner": "The unit that rolled is no longer there: it gained nothing."
@@ -282,7 +293,7 @@
         "dice": "bonus dice for the roll",
         "modifier": "flat modifier",
         "boost": "an armed boost is lost",
-        "revive": "bring back a defeated unit, wounds healed",
+        "revive": "bring back a unit that is knocked out, wounds healed",
         "lostTurn": "turns lost by the target",
         "extraTurn": "extra turns",
         "weakness": "weakness to a damage type",

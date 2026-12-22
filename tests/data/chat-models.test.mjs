@@ -68,7 +68,7 @@ describe("a card refuses what no roll can give", () => {
   it("another reason for taking nothing than those there are, and leaves it out when there is none", () => {
     for (const path of ["maneuver", "maneuver.target", "strike.targets.element", "achievement.target"]) {
       const { required, choices, initial } = at(`${path}.skipped`);
-      expect([required, choices, initial]).toEqual([false, ["gone", "completed"], undefined]);
+      expect([required, choices, initial]).toEqual([false, ["gone", "completed", "fallen"], undefined]);
     }
   });
 

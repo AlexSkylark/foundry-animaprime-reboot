@@ -38,6 +38,7 @@ import {
 } from "../data/roll-record.mjs";
 import { CONDITIONS, chargeCost, conditionStrength } from "../rules/conditions.mjs";
 import { MAX_POOL_DICE } from "../rules/dice.mjs";
+import { isBarredByFallen } from "../rules/fallen.mjs";
 import { goalAfterAchievement } from "../rules/goals.mjs";
 import { resolveLuck } from "../rules/luck.mjs";
 import { STYLE_TARGETS, maneuverPool, ownerAfterManeuver, targetAfterManeuver } from "../rules/maneuver.mjs";
@@ -212,11 +213,24 @@ const SKIPPED = {
   gone: (name) => (name ? { key: `${ACTION}UnitGone`, data: { name } } : { key: `${ACTION}UnknownGone` }),
   completed: (name) =>
     name ? { key: `${ACTION}GoalCompleted`, data: { name } } : { key: `${ACTION}UnknownCompleted` },
+  fallen: (name) => (name ? { key: `${ACTION}UnitFallen`, data: { name } } : { key: `${ACTION}UnknownFallen` }),
 };
 
 /**
+ * Why somebody a card was aimed at takes nothing of its roll any more.
+ * @param {object} system  Of the card.
+ * @param {Being|null} target  As it is now.
+ * @returns {import("../data/roll-record.mjs").Skipped|undefined}
+ */
+function reasonToSkip({ raisesFallen }, target) {
+  if (!target) return "gone";
+  if (target.pools.completed) return "completed";
+  return isBarredByFallen([target], raisesFallen) ? "fallen" : undefined;
+}
+
+/**
  * Applies what the card says came of the roll to the numbers as they are now. A being that is gone takes nothing, nor
- * does a goal that was completed meanwhile; nothing is refunded.
+ * does one that was knocked out meanwhile, or a goal that was completed; nothing is refunded.
  * @param {ReturnType<typeof openLedger>} ledger
  * @param {string} type  Of the message.
  * @param {object} system
@@ -226,18 +240,16 @@ const SKIPPED = {
  */
 function applyOutcome(ledger, type, system, owner, targets) {
   const skipped = [];
-  const onGoal = (goal, change) => {
-    if (ledger.pools(goal).completed) skipped[0] = "completed";
-    else ledger.change(goal, change({ ...ledger.pools(goal), repeatable: goal.repeatable }));
-  };
+  targetsOf(type, system).forEach((_record, i) => {
+    const reason = reasonToSkip(system, targets[i]);
+    if (reason) skipped[i] = reason;
+  });
+  const onGoal = (goal, change) => ledger.change(goal, change({ ...ledger.pools(goal), repeatable: goal.repeatable }));
 
   if (type === "strike") {
     system.targets.forEach((record, i) => {
+      if (skipped[i]) return;
       const target = targets[i];
-      if (!target) {
-        skipped[i] = "gone";
-        return;
-      }
       const outcome = readStrike(record);
       const pools = ledger.pools(target);
       const after = poolsAfterStrike(pools, outcome);
@@ -252,22 +264,20 @@ function applyOutcome(ledger, type, system, owner, targets) {
     });
   }
 
-  if (type === "achievement") {
+  if (type === "achievement" && !skipped[0]) {
     const outcome = readAchievement(system.target);
-    if (targets[0]) onGoal(targets[0], (goal) => goalAfterAchievement(goal, outcome));
-    else skipped[0] = "gone";
+    onGoal(targets[0], (goal) => goalAfterAchievement(goal, outcome));
   }
 
   if (type === "maneuver") {
     const outcome = readManeuver(system);
     // Only a GM can commit for a unit that is gone, and knows it is.
     if (owner) ledger.change(owner, ownerAfterManeuver(ledger.pools(owner), outcome));
-    if (system.target) {
+    if (system.target && !skipped[0]) {
       const { hampering } = system.target;
       const [target] = targets;
       const change = (pools) => targetAfterManeuver(pools, outcome.targetEffect, hampering);
-      if (!target) skipped[0] = "gone";
-      else if (target.type === "goal") onGoal(target, change);
+      if (target.type === "goal") onGoal(target, change);
       else ledger.change(target, change(ledger.pools(target)));
     }
   }
@@ -331,6 +341,7 @@ export function prepareAction({ card, owner, targets, choices }) {
         pay(ledger);
         const { uuid: item, name, img } = card;
         const system = { state: "pending", ...actedBy(owner), item, name, img, charge, ...record(faces) };
+        if (card.raisesFallen) system.raisesFallen = true;
         if (pools.length && canStillReroll(ledger, owner)) {
           return { type, system, changes: ledger.changes(), notices: [] };
         }
@@ -450,6 +461,9 @@ export function prepareReroll({ type, system, owner, targets }) {
     const missing = targets.findIndex((target) => !target);
     if (missing >= 0) return { refused: SKIPPED.gone(targetsOf(type, system)[missing].name) };
     if (hasCompletedGoal(targets.map(asTarget))) return { refused: { key: "ANIMAPRIME.Target.completed" } };
+    // With others left the roll still matters.
+    if (targets.every((target) => reasonToSkip(system, target)))
+      return { refused: SKIPPED.fallen(targetsOf(type, system)[0].name) };
   }
   return {
     roll: {

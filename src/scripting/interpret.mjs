@@ -1,5 +1,6 @@
 /** Runs a script on plain values and returns what should happen. It changes nothing it is given. */
 import { conditionStrength } from "../rules/conditions.mjs";
+import { hasAllWounds } from "../rules/fallen.mjs";
 import { threatReadout } from "../rules/readouts.mjs";
 import { effectiveDefense } from "../rules/strike.mjs";
 import { poolsAfterWound } from "../rules/wounds.mjs";
@@ -26,9 +27,11 @@ import { validateScript } from "./validate.mjs";
  * @property {Iterable<string>} conditions  Ids of the conditions it is under.
  * @property {Record<string, number>} [strengths]  Of those conditions that have a number, by id.
  * @property {import("../rules/sides.mjs").Side} [side]
+ * @property {boolean} [isFallen]       It is knocked out. Its wounds say so by themselves, the GM's mark has to be told.
  *
  * @typedef {object} Context
  * @property {string} actionType        Type of the card the script is on; "boost" for a boost's, whatever it boosts.
+ * @property {boolean} [raisesFallen]  Whether that card can bring back the knocked out. Of a boost and its action, each its own.
  * @property {Unit} self
  * @property {Unit[]} targets
  * @property {Unit[]} [units]           Everyone in the fight, the user included, no goals. The fallen may be in it: they are
@@ -57,9 +60,11 @@ import { validateScript } from "./validate.mjs";
  * @property {number[]} extraWounds     Wounds to add if the strike hits.
  * @property {number[]} abilityFactor   What to multiply the ability dice by; a weakness makes it 2 anyway.
  * @property {string[]} disarmed        Units whose armed boost is lost.
+ * @property {string[]} raised          Units brought back: the GM's defeat mark on them has to go, wherever it is.
  * @property {{ text: string, target: number|null }[]} notes  `target` is an index, for a note inside `forEachTarget`.
  * @property {{ path: (string|number)[], unit: string }[]} skipped  Pool changes left out because the unit does not
- *   have that pool, or the amount depends on a number that does not exist.
+ *   have that pool, or the amount depends on a number that does not exist, or a healing left out because the unit is
+ *   knocked out and the card cannot bring it back.
  */
 
 const KEY = "ANIMAPRIME.Script.Result.";
@@ -118,7 +123,7 @@ export function runScript(script, slot, context) {
 /** A result without any effect. */
 const ended = (status, message, path, problems = []) => ({
   ...{ status, message, path, problems, roll: null },
-  ...{ changes: [], conditions: [], notes: [], skipped: [], disarmed: [] },
+  ...{ changes: [], conditions: [], notes: [], skipped: [], disarmed: [], raised: [] },
   ...Object.fromEntries(ROLL_CHANGES.map(({ id }) => [id, []])),
 });
 
@@ -128,7 +133,7 @@ const ended = (status, message, path, problems = []) => ({
  * @param {RunResult} result
  * @returns {Context}
  */
-export function advance(context, { changes, conditions }) {
+export function advance(context, { changes, conditions, raised }) {
   const update = (unit) => {
     const system = structuredClone(unit.system);
     for (const change of changes) {
@@ -143,7 +148,8 @@ export function advance(context, { changes, conditions }) {
       if (change.active) held.set(change.condition, change.strength);
       else held.delete(change.condition);
     }
-    return { ...unit, system, conditions: [...held.keys()], strengths: Object.fromEntries(held) };
+    const isFallen = Boolean(unit.isFallen) && !raised.includes(unit.id);
+    return { ...unit, system, conditions: [...held.keys()], strengths: Object.fromEntries(held), isFallen };
   };
   const [self, targets, units] = [[context.self], context.targets, context.units ?? []].map((list) => list.map(update));
   return { ...context, self: self[0], targets, units };
@@ -159,8 +165,8 @@ const conditionsOf = ({ conditions, strengths }) =>
 
 /** Executes valid, completed blocks against working copies of the units' numbers. */
 class Run {
-  constructor(slot, { actionType, boosted, self, targets, units, round = null, rolls, faces }) {
-    Object.assign(this, { slot, self, targets, fighters: units ?? [], round, rolls: rolls ?? [], faces });
+  constructor(slot, { actionType, boosted, raisesFallen = false, self, targets, units, round = null, rolls, faces }) {
+    Object.assign(this, { slot, raisesFallen, self, targets, fighters: units ?? [], round, rolls: rolls ?? [], faces });
     /** A maneuver has one roll, whoever its targets are. */
     this.hasOneRoll = (boosted ?? actionType) === "maneuver";
     this.steps = 0;
@@ -180,6 +186,7 @@ class Run {
     this.notes = [];
     this.skipped = [];
     this.disarmed = new Set();
+    this.raised = new Set();
   }
 
   /* ---- Control flow ---- */
@@ -261,12 +268,21 @@ class Run {
     const by = this.value(amount, path);
     if (before === null || by === null) return this.skip(unit, path);
     const wanted = change === "set" ? by : change === "add" ? before + by : before - by;
+    const isHealing = pool === "wounds" && (wanted < before || (change === "set" && wanted === before));
+    const isRaising = isHealing && this.hasFallen(unit);
+    if (isRaising && !this.raisesFallen) return this.skip(unit, path);
     const { most } = byId(STATS, pool);
     const limit = (most && this.read(unit, most)) ?? LIMITS.result;
     // What is already above its limit stays there until something lowers it.
     const after = clamp(wanted, 0, Math.max(limit, before));
     unit.numbers.set(pool, after);
     if (pool === "wounds" && after > before) this.applyWound(unit, keep);
+    if (isRaising && !this.hasAllWounds(unit)) this.raise(unit);
+  }
+
+  raise(unit) {
+    unit.isFallen = false;
+    this.raised.add(unit.id);
   }
 
   /** What a wound takes besides health. A pool the unit does not have stays unknown. */
@@ -418,9 +434,9 @@ class Run {
 
   workingCopy(unit) {
     if (!this.units.has(unit.id)) {
-      const { id, type, side, system } = unit;
+      const { id, type, side, system, isFallen = false } = unit;
       const [held, active] = [conditionsOf(unit), conditionsOf(unit)];
-      this.units.set(id, { id, type, side, system, numbers: new Map(), held, active });
+      this.units.set(id, { id, type, side, system, isFallen, numbers: new Map(), held, active });
     }
     return this.units.get(unit.id);
   }
@@ -440,8 +456,12 @@ class Run {
   }
 
   hasFallen(unit) {
-    const most = this.read(unit, "woundsMax");
-    return most !== null && this.read(unit, "wounds") >= most;
+    return unit.isFallen || this.hasAllWounds(unit);
+  }
+
+  /** Never of who has no wounds to take, such as a goal. */
+  hasAllWounds(unit) {
+    return hasAllWounds({ wounds: this.read(unit, "wounds"), maxWounds: this.read(unit, "woundsMax") });
   }
 
   read(unit, stat) {
@@ -475,7 +495,14 @@ class Run {
     ]);
     return {
       ...ended("done", null, null),
-      ...{ changes, conditions, notes: this.notes, skipped: this.skipped, disarmed: [...this.disarmed] },
+      ...{
+        changes,
+        conditions,
+        notes: this.notes,
+        skipped: this.skipped,
+        disarmed: [...this.disarmed],
+        raised: [...this.raised],
+      },
       ...Object.fromEntries(rollChanges),
     };
   }

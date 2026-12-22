@@ -183,9 +183,9 @@ The legacy version is described in [legacy-analysis.md §4](legacy-analysis.md#4
 8. **Cancel** during a turn: the unit has not acted and its side chooses again. Cancel while a side is choosing: the turn that ended last resumes, hidden units aside. The opening of a round cannot be taken back.
 9. Start-of-turn conditions (doomed, poisoned, burning, bleeding) apply once per unit and round, however often its turn is taken and cancelled (Q22).
 
-**Beginning and ending a fight** ✅ `fight.mjs`. As it begins, characters get their action dice and vehicles their charge dice up to the maximum, and every unit loses its strike and threat dice; the other pools stay. As it ends, every pool of every unit goes to 0, and all conditions and other temporary effects end; a counter keeps its name. Goals are not touched. Ending a fight that never began changes nothing.
+**Beginning and ending a fight** ✅ `fight.mjs`. As it begins, characters get their action dice and vehicles their charge dice up to the maximum, and every unit loses its strike and threat dice; the other pools stay. As it ends, every pool of every unit goes to 0, and all conditions and other temporary effects end; a counter keeps its name. The progress and the countdown of goals are not touched; temporary effects on them end like all others. A unit that is also in another running fight keeps its pools and conditions. Ending a fight that never began changes nothing.
 
-**Knocked out** (fallen, KO; not dead) is a unit with all its wounds taken, or with Foundry's defeat mark (Q49). ⬜ being built, WP-016
+**Knocked out** (fallen, KO; not dead) is a unit with all its wounds taken, or with Foundry's defeat mark (Q49). ✅ `fallen.mjs`, `interpret.mjs` · ⬜ writing what a card brings back (WP-022)
 
 - It takes no turn and uses no card.
 - It can be aimed at, but only by a card that can bring back the knocked out. Any other card, whatever its type, is refused before anything is spent; the same for a maneuver style that needs a target.
@@ -260,6 +260,6 @@ For the game's author. Each has a recommendation, or the owner's decision once t
 | Q45 | A roll at a hostile goal shows its progress dice one by one, while the goal itself shows a percentage. | Shown | **Decided 2026-12-22:** they stay visible. |
 | Q46 | May players see an enemy's power scale, and how strong _shielded_ or _unguarded_ is on it? | Not settled | **Decided 2026-12-22:** no, neither. For the sheets, the tracker and the dialogs (visual-identity G38). |
 | Q47 | May a reaction be used while a side is choosing who goes? | No | **Decided 2026-12-22:** no, as in the legacy. Implemented. |
-| Q48 | May cards be used outside a fight? | No | **Decided 2026-12-22:** no. Disputes outside a fight are settled with traits and skills. |
-| Q49 | What can a unit do, and what can be done to it, with all its wounds taken? | Only the GM's mark counted; it took no turn | **Decided 2026-12-22:** it is knocked out, not dead: it cannot be healed or come back unless a card has that very ability. It can be aimed at, but only with such a card; everything else fails. |
+| Q48 | May cards be used outside a fight? | No | **Decided 2026-12-22:** no. Disputes outside a fight are settled with traits and skills. Implemented. |
+| Q49 | What can a unit do, and what can be done to it, with all its wounds taken? | Only the GM's mark counted; it took no turn | **Decided 2026-12-22:** it is knocked out, not dead: it cannot be healed or come back unless a card has that very ability. It can be aimed at, but only with such a card; everything else fails. Implemented, except that no card heals by itself before WP-022. |
 | Q50 | What does a use limit "per turn" count, and what does cancelling a turn give back? | No limits | **Decided 2026-12-22:** the turn in progress, whoever has it; cancelling gives the uses back, what the cards did stays. Implemented. |

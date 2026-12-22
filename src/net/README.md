@@ -11,10 +11,13 @@ The one channel through which a client asks the GM's client to act (ADR-0004, AD
 | `action-logic.mjs` | What an action costs and does, from plain numbers and faces. No Foundry; the place for every such decision. GM's client only |
 | `action-checks.mjs` | What speaks against an action before anything is chosen; asked on both clients. No Foundry |
 | `fight.mjs` | The queries `startFight`, `takeTurn`, `endTurn`, `cancelTurn`, `nextRound`, `endFight`, `settleFight`: one step of the turn order each, with all that follows from it. GM's client only |
-| `turn-gate.mjs` | Whether a unit may use a card now, by turn and use limit; asked on both clients. And what to write down once it did |
-| `turn-watch.mjs` | Asks for `settleFight` after a change that touches the turn order: a unit hidden, deleted, on another side |
+| `turn-gate.mjs` | Whether a unit may use a card now: in a fight, standing, by turn and use limit; asked on both clients. And what to write down once it did |
+| `turn-watch.mjs` | Asks for `settleFight` after a change that touches the turn order: a unit that joins, is hidden, deleted, on another side. GM's client only |
 | `beings.mjs` | Units as plain numbers, and changes back into updates |
 | `sides.mjs` | The query `changeSide` |
+| `basic-actions.mjs` | The queries `settleActor` (basic cards for a new actor, the mark for a copy of the basic maneuver) and `restoreBasics`. GM's client only |
+| `actor-names.mjs` | The query `renameTokens`: tokens, combatants and prototype follow the name of their actor. GM's client only |
+| `actor-watch.mjs` | Asks for `settleActor` and `renameTokens` after a change, and at the start. It notes the names of all actors, which a second copy of it does as well |
 | `window.mjs` | Picks one window when a GM has Foundry open more than once |
 | `connection.mjs` | Notices a lost connection, gets it back, reloads the page. The only file that may use `game.socket` (a test guards it) |
 | `logic.mjs` | Queue, repeat guard, deadline, heartbeat, grouping of updates: no Foundry, unit-tested |
@@ -66,6 +69,10 @@ What a handler must do:
 A request names the fight and the `step` it was asked at (`combat.system.step`, the id of the request that moved it last). So a repeat is recognised after a reload too, and a click on an older state is refused (`ANIMAPRIME.Turn.MovedOn`) instead of ending the turn of somebody else. `takeTurn` names a combatant only: a unit that may not go is refused anyway. The interface asks through the methods of the Combat document (`startCombat`, `nextTurn`, `previousTurn` to cancel, `nextRound`, `endCombat`) and never writes `round`, `turn` or `system`.
 
 A new query for the GM's client goes into `gmQueries()` of `src/gm.mjs`, and its name into the list in `src/animaprime.mjs`; a test compares the two.
+
+## Restoring the basic actions
+
+For a button on a sheet. Ask `restoreBasics` with `{ actor: actor.uuid }`: nothing is written, and the answer is `{ replaced: [{ id, name }], added: [{ name }] }`. Show both lists: every card marked as basic goes, one that somebody changed too. Then ask again, without the `id` option or with a new one, adding `replace` with the ids of `replaced`. If the basic cards are no longer those, it is refused (`ANIMAPRIME.Basics.Changed`) and nothing is done. A GM may, and an owner while `system.enableEdit` is on. Goals have no basic actions.
 
 ## Lost connections
 

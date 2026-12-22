@@ -64,7 +64,7 @@ function helps({ kind, name, amount, conditions }) {
 
 /** Prices lines for one card. */
 export class Pricer {
-  /** @param {{ type: string, isManeuver: boolean, targets: object, targetSide: "own"|"enemy"|null }} card */
+  /** @param {{ type: string, raisesFallen: boolean, isManeuver: boolean, targets: object, targetSide: "own"|"enemy"|null }} card */
   constructor(card) {
     Object.assign(this, card);
   }
@@ -94,6 +94,8 @@ export class Pricer {
     switch (kind) {
       case "pool": {
         const { help, harm = help } = PRICES.POOLS[name];
+        // Its healing brings back who is knocked out.
+        if (name === "wounds" && helps(line) && this.raisesFallen) return PRICES.BY_HAND.revive.price * count;
         return priceOf(helps(line) ? help : harm, count);
       }
       case "condition":

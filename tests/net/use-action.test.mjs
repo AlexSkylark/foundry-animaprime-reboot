@@ -80,6 +80,9 @@ function actorData(type, system) {
     get appliedEffects() {
       return [...this.effects, ...this.transferred].filter(({ active }) => active);
     },
+    get statuses() {
+      return new Set(this.appliedEffects.flatMap((effect) => [...effect.statuses]));
+    },
   };
 }
 
@@ -187,7 +190,7 @@ async function modifyBatch(operations) {
 
 /** Loads this client's channel anew, as a reload does: it forgets every request it has seen. */
 async function restartGM(gates) {
-  vi.stubGlobal("CONFIG", { queries: {}, sounds: { dice: "dice.wav" } });
+  vi.stubGlobal("CONFIG", { queries: {}, sounds: { dice: "dice.wav" }, specialStatusEffects: { DEFEATED: "dead" } });
   registerQueries(actionQueries(gates));
   await startAnswering();
 }
@@ -221,6 +224,7 @@ beforeEach(async () => {
     users: { activeGM: { query: query(() => asker) }, filter: (test) => [GM, PLAYER, SECOND_GM].filter(test) },
     i18n: { localize, format: localize },
     messages: { get: (id) => documents.get(`ChatMessage.${id}`) },
+    combats: { contents: [] },
   });
   vi.stubGlobal("ui", { notifications: { warn: (text) => warnings.push(text) } });
   class Die {
@@ -272,7 +276,7 @@ describe("using a card", () => {
     addEffect(foe, "shield", ["shielded"]);
     addEffect(foe, "worn", ["shielded"], { active: false });
     foe.transferred.push({ active: true, flags: {}, statuses: new Set(["marked"]) });
-    addEffect(foe, "odd", ["dead", "burning"]);
+    addEffect(foe, "odd", ["prone", "burning"]);
     const answer = await ask("useAction", strikeAt(slash, foeToken));
     expect(answer).toMatchObject({ state: "committed", notices: [] });
     expect(writes).toHaveLength(1);
@@ -286,7 +290,7 @@ describe("using a card", () => {
     ]);
     expect(foe.effects.map(({ id, statuses }) => [id, [...statuses]])).toEqual([
       ["worn", ["shielded"]],
-      ["odd", ["dead"]],
+      ["odd", ["prone"]],
     ]);
     expect(message(answer)).toMatchObject({
       ...{ type: "strike", author: GM, sound: "dice.wav", speaker: { token: "h1", alias: "hero (h1)" } },
@@ -466,6 +470,19 @@ describe("refusing to use a card", () => {
     const card = addStrike(a.actor);
     const request = { ...strikeAt(card, heroToken), unit: b.uuid };
     await expectRefusal(ask("useAction", request), TEXTS.Refusal.NotItsCard);
+  });
+
+  it("at who is knocked out, by a mark or by wounds, unless the card can bring them back", async () => {
+    const second = addToken("f2", addActor("second", "adversity"));
+    addEffect(foe, "mark", ["dead"]);
+    const request = { ...strikeAt(slash, second), targets: [{ unit: second.uuid }, { unit: foeToken.uuid }] };
+    await expectRefusal(ask("useAction", request), TEXTS.Target.fallen);
+    foe.effects = [];
+    foe.system.isDefeated = true;
+    await expectRefusal(ask("useAction", request), TEXTS.Target.fallen);
+    slash.system.raisesFallen = true;
+    const answer = await ask("useAction", request);
+    expect(message(answer).system.raisesFallen).toBe(true);
   });
 
   it("at what is hidden from a player, without saying that it is there", async () => {
@@ -713,6 +730,17 @@ describe("a card that waits", () => {
     expect((await commit(0)).notices).toEqual([{ key: "ANIMAPRIME.Action.UnitGone", data: { name: "foe (f1)" } }]);
     expect(message(answer).system.targets[0]).toMatchObject({ name: "foe (f1)", skipped: "gone" });
   });
+
+  it("gives nothing to who was knocked out meanwhile, and tells the asker", async () => {
+    foe.system.health.value = 3;
+    foe.system.isDefeated = true;
+    const before = copy(foe.system);
+    await expectRefusal(reroll(0), "foe (f1) was knocked out in the meantime and takes nothing from this roll.");
+    const { notices } = await commit(0);
+    expect(notices).toEqual([{ key: "ANIMAPRIME.Action.UnitFallen", data: { name: "foe (f1)" } }]);
+    expect(message(answer).system.targets[0].skipped).toBe("fallen");
+    expect(copy(foe.system)).toEqual(before);
+  });
 });
 
 describe("a skill check", () => {
@@ -797,7 +825,14 @@ describe("describeBeing", () => {
     const { describeBeing } = await import("../../src/net/beings.mjs");
     const stored = { strikeDice: 1, health: { value: 1, max: 2 }, counter: { value: 3 }, defense: 4, powerScale: 0 };
     const actor = {
-      ...{ type: "adversity", name: "foe", uuid: "Actor.foe", appliedEffects: [], _source: { system: stored } },
+      ...{
+        type: "adversity",
+        name: "foe",
+        uuid: "Actor.foe",
+        appliedEffects: [],
+        statuses: new Set(),
+        _source: { system: stored },
+      },
       system: {
         ...stored,
         strikeDice: 9,
@@ -816,7 +851,7 @@ describe("describeBeing", () => {
     expect(describeBeing({ ...unit, actor: { ...actor, isToken: true } }).actor).toBeNull();
     expect(describeBeing({ ...unit, token: null }).actor).toBeNull();
     expect(describeBeing(unit)).toEqual({
-      ...{ actor: "Actor.foe", isHidden: false },
+      ...{ actor: "Actor.foe", isHidden: false, isFallen: false },
       ...{ id: "Actor.foe", unit: "Token.foe", name: "The foe", type: "adversity", side: "hostile", role: "adversity" },
       ...{ pools: { strikeDice: 1, wounds: 1, counter: 3 }, conditions: {} },
       ...{ defense: 8, powerScale: 1, maxWounds: 5, resistances: [{ name: "Fire", rating: 2 }] },

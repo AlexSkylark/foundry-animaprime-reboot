@@ -21,7 +21,7 @@ export const MOST_TARGETS = 100;
  * Why somebody took nothing of a committed roll. Written down only then, as `skipped`.
  * @typedef {typeof SKIPPED[number]} Skipped
  */
-export const SKIPPED = /** @type {const} */ (["gone", "completed"]);
+export const SKIPPED = /** @type {const} */ (["gone", "completed", "fallen"]);
 
 /** Against a defense of 0 the rules answer infinitely many wounds, which JSON cannot hold. */
 export const MOST_WOUNDS = 999;

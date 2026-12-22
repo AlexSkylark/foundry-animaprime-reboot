@@ -108,7 +108,7 @@ Price of one. "Own side" means the user or an ally; **R** marks a resource the t
 | 1 edge die, 1 guard die | 1 | C: each is one die in one roll. A wound takes those not yet used |
 | 1 reroll | 3 | T |
 | Heal 1 wound | 4 | T |
-| Bring back a defeated unit, per wound healed | 6 | J. The tool says 2, less than a heal; I read that as a slip |
+| Bring back a unit that is knocked out, per wound healed; all healing of wounds on a card with `raisesFallen` | 6 | J. The tool says 2, less than a heal; I read that as a slip |
 | 1 wound with no roll | 10 | J, from C: a wound is 7 team actions, and takes about 2 strike dice from the victim (Q37) |
 | A lost turn; an extra turn (**R** when it goes to an ally) | 6 | J |
 | 1 point on a counter | 1 | J: it becomes a die later |

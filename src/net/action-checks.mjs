@@ -13,6 +13,7 @@
  * @property {string} type      Actor type: what the being has.
  * @property {"friendly"|"hostile"} side
  * @property {string} role      What it counts as, see `roleOf`.
+ * @property {boolean} [isFallen]  Knocked out.
  * @property {Record<string, any>} pools  Every number an action may change, by field name, as stored: `strikeDice`,
  *   `chargeDice`, `actionDice`, `wounds`, `counter`, `progressDice`, `completed`… Only those the being has.
  * @property {Record<string, true|number>} conditions  From `conditionsOf`.
@@ -35,12 +36,14 @@
  * @property {string} [damage]
  * @property {Record<number, number>} [gain]
  * @property {boolean} [isBasicManeuver]
+ * @property {boolean} [raisesFallen]  It may be aimed at the knocked out.
  *
  * @typedef {{ key: string, data?: Record<string, string|number> }} Notice  A text to show, not localized.
  */
 import { MOST_TARGETS } from "../data/roll-record.mjs";
 import { chargeCost } from "../rules/conditions.mjs";
-import { availableStyles } from "../rules/maneuver.mjs";
+import { isBarredByFallen } from "../rules/fallen.mjs";
+import { STYLE_TARGETS, availableStyles } from "../rules/maneuver.mjs";
 import { diceBudget, isWithinBudget } from "../rules/strike.mjs";
 import {
   hasCompletedGoal,
@@ -62,6 +65,10 @@ function targetRefusal({ valid, reason }, most) {
   return valid ? null : { key: TARGET + reason, data: { most } };
 }
 
+/** @returns {Notice|null} */
+const fallenRefusal = ({ raisesFallen }, targets) =>
+  isBarredByFallen(targets, raisesFallen) ? { key: `${TARGET}fallen` } : null;
+
 /** Whether a unit may choose this style with these targets. @returns {Notice|null} */
 export function checkStyle({ card, owner, targets }, style) {
   if (!availableStyles({ ownerType: owner.type, isBasicManeuver: card.isBasicManeuver }).includes(style)) {
@@ -69,7 +76,10 @@ export function checkStyle({ card, owner, targets }, style) {
   }
   const { id: ownId } = owner;
   const aimed = targets.map(({ id, ...target }) => ({ ...asTarget(target), isSelf: id === ownId }));
-  return targetRefusal(validateStyleTargets(aimed, style), 1);
+  // The other styles ignore whatever is targeted.
+  return (
+    targetRefusal(validateStyleTargets(aimed, style), 1) ?? (STYLE_TARGETS[style] ? fallenRefusal(card, targets) : null)
+  );
 }
 
 /**
@@ -83,14 +93,19 @@ export function checkAction({ card, owner, targets }) {
   const cost = chargeCost(card.cost, owner.conditions);
   if (cost > owner.pools.chargeDice) return refusal("Charge", { cost, held: owner.pools.chargeDice });
   if (card.roll === null) return refusal("BadRoll", { name: card.name });
+  // Whether it needs a target depends on the style.
+  if (card.type === "maneuver") return null;
+  return checkTargets(card, targets) ?? fallenRefusal(card, targets);
+}
 
+/** @returns {Notice|null} */
+function checkTargets(card, targets) {
   const aimed = targets.map(asTarget);
   if (card.type === "strike") {
     const most = Math.min(card.maxTargets, MOST_TARGETS);
     return targetRefusal(validateStrikeTargets(aimed, most), most);
   }
   if (card.type === "achievement") return targetRefusal(validateAchievementTargets(aimed), 1);
-  if (card.type === "maneuver") return null;
   if (hasCompletedGoal(aimed)) return { key: `${TARGET}completed` };
   return targets.length > MOST_TARGETS ? { key: `${TARGET}tooMany`, data: { most: MOST_TARGETS } } : null;
 }

@@ -76,10 +76,11 @@ One pipeline for every action type, replacing the legacy split between roller, c
 Each transition is one query with one write on the GM's client (`src/net/fight.mjs`): the record, what the start of the turn does to the unit and its card, the countdown of goals, the pools at the start and end of the fight. So it happens once, however many GMs are connected. It does not hang off Foundry's lifecycle callbacks (`_onStartTurn` and the like): `round` and `turn`, which set them off, can be written by any player.
 
 - `combat.system` also holds `step`, the request that moved the fight last, and `uses`, one entry for each use of a card with a limit in this fight: `{ item, round, turn }`. Nothing is ever reset; a new turn or round simply does not count the old entries.
+- `combat.system.members` names who is in the fight. Foundry lets a player delete and create the combatants of their own units; without this record that would be a way around the turn. Whoever joins is added; only a combatant that a GM takes out takes its unit along.
 - Units are named by `unit.id` (`src/documents/units.mjs`), not by combatant: a being with two combatants has one turn, and keeps it when one is deleted and put back.
-- Foundry's `round` and `turn` follow the record, for its tracker, the marker on the token and effects with a duration. `turn` is null while a side chooses. Written by somebody else, they are put right (`turn-watch.mjs`), and nothing reads them.
+- Foundry's `round` and `turn` follow the record, for its tracker, the marker on the token and effects with a duration. `turn` is null while a side chooses. Written by somebody else, they are put right (`turn-watch.mjs`), and nothing reads them. Meanwhile the Combat document keeps Foundry's turn events back (`_manageTurnEvents`), or effects with a duration would end by a false number.
 - The active GM's client watches for units that are hidden, deleted or change side, and asks for `settle` like for any other step.
-- `mayActNow` (`turn-gate.mjs`) is asked before the dialog and again by the GM's client. A unit that is in no running fight uses no card (rules-spec Q48).
+- `mayActNow` (`turn-gate.mjs`) is asked before the dialog and again by the GM's client. A unit that is in no running fight uses no card (rules-spec Q48); one that is in two needs both to allow it.
 
 ## 4. Data
 
@@ -105,8 +106,8 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 
 | Measure | Budget | Legacy |
 | --- | --- | --- |
-| What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (59.7 kB on 2026-12-22) | ~180 kB unminified, 27 requests |
-| `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (19.3 kB on 2026-12-22) | in the above |
+| What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (58.8 kB on 2026-12-22) | ~180 kB unminified, 27 requests |
+| `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (24.8 kB on 2026-12-22) | in the above |
 | `src/scripting` as its own file, loaded on demand by the GM's client | ≤ 30 kB | in the above |
 | The recommended cost (`src/scripting/cost`), a file of its own, loaded when a GM edits a card | ≤ 30 kB (25.9 kB on 2026-12-22) | not there |
 | `animaprime.css`, production build | ≤ 40 kB (37.3 kB on 2026-12-22) | 88 kB |
@@ -119,7 +120,7 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 | Timers used for sequencing | 0 | 5 |
 | Re-render on an unrelated actor update | none | whole tracker and HUD |
 
-**The GM's part is a file of its own** (2026-12-22, WP-014). With the action pipeline in it, the entry had 19 bytes left. Handlers of queries run on the GM's client only, so `src/gm.mjs` holds them and nothing the entry imports may import them statically (a test guards it). What both need is in a chunk that esbuild makes, and counts for everyone. `npm run build:prod` prints both sums. How it is loaded, and what happens when it is not: `src/net/README.md`. The whole of `src/rules`, as `game["animaprime-reboot"].rules` for macros and the console, comes with it, so only a GM has it (WP-016).
+**The GM's part is a file of its own** (2026-12-22, WP-014). With the action pipeline in it, the entry had 19 bytes left. Handlers of queries run on the GM's client only, so `src/gm.mjs` holds them and nothing the entry imports may import them statically (a test guards it). What both need is in a chunk that esbuild makes, and counts for everyone. `npm run build:prod` prints both sums. How it is loaded, and what happens when it is not: `src/net/README.md`. `src/rules` as a whole is not offered to macros: nothing used it, and it cost the GM's file 2.5 kB.
 
 **Scripting is a file of its own** (2026-12-22). With all of `src/scripting` in it, the entry measured 61.9 kB before there was a pipeline, a sheet or a tracker; without it, 37.8 kB. Scripts run on the GM's client only (ADR-0008) and only the GM edits them, so players never need this code. WP-022 loads it with a dynamic `import()`, and nothing the entry imports may import `src/scripting` statically. The converter of old scripts stays out of it too, and is loaded only when a world is converted (WP-053).
 

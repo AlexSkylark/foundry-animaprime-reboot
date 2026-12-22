@@ -662,6 +662,79 @@ describe("rolling again", () => {
   });
 });
 
+describe("the knocked out (decided by the owner, see Q49)", () => {
+  const FALLEN = "ANIMAPRIME.Target.fallen";
+  const hero = unit("hero", { pools: { reroll: 2 } });
+  const [foe, other] = ["a", "b"].map((id) => unit(id, { type: "adversity", defense: 1 }));
+  const friend = unit("friend");
+  const down = (being) => ({ ...being, isFallen: true });
+  const ability = { raisesFallen: true };
+
+  it("are no target of any card without the ability, and one of them bars the whole action", () => {
+    const strike = strikeCard({ maxTargets: 2 });
+    expect(use(strike, hero, [foe, down(other)]).refused).toEqual({ key: FALLEN });
+    expect(use(strikeCard({ maxTargets: 2, ...ability }), hero, [foe, down(other)]).refused).toBeUndefined();
+    for (const type of ["power", "boost", "reaction", "extra"]) {
+      expect(use(otherCard(type), hero, [down(friend)]).refused, type).toEqual({ key: FALLEN });
+      expect(use(otherCard(type, ability), hero, [down(friend)]).refused, type).toBeUndefined();
+    }
+  });
+
+  it("bar the styles that need a target, and no other", () => {
+    for (const [style, target, isBarred] of [
+      ["supportive", friend, true],
+      ["cunning", foe, true],
+      ["aggressive", foe, false],
+    ]) {
+      const action = { card: maneuverCard(), owner: hero, targets: [down(target)] };
+      expect(checkAction(action)).toBeNull();
+      expect(checkChoices(action, { style })).toEqual(isBarred ? { key: FALLEN } : null);
+      expect(use(maneuverCard(), hero, [down(target)], { style }).refused).toEqual(
+        isBarred ? { key: FALLEN } : undefined,
+      );
+      expect(use(maneuverCard(ability), hero, [down(target)], { style }).refused).toBeUndefined();
+    }
+  });
+
+  it("take nothing from a roll that waited, while the others and the owner do", () => {
+    const strike = use(strikeCard({ maxTargets: 2 }), hero, [foe, other]);
+    const committed = commitCard(waiting(strike, hero, [down(foe), other]));
+    expect(committed.system.targets.map(({ skipped }) => skipped)).toEqual(["fallen", undefined]);
+    expect(committed.notices).toEqual([{ key: "ANIMAPRIME.Action.UnitFallen", data: { name: "a" } }]);
+    expect(committed.changes.map(({ id }) => id)).toEqual(["b"]);
+
+    const style = use(maneuverCard(), hero, [friend], { style: "supportive" });
+    const after = commitCard(waiting(style, hero, [down(friend)]));
+    expect(after.system.target.skipped).toBe("fallen");
+    expect(after.changes.map(({ id }) => id)).toEqual(["hero"]);
+    const hidden = use(maneuverCard(), hero, [unit("x", { type: "adversity", isHidden: true })], { style: "cunning" });
+    expect(commitCard(waiting(hidden, hero, [down(foe)])).notices).toEqual([
+      { key: "ANIMAPRIME.Action.UnknownFallen" },
+    ]);
+  });
+
+  it("take all of it from a card with the ability", () => {
+    const strike = use(strikeCard(ability), hero, [foe]);
+    expect(strike.system.raisesFallen).toBe(true);
+    const { system, changes } = commitCard(waiting(strike, hero, [down(foe)]));
+    expect(system.targets[0]).not.toHaveProperty("skipped");
+    expect(changes.map(({ id }) => id)).toEqual(["a"]);
+    expect(use(strikeCard(), hero, [foe]).system).not.toHaveProperty("raisesFallen");
+  });
+
+  it("are not rolled at again when nobody else is left, which spends nothing", () => {
+    const again = (rolled, targets) => prepareReroll(waiting(rolled, hero, targets));
+    const strike = use(strikeCard({ maxTargets: 2 }), hero, [foe, other]);
+    expect(again(strike, [down(foe), down(other)]).refused.key).toBe("ANIMAPRIME.Action.UnitFallen");
+    expect(again(strike, [down(foe), other]).refused).toBeUndefined();
+    const last = prepareReroll(waiting(strike, unit("hero", { pools: { reroll: 1 } }), [down(foe), other]));
+    const { system } = last.roll.finish(last.roll.dice.map((dice) => Array(dice).fill(HIT)));
+    expect(system.targets.map(({ skipped }) => skipped)).toEqual(["fallen", undefined]);
+    const style = use(maneuverCard(), hero, [friend], { style: "supportive" });
+    expect(again(style, [down(friend)]).refused).toBeUndefined();
+  });
+});
+
 describe("a card that is committed says who took nothing, and why", () => {
   const hero = unit("hero", { pools: { reroll: 1 } });
   const foes = ["a", "b", "c"].map((id) => unit(id, { type: "adversity" }));

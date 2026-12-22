@@ -1,8 +1,7 @@
 export class AnimaPrimeCombatant extends foundry.documents.Combatant {
-  /** All wounds taken count like the mark, so a unit that is healed can act again by itself. @inheritDoc */
+  /** All wounds taken count like the mark (rules-spec §8). @inheritDoc */
   get isDefeated() {
-    const { health, isDefeated } = this.actor?.system ?? {};
-    return super.isDefeated || Boolean(isDefeated && health.max > 0);
+    return super.isDefeated || Boolean(this.actor?.system.isDefeated);
   }
 
   /** The name of a unit whose token is hidden is not for players, characters aside (rules-spec §4). @inheritDoc */

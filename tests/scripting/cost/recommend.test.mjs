@@ -199,6 +199,13 @@ describe("what is priced", () => {
       1, 2, 3.5, 5, 6.5, 8, 10, 12, 14, 16, 18.5, 21,
     ]);
   });
+  it("2.2 healing on a card that can bring back the knocked out, as a revival", () => {
+    const heal = { ...reaction(lose("target", "wounds")) };
+    const priced = (raisesFallen) => points({ ...heal, system: { ...heal.system, raisesFallen } });
+    expect([undefined, false, true].map(priced)).toEqual([4, 4, 6]);
+    const wound = reaction(gain("target", "wounds"));
+    expect(points({ ...wound, system: { ...wound.system, raisesFallen: true } })).toBe(points(wound));
+  });
   it("2.2 a condition by its strength", () => {
     const shielded = (strength) => points(power(condition("target", "add", "shielded", strength)));
     expect([undefined, n(2), n(4), n(1), n(0)].map(shielded)).toEqual([4, 4, 8, 2, 0]);

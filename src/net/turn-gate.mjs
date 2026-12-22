@@ -1,17 +1,11 @@
 /**
- * Whether a unit may use a card now: its turn, and how often the card was used (rules-spec §7 and §8). The player's client
- * asks before its dialog, the GM's client before it rolls.
+ * Whether a unit may use a card now: in a fight, when it still stands, in its turn, and not more often than the card allows
+ * (rules-spec §7 and §8). The player's client asks before its dialog, the GM's client before it rolls.
  */
-import { unitOfCombatant } from "../documents/units.mjs";
+import { fightsOf, isFallen } from "../documents/units.mjs";
 import { isUsedUp } from "../rules/use-limits.mjs";
 
 const TURN = "ANIMAPRIME.Turn.";
-
-/** The fights a unit is in, hidden or not. On which scene, or whether anybody looks at them, does not matter. */
-const fightsOf = (unit) =>
-  game.combats.contents.filter(
-    ({ system, combatants }) => system.hasBegun && combatants.some((one) => unitOfCombatant(one)?.id === unit.id),
-  );
 
 const useIn = ({ system }, acting, item) => ({ item: item.uuid, round: system.round, turn: acting.id });
 
@@ -27,14 +21,17 @@ function refusalIn(fight, unit, item) {
 }
 
 /**
- * A unit that is in no fight may use its cards freely. One that is in two may, as soon as one of them lets it.
+ * Cards are for fights only. In two fights at once, each of them has to let the unit: otherwise a player could join a
+ * second one to act out of turn in the first.
  * @param {import("../documents/units.mjs").Unit} unit
  * @param {Item} item  One of its action cards.
  * @returns {import("./action-checks.mjs").Notice|null} why not
  */
 export function mayActNow(unit, item) {
-  const refusals = fightsOf(unit).map((fight) => refusalIn(fight, unit, item));
-  return refusals.every(Boolean) ? (refusals[0] ?? null) : null;
+  const fights = fightsOf(unit);
+  if (!fights.length) return { key: `${TURN}NoFight` };
+  if (isFallen(unit)) return { key: `${TURN}KnockedOut` };
+  return fights.map((fight) => refusalIn(fight, unit, item)).find(Boolean) ?? null;
 }
 
 /**
@@ -45,10 +42,8 @@ export function mayActNow(unit, item) {
  */
 export function recordUse(unit, item) {
   if (item.system.useLimit.times === null) return [];
-  return fightsOf(unit)
-    .filter((fight) => !refusalIn(fight, unit, item))
-    .map((fight) => {
-      const uses = [...fight.system.uses, useIn(fight, fight.actingUnit, item)];
-      return { document: fight, update: { "system.uses": uses } };
-    });
+  return fightsOf(unit).map((fight) => {
+    const uses = [...fight.system.uses, useIn(fight, fight.actingUnit, item)];
+    return { document: fight, update: { "system.uses": uses } };
+  });
 }

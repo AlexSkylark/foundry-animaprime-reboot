@@ -1,6 +1,6 @@
 /** Units as the plain values src/net/action-logic.mjs works with, and its answer back as what `applyChanges` writes. */
 import { conditionsOf } from "../data/actor-models.mjs";
-import { nameOf, uuidOfUnit, worldActorOf } from "../documents/units.mjs";
+import { isFallen, nameOf, uuidOfUnit, worldActorOf } from "../documents/units.mjs";
 
 /** Where each number is stored, below `system`. An actor has only some of them. */
 const FIELDS = {
@@ -39,6 +39,7 @@ export function describeBeing(unit) {
     type,
     side,
     role,
+    isFallen: isFallen(unit),
     pools: Object.fromEntries(stored.filter(([, value]) => value !== undefined)),
     conditions: conditionsOf(actor),
     ...{ defense, powerScale, maxWounds: system.health?.max, difficulty, repeatable },
@@ -56,6 +57,7 @@ export function describeBeing(unit) {
 export function describeCard(item) {
   const { uuid, name, img, type, system } = item;
   const { cost, roll, sdl: strikeDiceLimit, targets: maxTargets, damage, gainTable: gain, basicManeuver } = system;
+  const { raisesFallen } = system;
   const card = {
     uuid,
     name,
@@ -67,6 +69,7 @@ export function describeCard(item) {
     damage,
     gain,
     isBasicManeuver: basicManeuver,
+    raisesFallen,
   };
   return roll === undefined ? card : { ...card, roll: readRoll(system) };
 }

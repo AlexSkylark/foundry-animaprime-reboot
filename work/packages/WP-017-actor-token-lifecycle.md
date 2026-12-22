@@ -34,10 +34,10 @@ A new actor is ready to play: it has its basic actions and its token settings fr
 ## Acceptance
 
 - [ ] `npm run check` passes on the package's files; mutations of the new code against a passing control
-- [ ] Creating each actor type gives the legacy defaults, with the deviations above listed
+- [x] Creating each actor type gives the legacy defaults, with the deviations above listed
 - [ ] No duplicate grants with two GMs connected, on import, on duplication, or from a compendium
 - [ ] Nothing is granted to an actor that is created with cards already in it, nor inside a compendium
-- [ ] What every client loads grows by next to nothing: about 400 bytes are left of 60 kB, so the work belongs in `gm.mjs` (19.2 of 25 kB)
+- [x] What every client loads grows by next to nothing: about 400 bytes are left of 60 kB, so the work belongs in `gm.mjs` (19.2 of 25 kB)
 
 ## Decisions and context
 
@@ -49,7 +49,160 @@ A new actor is ready to play: it has its basic actions and its token settings fr
 
 ## Plan
 
+Written before building, 2026-12-22. All of it done by the lead: the pieces are small and hang on the same few Foundry facts.
+
+**What v14 does by itself** (read in the installed 14.371 client): on a rename, nothing. Neither the tokens nor the prototype follow, so the propagation stays. New prototypes are hostile, unlinked and without a name on the map, whatever the type.
+
+| Piece | Where | Runs on |
+| --- | --- | --- |
+| Token defaults, and the mark `isNew` (a flag) on an actor that has no cards | `_preCreate` in `src/documents/actor.mjs`, the work in `src/documents/new-actor.mjs`, loaded when an actor is created | the client that creates, in the same write |
+| Query `settleActor`: grants the basic cards to an actor marked `isNew` and takes the mark away, in one write; marks unmarked copies of the basic maneuver | `src/net/basic-actions.mjs` | GM |
+| Query `restoreBasics`: says what it would replace, then replaces it if that is still so | the same | GM |
+| Query `renameTokens` | `src/net/actor-names.mjs` | GM |
+| The watch that asks for `settleActor` and `renameTokens` after a change, and once at the start | `src/net/actor-watch.mjs`, started when `gm.mjs` is loaded | active GM |
+| Order of the cards | `sort` in `packs-src/` | — |
+
+**Why a mark:** a player may create an actor while no GM is there, and a GM may take all cards from an actor on purpose. Only a stored mark tells the two apart. It also makes the grant happen once: the second request finds no mark.
+
+**Why loaded on demand:** inline, the entry would be above 60 kB together with WP-031's line in it.
+
+Tests: the queries through the real channel with fake documents (as `tests/net/sides.test.mjs`); then the installed client classes in Node with an imitated server, for what fakes cannot settle; then mutations against a passing control.
+
 ## Result
+
+The ticks above mean: shown by tests and by the installed client classes in Node. The open boxes need the full `check`, two real GMs and a real compendium.
+
+2026-12-22. Built and tested; run with the installed 14.371 client classes in Node against an imitated server. **Nothing here has run in Foundry.**
+
+### What exists
+
+- **A new actor has its token settings from the first moment**, whoever creates it, in a compendium too: name on hover; linked, except adversities; hostile for adversities and friendly for all others. What the creator, a copy or an import brings stays.
+- **It gets its basic cards from the GM's client**, in the order of `sort`, in one write that also takes away the mark `flags.animaprime-reboot.isNew`. The mark is set at creation when the actor is in the world, is no goal and has no action card. Without a GM it waits; the next GM who loads the page finds it. Traits and resistances do not count as cards.
+- **Unmarked copies of the basic maneuver get their mark**: at the GM's start, when one is dragged in, when a player duplicates an actor. A copy is a maneuver marked as basic that has the source or the name of the card in the actor type's compendium.
+- **`restoreBasics`**, for the sheets: ask once to hear what would be replaced and added, ask again with those ids to do it. How: `src/net/README.md`, "Restoring the basic actions". For a GM, and an owner while the sheet is unlocked.
+- **Names follow a rename**, since v14 does nothing by itself: tokens on all scenes, unlinked copies and the name on their sheets, the prototype, and combatants that have a name of their own.
+- Order of the cards: the maneuver, the strike, then as the legacy sheet had them. For vehicles the legacy order was arbitrary; built is that of legacy-analysis §3.3.
+
+### Differences from the legacy system
+
+| Legacy | Now | Why |
+| --- | --- | --- |
+| A new vehicle has no side, so it is hostile | Friendly | WP-025 |
+| Every created actor gets cards and defaults, imports, duplicates and compendium entries too, so a duplicate had its basic cards twice; with two GMs everyone did | Only a new actor without cards, once; defaults only where nothing is given | acceptance |
+| Every token created shows its name on hover, whatever was set | The prototype says so, and a GM may set it otherwise | plain bug |
+| A token whose name lacks the actor's gets "undefined"; renaming one copy renames all | It keeps its name; a copy renames its own token | T7 |
+| The prototype always takes the new name | Not when it is called something else: "Stranger" for "Count Orlok" stays | it would show the players the real name |
+| "Refresh" deletes and creates in two steps | One write, after a look at what goes | — |
+
+### Checks
+
+- `npm run lint`, `format:check`, `check:boundaries`, `check:i18n`, `test` (2177 passed): all pass on the shared tree. (`check:i18n` and `format:check` failed for a few minutes in between, on files of WP-032 in the middle of its work.) `npm run build` and the full `check` were not run, as ordered.
+- 105 mutations of the four new files and the lines in `gm.mjs`, in a scratch copy with a control that passes before and after: 104 caught. The last one, a missing guard for a copy whose base actor is gone, is caught by a test added after that run and repeated alone.
+- With the installed client classes, on the final version: creation of all types, duplicate, import with and without cards, a player without a GM, two watches at once, restoring on a world actor and on copies, renames of all kinds, hostile requests. This run found what the fakes could not: Foundry gives an unlinked copy a name of its own as it is created (`delta.name`), so "has a name of its own" says nothing about who renamed it.
+- Sizes, production build in memory, the shared tree as it was at the end: what every client loads 58817 bytes of 60,000, `gm.mjs` 24835 of 25,000. Of that this package's: about 140 bytes and 4 kB. The figures move with the other packages in the tree.
+
+### Not verified
+
+- Everything in a running Foundry: the steps below. In particular the real server, several clients, `gmOnlyFields`, and loading `new-actor` from `dist/`.
+- A rename made while no GM is connected is not followed later: nothing stores the old name.
+- A module that creates an actor first and gives it cards afterwards ends up with both: the basic cards come in between.
+- If `new-actor.mjs` cannot be loaded, because the connection fails, no actor is created. A part of a grant that a module vetoes is not tried again.
+- `Actor.create(new Actor(…))`, as a module may do it, brings core's own token values as if they were chosen. Such an actor stays hostile and unlinked.
+- Restoring on an adversity whose unlinked copy had changed a basic card leaves that copy with its changed card and the fresh one. Foundry's doing; restoring on the copy puts it right.
+- A core tracker shows the old name of a renamed token until the fight changes. WP-036 should take names from the unit (`nameOf`).
+
+### For the owner
+
+1. **An actor made with traits only** (no action cards) gets the basic cards. Built so, because the traits do not make it ready to play. Right?
+2. **A token with a name of its own**, "Stranger" for "Count Orlok", keeps it when the actor is renamed. The old system wrote the real name into new tokens. Right?
+
+### For other packages
+
+- **WP-032, 033:** `restoreBasics` as above. Show cards by `sort`. An actor may be seen for a moment without cards, or as long as no GM is there.
+- **WP-053:** converted copies of the basic maneuver need nothing: the GM's client marks them by name and source at the start. Old actors bring their token settings along; an old vehicle without a side stays hostile.
+- **WP-036, 039, 022:** the getters `isUnit` and `hasCondition` of the Actor document are gone, nothing used them. `actor.statuses.has(id)` does it.
+- **WP-034, I16:** that tokens disagree is `sideOnSheet` answering null (WP-025); nothing new here.
+- **Orchestrator:** `gm.mjs` is full (see the sizes). WP-019 and 022 need either a higher limit or a second file; the actor queries and their watch, about 4 kB, could be one, for nobody waits for them.
+
+### Steps for Foundry (L1 to L7)
+
+World `animaprime-reboot-test`, a GM and a player who may create actors (Foundry's permission "Create New Actors"), in separate browser profiles; for L3 a second GM. `npm run build` with the world closed, so that the compendia are rebuilt. Paste the script on every page.
+
+1. **L1:** GM: `await wp017.types()`, a moment later `wp017.state()`. Expect the table. Create one actor through the sidebar as well: same line. The compendium lists the cards; no console error.
+2. **L2:** duplicate the character in the sidebar, export it to a world compendium and import it: 7 cards each time. In that compendium create a new ally: 0 cards and friendly there; imported: 7.
+3. **L3:** second GM connected, and the first GM with a second window: `await wp017.make("ally", "twice")` on any page: 7 cards, not 14.
+4. **L4:** both GMs log out. Player: `await wp017.make("character", "mine")` and look: `NEW 0`, linked, friendly. A GM joins: 7 cards, the maneuver with `*`, on both pages. Player: drag _Basic Maneuver_ from the compendium onto their actor, and duplicate the actor: the maneuver gets its `*` each time.
+5. **L5:** GM: delete all cards of one actor, reload: it stays without.
+6. **L6 (I18):** GM: `await wp017.map()`, `wp017.tokens()`; then rename, by the sheet or the console, each followed by `wp017.tokens()` on both pages: `wp017.find("adversity").update({ name: "WP017 orc" })`, `wp017.copy("WP017 orc").update({ name: "Zed" })`, `wp017.find("character").update({ name: "WP017 heroine" })`. Expect the lines below. As the player, rename their own actor: its tokens follow.
+7. **L7:** `v = wp017.find("vehicle")`, `a = await wp017.ask("restoreBasics", { actor: v.uuid })`, `ids = a.value.replaced.map(({ id }) => id)`, then twice `await wp017.ask("restoreBasics", { actor: v.uuid, replace: ids })`: done, then "have changed in the meantime". The same on `wp017.copy("Zed")`: its base actor keeps its cards. Player on their own actor: refused, and allowed after the GM sets `system.enableEdit`.
+8. GM: `await wp017.cleanup()`, and delete what was imported.
+
+```
+WP017 adversity | WP017 adversity; 30; false; -1 | 7: Basic Maneuver*, Basic Attack, Confront Challenge, Focus Mind, Movement, Power Strike, Tactical Assist
+WP017 ally | WP017 ally; 30; true; 1 | 7: Basic Maneuver*, Basic Attack, Confront Challenge, Focus Mind, Movement, Power Strike, Tactical Assist
+WP017 character | WP017 character; 30; true; 1 | 7: Basic Maneuver*, Basic Attack, Confront Challenge, Focus Mind, Movement, Power Strike, Tactical Assist
+WP017 goal | WP017 goal; 30; true; 1 | 0:
+WP017 vehicle | WP017 vehicle; 30; true; 1 | 6: Offensive Maneuvers*, Ramming, Perform Task, Defensive Maneuvers, Supercharge Engine, Attack Support
+
+placed    Angry WP017 adversity (2) | Boss | Hero [WP017 character] | WP017 adversity | WP017 character
+orc       Angry WP017 orc (2) | Boss | Hero [WP017 character] | WP017 character | WP017 orc
+Zed       Angry WP017 orc (2) | Boss | Hero [WP017 character] | WP017 character | Zed
+heroine   Angry WP017 orc (2) | Boss | Hero [WP017 heroine] | WP017 heroine | Zed
+```
+
+```js
+globalThis.wp017 = {
+  Actor: foundry.documents.Actor.implementation,
+  all: () => game.actors.filter(({ name }) => name.startsWith("WP017")),
+  find: (name) => wp017.all().find((actor) => actor.name === `WP017 ${name}`),
+  scene: () => game.scenes.find(({ name }) => name === "WP017"),
+  make: (type, name = type, data = {}) => wp017.Actor.create({ name: `WP017 ${name}`, type, ...data }),
+  /** Whoever may, the player too: ask as a sheet would. */
+  async ask(query, data) {
+    const request = { id: foundry.utils.randomID(), data };
+    const answer = await game.users.activeGM.query(`animaprime-reboot.${query}`, request, { timeout: 10_000 });
+    return answer.refused ? game.i18n.localize(answer.refused.key) : answer;
+  },
+  line(actor) {
+    const { name, displayName, actorLink, disposition } = actor.prototypeToken;
+    const cards = [...actor.items].sort((a, b) => a.sort - b.sort);
+    const text = cards.map((card) => card.name + (card.system.basicManeuver ? "*" : "")).join(", ");
+    const isNew = actor.flags["animaprime-reboot"]?.isNew ? "NEW " : "";
+    return `${actor.name} | ${name}; ${displayName}; ${actorLink}; ${disposition} | ${isNew}${cards.length}: ${text}`;
+  },
+  state: () => wp017.all().map(wp017.line).sort().join("\n"),
+  /** Each token, and the name on its sheet where that is another. */
+  tokens: () =>
+    wp017
+      .scene()
+      .tokens.map(({ name, actor }) => (actor.name === name ? name : `${name} [${actor.name}]`))
+      .sort()
+      .join(" | "),
+  /** One of each type, one after the other as a person would. */
+  async types() {
+    for (const type of ["character", "adversity", "ally", "vehicle", "goal"]) await wp017.make(type);
+  },
+  /** GM only: two tokens of the character, three copies of the adversity, one of them with a name of its own. */
+  async map() {
+    const scene = await foundry.documents.Scene.implementation.create({ name: "WP017" });
+    const place = async (actor, i, data) =>
+      (await wp017.find(actor).getTokenDocument({ x: 200 * i, y: 200, ...data }, { parent: scene })).toObject();
+    const data = [
+      await place("character", 1),
+      await place("character", 2, { name: "Hero" }),
+      await place("adversity", 3),
+      await place("adversity", 4, { name: "Angry WP017 adversity (2)" }),
+      await place("adversity", 5, { name: "Boss" }),
+    ];
+    await scene.createEmbeddedDocuments("Token", data);
+  },
+  copy: (name) => wp017.scene().tokens.find((token) => token.name === name).actor,
+  async cleanup() {
+    await wp017.scene()?.delete();
+    await wp017.Actor.deleteDocuments(wp017.all().map(({ id }) => id));
+  },
+};
+```
 
 ## Gate
 

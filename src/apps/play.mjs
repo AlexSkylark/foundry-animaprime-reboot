@@ -31,7 +31,7 @@ export async function request(name, data) {
   for (;;) {
     try {
       const answer = await askGM(name, data, { id });
-      for (const notice of answer.notices) ui.notifications.info(say(notice), { console: false });
+      for (const notice of answer?.notices ?? []) ui.notifications.info(say(notice), { console: false });
       return answer;
     } catch (error) {
       if (!(error instanceof QueryError)) throw error;

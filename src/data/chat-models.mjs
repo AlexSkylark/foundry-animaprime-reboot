@@ -118,6 +118,8 @@ class ActionCardModel extends PlayedCardModel {
       ...super.defineSchema(),
       /** Charge dice paid, for a refund. The dice paid are those of the pool. */
       charge: count(),
+      /** The card could bring back the knocked out, so its roll counts for them too. Missing when it could not. */
+      raisesFallen: new BooleanField({ required: false, initial: undefined }),
       /** The boost it was played with. */
       boost: new SchemaField(played(), { nullable: true, initial: null }),
     };

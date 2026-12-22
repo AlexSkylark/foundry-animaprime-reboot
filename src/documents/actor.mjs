@@ -1,13 +1,14 @@
-import { UNIT_TYPES } from "../config/constants.mjs";
+import { dispositionOf } from "../rules/sides.mjs";
 
 export class AnimaPrimeActor extends foundry.documents.Actor {
-  /** True for actors that fight (everything except goals). */
-  get isUnit() {
-    return UNIT_TYPES.includes(this.type);
-  }
-
-  /** @param {string} conditionId  A status id from rules/conditions.mjs */
-  hasCondition(conditionId) {
-    return this.statuses.has(conditionId);
+  /**
+   * Every client loads this file, but few ever create an actor: what a new one gets is in a file of its own.
+   * It is handed `dispositionOf` because an import of its own would make the build split what everybody loads further.
+   * @inheritDoc
+   */
+  async _preCreate(data, options, user) {
+    if ((await super._preCreate(data, options, user)) === false) return false;
+    const { prepareNew } = await import("./new-actor.mjs");
+    prepareNew(this, data, dispositionOf);
   }
 }

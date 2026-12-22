@@ -6,6 +6,7 @@
  */
 import { SYSTEM_ID } from "../config/constants.mjs";
 import { heldConditions } from "../rules/conditions.mjs";
+import { hasAllWounds } from "../rules/fallen.mjs";
 import { effectiveDefense } from "../rules/strike.mjs";
 import { migrateCharacter, migrateUnit, migrateVehicle } from "./migrations.mjs";
 
@@ -69,8 +70,9 @@ class UnitModel extends TypeDataModel {
     return Math.max(0, this.health.max - this.health.value);
   }
 
+  /** All wounds taken. Foundry's defeat mark knocks a unit out too: ask `isFallen` in src/documents/units.mjs. */
   get isDefeated() {
-    return this.health.value >= this.health.max;
+    return hasAllWounds({ wounds: this.health.value, maxWounds: this.health.max });
   }
 }
 

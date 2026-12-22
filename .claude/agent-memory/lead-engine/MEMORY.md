@@ -7,3 +7,5 @@
 - [Mutation runs need a control](mutation-runs-need-a-control.md) — a copy that cannot start "catches" every mutation
 - [Imitated server for writes](imitated-server-for-writes.md) — run the Foundry probe script on real client classes in Node first
 - [Combat in v14](combat-in-v14.md) — who writes round and turn, missing turn events, hook before token side; not yet seen in Foundry
+- [Actor creation and names in v14](actor-creation-and-names-v14.md) — `delta.name`, duplicates, hooks that do not fire, GM-only fields lost
+- [Shared scratchpad](shared-scratchpad.md) — own subfolder only; I once replaced another agent's files

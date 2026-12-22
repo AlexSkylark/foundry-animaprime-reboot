@@ -167,7 +167,7 @@ cards.push(
   ["maneuver", maneuverCard({ faces: [1] })],
   ["maneuver", maneuverCard({ dazed: 1 })],
   ["achievement", achievementCard(1, [6])],
-  ...["gone", "completed"].map((skipped) => {
+  ...["gone", "completed", "fallen"].map((skipped) => {
     const system = achievementCard(1, [6]);
     return ["achievement", { ...system, target: { ...system.target, skipped } }];
   }),

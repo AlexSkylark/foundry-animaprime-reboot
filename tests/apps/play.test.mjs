@@ -31,7 +31,7 @@ function actorOf(id, type) {
   const system = { strikeDice: 5, actionDice: 2, chargeDice: 1, health: { value: 0, max: 2 }, defense: 99 };
   const actor = {
     ...{ id, uuid: `Actor.${id}`, documentName: "Actor", name: id, type, isToken: false, pack: null },
-    ...{ prototypeToken: { disposition: 1, actorLink: true }, items: [], appliedEffects: [] },
+    ...{ prototypeToken: { disposition: 1, actorLink: true }, items: [], appliedEffects: [], statuses: new Set() },
     ...{ system, _source: { system }, getDependentTokens: () => [] },
   };
   return actor;
@@ -42,7 +42,16 @@ const tokenOf = (actor) => ({
 const itemOf = (actor, type, system = {}) => ({
   ...{ uuid: `${actor.uuid}.Item.${type}`, name: type, img: "", type, actor, parent: actor },
   ...{ isAction: type !== "skill" && type !== "resistance" },
-  system: { cost: 0, roll: "2d", parsedRoll: { dice: 2, modifier: 0 }, sdl: 3, targets: 1, damage: "", ...system },
+  system: {
+    cost: 0,
+    roll: "2d",
+    parsedRoll: { dice: 2, modifier: 0 },
+    sdl: 3,
+    targets: 1,
+    damage: "",
+    useLimit: { times: null },
+    ...system,
+  },
 });
 
 let hero;
@@ -65,10 +74,12 @@ beforeEach(() => {
   });
   vi.stubGlobal("ui", { notifications: { warn: tell, info: tell } });
   vi.stubGlobal("canvas", { tokens: { setTargets } });
+  vi.stubGlobal("CONFIG", { specialStatusEffects: { DEFEATED: "dead" } });
+  const fight = { system: { hasBegun: true, uses: [], members: [] }, actingUnit: { id: hero.uuid } };
   vi.stubGlobal("game", {
     user: { targets: new Set([{ document: foe }]) },
     settings: { get: (scope, key) => `${scope}.${key}` },
-    combats: { contents: [] },
+    combats: { contents: [{ ...fight, combatants: [{ tokenId: null, actor: hero }] }] },
     i18n: { localize: (key) => key },
   });
   askGM.mockReset().mockResolvedValue(ANSWER);
@@ -128,6 +139,25 @@ describe("useItem", () => {
       ...["ANIMAPRIME.Refusal.NoAction", "ANIMAPRIME.Refusal.NoUnit"],
     ]);
     expect([chooseOptions, askGM].map(({ mock }) => mock.calls.length)).toEqual([0, 0]);
+  });
+
+  it("says without a dialog that cards are for a fight, and that who is knocked out uses none", async () => {
+    hero.system.isDefeated = true;
+    expect(await play.useItem(itemOf(hero, "reaction"))).toBeNull();
+    globalThis.game.combats.contents.length = 0;
+    for (const type of ["strike", "reaction"]) expect(await play.useItem(itemOf(hero, type))).toBeNull();
+    expect(told).toEqual(["KnockedOut", "NoFight", "NoFight"].map((key) => `ANIMAPRIME.Turn.${key}`));
+    expect([chooseOptions, askGM].map(({ mock }) => mock.calls.length)).toEqual([0, 0]);
+    chooseOptions.mockResolvedValue({ difficulty: 4, help: false });
+    expect(await play.useItem(itemOf(hero, "skill"))).toBe(ANSWER);
+    expect(await play.rollLuck(hero)).toBe(ANSWER);
+  });
+
+  it("says without a dialog that the target is knocked out", async () => {
+    foe.actor.system.isDefeated = true;
+    expect(await play.useItem(itemOf(hero, "strike"))).toBeNull();
+    expect(told).toEqual(["ANIMAPRIME.Target.fallen"]);
+    expect(await play.useItem(itemOf(hero, "strike", { raisesFallen: true }))).toBe(ANSWER);
   });
 
   it("takes targets and choices from a macro instead, and leaves the user's targets alone", async () => {

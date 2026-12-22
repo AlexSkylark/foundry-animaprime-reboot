@@ -136,6 +136,27 @@ export function distinctUnits(units) {
 }
 
 /**
+ * The running fights a unit is in, hidden or not. On which scene, or whether anybody looks at them, does not matter. Nor
+ * does a combatant that is missing, as long as no GM has taken it out (`members` in src/data/combat-models.mjs).
+ */
+export const fightsOf = ({ id }) =>
+  game.combats.contents.filter(
+    ({ system, combatants }) =>
+      system.hasBegun && (system.members.includes(id) || combatants.some((one) => unitOfCombatant(one)?.id === id)),
+  );
+
+/**
+ * Whether a unit is knocked out (rules-spec §8): by its wounds, or by the GM's mark on it or on its combatant.
+ * @param {Unit} unit
+ */
+export const isFallen = (unit) =>
+  unit.actor.system.isDefeated ||
+  unit.actor.statuses.has(CONFIG.specialStatusEffects.DEFEATED) ||
+  fightsOf(unit).some(({ combatants }) =>
+    combatants.some((one) => one.defeated && unitOfCombatant(one)?.id === unit.id),
+  );
+
+/**
  * The fighters of a combat, as the turn order wants them: one per being, however many combatants it has. It is hidden
  * only when all of them are, and defeated when any is marked. Goals do not take turns.
  * @param {Combat} combat

@@ -8,7 +8,8 @@
  *
  * @typedef {{ notices: import("./action-checks.mjs").Notice[] }} FightAnswer
  */
-import { distinctUnits, goalsInFight, nameOf, turnUnits, unitOfCombatant } from "../documents/units.mjs";
+import { SYSTEM_ID } from "../config/constants.mjs";
+import { distinctUnits, fightsOf, goalsInFight, nameOf, turnUnits, unitOfCombatant } from "../documents/units.mjs";
 import { resolveTurnStart, turnStartDice } from "../rules/conditions.mjs";
 import { POOLS_AT_END, poolsAtStart } from "../rules/fight.mjs";
 import { loomingAfterRound } from "../rules/goals.mjs";
@@ -72,8 +73,9 @@ class Writes {
   }
 
   /** Brings the fight to a new state, Foundry's own numbers included. */
-  move(fight, { round = fight.system.round, turn, uses }, requestId) {
+  move(fight, { round = fight.system.round, turn, uses, members }, requestId) {
     const update = { "system.round": round, "system.turn": turn, "system.step": requestId };
+    if (members) update["system.members"] = members;
     if (uses) update["system.uses"] = uses;
     this.add({ changes: [{ document: fight, update: { ...update, ...fight.mirrorOf({ round, turn }) } }] });
   }
@@ -128,9 +130,28 @@ function endOfRound(fight) {
   };
 }
 
-/** Foundry does not tell effects of these by itself, because its own turn stands still while a side is choosing. */
-const tellEffects = (fight, event) =>
-  foundry.documents.ActiveEffect.implementation.registry.refresh(event, { combat: fight });
+/**
+ * Foundry does not tell effects of these by itself, because its own turn stands still while a side is choosing. The step is
+ * done by then, so nobody waits for it, and it may fail. Not while Foundry's numbers are wrong: an effect would end by them.
+ */
+async function tellEffects(fight, event) {
+  if (!fight.isInStep) return;
+  try {
+    await foundry.documents.ActiveEffect.implementation.registry.refresh(event, { combat: fight });
+  } catch (error) {
+    console.warn(`${SYSTEM_ID} | Effects that end with "${event}" may still be there.`, error);
+  }
+}
+
+const memberIds = (fight) => turnUnits(fight).map(({ id }) => id);
+
+/** Whether the record must follow a change of the units, or Foundry's numbers the record. See `settleFight`. */
+export function needsSettling(fight) {
+  const { hasBegun, turn, members } = fight.system;
+  if (!fight.isInStep) return true;
+  if (!hasBegun) return false;
+  return settle(turn, turnUnits(fight)).turn !== turn || memberIds(fight).some((id) => !members.includes(id));
+}
 
 /** Writes the state after a turn or round has ended. */
 async function finishTurn(fight, { turn, effects, rejected }, context) {
@@ -143,7 +164,7 @@ async function finishTurn(fight, { turn, effects, rejected }, context) {
   writes.move(fight, { round: fight.system.round + (isRoundOver ? 1 : 0), turn }, context.requestId);
   await applyChanges(writes.changes);
   tell();
-  if (hadTurn) await tellEffects(fight, "turnEnd");
+  if (hadTurn) tellEffects(fight, "turnEnd");
   return DONE;
 }
 
@@ -169,9 +190,9 @@ export const fightQueries = {
     });
     const writes = new Writes();
     writes.add(writesFor(changes, beings));
-    writes.move(fight, { round: 1, turn: start(turnUnits(fight)).turn }, context.requestId);
+    writes.move(fight, { round: 1, turn: start(turnUnits(fight)).turn, members: memberIds(fight) }, context.requestId);
     await applyChanges(writes.changes, writes.others);
-    await tellEffects(fight, "combatStart");
+    tellEffects(fight, "combatStart");
     return DONE;
   },
 
@@ -192,7 +213,7 @@ export const fightQueries = {
     if (effects.length) writes.add(startOfTurn(unit, context));
     writes.move(fight, { turn }, context.requestId);
     await applyChanges(writes.changes, writes.others);
-    await tellEffects(fight, "turnStart");
+    tellEffects(fight, "turnStart");
     return DONE;
   },
 
@@ -242,7 +263,8 @@ export const fightQueries = {
     const writes = new Writes();
     // A fight that never began has changed nothing, so nothing is to be put back.
     if (fight.system.hasBegun) {
-      const beings = beingsIn(fight);
+      // Who is also in another running fight needs its pools and conditions there.
+      const beings = beingsIn(fight).filter((unit) => fightsOf(unit).every((one) => one === fight));
       writes.add(
         writesFor(
           beings.map((unit) => setPools(describeBeing(unit), POOLS_AT_END)),
@@ -261,23 +283,24 @@ export const fightQueries = {
   },
 
   /**
-   * The GM changed the units: what follows for the turn in progress (`settle` in rules/turn-order.mjs), and for
-   * Foundry's own numbers. Asked by src/net/turn-watch.mjs.
-   * @param {{ combat: string }} data
+   * The units have changed: what follows for the turn in progress (`settle` in rules/turn-order.mjs), for who is in the
+   * fight, and for Foundry's own numbers. Asked by src/net/turn-watch.mjs.
+   * @param {{ combat: string, left?: string[] }} data  `left` are the units whose combatant a GM has taken out.
    */
   async settleFight(data, context) {
     requireGM(context);
     const fight = findDocument(data?.combat, "Combat");
-    if (!fight.needsSettling) return DONE;
-    const { hasBegun, round, turn: before } = fight.system;
+    const { hasBegun, round, turn: before, members: known } = fight.system;
+    const left = data.left ?? [];
+    if (!needsSettling(fight) && !left.length) return DONE;
+
     const { turn } = hasBegun ? settle(before, turnUnits(fight)) : { turn: before };
-    if (turn === before) {
-      await applyChanges([{ document: fight, update: fight.mirrorOf({ round, turn }) }]);
-      return DONE;
-    }
-    const writes = new Writes();
-    writes.move(fight, { turn }, context.requestId);
-    await applyChanges(writes.changes);
+    const stayed = known.filter((id) => !left.includes(id));
+    const members = [...new Set([...stayed, ...memberIds(fight)])];
+    const update = { ...fight.mirrorOf({ round, turn }), "system.members": members };
+    // Who looks at the fight as it was may still end this turn, unless it is another one.
+    if (turn !== before) Object.assign(update, { "system.turn": turn, "system.step": context.requestId });
+    await applyChanges([{ document: fight, update }]);
     return DONE;
   },
 };

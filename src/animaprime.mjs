@@ -22,25 +22,26 @@ import { explainReload, watchConnection } from "./net/connection.mjs";
 import { onDemand } from "./net/on-demand.mjs";
 import { registerQueries, startAnswering } from "./net/queries.mjs";
 import { changeSide } from "./net/sides.mjs";
-import { watchTurns } from "./net/turn-watch.mjs";
 
 /** src/gm.mjs, which has the same place next to this file in the build. */
 async function loadGmQueries(attempt) {
   const file = new URL(attempt ? `./gm.mjs?attempt=${attempt}` : "./gm.mjs", import.meta.url);
-  const { gmQueries, rules } = await import(file.href);
-  game[SYSTEM_ID].rules = rules;
+  const { gmQueries, watchActors, watchTurns } = await import(file.href);
+  watchActors();
+  watchTurns();
   return gmQueries();
 }
 const onGM = onDemand(
   [
     ...["useAction", "checkSkill", "rollLuck", "rerollCard", "commitCard"],
     ...["startFight", "takeTurn", "endTurn", "cancelTurn", "nextRound", "endFight", "settleFight"],
+    ...["settleActor", "restoreBasics", "renameTokens"],
   ],
   loadGmQueries,
 );
 
 Hooks.once("init", () => {
-  // Public surface for macros, modules and the browser console. A GM's page also gets `rules`, once gm.mjs is loaded.
+  // Public surface for macros, modules and the browser console.
   game[SYSTEM_ID] = {
     ...createPlay(chooseOptions),
     gallery: async () => new (await import("./apps/gallery.mjs")).Gallery().render({ force: true }),
@@ -83,5 +84,4 @@ Hooks.once("ready", () => {
   explainReload();
   startAnswering();
   if (game.user.isGM) onGM.preload();
-  watchTurns();
 });

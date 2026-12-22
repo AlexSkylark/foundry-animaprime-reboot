@@ -23,6 +23,11 @@ export class FightModel extends TypeDataModel {
         acted: new ArrayField(id()),
         started: new ArrayField(id()),
       }),
+      /**
+       * The units in the fight, also one whose player has taken it out: only a GM does that, or it would be free to use
+       * its cards out of turn.
+       */
+      members: new ArrayField(id()),
       /** Each use of a card with a limit, see `CardUse` in rules/use-limits.mjs. */
       uses: new ArrayField(new SchemaField({ item: id(), round: count(), turn: id() })),
       /**

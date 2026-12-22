@@ -172,9 +172,9 @@ describe("small effects of the catalogue", () => {
     expect(values(result)).toEqual({ "self health.value": 0 });
     expect(result.conditions).toEqual([]);
     const targets = [friend("a", fallen)];
-    expect(values(play("power", "after", [pool("target", "remove", 1, "wounds")], { targets }))).toEqual({
-      "a health.value": 3,
-    });
+    const heal = (more) => play("power", "after", [pool("target", "remove", 1, "wounds")], { targets, ...more });
+    expect(values(heal())).toEqual({});
+    expect(values(heal({ raisesFallen: true }))).toEqual({ "a health.value": 3 });
   });
 
   it("H3 Rising Tempo: a die for each round after the first, up to 3", () => {

@@ -12,12 +12,8 @@
       "name": "AlexionStar"
     }
   ],
-  "esmodules": [
-    "animaprime.mjs"
-  ],
-  "styles": [
-    "animaprime.css"
-  ],
+  "esmodules": ["animaprime.mjs"],
+  "styles": ["animaprime.css"],
   "languages": [
     {
       "lang": "en",
@@ -42,14 +38,26 @@
       "skill": {},
       "resistance": {},
       "maneuver": {
-        "gmOnlyFields": ["basicManeuver"]
+        "gmOnlyFields": ["basicManeuver", "raisesFallen"]
       },
-      "strike": {},
-      "achievement": {},
-      "power": {},
-      "boost": {},
-      "reaction": {},
-      "extra": {}
+      "strike": {
+        "gmOnlyFields": ["raisesFallen"]
+      },
+      "achievement": {
+        "gmOnlyFields": ["raisesFallen"]
+      },
+      "power": {
+        "gmOnlyFields": ["raisesFallen"]
+      },
+      "boost": {
+        "gmOnlyFields": ["raisesFallen"]
+      },
+      "reaction": {
+        "gmOnlyFields": ["raisesFallen"]
+      },
+      "extra": {
+        "gmOnlyFields": ["raisesFallen"]
+      }
     },
     "ChatMessage": {
       "skill": {},
@@ -85,16 +93,8 @@
   "license": "LICENSE",
   "flags": {
     "hotReload": {
-      "extensions": [
-        "css",
-        "hbs",
-        "json"
-      ],
-      "paths": [
-        "animaprime.css",
-        "templates",
-        "lang"
-      ]
+      "extensions": ["css", "hbs", "json"],
+      "paths": ["animaprime.css", "templates", "lang"]
     }
   }
 }
