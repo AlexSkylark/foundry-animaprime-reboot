@@ -134,7 +134,13 @@ export class StrikeModel extends RolledActionModel {
       sdl: count(3),
       /** Maximum number of targets; 99 means "all". */
       targets: count(1, { min: 1 }),
-      range: count(0),
+      /** `short` is the owner's own zone, `long` the adjacent ones and beyond. Shown to the players; blocks nothing. */
+      range: new StringField({
+        required: true,
+        blank: false,
+        choices: { short: "ANIMAPRIME.Range.short", long: "ANIMAPRIME.Range.long" },
+        initial: "short",
+      }),
       /** Free-text damage type(s); matched against the target's resistance names. */
       damage: text("physical"),
     };

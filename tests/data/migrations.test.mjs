@@ -162,12 +162,33 @@ describe("strikes", () => {
     expect(migrateStrike({ targets })).toEqual({ targets: 1 });
   });
 
-  it("reads the range and a missing cost (seen)", () => {
-    expect(migrateStrike({ range: "1", cost: null })).toEqual({ range: 1, cost: 0 });
+  it("reads a missing cost (seen)", () => {
+    expect(migrateStrike({ cost: null })).toEqual({ cost: 0 });
   });
 
-  it("has range 0 when the text holds no number", () => {
-    expect(migrateStrike({ range: "melee" })).toEqual({ range: 0 });
+  // Decided by the owner, see Q11: short is the owner's own zone, long the adjacent ones and beyond.
+  it.each([
+    [0, "short"],
+    [1, "long"],
+    [2, "long"],
+    [-1, "short"],
+    ["0", "short"], // seen
+    ["1", "long"], // seen
+    [" 2 ", "long"],
+    ["1-2", "long"],
+    ["", "short"],
+    [null, "short"],
+    ["melee", "short"],
+    ["short", "short"],
+    ["long", "long"],
+  ])("turns the range %j into %j", (range, expected) => {
+    expect(migrateStrike({ range })).toEqual({ range: expected });
+  });
+
+  it("leaves a missing range, and an update operator, alone", () => {
+    expect(migrateStrike({ damage: "fire" })).toEqual({ damage: "fire" });
+    const operator = { operator: "delete" };
+    expect(migrateStrike({ range: operator }).range).toBe(operator);
   });
 });
 

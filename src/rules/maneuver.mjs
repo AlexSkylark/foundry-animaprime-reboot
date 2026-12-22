@@ -78,9 +78,9 @@ export function resolveManeuver({
     };
   });
 
-  // Dazed and the defensive style each void one successful *base* die.
+  // Dazed and the defensive style each void one successful die, bonus dice included (Q2).
   const cancel = (reason, predicate) => {
-    const die = dice.find((d) => d.source === "base" && !d.cancelledBy && predicate(d));
+    const die = dice.find((d) => !d.cancelledBy && predicate(d));
     if (die) die.cancelledBy = reason;
   };
   if (dazed) cancel("dazed", (d) => d.gain !== null);

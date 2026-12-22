@@ -13,3 +13,9 @@ results for weakened with a lower power scale, and 4 of 39 mutations survived al
 caught. One survivor: weakness "doubling" was tested only with 2 dice, where doubling equals adding 2.
 **How to apply:** look for test inputs where the wrong formula gives the same number (N = 2, scale 1, defense 1), and
 for combinations of two conditions that the spec describes only one at a time. Mutate in a scratch copy, never in the tree.
+
+To gate an *order of steps* that is only written down (WP-023), build a small pipeline from the text with the real rules, and try: a wait between roll and commit,
+a unit that is owner and target, several targets of which one is the owner. The wait gave the counterexamples: dice paid twice, a pool that no longer fits its faces.
+
+My mutation script fooled me twice there: copies without `assets/` fail unchanged, so every mutation looked caught; and a pattern that also occurs in a JSDoc line
+changes only the comment. Run the unchanged copy first and refuse a pattern that occurs twice.

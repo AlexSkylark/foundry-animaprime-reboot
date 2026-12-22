@@ -16,8 +16,9 @@ system. The method is the same without them.
 - Wounding a defense-5 target takes a team about **7 actions**: roughly 1.5 actions for each point of defense.
 - **Threat matters most when there is little of it.** The first two points on a fresh target are worth about two actions;
   past four, more changes almost nothing.
-- A wound **clears threat and every condition**, good and bad. So every condition lasts "until wounded" unless you say
-  otherwise.
+- A wound **takes all momentum**: threat, every condition, good and bad, every strike die, the counter, edge and guard
+  dice. Charge, focus and rerolls stay. So every condition lasts "until wounded" unless you say otherwise, and strike dice are for
+  spending: a wound costs its victim about two of them, half a turn.
 
 ## 2. The method
 
@@ -31,7 +32,7 @@ turn**. An extra, boost or reaction is **free**: only its cost holds it back.
 - times 1.4 when it rides on a roll or on a free card, since the user keeps the turn;
 - times each **limitation** ("only on a hit", "only against a marked target", "only on yourself");
 - minus each **drawback** (threat on yourself, dice you pay);
-- times the **category** of an enemy (section 4).
+- minus the discount of an enemy's **category** (section 4).
 
 If a line is wrong, correct it: the system guesses who is helped and how often a condition holds, and you know better. What
 it cannot read, such as a note, you add from a short list.
@@ -63,30 +64,45 @@ is too cheap or has replaced the basic cards. Tell the players the card is on tr
 | +1 flat modifier | 1.5 | | Needs a condition anyone can apply | × 0.7 |
 | A strike die / a charge / a focus for your side | 0.7 / 1 / 1.5 | | Needs a condition only you apply | × 0.4 |
 | An enemy loses a strike die or a charge | 1 | | Only on yourself | × 0.65 |
-| Threat on an enemy: 1, 2, 3, 4 points | 1, 2, 3.5, 5 | | A reaction: its moment comes often / sometimes / rarely | × 0.9 / 0.75 / 0.5 |
+| Threat on an enemy: 1, 2, 3, 4 points | 1, 2, 3.5, 5 | | A reaction whose moment comes only sometimes / rarely | × 0.75 / × 0.5 |
 | Burning, bleeding, poisoned, weakened, dazed, hexed, empowered | 2 | | Threat on yourself | −1, −1, −0.5, −0.5 |
 | Doomed, shielded | 4 | | A strike die paid | −0.6 |
 | A wound healed | 4 | | A harmful condition on yourself | half its price |
 | A second target / a third / everyone | × 1.5 / × 2 / × 3 | | Limitations together | never below × 0.2 |
 
 A **power** takes the turn, so the first 3 points of dice, charge, focus or threat relief it gives to its own side are
-free: that is what a maneuver would have given. The result is rounded, .5 upwards, and never goes below 0.
+free: that is what a maneuver would have given. A reaction is priced like a power, without those free points. The result
+is rounded, .5 upwards, and never goes below 0.
+
+The strongest limitation has a name, **Last Breath**: the card can be used only while one more wound would defeat its
+user and its threat is at or above its defense. It comes up on about one turn in twenty: × 0.2.
+
+**The basic actions are the yardstick.** They cost nothing and are balanced against each other. A card recommended at 0
+should be a different choice from them, not a better one; a card that beats a basic action must cost something.
 
 ## 4. Enemies have a category
 
-One adversity against four players earns a quarter of their charge. So an adversity carries a category, and its cards get
-a discount:
+One adversity against four players earns a quarter of their charge and acts a quarter as often. So an adversity carries a
+category, and its cards get a flat discount, taken off the recommended cost at the very end:
 
 | Category | The unit is | Discount |
 |---|---|---|
 | Common | one among several | none |
-| Sub-boss | the leader of a group | × 0.75 |
-| Boss | half its side | × 0.5 |
-| Major boss | alone against the party | × 0.25 |
+| Sub-boss | the leader of a group | −1 |
+| Boss | half its side | −2 |
+| Major boss | alone against the party | −3 |
 
-The discount lets a lone enemy use its good cards as often as a group would. It does **not** give it turns: a boss with
-one turn still acts once while the party acts four times. What fills the gap are free cards, which is where the discount
-works best.
+The system shows both numbers: "recommended 4 · boss 2".
+
+- A card that **takes the turn** may go down to 0.
+- A **free card** stops at 1, unless you gave it a use limit. With "once per round" it may cost 0, and then it is simply
+  one more thing the boss does every round. That is the point of the discount: a major boss with three such cards does
+  four things a round, like the party.
+- A **big card** stays out of reach: 8 becomes 5, ten rounds of saving. Make a signature attack "once per fight"
+  (× 0.6) and it comes down to something a boss can pay.
+- A boss with **two turns a round** takes the discount of the category below.
+
+The discount gives neither turns nor toughness. Those are on the sheet (section 7).
 
 ## 5. Two cards, from idea to table
 
@@ -104,8 +120,8 @@ works best.
 **For an adversary: Tail Sweep.** *Idea:* a boss alone should press the whole party though it acts once a round.
 
 1. An extra: every enemy gains 1 threat.
-2. Recommended: 1 threat = 1; everyone × 3; on an extra × 1.4 = 4.2. As a common enemy's card, cost 4. This one is a
-   **major boss**: × 0.25 = 1.05, **cost 1**.
+2. Recommended: 1 threat = 1; everyone × 3; on an extra × 1.4 = 4.2. Recommended cost 4. This one is a
+   **major boss**: 4 − 3, **cost 1**.
 3. No drawback needed.
 4. Dangerous kinds: it is a free card. With 3 charge the boss could sweep three times in one turn, and three threat on
    everyone is a wound waiting on each character. Set a **use limit: once per round**.
@@ -121,8 +137,8 @@ None is forbidden. Each is listed with what it does to a fight and how to use it
 | Kind | What it does to a fight | How to use it anyway |
 |---|---|---|
 | **Free cards that repeat** (an extra at cost 0, a card that makes the pool it costs) | Nothing ends the turn, so it repeats until someone gets bored | Make it cost something it cannot produce, or set a use limit |
-| **Lost turns** (Knock Senseless) | Against an enemy alone, it removes the enemy side's whole round. In the model a solo with two turns a round that loses every other round goes from losing 7% of its fights to 82% | A rare event: cost 6, once per fight per target. Taking strike dice (Disarm) or dazing does nearly as much and is more fun to suffer |
-| **Extra turns** (Act Again) | A turn is four dice. A solo with two turns a round almost never loses to three basic characters; with one it loses more often than not | One extra turn per unit per round. It is the right tool for a solo boss: then lower its category by one |
+| **Lost turns** (Knock Senseless) | Against an enemy alone, it removes the enemy side's whole round. In the model a solo with two turns a round that loses every other round goes from losing 9% of its fights to 82% | A rare event: cost 6, once per fight per target. Taking strike dice (Disarm) or dazing does nearly as much and is more fun to suffer |
+| **Extra turns** (Act Again) | A turn is four dice. A solo with two turns a round almost never loses to three basic characters; with one it loses four fights in five | One extra turn per unit per round. It is the right tool for a solo boss: then give it the discount of the category below |
 | **Conditions that last** (Brand: weakened, dazed, hexed, shielded) | They end only at a wound. On a unit that is hard to wound, that is the whole fight | Make sure an exit exists: a cleansing card (Purge), a duration, or a target that does get wounded. If shielded is in the fight, so is a way to strip it |
 | **Wounds without a roll** (Blood Price, Twin Wound) | A wound is 7 team actions; a two-wound unit dies to two cards | One wound per use, on one target, taking the turn; price it at 10 |
 | **Threat without a roll** (Brand with doomed, Tall Poppies) | Two threat on a fresh target are two team actions; four are close to a wound | About 2 on one target or 1 each on several. Doomed alone is 2 every turn |
@@ -142,7 +158,14 @@ The prices assume defense 5, two wounds and three or four players. When your tab
 - **Party size.** The actions needed hardly change with the number of players; the *rounds* do. For more players add
   wounds or enemies, not defense: high defense makes every roll a miss, and that is dull.
 - **A solo boss.** Count turns before anything else (section 6, extra turns). Then give it free cards at the major-boss
-  discount, enough wounds for the rounds you want, and one card the players can see coming and interrupt.
+  discount, enough wounds for the rounds you want, and one card the players can see coming and interrupt. Remember that
+  every wound takes its strike dice, and a boss is wounded many times: in the model one more wound (seven instead of
+  six) turns a fight the boss loses four times in five into an even one. Cards that pay in charge, or need no strike
+  dice, serve a boss best.
+- **Things to destroy.** A boss power may live in an object you place on the map: a drone that adds 1 threat to someone
+  each round, a pylon that keeps the boss shielded. The players can attack it, and destroying it ends the effect, so the
+  power costs half (tick "made into an object"). Give the object a side, one wound and a defense no higher than the
+  boss's; if nobody can reach it or would bother, the discount is not earned.
 - **Minions.** One wound, defense 1 or 2: a Basic Attack with 4 dice drops one 89% of the time at defense 1, 59% at 2,
   20% at 3. Give their cards cost 0 whatever the recommendation says. A minion is kept weak by its sheet.
 
@@ -180,7 +203,7 @@ turns.
 
 ## 9. Checklist
 
-1. Can I say in one sentence what moment this card creates?
+1. Can I say in one sentence what moment this card creates, and is it more than a better basic action?
 2. Did I read the recommended cost line by line, and correct the lines that were wrong?
 3. If the card has a drawback, does it hurt whoever will use it?
 4. If it is free (extra, boost, reaction): what stops it from being used again and again?
@@ -193,10 +216,12 @@ turns.
 
 - **The prices** are those of the author's own cost calculator, used in play for years, with a few changes: the flat
   modifier (1.5, calculated), a price for each condition (calculated), the free 3 points of a power (calculated from the
-  Basic Maneuver), ceilings on drawbacks, and the four categories (judgement).
+  Basic Maneuver) and ceilings on drawbacks. The flat category discount is how the author played; its three sizes are
+  judgement.
 - **The fight figures** come from one simulated model: three characters who use only the Basic Maneuver, the Basic Attack
   and 2 focus dice, against one target with defense 5 and 2 wounds, at the same power scale, 40,000 fights for each
-  figure. The solo-boss figures use a defense-6, six-wound enemy against the same three characters. The hit chances are
+  figure. The solo-boss figures use a defense-6, six-wound enemy against the same three characters, with both sides losing their
+  strike dice when wounded. The hit chances are
   exact.
 - Characters with cards of their own are faster than the model. Trust the proportions more than the absolute numbers.
 - Nothing here has been tried at a table as a whole. That is step 5.

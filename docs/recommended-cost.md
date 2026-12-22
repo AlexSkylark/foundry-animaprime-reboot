@@ -21,7 +21,12 @@ Where T and C disagree, both are shown, with the one I would trust.
 **Power scale is not an input** (rules-spec Q36). Everything here assumes user and target have the same scale. There is no
 surcharge, no discount, and the enemy categories of section 4 do not stand in for it.
 
-**Can the balance of the old tool be improved?** Yes: 5.3 lists ten faults, and all can be mended while keeping its shape
+**Decided by the author so far:** the flat modifier at 1.5 a point; enemy categories as a flat discount (section 4); what
+Last Breath and "made into an object" mean (2.6); reactions priced as powers (2.7); *Ramming* changed
+so that every basic action is honestly worth 0 (5.1); and the wound rule of Q37, which takes the victim's strike dice.
+Section 6 lists what is still open.
+
+**Can the balance of the old tool be improved?** Yes: 5.3 lists eleven faults, and all can be mended while keeping its shape
 and most of its prices. The largest: drawbacks can no longer pay for a whole card, each condition has its own price, and a power
 gets credit for the turn it takes. All figures in this document were computed with one scratch model of the method, so
 they agree with each other; none was tried at a table.
@@ -42,10 +47,11 @@ A card's price has a part for **what it gives** and a part for **what it costs i
 3. **The turn pays for part of a power**: on a power, the first 3 points of resources given to the user's own side are free
    (2.4).
 4. **Gains** = the card's numbers + the gain lines. Multiply by (1 + enhancements), by the limitations (never below × 0.2
-   together) and, for a reaction, by how often its moment comes.
+   together); a reaction whose moment seldom comes counts as one of them (2.7).
 5. **Subtract the drawbacks.** They are never multiplied. If the result is below 0, it is 0.
-6. **Multiply by the category** of the adversity that owns the card (section 4).
-7. **Round** to hundredths, then to a whole number: .50 and above goes up, the rest down.
+6. **Round** to hundredths, then to a whole number: .50 and above goes up, the rest down. This is the recommended cost.
+7. **Take off the category discount** of the adversity that owns the card: 1, 2 or 3 charge (section 4). Both numbers
+   are shown.
 
 What the GM sees is the list. For *Unleash* in the hands of a boss (`card-effects.md`, example 7):
 
@@ -55,8 +61,9 @@ What the GM sees is the list. For *Unleash* in the hands of a boss (`card-effect
 | 3 bonus dice | 3 |
 | Against every target: × 3 | 19.5 |
 | Needs a condition that the user's own card applies: × 0.4 | 7.8 |
-| Boss: × 0.5 | 3.9 |
-| **Recommended cost** | **4** |
+| Once per fight: × 0.6 | 4.68 |
+| **Recommended cost** | **5** |
+| Boss: −2 | **3** |
 
 And for *Shake It Off* (an extra: lose your harmful conditions, pay 1 strike die):
 
@@ -73,7 +80,8 @@ The breakdown may also carry **advice lines**. They change nothing:
 - "Drawbacks pay for more than half of this card." A card that is mostly drawback is a gamble; check that the drawback
   really hurts whoever will use it.
 - "Limitations were held at × 0.2." More conditions than that make a card rare, not free.
-- "A free card at cost 0 can be used without end in a turn. Consider a use limit."
+- "A free card at cost 0 can be used without end in a turn. Consider a use limit." For this reason the category
+  discount stops at 1 on a free card that has none (section 4).
 - "This card gives the pool it costs." The only loop the system can see by itself.
 - "Not read: a note." The system cannot price text; add its worth by hand.
 
@@ -96,8 +104,8 @@ The breakdown may also carry **advice lines**. They change nothing:
 **The flat modifier is the one price where I would overrule the tool.** One point of modifier is one sure success, and a
 die succeeds two times in three, so a point is worth 1.5 dice by plain arithmetic. The simulation gives 1.42 to 1.54 at
 defenses 4 to 6, and 2.96 for +2. It stays that stable because it does not depend on the fight. At 0.7 a 1d+2 strike costs
-1 and beats a 3d strike that costs 2. I trust the calculation; the cost of trusting it is that the shipped *Ramming*
-moves from 0 to 1 (5.1). Open question 1.
+1 and beats a 3d strike that costs 2. The author agreed (2026-12-22). *Ramming* as first
+shipped then came out at 1 instead of its printed 0, and the author changed the card (5.1).
 
 ### 2.2 Gains
 
@@ -105,7 +113,7 @@ Price of one. "Own side" means the user or an ally; **R** marks a resource the t
 
 | Effect | Price | Source |
 |---|---|---|
-| 1 strike die to the own side **R** | 0.7 | J; the tool says 1. A strike die is held back by the strike-dice limit and a charge is not, and the tool's own maneuver die costs 0.7 |
+| 1 strike die to the own side **R** | 0.7 | J; the tool says 1. A strike die is held back by the strike-dice limit and is lost at a wound (Q37); a charge is neither. The tool's own maneuver die costs 0.7 |
 | 1 charge to the own side **R** | 1 | T |
 | 1 focus to the own side **R** | 1.5 | J, between the tool (1) and C (2: Focus Mind trades a turn for 2 focus, and focus ignores the limit) |
 | 1 threat off the own side **R** | 1 | T |
@@ -114,11 +122,11 @@ Price of one. "Own side" means the user or an ally; **R** marks a resource the t
 | Progress moved on a goal, either way | as threat | J |
 | 1 bonus die on the card's own roll, or on the roll a boost rides on | 1 | T (as an ability die) |
 | 1 more maneuver die | 0.7 | T |
-| 1 edge die, 1 guard die | 1 | C: each is one die in one roll |
+| 1 edge die, 1 guard die | 1 | C: each is one die in one roll. A wound takes those not yet used |
 | 1 reroll | 3 | T |
 | Heal 1 wound | 4 | T |
 | Bring back a defeated unit, per wound healed | 6 | J. The tool says 2, less than a heal; I read that as a slip |
-| 1 wound with no roll | 10 | J, from C: a wound is 7 team actions |
+| 1 wound with no roll | 10 | J, from C: a wound is 7 team actions, and takes about 2 strike dice from the victim (Q37) |
 | A lost turn; an extra turn (**R** when it goes to an ally) | 6 | J |
 | 1 point on a counter | 1 | J: it becomes a die later |
 | Removes one named condition; a list of them | 1.5; 3 | J |
@@ -158,7 +166,7 @@ Credit for one. Never multiplied by anything but "only when…".
 | Focus paid | 1 each; 0.4 on a boost | T |
 | A harmful condition on the user | half its price | J |
 | Gives up a condition that works for the user (its own shielded, a mark or a burning on the enemy) | half its price | J |
-| The user takes a wound | 4, once | J |
+| The user takes a wound | 4, once | J. It also takes the user's strike dice, counter, edge and guard dice (Q37); the credit stays, since the user picks the moment |
 | An ally takes a wound | 2 | J |
 | A point of a counter spent | 1 | J |
 
@@ -174,7 +182,7 @@ nothing. In the old tool a 4d+2 strike that gave its user 10 threat cost 0; here
 | On an extra | × 1.4 | J: the tool has no extras; like a rider, it comes on top of a turn |
 | On a boost | × 1.4, but dice for the boosted roll × 1 | T |
 | On a power | × 1, and **the first 3 points of R lines are free** | C. See below |
-| On a reaction | × how often (2.7) | T |
+| On a reaction | × 1, with no free points | Decided by the author; the tool gave × 0.9 |
 
 **The turn allowance.** A power takes the turn, and a turn spent on the Basic Maneuver gives 3 strike dice and 1 charge:
 3.1 points at the prices above. A power that gives its own side no more than that is a maneuver in other clothes. The tool
@@ -215,30 +223,41 @@ its limitations make × 0.05).
 | Needs a condition that anyone may apply | 0.7 | T | a condition test (the default) |
 | Needs a state that is sometimes true (wounded, 4 threat, 2 charge or less) | 0.75 | J | a comparison |
 | Needs a state that is seldom true (the last wound, round 5) | 0.5 | J | the GM |
-| A "limit break": hardly ever available | 0.2 | T | the GM |
+| **Last Breath**: only while one more wound would defeat the user **and** its threat is at or above its defense (the old tool called it "limit break") | 0.2 | T | two comparisons in "may be used if" |
 | Only on the user, for an effect that could go to others (heal, cleanse, a good condition) | 0.65 | T | who the line names |
 | Only on one kind of target (vehicles, goals) | 0.65 | T | a type test |
 | Cannot target the user | 0.6 | T | the GM |
 | A strike that leaves no threat | 0.6 | T, and C: it halves a strong card | the GM |
 | A maneuver other than the basic one (no styles) | 0.75 | T | the card |
 | Does not set off friendly reactions | 0.75 | T | the GM |
-| Defeats its user; is made into an object | 0.5 | T | the GM |
+| Defeats its user | 0.5 | T | the GM |
+| A power made into an object (see below) | 0.5 | T | the GM |
 | Its focus is paid by someone else | 0.8 | T | the GM |
 | A boost for one damage type only | 0.7 | T | the GM |
 | Once per fight (a use limit) | 0.6 | J | the card's use limit |
 | The effect comes later (a fuse); lasts one turn only | 0.75; 0.5 | J | the GM, until WP-027 |
 
-### 2.7 How often a reaction comes up
+**Made into an object.** The power's effect does not sit on a unit: it lives in a token the GM places in the fight, such
+as a drone launched by a boss, and it ends when that token is destroyed. Half price, because the enemies can end it. The
+object needs wounds, a defense and a side, like any unit; the system does not create it, so the card says in a note what
+to place. The discount is **not earned** when nobody can reach or hurt the token, or when it is so tough that nobody would
+spend the actions: as a guide, one wound, and a defense no higher than that of the unit that made it. An object that acts
+by itself is more than this limitation covers: price what it does each round as a card that fires by itself (2.7).
 
-T, unchanged. The GM chooses; the system starts from "often".
+### 2.7 Reactions
 
-| Its moment comes | Factor |
-|---|---|
-| Often: most rounds | 0.9 |
-| Sometimes | 0.75 |
-| Rarely: once a fight | 0.5 |
+A reaction is priced as a power: its lines at × 1. It gets none of the free 3 points, since it gives up no turn. A
+reaction whose moment does not come every round takes a limitation, like a power that needs a condition:
 
-A card that fires by itself (WP-027) is priced per firing in the same way. If it charges nothing, read the figure as its
+| Its moment comes | Factor | Source |
+|---|---|---|
+| Often: most rounds | none | Decided by the author; the tool gave × 0.9 |
+| Sometimes | 0.75 | T |
+| Rarely: once a fight | 0.5 | T |
+
+The GM chooses; the system starts from "often", because it cannot read a trigger written as text. In a model fight
+Last Breath comes up on about one turn in twenty, which is why it has its own factor (2.6). A card that fires by itself
+(WP-027) is priced per firing in the same way. If it charges nothing, read the figure as its
 weight: a way to compare two passives, not a bill.
 
 ### 2.8 The catalogue
@@ -249,7 +268,7 @@ The sources are those of the lines used (2.1 to 2.7). Changing a variable change
 | Effect | Read as | Cost |
 |---|---|---|
 | A1 Trick Maneuver | The maneuver's numbers for D dice, plus a rider: X charge on a roll test, Y threat on N targets, or Z focus | 0 |
-| A2 Pay for Power | A gain of X, mostly **R**, less a drawback of Y | 0; Overclock 2, Ramming 1, Recalibrate 3 |
+| A2 Pay for Power | A gain of X, mostly **R**, less a drawback of Y | 0; Overclock 2, Recalibrate 3 |
 | A3 Hand-off | X dice or charge to an ally, less the same paid by the user | 0 |
 | A4 Rally | (X of a pool + Y threat off) × N allies, on a power | Rally 2, Cheer 0, Command 1, Orders! 1 |
 | A5 Building Rage | A counter point as a rider; later M bonus dice less M points | +1 on the builder; 0 |
@@ -285,12 +304,12 @@ The sources are those of the lines used (2.1 to 2.7). Changing a variable change
 | E6 Grit Your Teeth | A heal; × 0.65 on the user; a revival 6 | Self 3, ally 4, revive 6, Ward 3, Devour 1 |
 | F1 Rising Tempo | Bonus dice at a typical round (3); Enrage Timer × 0.5 | 2; 1 |
 | F2 Swarm | Bonus dice at the typical count (2) | 2 |
-| F3 Gather the Storm, Unleash | The strike's numbers and dice × all targets × 0.4 | 8; boss 4, major boss 2 |
+| F3 Gather the Storm, Unleash | The strike's numbers and dice × all targets × 0.4 | 8; 5 with a use limit of once per fight |
 | F4 Act Again | An extra turn for an ally (**R**) | Baton Pass 3 |
 | G1 Tribute or Wrath | X strike dice lost: the dearer of its two branches | 2 |
 | G2 Tall Poppies | X threat × targets × 0.75 for its test | 3 |
 | G3 Dilemma | The cheaper branch, since the opponent chooses | 2 |
-| G4 Bristling Hide | X threat per firing | 1; 0 for a boss |
+| G4 Bristling Hide | X threat per firing | 1 |
 | H1 Move the Goal | X progress; a round of countdown 3 | 2; Buy Time 3 |
 | H2 Never Zero | X progress on a roll test, as a rider | 1 |
 | H3 Study the Mechanism | Strike dice at the typical progress (2), on a roll test, as a rider | 1 on 1d, 2 on 2d |
@@ -315,7 +334,9 @@ also holds a gain, only one of the two ever happens: the dearer gain counts, at 
 its own branch. A test on the number of
 targets is no limitation.
 
-**"May be used if".** A requirement limits the whole card, its roll included, with the same factors.
+**"May be used if".** A requirement limits the whole card, its roll included, with the same factors. One pair is
+recognised as a whole: "one more wound would defeat the user" together with "the user's threat is at least its defense"
+is the × 0.2 of 2.6, not two factors of 0.75.
 
 **"For each target".** The lines inside take the targets factor (2.5). Lines outside it count once.
 
@@ -336,44 +357,66 @@ flag means in this world. The GM adds those from the lists of section 2, each as
 
 ## 4. Enemy categories
 
-An adversity carries a category. It multiplies the recommended cost of every card that unit owns, after everything else.
+An adversity carries a category. It takes a flat number of charge off the recommended cost of every card that unit owns.
+This is how the author played it; the tool itself has no categories.
 
-| Category | Stands for | Factor |
+| Category | The unit is | Discount |
 |---|---|---|
-| Common | One unit among several | × 1 |
-| Sub-boss | Rather more than one unit: the leader of a group | × 0.75 |
-| Boss | Half its side | × 0.5 |
-| Major boss | Its whole side, alone against the party | × 0.25 |
+| Common | one unit among several | none |
+| Sub-boss | the leader of a group | −1 |
+| Boss | half its side | −2 |
+| Major boss | its whole side, alone against the party | −3 |
 
-These four factors are J. The reason behind them is C. Charge comes from maneuvers: one a turn on average from the Basic
-Maneuver, and a unit that alternates maneuvers and strikes earns about half a charge per turn. A party of four earns 2
-charge a round, and so do four common enemies. A boss with two minions earns 1.5 for its side, of which 0.5 is its own. A
-unit alone earns 0.5. The discount gives a unit the buying power of the units it replaces: the factor is about one over
-the number of units it stands for, in quarters.
+**Where it sits.** Last: after enhancements, limitations and drawbacks, and after rounding. The breakdown shows both
+numbers: "Recommended 4 · boss 2".
 
-**What the discount can balance.** How often a lone unit uses its strong cards, and above all its **free cards**: extras,
-boosts and reactions are the only way a unit with one turn does more than one thing in a round, and charge is all that
-holds them back.
+**The floor.** A card that takes the turn (maneuver, strike, achievement, power) may reach 0. A free card (extra, boost,
+reaction) stops at 1, unless it has a use limit: then it may reach 0 as well. A free card at 0 with no use limit can be
+played without end in one turn; with "once per round" it is one more thing the unit does each round, which is what the
+discount is for. Like everything here it is advice: the GM may write 0 anyway.
 
-**What it cannot balance.**
+**Several turns a round** (WP-027). A unit with two turns a round takes the discount of the category below (a major boss
+−2, a boss −1, a sub-boss none); with three turns, two below. Each turn brings its own charge and the action that the free
+cards stood in for.
 
-- **Actions.** A boss with one turn a round still acts once while four players act four times. In the model, a defense-6,
-  six-wound solo with one turn loses to three basic characters 59% of the time; with two turns it almost never loses. The
-  number of turns decides more than any card, and no price changes it. A boss that has more than one turn a round
-  (WP-027) should step one category back towards common for each extra turn, since each turn brings its own charge.
+**Easy to tune.** Three numbers, one floor and one step per extra turn, kept together as constants.
+
+**Why a discount at all (C).** Charge comes from maneuvers: one a turn on average from the Basic Maneuver, and a unit that
+alternates maneuvers and strikes earns about half a charge per turn. A party of four earns 2 charge a round; a unit alone
+earns 0.5, and acts once while the party acts four times.
+
+**What a flat discount does.** Costs after the discount, and in brackets the rounds of saving for one use, at half a
+charge a round:
+
+| Cost for a common unit | 1 | 2 | 3 | 4 | 6 | 8 |
+|---|---|---|---|---|---|---|
+| Common | 1 (2) | 2 (4) | 3 (6) | 4 (8) | 6 (12) | 8 (16) |
+| Sub-boss | 0* | 1 (2) | 2 (4) | 3 (6) | 5 (10) | 7 (14) |
+| Boss | 0* | 0* | 1 (2) | 2 (4) | 4 (8) | 6 (12) |
+| Major boss | 0* | 0* | 0* | 1 (2) | 3 (6) | 5 (10) |
+
+\* Every round; a free card with no use limit is recommended at 1 instead.
+
+- **It frees the small free cards**, and those are what a lone unit lacks: with three free cards at 0, each once a
+  round, a major boss does four things a round, like the party.
+- **It leaves big cards out of reach.** 8 becomes 5, ten rounds of income. A signature card needs the tool made for it:
+  a use limit of once per fight (× 0.6, 2.6). *Unleash* is then 5 before the discount and 4, 3 or 2 after it.
+- **Everything at or below the discount costs the same**, and an effect cut into two cards of 3 costs a major boss
+  nothing where one card of 6 costs 3. The GM should look at the common cost as well, which is why both are shown.
+
+**What no discount can balance.**
+
+- **Actions.** In the model, a defense-6, six-wound solo with one turn loses to three basic characters 79% of the time;
+  with two turns it almost never loses. The number of turns decides more than any card.
 - **Staying power.** Wounds and defense are set on the sheet: about 1.5 team actions per point of defense, for each wound.
-- **A card nobody can afford.** A discount on a cost of 8 still leaves 2, which is four turns of a major boss's income.
+  A unit alone also loses its strike dice at each of its many wounds (Q37): a seventh wound makes that model fight even.
 - **Power scale.** A category is not a small step of scale. A boss meant to be hard but fair stays at the party's scale.
 
-**With limitations and drawbacks.** The category comes last: after the × 0.2 floor of the limitations, and after the
-drawbacks are subtracted. So a major boss's most limited card costs a twentieth of its gains, and a drawback is worth to a
-boss the same share as everything else. A free card that rounds to 0 gets the advice line about use limits.
-
-**Everyone else.** Characters: × 1, always; the prices are built on their income. Allies: × 1; they are run by the GM and
-are one unit among several. Vehicles: × 1; a vehicle starts with 10 charge and its maneuver makes none, so its costs are a
-budget for the whole fight, and the GM tunes the starting charge, not the cards. A unit that changed sides (Q34) keeps its
-category. Minions are common: a minion's card may well recommend a cost it will never pay, because a card is priced for
-what it does, and a minion is made weak by its sheet (one wound, defense 1 or 2).
+**Everyone else.** Characters: no discount, ever; the prices are built on their income. Allies: none; they are run by the
+GM and are one unit among several. Vehicles: none; a vehicle starts with 10 charge and its maneuver makes none, so its
+costs are a budget for the whole fight, and the GM tunes the starting charge, not the cards. A unit that changed sides
+(Q34) keeps its category. Minions are common: a minion's card may well recommend a cost it will never pay, because a card
+is priced for what it does, and a minion is made weak by its sheet (one wound, defense 1 or 2).
 
 ---
 
@@ -392,10 +435,17 @@ what it does, and a minion is made weak by its sheet (one wound, defense 1 or 2)
 | Attack Support (reaction: a friend's strike gains 1 die) | 1 | 1 | 1 | |
 | Defensive Maneuvers (power: up to 2 strike dice for 1 threat each) | 0 | 1 | 0 | The turn allowance |
 | Supercharge Engine (boost: 2 dice, strikes and achievements) | 2 | 3 | 2 | "One more type of action" at 0.4 instead of 1 |
-| Ramming (2d+1, limit 4, then 2 threat on the user) | 0 | 0 | **1** | The modifier at 1.5. With the tool's 0.7 the new method also gives 0 |
+| Ramming (2d, limit 3, then 1 threat on the user) | 0 | 0 | 0 | The second die 1, the threat −1. As first shipped (2d+1, limit 4, 2 threat) it came out at 1 |
 
-The new method matches twelve of the thirteen printed costs. The old tool matches nine of the twelve it can price,
-taking the kinder reading of *Tactical Assist*. *Ramming* is the one I move away from a printed cost, knowingly (2.1).
+The new method matches all thirteen printed costs. The old tool matches nine of the twelve it can price, taking the
+kinder reading of *Tactical Assist*.
+
+**The basic actions are the zero of the method.** The author's rule is that basic actions cost nothing and are balanced
+against each other; a recommended 0 should therefore mean "no better than a basic card". *Ramming* as first shipped (2d+1,
+limit 4, 2 threat on the user) did not meet it: it came out at 1, and in a duel of two vehicles it beat the Basic Attack
+70% of the time, where the Basic Attack against itself wins 55% for whoever acts first **(C)**. The card is now 2d, limit
+3, 1 threat on the user: 0 by the method, and 56% in the same duel. Three shipped cards do cost charge today: *Power
+Strike* 2, *Supercharge Engine* 2 and *Attack Support* 1.
 
 ### 5.2 The example cards of the catalogue
 
@@ -409,10 +459,10 @@ taking the kinder reading of *Tactical Assist*. *Ramming* is the one I move away
 | Study the Mechanism (2d achievement; progress made becomes strike dice) | 0 | 3 | 2 | Strike dice at 0.7; the 2d roll alone is 1 |
 | Afterburner (boost: 3 dice, 2 threat on the user) | 1 | 0 | 1 | The tool multiplies the drawback by 1.4 |
 | Brace (reaction: 2 guard dice) | 1 | 2 | 2 | |
-| Unleash (3d+1 on all, 3 more dice, needs the user's own flag) | 2 | 8 | 8 | 4 for a boss, 2 for a major boss: the category does what my guess did |
+| Unleash (3d+1 on all, 3 more dice, needs the user's own flag) | 2 | 8 | 8 | 5 with a use limit of once per fight, and 2 for a major boss: limit and category together do what my guess did |
 | Tribute or Wrath (power: the target loses 2 strike dice, or gains threat) | 1 | 2 | 2 | |
 | Pack Tactics (minion's 1d strike, limit 2, about 2 bonus dice) | 0 | 3 | 2 | The tool adds the dice as riders (× 1.4). See "minions" in section 4 |
-| Bristling Hide (fires alone: the attacker gains 1 threat) | 0 | 1 | 1 | 0 for a boss or a major boss |
+| Bristling Hide (fires alone: the attacker gains 1 threat) | 0 | 1 | 1 | 0 for a sub-boss or above, since it has a use limit |
 
 The two methods agree with each other far better than either agrees with my first guesses, which were too low on free
 cards. I take that as a point for the tool's numbers.
@@ -422,7 +472,8 @@ cards. I take that as a point for the tool's numbers.
 1. **A total below 0 is multiplied like any other.** With a net drawback, an enhancement makes the card *cheaper* and a
    limitation makes it *dearer*. Gains and drawbacks are now kept apart.
 2. **Drawbacks have no ceiling.** Ten threat on yourself pays for any card. Now each has one (2.3).
-3. **Limitations multiply without a floor.** Limit break, own condition and only-on-self together give × 0.05. Now × 0.2.
+3. **Limitations multiply without a floor.** Its rarest limitation, own condition and only-on-self together give × 0.05.
+   Now × 0.2.
 4. **Every status costs 2**: doomed as much as marked. Now each has its price (2.2).
 5. **The threat price moves in steps**: 3 threat costs as 2, and 4 costs 5. Now smooth, through the same points.
 6. **"Lower a cost by 1" costs 0.4**, so a boost can sell charge for less than charge. Now 1.
@@ -431,27 +482,40 @@ cards. I take that as a point for the tool's numbers.
 9. **The flat modifier at 0.7** (2.1).
 10. **It knows no extras** and does not look at what a maneuver's faces give.
 
-A doubt I did not act on: a reaction is free of the turn and still cheaper than the same power (× 0.9 to × 0.5). Logic
-says it should cost more; years of play say it works, and a reaction's moment is not in its user's hands. Open question 3.
+11. **A reaction is cheaper than the same power** (× 0.9) though it is free of the turn. Now it costs the same; no cost
+    of a shipped or catalogue card moved.
 
 ### 5.4 What changed, plainly
 
-- **Improved**: points 1 to 9 above, and the enemy categories, which the tool did not have.
+- **Improved**: points 1 to 9 and 11 above. **Added**: the enemy categories, which the author applied by hand as a flat discount
+  and the tool did not have.
 - **Kept as they were**: the shape (numbers, plus lines, times enhancements, times limitations, rounded); the price of a
   die, of charge, of removing dice and threat, of healing, of a reroll; the strike-dice limit and range; riders at × 1.4;
-  the targets multipliers against enemies; every limitation factor; how often a reaction comes up; the rounding.
+  the targets multipliers against enemies; every limitation factor, the two for reactions that come seldom included; the
+  rounding.
 - **Only different, not better**: the system reads the card by itself, so the lists are shorter and the GM corrects
   instead of entering; strike dice at 0.7 and focus at 1.5 instead of 1 each; gifts to several allies counted in full;
   "one more type of action" at 0.4. These four are judgement, and I would give way on any of them.
 
 ---
 
-## 6. Open questions for the author
+## 6. Decided, and still open
+
+**Decided by the author, 2026-12-22**
+
+| Matter | Decision |
+|---|---|
+| Flat modifier | 1.5 a point (2.1) |
+| Enemy categories | A flat discount, −1 / −2 / −3, taken last, with the floor and the rule for several turns of section 4 |
+| Reactions | Priced as a power, without the free 3 points. "Sometimes" × 0.75 and "rarely" × 0.5 stay, as limitations; the tool's × 0.9 is gone (2.7) |
+| Basic actions | They cost nothing and are balanced against each other: they are the zero of this method. *Ramming* was changed to fit (5.1) |
+| Last Breath (*Último Suspiro*) | The new name of the tool's rarest limitation (2.6): usable only while one more wound would defeat the user and its threat is at or above its defense. × 0.2 |
+| "Made into an object" | The effect lives in a token the enemies can destroy; × 0.5 (2.6) |
+| A wound (Q37) | Takes threat, conditions, strike dice, the counter, edge and guard dice. Charge, focus and rerolls stay. A card's wound may keep any of it, or everything (WP-024) |
+
+**Still open: nobody has decided these**
 
 | # | Question | Recommendation |
 |---|---|---|
-| 1 | **The flat modifier: 0.7 or 1.5 a point?** At your table, were cards with +1 or +2 stronger than their cost said? | 1.5. It is arithmetic and holds at every defense. It moves *Ramming* to 1; you may well leave that card at 0 |
-| 2 | **The four discounts: × 1, × 0.75, × 0.5, × 0.25.** Are these the sizes you had in mind, and should a boss with two turns a round get the discount of the category below? | Yes to both. If your bosses usually fight with minions, × 0.5 is the one that matters most |
-| 3 | **Reactions cheaper than powers**, as in your tool? | Keep it. If reactions prove too good, price them as extras (× 1.4 before the frequency) |
-| 4 | **The turn allowance of 3 points for powers.** It is new, and it is what makes *Focus Mind* and *Defensive Maneuvers* come out at their printed 0 | Keep it, for resources to the own side only |
-| 5 | **Three entries of your tool I kept without being sure what they meant at your table**: "limit break" (I read it as "hardly ever available"), "made into an object", and "action dice" (I read them as focus) | Tell me if any reading is wrong; each is one line to correct |
+| 1 | **The turn allowance of 3 points for powers.** It is new, and it is what makes *Focus Mind* and *Defensive Maneuvers* come out at their printed 0 | Keep it, for resources to the own side only |
+| 2 | **"Action dice"** in the tool: I read them as focus | Tell me if that is wrong; it is two lines to correct |

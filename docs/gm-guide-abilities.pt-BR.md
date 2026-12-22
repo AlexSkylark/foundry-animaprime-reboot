@@ -16,8 +16,9 @@ futuras do sistema. O método é o mesmo sem elas.
 - Ferir um alvo de defesa 5 leva cerca de **7 ações** do grupo: mais ou menos 1,5 ação por ponto de defesa.
 - **A ameaça pesa mais quando há pouca.** Os dois primeiros pontos num alvo intacto valem umas duas ações; depois de
   quatro, colocar mais quase não muda nada.
-- Um ferimento **limpa a ameaça e todas as condições**, boas e ruins. Então toda condição dura "até o próximo
-  ferimento", a não ser que você diga outra coisa.
+- Um ferimento **tira todo o embalo**: a ameaça, todas as condições, boas e ruins, todos os dados de golpe, o contador,
+  os dados de vantagem e de guarda. Carga, foco e rerrolagens ficam. Então toda condição dura "até o próximo ferimento", a não ser
+  que você diga outra coisa, e dado de golpe é para gastar: um ferimento custa à vítima uns dois deles, meio turno.
 
 ## 2. O método
 
@@ -31,7 +32,7 @@ turno**. Extra, reforço e reação são **livres**: só o custo segura.
 - vezes 1,4 quando vem de carona numa rolagem ou numa carta livre, porque quem usa ainda fica com o turno;
 - vezes cada **limitação** ("só se acertar", "só contra alvo Marcado", "só em você mesmo");
 - menos cada **desvantagem** (ameaça em você, dados que você paga);
-- vezes a **categoria** do inimigo (seção 4).
+- menos o desconto da **categoria** do inimigo (seção 4).
 
 Se uma linha estiver errada, corrija: o sistema deduz quem é ajudado e com que frequência uma condição acontece, e você
 sabe melhor do que ele. O que ele não consegue ler, como uma nota de texto, você acrescenta a partir de uma lista curta.
@@ -63,31 +64,46 @@ usada todo turno está barata demais ou tomou o lugar das básicas. Avise os jog
 | +1 de modificador fixo | 1,5 | | Precisa de uma condição que qualquer um aplica | × 0,7 |
 | Um dado de golpe / uma carga / um foco para o seu lado | 0,7 / 1 / 1,5 | | Precisa de uma condição que só você aplica | × 0,4 |
 | Um inimigo perde um dado de golpe ou uma carga | 1 | | Só em você mesmo | × 0,65 |
-| Ameaça num inimigo: 1, 2, 3, 4 pontos | 1; 2; 3,5; 5 | | Reação: o momento dela aparece sempre / às vezes / raramente | × 0,9 / 0,75 / 0,5 |
+| Ameaça num inimigo: 1, 2, 3, 4 pontos | 1; 2; 3,5; 5 | | Reação cujo momento só aparece às vezes / raramente | × 0,75 / × 0,5 |
 | Em Chamas, Sangrando, Envenenado, Enfraquecido, Atordoado, Amaldiçoado, Fortalecido | 2 | | Ameaça em você | −1; −1; −0,5; −0,5 |
 | Condenado, Protegido | 4 | | Um dado de golpe pago | −0,6 |
 | Um ferimento curado | 4 | | Uma condição ruim em você | metade do preço dela |
 | Um segundo alvo / um terceiro / todos | × 1,5 / × 2 / × 3 | | Limitações somadas | nunca abaixo de × 0,2 |
 
 Um **poder** gasta o turno, então os 3 primeiros pontos de dados, carga, foco ou alívio de ameaça que ele dá ao próprio
-lado saem de graça: é o que uma manobra teria rendido. O resultado é arredondado, com ,5 para cima, e nunca fica abaixo
-de 0.
+lado saem de graça: é o que uma manobra teria rendido. Uma reação tem o preço de um poder, sem esses pontos grátis. O
+resultado é arredondado, com ,5 para cima, e nunca fica abaixo de 0.
+
+A limitação mais forte tem nome, **Último Suspiro**: a carta só pode ser usada enquanto mais um ferimento derrotaria
+quem a usa e a ameaça dessa unidade é igual ou maior que a defesa dela. Isso acontece em mais ou menos um turno a cada
+vinte: × 0,2.
+
+**As ações básicas são a régua.** Elas não custam nada e são equilibradas entre si. Uma carta com custo recomendado 0
+deve ser uma escolha diferente delas, não uma escolha melhor; uma carta que supera uma ação básica precisa custar algo.
 
 ## 4. Inimigos têm categoria
 
-Uma adversidade contra quatro jogadores ganha um quarto da carga deles. Por isso cada adversidade tem uma categoria, e
-as cartas dela ganham desconto:
+Uma adversidade contra quatro jogadores ganha um quarto da carga deles e age um quarto das vezes. Por isso cada
+adversidade tem uma categoria, e as cartas dela ganham um desconto fixo, tirado do custo recomendado bem no final:
 
 | Categoria | A unidade é | Desconto |
 |---|---|---|
 | Comum | uma entre várias | nenhum |
-| Subchefe | a líder de um grupo | × 0,75 |
-| Chefe | metade do lado dela | × 0,5 |
-| Chefe-maior | sozinha contra o grupo | × 0,25 |
+| Subchefe | a líder de um grupo | −1 |
+| Chefe | metade do lado dela | −2 |
+| Chefe-maior | sozinha contra o grupo | −3 |
 
-O desconto deixa um inimigo solitário usar suas cartas boas com a mesma frequência que um grupo usaria. Ele **não** dá
-turnos: um chefe com um turno continua agindo uma vez enquanto o grupo age quatro. Quem preenche esse buraco são as
-cartas livres, e é nelas que o desconto rende mais.
+O sistema mostra os dois números: "recomendado 4 · chefe 2".
+
+- Uma carta que **gasta o turno** pode chegar a 0.
+- Uma **carta livre** para em 1, a não ser que você tenha dado a ela um limite de usos. Com "uma vez por rodada" ela
+  pode custar 0, e aí é simplesmente mais uma coisa que o chefe faz toda rodada. É para isso que o desconto existe: um
+  chefe-maior com três cartas assim faz quatro coisas por rodada, como o grupo.
+- Uma **carta grande** continua fora de alcance: 8 vira 5, dez rodadas juntando. Faça do ataque característico uma carta
+  de "uma vez por combate" (× 0,6) e ele desce para algo que um chefe consegue pagar.
+- Um chefe com **dois turnos por rodada** usa o desconto da categoria de baixo.
+
+O desconto não dá turnos nem resistência. Isso está na ficha (seção 7).
 
 ## 5. Duas cartas, da ideia à mesa
 
@@ -106,8 +122,8 @@ cartas livres, e é nelas que o desconto rende mais.
 por rodada.
 
 1. Um extra: cada inimigo ganha 1 de ameaça.
-2. Recomendado: 1 de ameaça = 1; todos × 3; num extra × 1,4 = 4,2. Na mão de um inimigo comum, custo 4. Este é um
-   **chefe-maior**: × 0,25 = 1,05, **custo 1**.
+2. Recomendado: 1 de ameaça = 1; todos × 3; num extra × 1,4 = 4,2. Custo recomendado 4. Este é um
+   **chefe-maior**: 4 − 3, **custo 1**.
 3. Não precisa de desvantagem.
 4. Tipos perigosos: é uma carta livre. Com 3 de carga o chefe poderia usá-la três vezes no mesmo turno, e três de ameaça
    em todo mundo é um ferimento esperando cada personagem. Coloque um **limite de usos: uma vez por rodada**.
@@ -126,8 +142,8 @@ parênteses são os do catálogo.
 | Tipo | O que faz com o combate | Como usar mesmo assim |
 |---|---|---|
 | **Cartas livres que se repetem** (um extra de custo 0, uma carta que gera a própria reserva que gasta) | Nada encerra o turno, então ela se repete até alguém cansar | Faça custar algo que ela não produz, ou coloque um limite de usos |
-| **Turnos perdidos** (*Knock Senseless*) | Contra um inimigo sozinho, apaga a rodada inteira do lado dele. No modelo, um chefe solitário com dois turnos por rodada que perde uma rodada sim, uma não, sai de 7% de derrotas para 82% | Evento raro: custo 6, uma vez por combate por alvo. Tirar dados de golpe (*Disarm*) ou deixar Atordoado faz quase o mesmo e é mais divertido de sofrer |
-| **Turnos extras** (*Act Again*) | Um turno são quatro dados. Um chefe solitário com dois turnos por rodada quase nunca perde para três personagens básicos; com um, perde mais vezes do que ganha | Um turno extra por unidade por rodada. É a ferramenta certa para o chefe sozinho: nesse caso, desça uma categoria no desconto |
+| **Turnos perdidos** (*Knock Senseless*) | Contra um inimigo sozinho, apaga a rodada inteira do lado dele. No modelo, um chefe solitário com dois turnos por rodada que perde uma rodada sim, uma não, sai de 9% de derrotas para 82% | Evento raro: custo 6, uma vez por combate por alvo. Tirar dados de golpe (*Disarm*) ou deixar Atordoado faz quase o mesmo e é mais divertido de sofrer |
+| **Turnos extras** (*Act Again*) | Um turno são quatro dados. Um chefe solitário com dois turnos por rodada quase nunca perde para três personagens básicos; com um, perde quatro combates em cinco | Um turno extra por unidade por rodada. É a ferramenta certa para o chefe sozinho: nesse caso, use o desconto da categoria de baixo |
 | **Condições que ficam** (*Brand*: Enfraquecido, Atordoado, Amaldiçoado, Protegido) | Só acabam num ferimento. Numa unidade difícil de ferir, isso é o combate inteiro | Garanta uma saída: uma carta que limpa (*Purge*), uma duração, ou um alvo que de fato é ferido. Se há Protegido no combate, há também um jeito de arrancá-lo |
 | **Ferimentos sem rolagem** (*Blood Price*, *Twin Wound*) | Um ferimento são 7 ações do grupo; uma unidade de dois ferimentos morre com duas cartas | Um ferimento por uso, num alvo só, gastando o turno; cobre 10 |
 | **Ameaça sem rolagem** (*Brand* com Condenado, *Tall Poppies*) | Dois de ameaça num alvo intacto são duas ações do grupo; quatro já são quase um ferimento | Uns 2 num alvo ou 1 em cada um de vários. Condenado sozinho já dá 2 por turno |
@@ -148,7 +164,15 @@ Os preços supõem defesa 5, dois ferimentos e três ou quatro jogadores. Quando
   jogadores, aumente ferimentos ou inimigos, não a defesa: defesa alta transforma toda rolagem em erro, e isso é chato.
 - **Chefe sozinho.** Conte os turnos antes de qualquer outra coisa (seção 6, turnos extras). Depois dê a ele cartas
   livres com o desconto de chefe-maior, ferimentos suficientes para as rodadas que você quer, e uma carta que os
-  jogadores consigam ver chegando e interromper.
+  jogadores consigam ver chegando e interromper. Lembre que cada ferimento leva os dados de golpe dele, e um chefe é
+  ferido muitas vezes: no modelo, um ferimento a mais (sete em vez de seis) transforma um combate que o chefe perde
+  quatro vezes em cinco num combate equilibrado. Cartas que pagam em carga, ou que não precisam de dados de golpe, são
+  as que mais servem a um chefe.
+- **Coisas para destruir.** Um poder do chefe pode morar num objeto que você coloca no mapa: um drone que põe 1 de
+  ameaça em alguém a cada rodada, um pilar que mantém o chefe Protegido. Os jogadores podem atacar o objeto, e destruí-lo
+  acaba com o efeito, então o poder custa metade (marque "transformado em objeto"). Dê ao objeto um lado, um ferimento e
+  uma defesa que não passe da do chefe; se ninguém consegue alcançá-lo, ou ninguém se daria ao trabalho, o desconto não
+  se justifica.
 - **Lacaios.** Um ferimento, defesa 1 ou 2: um Ataque Básico com 4 dados derruba um deles 89% das vezes com defesa 1,
   59% com 2, 20% com 3. Dê custo 0 às cartas deles, diga o que disser a recomendação. O que mantém um lacaio fraco é a
   ficha.
@@ -191,7 +215,7 @@ dos turnos.
 
 ## 9. Lista de conferência
 
-1. Consigo dizer em uma frase que momento esta carta cria?
+1. Consigo dizer em uma frase que momento esta carta cria, e ele é mais do que uma ação básica melhorada?
 2. Li o custo recomendado linha por linha e corrigi as linhas erradas?
 3. Se a carta tem desvantagem, ela dói em quem vai usar?
 4. Se é livre (extra, reforço, reação): o que impede que seja usada de novo e de novo?
@@ -204,11 +228,12 @@ dos turnos.
 
 - **Os preços** são os da calculadora de custo do próprio autor, usada em jogo por anos, com algumas mudanças: o
   modificador fixo (1,5, calculado), um preço para cada condição (calculado), os 3 pontos grátis de um poder
-  (calculados a partir da Manobra Básica), tetos para as desvantagens e as quatro categorias (julgamento).
+  (calculados a partir da Manobra Básica) e tetos para as desvantagens. O desconto fixo por categoria é como o autor
+  jogava; os três tamanhos são julgamento.
 - **Os números de combate** vêm de um único modelo simulado: três personagens que usam só a Manobra Básica, o Ataque
   Básico e 2 dados de foco, contra um alvo de defesa 5 e 2 ferimentos, na mesma escala de poder, 40.000 combates para
   cada número. Os números do chefe sozinho usam um inimigo de defesa 6 e seis ferimentos contra os mesmos três
-  personagens. As chances de acerto são exatas.
+  personagens, com os dois lados perdendo os dados de golpe ao serem feridos. As chances de acerto são exatas.
 - Personagens com cartas próprias são mais rápidos que o modelo. Confie mais nas proporções do que nos números
   absolutos.
 - Nada aqui foi testado em mesa como um todo. Esse é o passo 5.

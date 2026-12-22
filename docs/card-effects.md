@@ -30,9 +30,9 @@ which I would expect it to play well. All balance advice assumes both sides have
 
 **Words used here that are not in the rules yet** (all planned in WP-024 or WP-027):
 
-- **Edge dice**: bonus dice a unit holds for its own next roll, then they are gone.
-- **Guard dice**: dice taken out of the next strike against a unit, then they are gone.
-- **Counter**: an extra number on a unit, with a name the GM chooses ("Rage", "Heat", "Combo").
+- **Edge dice**: bonus dice a unit holds for its own next roll, then they are gone. A wound takes them (Q37).
+- **Guard dice**: dice taken out of the next strike against a unit, then they are gone. A wound takes them (Q37).
+- **Counter**: an extra number on a unit, with a name the GM chooses ("Rage", "Heat", "Combo"). A wound empties it (Q37).
 - **Use limit**: an optional field on a card: so many times per turn, round or fight. Empty means unlimited.
 - **Trigger**: an event that makes a card fire by itself ("when this unit is wounded", "at the end of the round").
 - **Unguarded**: a new condition, the mirror of shielded: defense −2. (The first version called it "exposed", which is already
@@ -71,8 +71,7 @@ that is 25 to 35 points of hit chance.
 
 **The simulation behind the rest.** Three characters with only the basic cards attack one target. Each maneuvers until it
 holds 3 strike dice, then uses the Basic Attack with all three, and spends its 2 focus dice the first time they raise the hit
-chance by 15 points or more. 40,000 fights per line; defense 5, 2 wounds, 2 focus. The author's real characters and enemies
-will differ, so trust the ratios more than the absolute numbers.
+chance by 15 points or more. 40,000 fights per line; defense 5, 2 wounds, 2 focus. The author's real characters and enemies will differ, so trust the ratios more than the absolute numbers. In these figures the target does not fight back, so the wound rule of Q37 (1.3) changes none of them; the figures for fights with two sides (the solo boss, the mirror fights) were run again with it.
 
 | Target's defense | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|
@@ -88,14 +87,21 @@ Four things the numbers say that may surprise. I am reporting them, not proposin
 1. **Threat stops mattering after about 4.** A target that starts with 4 threat is wounded in 4.9 actions, with 6 threat in
    4.85 **[c]**. Effects that dump a lot of threat are less dangerous than they look; a little threat on a *fresh* target is
    worth more than it looks.
-2. **Waiting to fill a high strike-dice limit is slower, not faster**: 7.8 actions per wound with 5 dice loaded against 7.4
-   **[c]**, because the threat cap wastes the extra successes.
+2. **Sitting on strike dice does not pay.** A character who loads 5 dice before each strike needs 7.8 actions per wound
+   against 7.4 **[c]**, because the threat cap wastes the extra successes. And a wound takes the dice held (Q37): about 2
+   on average, half a turn **[c]**. In a mirror fight of three against three, the side that strikes as soon as it holds one
+   die beats a side that waits for three 64% of the time, where it was 58% before the rule **[c]**. A card with a limit of
+   5 is still an edge for units without focus, but the rule halves it: 62% of mirror fights, 68% before, against 56% for
+   the plain card **[c]**.
 3. **Hampering a hard goal is very strong.** One enemy hampering once a round raises a difficulty-8 goal from 10.0 to 14.1
    team actions, and a difficulty-10 goal from 12.8 to 21.2 **[c]**.
 4. **One step of power scale is an order of magnitude, and it is meant to be** (Q36). A unit one step above a party hits a
    defense-5 character 95% of the time with a 2d+1 strike and 3 strike dice, for 1.5 wounds on average; the party needs 12
    successes instead of 6 and about 27 actions per wound instead of 7, whatever its size **[c]**. That is the design: fights
    are balanced at equal scale and unbalanced on purpose when scales differ. No card is priced or held back because of scale.
+5. **The wound rule falls hardest on a unit alone.** A solo is wounded six times where a character is wounded twice, and
+   loses its dice each time. A defense-6, six-wound solo with one turn a round loses to three basic characters 79% of the
+   time; before the rule it was 60%. A seventh wound brings it back to even (51%) **[c]**.
 
 ### 1.2 What things are worth in play
 
@@ -110,7 +116,7 @@ In dice or in team actions against a defense-5 target. The prices in charge are 
 | +2 bonus dice on every strike | 5.6 actions per wound instead of 7.4 | Simulated **[c]** |
 | +1 flat modifier on every strike | 5.8 instead of 7.4; about 1.5 dice per strike | Simulated **[c]**. A modifier is scaled with the successes when power scales differ |
 | 1 threat on a fresh enemy | 1.2 team actions for the first, 0.6, 0.45, 0.2, then nothing | Simulated **[c]** |
-| 1 wound | 7 team actions, about 28 dice | Simulated **[c]** |
+| 1 wound | 7 team actions, about 28 dice; and it takes about 2 strike dice from the victim (Q37) | Simulated **[c]** |
 | A lost turn | One action; for a unit alone on its side, the side's whole round | See 1.4, row 2 |
 | Burning, bleeding or poisoned | 0.83 threat per turn, 2.1 over three turns, 5 if never removed | The three are the same in the maths **[c]** |
 | Doomed | 2 threat per turn | **[c]**. Worth far more when the attackers are few |
@@ -124,8 +130,11 @@ In dice or in team actions against a defense-5 target. The prices in charge are 
 
 ### 1.3 Five facts of the game that work as design tools
 
-1. **A wound wipes the slate** (Q3): threat goes to 0 and every condition goes, good and bad. So every condition already
-   means "until wounded". Stances, curses and wind-ups can use that as their clock, and "wound it to break it" is a tactic.
+1. **A wound wipes the slate** (Q3, Q37). The victim loses all its momentum: threat goes to 0, every condition goes, good
+   and bad, and so do all its strike dice, its counter, and its edge and guard dice. Only charge, focus, rerolls and the
+   wounds themselves stay. This holds for every unit, whoever or whatever causes the wound. What a card gives *after* the wound, in
+   the same action, stays. So every condition already means "until wounded"; stances, curses, wind-ups and counters can use
+   the wound as their clock; "wound it to break it" is a tactic; and strike dice are for spending, not for keeping.
 2. **Conditions are on or off.** The same one never stacks. A card that needs to grow uses threat, or a counter.
 3. **Three conditions do nothing by themselves**: marked, immobilized, diseased. A script can test for them, so they are
    three free flags. A world gives each a meaning ("silenced", "charging") and enforces it with requirements on cards.
@@ -146,7 +155,7 @@ I would do about each. **All of it is advice; the system refuses none of it.** T
 | # | What breaks | Why | What I recommend |
 |---|---|---|---|
 | 1 | **Free loops.** A free card that pays for itself, or two cards that feed each other | Nothing ends the turn, so it repeats until the pools reach the technical ceiling | A free card costs a resource it cannot produce. A conversion loses about half and goes one way (A2). Otherwise set a use limit: it is the tool made for this |
-| 2 | **Turn denial** | Against a unit alone on its side it removes that side's round. In the model, a two-turn solo that loses every other round goes from a 7% to an 82% chance of losing the fight; one lost round moves it to 15% **[c]** | Use it as a rare event with a cost of 6, once per fight per target. On players it is no fun. Soft denial is nearly as good: take strike dice (D3), daze, hex |
+| 2 | **Turn denial** | Against a unit alone on its side it removes that side's round. In the model, a two-turn solo that loses every other round goes from a 9% to an 82% chance of losing the fight; one lost round moves it to 16% **[c]** | Use it as a rare event with a cost of 6, once per fight per target. On players it is no fun. Soft denial is nearly as good: take strike dice (D3), daze, hex |
 | 3 | **Locks with no exit.** Conditions never expire by themselves | Weakened, dazed, hexed and shielded last until the next wound. On a unit that is hard to wound, that is the whole fight | Whoever suffers a lasting condition should have an exit: the wound, a cleansing card in reach (C6), a price, or a duration. Whenever shielded is in a fight, so is a way to strip it |
 | 4 | **Wounds without a roll** | One wound is seven team actions. Two-wound units die to two cards | One wound per use, on one target, taking the turn; price it at 10. A wound paid as a cost should not be the user's last |
 | 5 | **Threat floods** | The first two threat on a fresh target are worth two actions | Without a roll, about 2 threat on one target or 1 each on several. Lasting effects together: about 2 threat a turn on one unit |
@@ -159,7 +168,7 @@ I would do about each. **All of it is advice; the system refuses none of it.** T
 | 12 | **Extra actions** | One action is four dice; chained, it is a second team | One extra action per unit per round, not from a free card |
 | 13 | **First-turn bursts** | Vehicles start a fight with 10 charge | Give "spend all your charge" effects a ceiling (X in B2) |
 | 14 | **Leaking a secret defense** | A hostile unit's defense is secret (Q34). A requirement that refuses, or a note that only sometimes shows, tells the player something about it | On players' cards, test conditions or the readout, not an enemy's exact numbers. A unit that turned friendly may show its defense |
-| 15 | **Winning harder** | Rewards for hitting that make the next hit easier let the side ahead pull away | A reward on a hit returns less than the strike spent (B5), or goes to someone else. Put the big bonuses on being behind (group E) |
+| 15 | **Winning harder** | Rewards for hitting that make the next hit easier let the side ahead pull away. The wound rule already gives one: every wound costs the victim half a turn of dice | A reward on a hit returns less than the strike spent (B5), or goes to someone else. Put the big bonuses on being behind (group E) |
 
 ---
 
@@ -186,15 +195,15 @@ Gain X of one thing by paying Y of another that hurts: strike dice, threat on yo
 *Variables:* X 3 (1–5); Y 2 (1–4); a test that gates it. *Presets:* **Burn the Reserve** (extra: lose 2 strike dice, gain 1
 charge); **Feint of Weakness** (power: gain 5 strike dice and 2 threat); **Overclock** (power: focus becomes its maximum
 plus 2, the user is hexed); **Emergency Reserves** (power: with 2 charge or less, gain 3); **Ramming** (the shipped card:
-a 2d+1 strike, then 2 threat on the user); **Recalibrate** (*small*: gain 1 reroll). *Fun:* the price is the decision, and
-the other side can punish it. *Watch:* row 1: never print a conversion and its reverse. *Cost:* 0, except Overclock 2,
-Ramming 1 and Recalibrate 3.
+a 2d strike, then 1 threat on the user); **Recalibrate** (*small*: gain 1 reroll). *Fun:* the price is the decision, and
+the other side can punish it. *Watch:* row 1: never print a conversion and its reverse. *Cost:* 0, except Overclock 2
+and Recalibrate 3.
 
 **A3 · Hand-off** — player, ally · reaction, extra or maneuver, one target · **today**
 Give the target up to X of your own strike dice or charge; as a maneuver, everything the roll gains goes to the target.
 *Variables:* X 2 (1–3); which pool. *Presets:* **Hand-off** (reaction, 2 strike dice); **Feed the Engine** (extra, 2 charge
 to a vehicle); **Fetch and Carry** (an ally's 5-dice maneuver). *Fun:* one unit is the battery, another the cannon; crews
-and companions get a job. *Watch:* nothing: it is conserved, and the receiver's strike-dice limit caps it. *Cost:* 0.
+and companions get a job. Since a wound takes the dice held, handing them on in time saves them. *Watch:* nothing: it is conserved, and the receiver's strike-dice limit caps it. *Cost:* 0.
 
 **A4 · Rally** — both · power, N allies · **today**
 Each target gains X of a pool and loses Y threat; a condition may come with it. *Variables:* N 3 (1–all); X 1 (1–3); Y 1
@@ -205,8 +214,9 @@ turn; "kill the captain first". *Watch:* row 10 for focus. *Cost:* Rally 2, Chee
 **A5 · Building Rage** — both · several cards · **small**
 Some cards add X to a counter (a maneuver, a strike that does not hit, being struck); one card spends up to M points for R
 bonus dice each. The counter may sit on the user (rage) or on the target (a combo the whole team builds). *Variables:* X 1;
-M 4 (2–6); R 1. *Presets:* **Building Rage**; **Combo Counter**. *Fun:* a visible meter with a name. *Watch:* row 6; decide
-whether a wound empties it. *Cost:* +1 on each card that builds, 0 on the card that spends. *Needs:* counters.
+M 4 (2–6); R 1. *Presets:* **Building Rage**; **Combo Counter**. *Fun:* a visible meter with a name. *Watch:* row 6. A wound
+empties the counter of the unit that takes it (Q37): rage is lost with the wound, and a combo on a target ends when the
+team lands it. *Cost:* +1 on each card that builds, 0 on the card that spends. *Needs:* counters.
 
 ### B. The big hit
 
@@ -260,7 +270,8 @@ is row 4 with no warning. *Cost:* 1, with the test marked as seldom true. *Needs
 
 **B9 · Open the Line** — both · reaction or extra, one target · **small**
 The target gains X edge dice for its next roll. *Variables:* X 2 (1–3). *Preset:* **Attack Support** (the shipped vehicle
-card: 1 die). *Fun:* helping a friend's strike, which today nothing allows. *Watch:* row 6 if several stack on one unit.
+card: 1 die). *Fun:* helping a friend's strike, which today nothing allows. *Watch:* row 6 if several stack on one unit. A wound takes
+edge dice not yet used.
 *Cost:* 2; Attack Support 1, as shipped. *Needs:* edge dice.
 
 ### C. Clocks and conditions
@@ -337,20 +348,23 @@ character drinks the danger. *Watch:* nothing, as threat is conserved. *Cost:* 0
 The targets lose X of a pool; the user may keep Y of it; a condition or Z threat may come with it. *Variables:* X 2 (1–3);
 Y 1 (0–1); N 1 (1–all); Z 0 (0–1). *Presets:* **Disarm** (take 1 strike die, the target loses 1 more); **Roar** (each
 target loses 1 strike die and gains 1 threat); **Tax the Caster** (hexed and −1 charge). *Fun:* the soft version of a
-stun; a whole-party effect that is not damage. *Watch:* two dice are two thirds of a maneuver, and an extra repeats.
+stun; a whole-party effect that is not damage. *Watch:* two dice are two thirds of a maneuver, and an extra repeats. Against the unit
+about to be wounded it is wasted: the wound takes its dice anyway.
 *Cost:* as a power 2, as an extra 4; Roar 4; Tax the Caster 3.
 
 **D4 · Said in Words** — both · any card · **today, as text**
 The card shows a note and the table applies it. *Presets:* **Bodyguard** ("the strike is aimed at me instead"; the script
 gives the user 1 threat); **Challenge** (the target is marked: "strike the challenger next or gain 2 threat"); **Zones and
-Reinforcements** ("whoever ends a turn in the lower zone starts burning"; "two guards arrive next round"). *Fun:* the
+Reinforcements** ("whoever ends a turn in the lower zone starts burning"; "two guards arrive next round"); **Object on the Field** (the effect lives in a token the GM places, such as a drone, and
+ends when the enemies destroy it: half price, see `recommended-cost.md` 2.6). *Fun:* the
 fight moves, and no machinery is needed. *Watch:* the system does not enforce a note, and cannot price it: the GM adds its
 worth by hand. Numbers in a note are text†. *Cost:* by hand.
 
 **D5 · Brace** — both · reaction · **small**
 Gain X guard dice, or give them to an ally in your zone. *Variables:* X 2 (1–3). *Fun:* a defense chosen at the right
 moment, which the attacker can bait out. Braced against every second strike, a unit takes 8.1 actions to wound instead of
-6.9 **[c]**. *Watch:* braced against every strike it is 9.8 **[c]**: a use limit of once a round keeps it a choice.
+6.9 **[c]**. *Watch:* braced against every strike it is 9.8 **[c]**: a use limit of once a round keeps it a choice. Guard dice are
+used up by the strike they weaken; a wound from anything else takes them too.
 *Cost:* 2. *Needs:* guard dice.
 
 **D6 · Break Concentration** — both · reaction, one target · **small**
@@ -371,21 +385,24 @@ M 3 (2–4)†; W 1. *Presets:* **Bloodied Fury** (1 per wound); **Cornered** (b
 
 **E2 · Second Form** — both · any card · **today**
 A requirement keyed to the user's own state: wounds taken, threat carried, a condition. Cards unlock or lock when it
-changes. *Variables:* the threshold T. *Presets:* **Second Form** (cards that unlock at 3 wounds, others that lock);
+changes. *Variables:* the threshold T. *Presets:* **Second Form** (cards that unlock at 3 wounds, others that lock); **Last Breath** (*Último Suspiro*: usable only
+while one more wound would defeat the user and its threat is at or above its defense; the old tool's "limit break");
 **Wrath** (usable only with 4 or more threat: a 2d+1 strike with limit 4 that then sheds 2 threat). *Fun:* the fight
 changes shape halfway; being battered is the resource. *Watch:* Wrath at 3d+1 hits 86% from nothing **[c]**. *Cost:* a
-requirement lowers the cost; Wrath 3 (1 without the shedding).
+requirement lowers the cost, Last Breath to a fifth; Wrath 3 (1 without the shedding).
 
 **E3 · Avenge** — both · reaction · **today** (by hand; firing by itself is *engine*)
 When an ally is wounded or defeated: gain X strike dice and Y focus. *Variables:* X 3 (2–4); Y 1 (0–1); which event.
 *Presets:* **Avenge**; **Loyal Beast** (an ally: its master is wounded; with WP-027 it may also act early). *Fun:* a loss
-becomes a beat in the story. *Watch:* row 12 for the early turn. *Cost:* 2.
+becomes a beat in the story. With the trigger "when I am wounded" it is the comeback the wound rule asks for: what it
+gives arrives after the wound has cleared the rest, so it stays. *Watch:* row 12 for the early turn. *Cost:* 2.
 
 **E4 · Blood Price** — player, boss, minion · power or extra · **small**
 Take W wounds and get X of something. *Variables:* W 1; X 4 charge (2–5) or 3 threat on a target (2–4). *Presets:* **Blood
 Price** (4 charge); **Sacrificial Lunge** (a minion spends its last wound: the target gains 3 threat). *Fun:* the most
-dramatic cost there is. *Watch:* row 4. A card's wound is a full wound by default, so it also clears the user's threat and
-conditions: a strong cleanse, unless the card keeps them. *Cost:* 0. *Needs:* wounds as something a script may change.
+dramatic cost there is. *Watch:* row 4. A card's wound is a full wound by default: it clears the user's threat and
+conditions, a strong cleanse, and takes its strike dice, counter, edge and guard dice (Q37). So it is played after
+striking, not before. Charge stays, which is why the preset pays in charge. *Cost:* 0. *Needs:* wounds as something a script may change.
 
 **E5 · Gambler's Die** — both · extra · **small**
 Roll a die: on a low face lose L, on a middle face gain X, on a 6 gain J. *Variables:* L all your strike dice; X 2; J 4;
@@ -415,26 +432,28 @@ killed weakens the rest; the last one standing gets dangerous. *Watch:* row 6. *
 **F3 · Gather the Storm, then Unleash** — adversary · power, then strike on all · **today**
 A power marks the user as charging (a free flag) with a note for the table. A strong strike is usable only while charging,
 removes the mark and adds X dice against every target. *Variables:* X 3 (2–4); the strike 3d+1, limit 3. *Fun:* a wound
-clears conditions, so wounding the boss in between cancels the storm: the rules already do the interrupt. An unprepared
+clears conditions and strike dice, so wounding the boss in between cancels the storm: the rules already do the interrupt. An unprepared
 character is wounded 35% of the time, one already under 2 threat 74% **[c]**. *Watch:* row 6. *Cost:* the pair 8; with a
-boss's discount 4, a major boss's 2.
+use limit of once per fight 5, which the category discount takes to 4, 3 or 2.
 
 **F4 · Act Again** — both · power, or a number on the unit · **engine**
 A unit takes another turn. *Variables:* who; T turns per round. *Presets:* **Baton Pass** (an ally who has acted this round
 acts again); **Many Limbs** (a boss takes 2 or 3 turns every round). *Fun:* the team decides who gets the moment; a solo
 keeps up with the table. *Watch:* row 12. In the model, a defense-6, six-wound solo with one turn a round loses to three
-basic characters 59% of the time; with two turns it almost never loses **[c]**. The action count decides more than any
+basic characters 79% of the time; with two turns it almost never loses **[c]**. The action count decides more than any
 card. *Cost:* Baton Pass 3; Many Limbs is not a card. *Needs:* turn-order operations.
 
 ### G. Choices for the opponent
 
 **G1 · Tribute or Wrath** — both · power, one target · **today**
 The target loses X strike dice; for each die it cannot lose, it gains 1 threat. *Variables:* X 2 (1–3). *Fun:* the
-opponent chooses in advance, by what they hold. *Watch:* row 5 on a target with no dice. *Cost:* 2.
+opponent chooses in advance, by what they hold. *Watch:* row 5 on a target with no dice, which is what a unit just
+wounded is. *Cost:* 2.
 
 **G2 · Tall Poppies** — both · power, N targets · **today**
 Each target holding T or more of a pool gains X threat. *Variables:* T 4 strike dice (3–5); X 2 (1–2); N 3. *Fun:* it
-punishes hoarding, so its mere presence changes how the other side plays: the opposite pull of G1. *Cost:* 3.
+punishes hoarding, so its mere presence changes how the other side plays: the opposite pull of G1. The wound rule punishes
+hoarding too; this card does it before the wound. *Cost:* 3.
 
 **G3 · Dilemma** — both · power or strike rider · **engine**
 The user asks the opponent at the table, then picks the answer when the card is used: one of two harms. *Variables:* the
@@ -446,7 +465,7 @@ lets a user choose an amount (B2) or which conditions (C6).
 Whoever strikes this unit and fails to wound it, or defeats it, gains X threat. *Variables:* X 1 (1–2); which event; how
 often. *Presets:* **Bristling Hide**; **Death Rattle** (on defeat: the killer gains 1 threat, or every other minion 1
 strike die). *Fun:* "who attacks it?" becomes a question; killing in the right order matters. *Watch:* row 5. *Cost:* 1 per
-firing; 0 with a boss's discount. *Needs:* a trigger on being struck or defeated, and "the unit that did it".
+firing; with a use limit, 0 for a sub-boss or above. *Needs:* a trigger on being struck or defeated, and "the unit that did it".
 
 ### H. Goals
 
@@ -503,12 +522,12 @@ number takes a value block.
 | # | What | Kind | Unlocks | Notes |
 |---|---|---|---|---|
 | 1 | **Use limits on a card**: so many times per turn, round or fight. A field on the card; the count lives in the fight's record | engine, light | The GM's answer to rows 1, 2 and 9; useful on A2, C1, D1, D3, D5, E6, F4 | WP-024, second half. An optional tool: empty means unlimited for every type, and nothing sets it by default (Q35) |
-| 2 | **Wounds and rerolls as pools** a script may change: heal, wound, grant a reroll | small | E4, E6; the presets Twin Wound (B4) and Recalibrate (A2) | A card's wound is a full wound by default; the block lets the GM keep threat or conditions |
-| 3 | **Edge dice and guard dice**: two numbers on every unit, used up by the next roll | small | B9 (a shipped card), D5 | One field each and one line in the pool builder; guard removes dice from the end of the pool, as resistance does |
+| 2 | **Wounds and rerolls as pools** a script may change: heal, wound, grant a reroll | small | E4, E6; the presets Twin Wound (B4) and Recalibrate (A2) | A card's wound is a full wound by default; the block lets the GM keep threat or conditions. Q37 adds strike dice, counter, edge and guard dice to what a wound takes, and "keep" gets a further choice that keeps everything |
+| 3 | **Edge dice and guard dice**: two numbers on every unit, used up by the next roll | small | B9 (a shipped card), D5 | One field each and one line in the pool builder; guard removes dice from the end of the pool, as resistance does. A wound sets both to 0, after the strike that causes it has used the guard dice |
 | 4 | **Other units**: a block "for each unit" (allies, enemies, everyone; optionally with a condition), and the count as a value | small | F2, H4. A4, D3 and C7 no longer need the user to target everybody | The script must be given the units in the fight, with their sides as WP-025 defines them |
 | 5 | **Triggers on a card**: start of the owner's turn, end of the round, when the owner is struck, wounded or defeated, when an ally is wounded or defeated. The card fires after the event | engine | C7, G4; with item 7, C8; D1 and E3 by themselves; the preset Ward (E6) | WP-027. Start with the first two triggers: the fight already does this for burning and doomed |
 | 6 | **A pack of values and tests**: round number, a die roll, sixes rolled, **divide (rounded down)**, the smaller or larger of two numbers, "on my side", the threat readout, a looming goal's countdown | small | F1, E5, B8, the preset Buy Time (H1); makes H2 and B6 safe; makes every ceiling (M) and every "one per N" a plain value | Each is one entry in the registry. Divide and smaller/larger are new in this version: without them a ceiling needs a ladder of `if` blocks (3.4) |
-| 7 | **Counters** on a unit, with a name the GM writes | small | A5; with item 5, C8 | WP-024 decides how many; one covers rage, heat, combos and fuses |
+| 7 | **Counters** on a unit, with a name the GM writes | small | A5; with item 5, C8 | WP-024 decides how many; one covers rage, heat, combos and fuses. A wound sets it to 0 (Q37) |
 | 8 | **A boost's "after the roll"**, and **bonus dice on maneuvers** | small | The preset Second Gear (B2); boost versions of B3, B4, B5 | Both are refused today |
 | 9 | **A "change this roll" block**: ignore resistance, count as weakness, flat modifier, and the roll's other numbers | small | B7 | The rules already take these as inputs. This is also what would let a script change a card's own numbers (3.4, point 2) |
 | 10 | **Unguarded** (defense −2), a **"disarm the boost"** block, and the **optional strength of a condition** on the card that applies it | small | The preset Unguarded (C1), D6; a variable strength for every condition that carries a number | Without a strength, the rule's number |
@@ -538,8 +557,9 @@ which inherit every problem of every other card; and extra wounds from luck or s
 
 Assumptions I made from `src/scripting/README.md`; the effects named depend on them.
 
-1. "After the roll" sees the units once the outcome is applied: threat already reset by a hit, conditions already cleared
-   by a wound (B4, B3's Shield Strip, and Q3 as recorded in WP-014).
+1. "After the roll" sees the units once the outcome is applied: threat already reset by a hit; conditions, strike dice,
+   counter, edge and guard dice already cleared by a wound (Q3, Q37). So what "after the roll" gives to a unit just wounded
+   stays (B4, B3's Shield Strip).
 2. Pool and condition changes made "before the roll" are part of the action: applied when it is committed, not at all
    when it is cancelled, and once however many rerolls there are (B2, C2, F3).
 3. Maneuvers, powers, extras and reactions are given the user's targeted tokens as targets (A1, A3, D2 and most powers).
@@ -654,8 +674,8 @@ are gone.
   - the user gains immobilized;
   - show the note "It is gathering power. A wound will break it."
 
-**Unleash** · strike · roll 3d+1 · strike-dice limit 3 · targets all · range long · cost 2 (major boss; 4 for a boss, 8
-with no discount)
+**Unleash** · strike · roll 3d+1 · strike-dice limit 3 · targets all · range long · use limit: once per fight · cost 2
+(recommended 5, less 3 for a major boss)
 
 - **May be used if:** the user is immobilized. Otherwise refuse with "Nothing has been gathered."
 - **Before the roll:**
@@ -663,7 +683,7 @@ with no discount)
   - For each target: add 3 bonus dice.
 
 In this world immobilized on this boss means "charging". If the players wound it between the two cards, the rules remove
-the condition and Unleash is refused.
+the condition, and its strike dice with it, and Unleash is refused.
 
 ### 8. Tribute or Wrath (G1) — adversary · today
 
@@ -688,8 +708,8 @@ Three minions strike with 2 bonus dice each; the last one left strikes with none
 
 ### 10. Bristling Hide (G4) — solo adversary · engine
 
-Reaction · cost 0 · **[new]** trigger: "this unit was struck and not wounded", fires by itself · use limit, if the GM wants
-one: twice per round
+Reaction · cost 0 (recommended 1, less 3 for a major boss) · **[new]** trigger: "this unit was struck and not wounded",
+fires by itself · use limit: twice per round
 
 - **After the roll:**
   - **[new]** the unit that struck gains 1 threat die;
@@ -713,3 +733,6 @@ The first version ended with seven questions. They are answered; this is the rec
 | — | Should the system block anything for balance? | No (Q35). Every limit in this document is advice, and every number is variable |
 | — | Is a step of power scale meant to be so large, and does it count in a card's cost? | It is meant so: an order of magnitude. It has no influence on the recommended cost (Q36) |
 | — | Two effects that overlap once their numbers are variable? | Merged into one; the catalogue went from 100 effects to 47 |
+| — | What does a wound take? | All momentum (Q37): threat, conditions, every strike die, the counter. Edge and guard dice go too: the owner left that to me. Charge, focus and rerolls stay. A card's wound may keep any of it, or everything |
+| — | What must a basic action cost? | Nothing, and the basic actions are balanced against each other: a card that beats them must cost something. *Ramming* was changed to a 2d strike with 1 threat on the user to fit |
+| — | How do enemy categories lower a cost? | A flat discount, taken last: sub-boss −1, boss −2, major boss −3 (`recommended-cost.md`, section 4) |

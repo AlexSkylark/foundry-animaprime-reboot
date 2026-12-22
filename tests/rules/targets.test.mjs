@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { roleOf } from "../../src/rules/sides.mjs";
-import { validateAchievementTargets, validateStrikeTargets } from "../../src/rules/targets.mjs";
+import {
+  hasCompletedGoal,
+  validateAchievementTargets,
+  validateStrikeTargets,
+  validateStyleTargets,
+} from "../../src/rules/targets.mjs";
 
 // Traced through reference/legacy-v11/src/dice-rolls/attack-roll.js:32-81.
 
 const VALID = { valid: true, reason: null };
 
-const withRoles = (roles) => roles.map((role) => ({ role }));
+const withRoles = (roles) => roles.map((role) => ({ role, completed: false }));
 const strikeTargets = (roles, max) => validateStrikeTargets(withRoles(roles), max);
 const achievementTargets = (roles, max) => validateAchievementTargets(withRoles(roles), max);
 
@@ -76,5 +81,51 @@ describe("validateAchievementTargets (rules-spec §5)", () => {
   it("takes one goal unless the action says otherwise", () => {
     expect(achievementTargets(["goal", "goal"])).toEqual({ valid: false, reason: "tooMany" });
     expect(achievementTargets(["goal", "goal"], 2)).toEqual(VALID);
+  });
+});
+
+describe("validateStyleTargets (rules-spec §3)", () => {
+  const styleTargets = (roles, style) => validateStyleTargets(withRoles(roles), style);
+  const ROLES = ["character", "ally", "adversity", "vehicle", "goal"];
+
+  it.each([
+    ["cunning", ["adversity", "vehicle"]],
+    ["methodical", ["goal"]],
+    ["supportive", ["character", "ally", "vehicle"]],
+  ])("%s takes exactly one of %j", (style, accepted) => {
+    for (const role of ROLES) {
+      const expected = accepted.includes(role) ? VALID : { valid: false, reason: "wrongType" };
+      expect(styleTargets([role], style)).toEqual(expected);
+    }
+    expect(styleTargets([], style)).toEqual({ valid: false, reason: "none" });
+    expect(styleTargets([accepted[0], accepted[0]], style)).toEqual({ valid: false, reason: "tooMany" });
+  });
+
+  it.each(["regular", "aggressive", "defensive", "reckless"])("%s needs none and minds none", (style) => {
+    expect(styleTargets([], style)).toEqual(VALID);
+    expect(styleTargets(["goal", "character"], style)).toEqual(VALID);
+  });
+});
+
+describe("a completed goal (decided by the owner, see Q5)", () => {
+  const open = { role: "goal", completed: false };
+  const done = { role: "goal", completed: true };
+
+  it("is refused by achievements and by the methodical style", () => {
+    const refused = { valid: false, reason: "completed" };
+    expect(validateAchievementTargets([done])).toEqual(refused);
+    expect(validateAchievementTargets([open, done], 2)).toEqual(refused);
+    expect(validateStyleTargets([done], "methodical")).toEqual(refused);
+  });
+
+  it("is found among the targets of any other action", () => {
+    expect(hasCompletedGoal([{ role: "character" }, open])).toBe(false);
+    expect(hasCompletedGoal([{ role: "character" }, open, done])).toBe(true);
+    expect(hasCompletedGoal([])).toBe(false);
+  });
+
+  it("is never taken for an open one because the caller did not say", () => {
+    expect(() => validateAchievementTargets([{ role: "goal" }])).toThrow("completed");
+    expect(() => validateStyleTargets([{ role: "goal" }], "methodical")).toThrow("completed");
   });
 });

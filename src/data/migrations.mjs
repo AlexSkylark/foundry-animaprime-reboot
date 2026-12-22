@@ -80,7 +80,17 @@ export function migrateStrike(source) {
     // The limit cannot be below 1 here. In the legacy an empty text or "0" refused every target.
     source.targets = Number.isFinite(limit) ? Math.max(1, Math.floor(limit)) : ALL_TARGETS;
   }
-  return migrateAction(migrateNumbers(migrateStrikeDiceLimit(source), { range: 0 }));
+  return migrateAction(migrateRange(migrateStrikeDiceLimit(source)));
+}
+
+/** The range was a number of zones. Text that holds no number, an empty one included, was 0 (WP-012). */
+function migrateRange(source) {
+  const { range } = source;
+  if (range === "short" || range === "long") return source;
+  if (isLegacyValue(range) || typeof range === "number") {
+    source.range = Number.parseInt(range, 10) >= 1 ? "long" : "short";
+  }
+  return source;
 }
 
 export function migrateAchievement(source) {

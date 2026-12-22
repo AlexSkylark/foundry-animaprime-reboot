@@ -117,7 +117,8 @@ applies. The options step takes an injected `chooseOptions(context)` so the UI (
 minimal DialogV2.
 
 `documents` may not import `net`, so the entry point lives in `src/net` (for example `net/use-action.mjs`), not on the Item
-class. Read `src/net/README.md` first: one request id per user intent, the message created with that id in the same
+class. The order of an action is rules-spec §4, with cases and open design points in the WP-023 result; a wound takes strike dice too (Q37).
+Read `src/net/README.md` first: one request id per user intent, the message created with that id in the same
 `applyChanges` call as the updates, and no waiting for people or animations inside a handler. Read "For WP-014" in the WP-010 result first: wounds can be `Infinity` against defense 0, and the
 player may change the modifier and damage type per target.
 
@@ -249,7 +250,8 @@ effect that has fixed numbers, make them variable." So:
 
 First half, pure, in `src/scripting`: items 2, 3, 4, 6, 7, 8, 9 and 10 of the catalogue's §3.1. Second half, after WP-025: the fields and rules behind them
 (edge and guard dice, counters, unguarded, strength of conditions, use limits), as listed in the package. Add to it the value "divide, rounded down"
-(`docs/card-effects.md` §3.1 item 6), which the first half does not have.
+(`docs/card-effects.md` §3.1 item 6), which the first half does not have. Owner, 2026-12-22 (Q37): a wound also takes all strike dice
+and empties the counter, so the wound of a script and its `keep` choices change; the counter needs no option for it.
 
 **Accept:** every effect marked *small* in the catalogue can be built with numbers of the GM's choice; saved scripts still mean the same.
 

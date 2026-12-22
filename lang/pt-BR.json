@@ -43,6 +43,13 @@
       "SideNotGM": "Só um Mestre pode mudar o lado de alguém.",
       "WrongSide": "Não é possível ficar desse lado. Personagens nunca mudam de lado."
     },
+    "Range": {
+      "short": "Curto",
+      "long": "Longo"
+    },
+    "Target": {
+      "completed": "Este objetivo já foi concluído. O Mestre pode reabri-lo."
+    },
     "Condition": {
       "burning": "Em Chamas",
       "bleeding": "Sangrando",

@@ -15,7 +15,7 @@
     "roll": "1d",
     "sdl": 3,
     "targets": 1,
-    "range": 0,
+    "range": "short",
     "damage": "physical"
   },
   "effects": [],

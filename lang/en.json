@@ -43,6 +43,13 @@
       "SideNotGM": "Only a Gamemaster may change sides.",
       "WrongSide": "This cannot be on that side. Characters never change sides."
     },
+    "Range": {
+      "short": "Short",
+      "long": "Long"
+    },
+    "Target": {
+      "completed": "This goal is already completed. The Gamemaster can reopen it."
+    },
     "Condition": {
       "burning": "Burning",
       "bleeding": "Bleeding",

@@ -326,4 +326,4 @@ exception. 11,365 without targets: none of the 5,725 refused up front got throug
 ## Acceptance by the orchestrator
 
 2026-12-22: first half accepted. Diff and fixes read; the gate passed and F1 to F5 are fixed. Nothing here has run in Foundry, and no pipeline calls it yet.
-The second half is planned from its list. Open with the owner: whether a wound empties the counter (recommended: an option on the unit), and whether bonus and edge dice count when hampering.
+The second half is planned from its list. Answered by the owner the same day: a wound always empties the counter and also takes all strike dice (Q37); bonus and edge dice do not count when hampering (Q38).

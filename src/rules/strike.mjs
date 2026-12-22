@@ -102,7 +102,7 @@ export function strikePool({
 }
 
 /**
- * The dice of an achievement on one goal. Hampering rolls natural dice only.
+ * The dice of an achievement on one goal. Hampering rolls natural dice only: no bonus die counts (rules-spec Q38).
  * @param {object} input
  * @param {number} input.abilityDice    The N of the action's "Nd+M" roll.
  * @param {number} [input.strikeDice]
@@ -214,7 +214,8 @@ export function resolveAchievement({ pool, faces, modifier = 0, difficulty, hamp
  * Per-die detail of a roll and the threat or progress it is worth.
  *
  * Weakened takes its success first, then a lower scale takes its share of what is left. A voided success gains
- * nothing (Q13), but its die still counts for the cap (Q16).
+ * nothing (Q13), but its die still counts for the cap (Q16). However low the scale makes the cap, a natural success that
+ * is left gains at least 1 (Q25).
  *
  * @param {Pool} pool
  * @param {number[]} faces
@@ -241,7 +242,8 @@ function readDice(pool, faces, { scale = 1, weakened = false } = {}) {
 
   const gaining = dice.filter((die) => die.gains).length;
   const abilityDice = dice.filter((die) => die.kind === "ability").length;
-  const gain = Math.min(scale > 1 ? Math.floor(gaining * scale) : gaining, Math.floor((abilityDice + 1) * scale));
+  const cap = Math.max(1, Math.floor((abilityDice + 1) * scale));
+  const gain = Math.min(scale > 1 ? Math.floor(gaining * scale) : gaining, cap);
 
   const resisted = pool.resisted.map((kind) => ({
     kind,
@@ -261,18 +263,4 @@ function isUnvoidedSuccess(die) {
 function voidLastSuccesses(dice, count, reason) {
   const last = dice.filter(isUnvoidedSuccess).toReversed().slice(0, count);
   for (const die of last) die.voidedBy = reason;
-}
-
-/* -------------------------------------------- */
-/*  After the roll                              */
-/* -------------------------------------------- */
-
-/** The target's threat dice once a strike is applied: a wound resets them. */
-export function threatAfterStrike(threatDice, { hit, threatGain }) {
-  return hit ? 0 : threatDice + threatGain;
-}
-
-/** The goal's progress dice once an achievement is applied: completing the goal resets them. */
-export function progressAfterAchievement(progressDice, { completed, progressDelta }) {
-  return completed ? 0 : Math.max(0, progressDice + progressDelta);
 }

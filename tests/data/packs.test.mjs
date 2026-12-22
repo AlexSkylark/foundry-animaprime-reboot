@@ -44,7 +44,7 @@ const FIELDS = {
   reaction: ["effect", "trigger"],
   extra: ["effect"],
 };
-const NUMBERS = ["cost", "sdl", "targets", "range"];
+const NUMBERS = ["cost", "sdl", "targets"];
 
 it("finds the shipped cards", () => {
   expect(cards).toHaveLength(13);
@@ -61,6 +61,7 @@ describe.each(cards)("$path", ({ card }) => {
     const { system } = card;
     expect(Object.keys(system).sort()).toEqual([...COMMON_FIELDS, ...FIELDS[card.type]].sort());
     for (const key of NUMBERS) if (key in system) expect(system[key]).toBeTypeOf("number");
+    if ("range" in system) expect(["short", "long"]).toContain(system.range);
     const migrate = migrations[card.type] ?? migrateAction;
     expect(migrate(structuredClone(system))).toEqual(system);
   });
@@ -69,12 +70,28 @@ describe.each(cards)("$path", ({ card }) => {
     if ("roll" in card.system) expect(parseRollNotation(card.system.roll).dice).toBeGreaterThan(0);
   });
 
+  it("costs nothing if it takes the turn (Q39)", () => {
+    if (["maneuver", "strike", "achievement", "power"].includes(card.type)) expect(card.system.cost).toBe(0);
+  });
+
   it("carries nothing from the world it was made in", () => {
+    // None contains a document yet: an effect would need these checks too.
+    expect(card.effects).toEqual([]);
     expect(card.flags).toEqual({});
     expect(card.ownership).toEqual({ default: 0 });
     expect(card._stats.systemId).toBe(SYSTEM_ID);
     expect(card._stats.exportSource).toBeNull();
     expect(card._stats.compendiumSource).toBeNull();
+    expect(card._stats.duplicateSource).toBeNull();
     expect(card._stats.lastModifiedBy).toBeNull();
+  });
+});
+
+it("the basic strike of vehicles is a trade, not an upgrade (Q39)", () => {
+  const { system } = cards.find(({ path }) => path.endsWith("/ramming.json")).card;
+  expect(system).toMatchObject({
+    roll: "2d",
+    sdl: 3,
+    additionalEffect: expect.stringContaining("Add 1 threat to self"),
   });
 });

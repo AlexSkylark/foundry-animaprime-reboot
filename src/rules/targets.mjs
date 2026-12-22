@@ -1,13 +1,16 @@
+import { STYLE_TARGETS } from "./maneuver.mjs";
+
 /** The roles a strike can be aimed at: every target must belong to the same group. */
 export const STRIKE_TARGET_GROUPS = /** @type {const} */ ([["character", "ally"], ["adversity"], ["vehicle"]]);
 
 /**
  * @typedef {object} Target
  * @property {string} role  From `roleOf`, not the bare actor type: a friendly adversity is an "ally" here.
+ * @property {boolean} [completed]  Of a goal, always: whether it is completed.
  *
  * @typedef {object} TargetCheck
  * @property {boolean} valid
- * @property {null | "none" | "wrongType" | "mixedSides" | "tooMany"} reason
+ * @property {null | "none" | "wrongType" | "mixedSides" | "tooMany" | "completed"} reason
  */
 
 /**
@@ -32,8 +35,38 @@ export function validateStrikeTargets(targets, maxTargets = 1) {
 export function validateAchievementTargets(targets, maxTargets = 1) {
   if (!targets.length) return refuse("none");
   if (!targets.every((target) => target.role === "goal")) return refuse("wrongType");
+  if (hasCompletedGoal(targets)) return refuse("completed");
   if (targets.length > maxTargets) return refuse("tooMany");
   return { valid: true, reason: null };
+}
+
+/**
+ * The target of a maneuver style. A style that needs none accepts any targets and ignores them.
+ * @param {Target[]} targets  Each being once, however many tokens it has.
+ * @param {string} style
+ * @returns {TargetCheck}
+ */
+export function validateStyleTargets(targets, style) {
+  const roles = STYLE_TARGETS[style];
+  if (!roles) return { valid: true, reason: null };
+  if (!targets.length) return refuse("none");
+  if (!targets.every((target) => roles.includes(target.role))) return refuse("wrongType");
+  if (hasCompletedGoal(targets)) return refuse("completed");
+  if (targets.length > 1) return refuse("tooMany");
+  return { valid: true, reason: null };
+}
+
+/**
+ * A completed goal is no target of any action until the GM reopens it (Q5). Actions without a check of their own, such as
+ * powers, ask this.
+ * @param {Target[]} targets
+ */
+export function hasCompletedGoal(targets) {
+  return targets.some(({ role, completed }) => {
+    if (role !== "goal") return false;
+    if (typeof completed !== "boolean") throw new Error("Whether the goal is completed must be known");
+    return completed;
+  });
 }
 
 function refuse(reason) {

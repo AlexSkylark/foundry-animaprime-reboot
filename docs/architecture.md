@@ -59,8 +59,11 @@ One pipeline for every action type, replacing the legacy split between roller, c
   tokens acts, and an unlinked copy shares its `actor.id` with all the others (WP-025).
 - A unit without rerolls goes from 7 straight to 9 in the same query.
 - A GM using an action takes the same path, on their own client.
-- A reroll (rules-spec §9) replaces the pending message's faces after spending the reroll. Nothing was applied yet, so
-  there is nothing to restore (D18 disappears).
+- A reroll (rules-spec §9) replaces the pending message's faces after spending the reroll. No result was applied yet, so
+  there is none to restore (D18 disappears).
+- The order of payment, scripts, roll and results is in rules-spec §4: the charge is paid and `before` runs ahead of the player's choice, the dice are
+  paid when the roll is made, and a commit resolves from what the roll fixed, never from current numbers. The diagram above is older than that
+  decision; WP-014 redraws it when it has settled how the first two steps reach the GM's client.
 - Handlers run one at a time and tolerate repeats: a query that timed out may still have been applied.
 - If no GM is connected, step 3 fails with a clear message and nothing changes.
 

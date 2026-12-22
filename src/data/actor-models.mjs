@@ -98,8 +98,14 @@ export class GoalModel extends TypeDataModel {
     return {
       difficulty: count(0),
       progressDice: count(0),
+      /** Whether completing it leaves it open, to be completed again. */
+      repeatable: new BooleanField({ initial: false }),
+      /** It is no target until the GM sets this back to false. Set on its own only when the goal is not repeatable. */
+      completed: new BooleanField({ initial: false }),
+      /** Times it was completed while repeatable. */
+      completions: count(0),
       looming: new BooleanField({ initial: false }),
-      /** Rounds left before a looming goal expires; 0 means it is not counting down. */
+      /** Rounds left before a looming goal expires; 0 means it is not counting down. Stands still while completed. */
       loomingTurns: count(0),
     };
   }

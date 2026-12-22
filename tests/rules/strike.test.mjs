@@ -5,12 +5,10 @@ import {
   effectiveDefense,
   isWithinBudget,
   powerScaleFactor,
-  progressAfterAchievement,
   resistanceAgainst,
   resolveAchievement,
   resolveStrike,
   strikePool,
-  threatAfterStrike,
 } from "../../src/rules/strike.mjs";
 
 // Expected values are traced by hand through reference/legacy-v11/src/dice-rolls/, cited as
@@ -183,12 +181,6 @@ describe("resolveStrike", () => {
         modifier: 0,
         total: 3,
       });
-    });
-
-    it("resets the target's threat on a hit, and raises it otherwise", () => {
-      // AP:291-297
-      expect(threatAfterStrike(4, strike({ abilityDice: 2 }, [3, 3], { defense: 1 }))).toBe(0);
-      expect(threatAfterStrike(4, strike({ abilityDice: 2 }, [3, 3]))).toBe(6);
     });
 
     it("asks for nothing about conditions on a hit", () => {
@@ -434,6 +426,27 @@ describe("resolveStrike", () => {
         });
       });
 
+      it("causes at least 1 threat while a natural success is left", () => {
+        // Decided by the owner, see Q25: the cap is floor((2 + 1) x 0.25) = 0 (legacy: no threat)
+        const quarter = { scale: 0.25 };
+        const four = strike({ abilityDice: 2, strikeDice: 2 }, [3, 3, 3, 3], quarter);
+        expect(four).toMatchObject({ hit: false, missed: false, successes: 1, threatGain: 1 });
+        // the resistance took every ability die, so only a strike die is left: floor((0 + 1) x 0.5) = 0
+        const pool = strikePool({ abilityDice: 0, strikeDice: 2 });
+        expect(resolveStrike({ pool, faces: [3, 3], defense: 9, scale })).toMatchObject({
+          successes: 1,
+          threatGain: 1,
+        });
+        // the success left is on a threat die, which causes no threat
+        const none = strike({ abilityDice: 2, threatDice: 4 }, [1, 1, 3, 3, 3, 3], quarter);
+        expect(none).toMatchObject({ successes: 1, missed: false, threatGain: 0 });
+        // a hit causes none either
+        expect(strike({ abilityDice: 4 }, [3, 3, 3, 3], { ...quarter, defense: 0 })).toMatchObject({
+          hit: true,
+          threatGain: 0,
+        });
+      });
+
       it("takes its share of what weakened leaves, never the same die", () => {
         // 5 successes: weakened takes the last, then half of 4 go: 2 left, cap floor((5 + 1) x 0.5) = 3
         const result = strike({ abilityDice: 5 }, [4, 4, 4, 4, 4], { weakened: true, scale });
@@ -485,6 +498,10 @@ describe("resolveStrike, over every small pool", () => {
     expect(failing(({ successes, threatGain }) => successes > 0 || threatGain === 0)).toEqual([]);
   });
 
+  it("causes threat exactly when a natural success is left unvoided (Q25)", () => {
+    expect(failing(({ dice, threatGain }) => threatGain > 0 === dice.some((die) => die.gains))).toEqual([]);
+  });
+
   it("voids exactly the successes it does not count, up to equal scale", () => {
     const unvoided = ({ dice }) => dice.filter((die) => die.success && !die.voidedBy).length;
     expect(failing((result, { scale }) => scale > 1 || unvoided(result) === result.successes)).toEqual([]);
@@ -528,7 +545,7 @@ describe("achievementPool (rules-spec §5)", () => {
     ]);
   });
 
-  it("rolls natural dice only when hampering, supported or not", () => {
+  it("rolls natural dice only when hampering, without any bonus die (Q38)", () => {
     // AR:211-217
     const pool = { abilityDice: 1, strikeDice: 1, focusDice: 1, progressDice: 3, bonusDice: 2, supported: true };
     expect(achievementPool({ ...pool, hampering: true }).rolled).toEqual(["ability", "strike", "focus"]);
@@ -585,14 +602,6 @@ describe("resolveAchievement (rules-spec §5)", () => {
     expect(voided(result)).toEqual([null, null]);
   });
 
-  it("resets the goal's progress on completion and marks nothing else", () => {
-    // legacy behaviour, see Q5 — AP:311-315
-    const done = achieve({ abilityDice: 1, progressDice: 4 }, [3, 3, 3, 1, 1], { difficulty: 3 });
-    expect(done.completed).toBe(true);
-    expect(progressAfterAchievement(4, done)).toBe(0);
-    expect(progressAfterAchievement(4, achieve({ abilityDice: 2 }, [3, 3]))).toBe(6);
-  });
-
   describe("hampering", () => {
     const pool = { abilityDice: 2, strikeDice: 1, hampering: true };
 
@@ -605,12 +614,9 @@ describe("resolveAchievement (rules-spec §5)", () => {
       });
     });
 
-    it("takes progress away, down to zero", () => {
+    it("takes progress away", () => {
       // AP:314
-      const result = achieve(pool, [3, 3, 1]);
-      expect(result.progressDelta).toBe(-2);
-      expect(progressAfterAchievement(5, result)).toBe(3);
-      expect(progressAfterAchievement(1, result)).toBe(0);
+      expect(achieve(pool, [3, 3, 1]).progressDelta).toBe(-2);
     });
 
     it("is capped like a gain", () => {
