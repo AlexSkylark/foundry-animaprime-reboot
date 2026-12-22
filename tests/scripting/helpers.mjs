@@ -11,7 +11,11 @@ export const pool = (who, change, amount, name) => ({
   amount: typeof amount === "number" ? n(amount) : amount,
   pool: name,
 });
-export const condition = (who, change, id) => ({ type: "changeCondition", who, change, condition: id });
+export const condition = (who, change, id, strength) => ({
+  type: "changeCondition",
+  ...{ who, change, condition: id },
+  ...(strength && { strength }),
+});
 export const forEach = (...blocks) => ({ type: "forEachTarget", blocks });
 export const repeat = (times, ...blocks) => ({
   type: "repeat",
@@ -44,3 +48,18 @@ export const unit = (id, system = {}, more = {}) => ({
   },
 });
 export const context = (more = {}) => ({ self: unit("self"), targets: [unit("a"), unit("b")], ...more });
+export const changeRoll = (what, amount) => ({
+  type: "addDice",
+  what,
+  amount: typeof amount === "number" ? n(amount) : amount,
+});
+export const rollDice = (dice, sides) => ({ type: "rollDice", dice: n(dice), sides: n(sides) });
+export const forEachUnit = (group, ...blocks) => ({ type: "forEachUnit", group, blocks });
+export const unitCount = (group) => ({ type: "unitCount", group });
+export const pick = (operator, left, right) => ({ type: "pick", operator, left, right });
+export const faces = (face) => ({ type: "rollFaces", face: n(face) });
+export const roundNumber = { type: "round" };
+export const total = { type: "dice" };
+export const has = (who, id) => ({ type: "hasCondition", who, condition: id });
+export const lookAt = (who, readout) => ({ type: "threatReads", who, readout });
+export const need = (test) => ({ type: "require", test });

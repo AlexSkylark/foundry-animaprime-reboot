@@ -23,6 +23,16 @@ const situations = {
       { hit: false, successes: 1, wounds: 0 },
     ],
   },
+  "a fight": {
+    ...{ round: 2, faces: Array(9).fill([5, 2]) },
+    self: unit("self", {}, { side: "friendly" }),
+    targets: [unit("a", {}, { side: "hostile", conditions: ["shielded"], strengths: { shielded: 3 } })],
+    units: [
+      unit("self", {}, { side: "friendly" }),
+      unit("b", {}, { side: "friendly" }),
+      unit("a", {}, { side: "hostile" }),
+    ],
+  },
 };
 
 /** Everything the saved scripts do, slot by slot, in every situation. */

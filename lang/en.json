@@ -58,7 +58,7 @@
       "Block": {
         "if": {
           "label": "If … else",
-          "summary": "{branches}",
+          "summary": "{branches}{else}",
           "else": "; otherwise: {else}"
         },
         "forEachTarget": {
@@ -75,25 +75,39 @@
         },
         "require": {
           "label": "Require",
-          "summary": "require: {test}",
+          "summary": "require: {test}{message}",
           "message": ", or refuse with \"{message}\""
         },
         "changePool": {
           "label": "Change a pool",
-          "summary": "the {who}'s {pool}: {change} {amount}"
+          "summary": "the {who}'s {pool}: {change} {amount}{keep}",
+          "keep": " (a wound {keep})"
         },
         "addDice": {
-          "label": "Add bonus dice",
-          "summary": "add bonus dice: {amount}"
+          "label": "Change this roll",
+          "summary": "{what}: {amount}"
         },
         "changeCondition": {
           "label": "Change a condition",
-          "summary": "the {who}'s conditions: {change} {condition}"
+          "summary": "the {who}'s conditions: {change} {condition}{strength}",
+          "strength": " (strength: {strength})"
         },
         "note": {
           "label": "Show a note on the card",
-          "summary": "show a note",
+          "summary": "show a note{text}",
           "text": ": \"{text}\""
+        },
+        "forEachUnit": {
+          "label": "For each unit",
+          "summary": "for each one of the {group}{condition}, {blocks}"
+        },
+        "rollDice": {
+          "label": "Roll dice",
+          "summary": "roll dice (how many: {dice}, sides: {sides})"
+        },
+        "disarmBoost": {
+          "label": "Disarm a boost",
+          "summary": "the {who}'s armed boost is lost"
         }
       },
       "Value": {
@@ -116,6 +130,30 @@
         "math": {
           "label": "Calculation",
           "summary": "({left} {operator} {right})"
+        },
+        "unitCount": {
+          "label": "Number of units",
+          "summary": "number of {group}{condition}"
+        },
+        "round": {
+          "label": "Round",
+          "summary": "round number"
+        },
+        "conditionStrength": {
+          "label": "Strength of a condition",
+          "summary": "strength of {condition} on the {who}"
+        },
+        "rollFaces": {
+          "label": "Dice of the roll by face",
+          "summary": "dice of the roll showing {face} or more"
+        },
+        "dice": {
+          "label": "Total of the dice rolled by the script",
+          "summary": "total of the script's dice"
+        },
+        "pick": {
+          "label": "Smaller or larger of two",
+          "summary": "the {operator} of ({left}, {right})"
         }
       },
       "Test": {
@@ -148,6 +186,14 @@
         "not": {
           "label": "Not",
           "summary": "it is not true that {test}"
+        },
+        "isOnSide": {
+          "label": "Is on the user's side",
+          "summary": "the {who} is on the user's side"
+        },
+        "threatReads": {
+          "label": "How the threat looks",
+          "summary": "the {who} looks at least {readout}"
         }
       },
       "Field": {
@@ -170,11 +216,20 @@
         "left": "First",
         "operator": "Operation",
         "right": "Second",
-        "actorType": "Type"
+        "actorType": "Type",
+        "what": "What",
+        "keep": "What a wound does",
+        "strength": "Strength",
+        "group": "Units",
+        "dice": "How many",
+        "sides": "Sides",
+        "face": "Face",
+        "readout": "Looks at least"
       },
       "Who": {
         "self": "user",
-        "target": "target"
+        "target": "target",
+        "unit": "unit in question"
       },
       "PoolChange": {
         "add": "gain",
@@ -195,7 +250,12 @@
         "difficulty": "difficulty",
         "defense": "defense",
         "wounds": "wounds",
-        "woundsMax": "maximum wounds"
+        "woundsMax": "maximum wounds",
+        "rerolls": "rerolls",
+        "edge": "edge dice",
+        "guard": "guard dice",
+        "counter": "counter",
+        "countdown": "countdown"
       },
       "RollNumber": {
         "successes": "successes rolled",
@@ -224,7 +284,7 @@
       "Problem": {
         "notAScript": "This is not a script.",
         "unknownVersion": "This script was made by another version of the system.",
-        "unusedSlot": "Blocks here would never run on this type of action.",
+        "unusedSlot": "Blocks here would never run: this type of action has no roll.",
         "unknownType": "This version of the system does not have this block.",
         "unknownField": "This version of the system does not have this field.",
         "missingField": "A field is missing.",
@@ -237,20 +297,54 @@
         "wrongSlot": "This block cannot be used in this part of the script.",
         "wrongActionType": "This does not apply to this type of action.",
         "tooDeep": "Too many blocks inside one another.",
-        "tooLarge": "The script is too large."
+        "tooLarge": "The script is too large.",
+        "wrongUnit": "This can only be used inside \"For each unit\"."
       },
       "Result": {
         "requirementNotMet": "The requirements of this action are not met.",
         "noTarget": "This action needs a target.",
         "tooManyRepeats": "This action's script repeats too many times, so it was not applied.",
-        "tooManySteps": "This action's script takes too many steps, so it was not applied."
+        "tooManySteps": "This action's script takes too many steps, so it was not applied.",
+        "tooManyDice": "This action's script rolls too many dice, so it was not applied."
       },
       "Phrase": {
         "nothing": "do nothing",
         "sequence": "{left}; {right}",
         "group": "({blocks})",
         "branch": "if {test}: {blocks}",
-        "nextBranch": "otherwise, if {test}: {blocks}"
+        "nextBranch": "otherwise, if {test}: {blocks}",
+        "withCondition": " (only those with {condition})"
+      },
+      "Group": {
+        "enemies": "enemies",
+        "allies": "allies",
+        "side": "units on the user's side",
+        "everyone": "units in the fight"
+      },
+      "Keep": {
+        "nothing": "clears threat and conditions",
+        "threat": "keeps threat and clears conditions",
+        "conditions": "clears threat and keeps conditions",
+        "both": "keeps threat and conditions"
+      },
+      "RollChange": {
+        "dice": "add bonus dice",
+        "modifier": "add to the flat modifier",
+        "ignoredResistance": "ignore points of resistance",
+        "abilityFactor": "multiply the ability dice by",
+        "extraWounds": "add wounds if it hits"
+      },
+      "Readout": {
+        "guarded": "guarded",
+        "cautious": "cautious",
+        "exposed": "exposed",
+        "vulnerable": "vulnerable",
+        "defenseless": "defenseless",
+        "fatalOpening": "wide open"
+      },
+      "Pick": {
+        "smaller": "smaller",
+        "larger": "larger"
       }
     }
   }

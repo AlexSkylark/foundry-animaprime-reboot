@@ -1,4 +1,4 @@
-/** What the operators of the `compare` test and the `math` value do. */
+/** What the operators of the `compare` test and the `math` and `pick` values do. */
 import { LIMITS } from "./registry.mjs";
 
 const COMPARE = {
@@ -14,6 +14,8 @@ const CALCULATE = {
   add: (a, b) => a + b,
   subtract: (a, b) => a - b,
   multiply: (a, b) => a * b,
+  smaller: Math.min,
+  larger: Math.max,
 };
 
 /** @returns {boolean} */

@@ -4,6 +4,8 @@ import { ACTION_TYPES } from "../../src/config/constants.mjs";
 import {
   LIMITS,
   PHRASES,
+  READOUTS,
+  ROLL_CHANGES,
   ROLL_NUMBERS,
   ROLL_RESULTS,
   SLOTS,
@@ -13,6 +15,7 @@ import {
 } from "../../src/scripting/registry.mjs";
 import { BLOCKS, TESTS, VALUES, createNode, emptyScript, isOffered } from "../../src/scripting/registry.mjs";
 import { runScript } from "../../src/scripting/interpret.mjs";
+import { threatReadout } from "../../src/rules/readouts.mjs";
 import { resolveManeuver } from "../../src/rules/maneuver.mjs";
 import { achievementPool, resolveAchievement, resolveStrike, strikePool } from "../../src/rules/strike.mjs";
 import { validateScript } from "../../src/scripting/validate.mjs";
@@ -36,7 +39,7 @@ function textKeys() {
     if (typeof item === "string" && /^(ANIMAPRIME|TYPES)\./.test(item)) keys.add(item);
     else if (typeof item === "object" && item !== null) Object.values(item).forEach(visit);
   };
-  [SLOTS, BLOCKS, VALUES, TESTS, STATS, ROLL_NUMBERS, ROLL_RESULTS, PHRASES].forEach(visit);
+  [SLOTS, BLOCKS, VALUES, TESTS, STATS, ROLL_NUMBERS, ROLL_RESULTS, ROLL_CHANGES, READOUTS, PHRASES].forEach(visit);
   return [...keys];
 }
 
@@ -45,11 +48,16 @@ describe("registry", () => {
   it("keeps the ids of version 1", () => {
     expect(Object.keys(SLOTS)).toEqual(["requirements", "before", "after"]);
     expect(Object.keys(BLOCKS)).toEqual([
-      ...["if", "forEachTarget", "repeat", "stop"],
-      ...["require", "changePool", "addDice", "changeCondition", "note"],
+      ...["if", "forEachTarget", "forEachUnit", "repeat", "stop"],
+      ...["require", "changePool", "addDice", "rollDice", "changeCondition", "disarmBoost", "note"],
     ]);
-    expect(Object.keys(VALUES)).toEqual(["number", "stat", "targetCount", "roll", "math"]);
-    expect(Object.keys(TESTS)).toEqual(["compare", "hasCondition", "isType", "roll", "all", "any", "not"]);
+    expect(Object.keys(VALUES)).toEqual([
+      ...["number", "stat", "targetCount", "unitCount", "round", "conditionStrength"],
+      ...["roll", "rollFaces", "dice", "math", "pick"],
+    ]);
+    expect(Object.keys(TESTS)).toEqual([
+      ...["compare", "hasCondition", "isType", "isOnSide", "threatReads", "roll", "all", "any", "not"],
+    ]);
   });
 
   // Changing where a number is stored, or a limit, changes what stored scripts do.
@@ -64,18 +72,23 @@ describe("registry", () => {
       difficulty: "difficulty",
       defense: "defense",
       wounds: "health.value",
+      rerolls: "reroll",
+      edge: "edgeDice",
+      guard: "guardDice",
+      counter: "counter.value",
+      countdown: "loomingTurns",
       woundsMax: "health.max",
     });
     expect(LIMITS).toEqual({
       ...{ depth: 12, size: 200, number: 999, text: 500 },
-      ...{ repeats: 100, steps: 1000, dice: 99, result: 999_999 },
+      ...{ repeats: 100, steps: 1000, dice: 99, rolls: 50, result: 999_999 },
     });
   });
 
   it.each(offered(BLOCKS))("makes a new $id block that is valid and runs: $slot, $actionType", ({ entry, place }) => {
     const node = script({ [place.slot]: [createNode(entry, place)] });
     expect(validateScript(node, place)).toEqual([]);
-    expect(runScript(node, place.slot, context(place)).status).toMatch(/^(done|refused)$/);
+    expect(runScript(node, place.slot, context({ ...place, faces: [[1]] })).status).toMatch(/^(done|refused)$/);
   });
 
   it.each(offered(VALUES))("makes a new $id value that is valid and runs: $slot, $actionType", ({ entry, place }) => {
@@ -88,6 +101,16 @@ describe("registry", () => {
     const node = script({ [place.slot]: [when(createNode(entry, place), [])] });
     expect(validateScript(node, place)).toEqual([]);
     expect(runScript(node, place.slot, context(place)).status).toBe("done");
+  });
+
+  it("starts dice with six sides, and faces with a six", () => {
+    expect(createNode(BLOCKS.rollDice)).toEqual({ type: "rollDice", dice: n(1), sides: n(6) });
+    expect(createNode(VALUES.rollFaces)).toEqual({ type: "rollFaces", face: n(6) });
+  });
+
+  it("names the readouts as src/rules does, from calm to worst", () => {
+    const threats = [0, 1, 3, 4, 5, 9];
+    expect(threats.map((threat) => threatReadout(threat, 5).key)).toEqual(READOUTS.map(({ id }) => id));
   });
 
   it("makes new nodes that share nothing", () => {
@@ -104,10 +127,12 @@ describe("registry", () => {
       maneuver: resolveManeuver({ faces, gain: { 1: 0, 2: 0, 3: 1, 4: 1, 5: 2, 6: 2 } }),
     };
     for (const { path, actionTypes } of ROLL_NUMBERS) {
-      for (const type of actionTypes) expect(outcomes[type][path], `${type} ${path}`).toBeTypeOf("number");
+      for (const type of actionTypes.filter((each) => each !== "boost"))
+        expect(outcomes[type][path], `${type} ${path}`).toBeTypeOf("number");
     }
     for (const { path, actionTypes } of ROLL_RESULTS) {
-      for (const type of actionTypes) expect(outcomes[type][path], `${type} ${path}`).toBeTypeOf("boolean");
+      for (const type of actionTypes.filter((each) => each !== "boost"))
+        expect(outcomes[type][path], `${type} ${path}`).toBeTypeOf("boolean");
     }
   });
 

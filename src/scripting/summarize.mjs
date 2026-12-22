@@ -1,11 +1,12 @@
 /** Writes out in plain language what a script does. Every word comes from the localization. */
-import { BLOCKS, PHRASES, SLOTS, TESTS, VALUES, completeBlocks } from "./registry.mjs";
+import { BLOCKS, PHRASES, SLOTS, TESTS, VALUES, completeBlocks, matters } from "./registry.mjs";
 
 /**
  * The sentence for one slot of a valid script, as plain text.
  *
- * A node reads as its `summary`, plus the `clause` of each field that has one and is not empty. Blocks one after another
- * are put together with `sequence`; inside another block, several of them or one that holds blocks itself stand in a `group`.
+ * A node reads as its `summary`. A field with a `clause` stands in it as that text, or as nothing when it is empty or does
+ * not matter. Blocks one after another are put together with `sequence`; inside another block, several of them or one that
+ * holds blocks itself stand in a `group`.
  * @param {import("./registry.mjs").Script} script
  * @param {import("./registry.mjs").Slot} slot
  * @param {(key: string, data?: Record<string, string>) => string} format  As `game.i18n.format`.
@@ -15,9 +16,13 @@ export function summarize(script, slot, format) {
 
   const sentence = (entries, node) => {
     const { summary, fields, join: joinKey } = entries[node.type];
-    const data = Object.fromEntries(fields.map((field) => [field.name, phrase(field, node[field.name], joinKey)]));
-    const clauses = fields.filter(({ name, clause }) => clause && !isEmpty(node[name]));
-    return [format(summary, data), ...clauses.map(({ clause }) => format(clause, data))].join("");
+    const say = (field) => {
+      const { name, clause } = field;
+      if (clause && (!matters(field, node) || isEmpty(node[name]))) return "";
+      const text = phrase(field, node[name], joinKey);
+      return clause ? format(clause, { [name]: text }) : text;
+    };
+    return format(summary, Object.fromEntries(fields.map((field) => [field.name, say(field)])));
   };
 
   const sequence = (blocks) => {
@@ -64,6 +69,8 @@ export function summarize(script, slot, format) {
   return format(SLOTS[slot].summary, { blocks: sequence(blocks) });
 }
 
-const isEmpty = (value) => (typeof value === "string" ? !value.trim() : !value.length);
+/** Nothing chosen, nothing written, or no blocks. */
+const isEmpty = (value) =>
+  value === null || (typeof value === "string" && !value.trim()) || (Array.isArray(value) && !value.length);
 
 const holdsBlocks = ({ type }) => BLOCKS[type].fields.some(({ kind }) => kind === "blocks" || kind === "branches");

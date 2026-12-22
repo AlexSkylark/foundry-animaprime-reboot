@@ -33,7 +33,7 @@ export function validateScript(script, { actionType } = {}) {
   };
 
   /** Checks the fields of a node or branch, and that it has no others. */
-  const checkFields = (record, fields, path, depth, slot, allowed = []) => {
+  const checkFields = (record, fields, path, depth, place, allowed = []) => {
     for (const key of Object.keys(record)) {
       if (allowed.includes(key) || fields.some(({ name }) => name === key)) continue;
       if (!isWithinSize(path)) return;
@@ -41,12 +41,12 @@ export function validateScript(script, { actionType } = {}) {
     }
     for (const field of fields) {
       const at = [...path, field.name];
-      if (Object.hasOwn(record, field.name)) checkField(record[field.name], field, at, depth, slot);
+      if (Object.hasOwn(record, field.name)) checkField(record[field.name], field, at, depth, place);
       else if (!field.optional) report(at, "missingField");
     }
   };
 
-  const checkField = (value, field, path, depth, slot) => {
+  const checkField = (value, field, path, depth, place) => {
     switch (field.kind) {
       case "number":
         if (!Number.isInteger(value) || Math.abs(value) > LIMITS.number) report(path, "badNumber");
@@ -58,21 +58,21 @@ export function validateScript(script, { actionType } = {}) {
       case "choice": {
         const option = field.options.find(({ id }) => id === value);
         if (!option) report(path, "badChoice");
-        else if (!isOffered(option, { slot, actionType })) report(path, "wrongActionType");
+        else if (!isOffered(option, place)) report(path, option.inside ? "wrongUnit" : "wrongActionType");
         return;
       }
       case "value":
-        return checkNode(value, VALUES, path, depth, slot);
+        return checkNode(value, VALUES, path, depth, place);
       case "test":
-        return checkNode(value, TESTS, path, depth, slot);
+        return checkNode(value, TESTS, path, depth, place);
       case "tests":
-        return checkList(value, path, true, (item, at) => checkNode(item, TESTS, at, depth, slot));
+        return checkList(value, path, true, (item, at) => checkNode(item, TESTS, at, depth, place));
       case "blocks":
-        return checkList(value, path, false, (item, at) => checkNode(item, BLOCKS, at, depth, slot));
+        return checkList(value, path, false, (item, at) => checkNode(item, BLOCKS, at, depth, place));
       case "branches":
         return checkList(value, path, true, (item, at) => {
           if (!isWithinSize(at)) return;
-          if (isRecord(item)) checkFields(item, field.fields, at, depth, slot);
+          if (isRecord(item)) checkFields(item, field.fields, at, depth, place);
           else report(at, "badShape");
         });
     }
@@ -84,16 +84,16 @@ export function validateScript(script, { actionType } = {}) {
     for (let i = 0; i < list.length && size <= LIMITS.size; i++) check(list[i], [...path, i]);
   };
 
-  const checkNode = (node, entries, path, depth, slot) => {
+  const checkNode = (node, entries, path, depth, place) => {
     if (!isWithinSize(path)) return;
     if (depth === LIMITS.depth) return report(path, "tooDeep");
     if (!isRecord(node)) return report(path, "badShape");
     const type = Object.hasOwn(node, "type") ? node.type : undefined;
     if (typeof type !== "string" || !Object.hasOwn(entries, type)) return report(path, "unknownType");
     const entry = entries[type];
-    if (!isOffered(entry, { slot })) report(path, "wrongSlot");
+    if (!isOffered(entry, { slot: place.slot })) report(path, "wrongSlot");
     else if (!isOffered(entry, { actionType })) report(path, "wrongActionType");
-    checkFields(node, entry.fields, path, depth + 1, slot, ["type"]);
+    checkFields(node, entry.fields, path, depth + 1, { ...place, inside: [...place.inside, type] }, ["type"]);
   };
 
   if (!isRecord(script)) report([], "notAScript");
@@ -106,7 +106,9 @@ export function validateScript(script, { actionType } = {}) {
       else {
         const slot = SLOTS[key];
         if (script[key]?.length && !isOffered(slot, { actionType })) report([key], "unusedSlot");
-        checkList(script[key], [key], false, (item, at) => checkNode(item, BLOCKS, at, 0, key));
+        checkList(script[key], [key], false, (item, at) =>
+          checkNode(item, BLOCKS, at, 0, { slot: key, actionType, inside: [] }),
+        );
       }
     }
   }

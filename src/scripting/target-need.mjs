@@ -35,16 +35,21 @@ function afterBlock(block) {
       return GOES_ON;
     case "if":
       return afterBranches(block);
-    case "repeat": {
+    case "forEachUnit":
+      return afterRounds(block.blocks);
+    case "repeat":
       if (usesTarget(VALUES, block.times)) return NEEDS;
-      const times = knownValue(block.times);
-      if (times <= 0) return GOES_ON;
-      const end = afterBlocks(block.blocks);
-      return end === NEEDS && times === undefined ? GOES_ON : end;
-    }
+      return afterRounds(block.blocks, knownValue(block.times));
     default:
       return usesTarget(BLOCKS, block) ? NEEDS : GOES_ON;
   }
+}
+
+/** After a loop that goes round so many times; undefined when that is not known, so perhaps never. */
+function afterRounds(blocks, times) {
+  if (times <= 0) return GOES_ON;
+  const end = afterBlocks(blocks);
+  return end === NEEDS && times === undefined ? GOES_ON : end;
 }
 
 function afterBranches({ branches, else: otherwise }) {
@@ -79,6 +84,7 @@ function usesTarget(entries, node) {
     return false;
   }
   return entries[node.type].fields.some(({ name, kind }) => {
+    if (node[name] === null) return false;
     if (kind === "value") return usesTarget(VALUES, node[name]);
     if (kind === "test") return usesTarget(TESTS, node[name]);
     return name === "who" && node[name] === "target";
@@ -89,7 +95,7 @@ function usesTarget(entries, node) {
 function knownValue(node) {
   if (node.type === "number") return node.number;
   if (node.type === "targetCount") return 0;
-  if (node.type !== "math") return undefined;
+  if (node.type !== "math" && node.type !== "pick") return undefined;
   const left = knownValue(node.left);
   const right = knownValue(node.right);
   return left === undefined || right === undefined ? undefined : calculate(node.operator, left, right);

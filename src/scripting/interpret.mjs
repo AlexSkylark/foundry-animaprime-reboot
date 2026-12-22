@@ -1,6 +1,17 @@
 /** Runs a script on plain values and returns what should happen. It changes nothing it is given. */
+import { threatReadout } from "../rules/readouts.mjs";
+import { effectiveDefense } from "../rules/strike.mjs";
 import { calculate, compare } from "./operators.mjs";
-import { LIMITS, ROLL_NUMBERS, ROLL_RESULTS, SLOTS, STATS, completeBlocks } from "./registry.mjs";
+import {
+  LIMITS,
+  READOUTS,
+  ROLL_CHANGES,
+  ROLL_NUMBERS,
+  ROLL_RESULTS,
+  SLOTS,
+  STATS,
+  completeBlocks,
+} from "./registry.mjs";
 import { findTargetNeed } from "./target-need.mjs";
 import { validateScript } from "./validate.mjs";
 
@@ -11,22 +22,39 @@ import { validateScript } from "./validate.mjs";
  * @property {string} type              Actor type.
  * @property {object} system            The actor's stored data as a plain object.
  * @property {Iterable<string>} conditions  Ids of the conditions it is under.
+ * @property {Record<string, number>} [strengths]  Of those conditions that have a number, by id.
+ * @property {import("../rules/sides.mjs").Side} [side]
  *
  * @typedef {object} Context
  * @property {string} actionType        Type of the card the script is on; "boost" for a boost's, whatever it boosts.
  * @property {Unit} self
  * @property {Unit[]} targets
+ * @property {Unit[]} [units]           Everyone in the fight, the user included, no goals. The fallen may be in it: they are
+ *   left out of groups and counts.
+ * @property {number} [round]           Missing outside a fight.
+ * @property {string} [boosted]         For a boost: the type of the card it boosts.
  * @property {object[]} [rolls]         After the roll: outcomes of src/rules, one per target. A maneuver has just one.
+ * @property {number[][]} [faces]       What `needsRoll` asked for so far, in order. Kept with the action, a repeat gives the
+ *   same result.
  *
  * @typedef {object} RunResult
- * @property {"done"|"refused"|"failed"} status  `refused`: the script says no, or needs a target and there is none.
- *   `failed`: the script is invalid or ran into a limit. Neither returns any change, die or note.
+ * @property {"done"|"refused"|"failed"|"needsRoll"} status  `refused`: the script says no, or needs a target and there is none.
+ *   `failed`: the script is invalid or ran into a limit. `needsRoll`: roll what `roll` says, put the faces in
+ *   `faces[roll.index]` and run it again. None of these returns any change, die or note.
  * @property {string|null} message      Why, when not done: what the GM wrote, or else a localization key.
  * @property {(string|number)[]|null} path  The block that ended it, when not done.
  * @property {import("./validate.mjs").Problem[]} problems  Of an invalid script.
  * @property {{ unit: string, path: string, value: number }[]} changes  Final values, one per unit and path.
- * @property {{ unit: string, condition: string, active: boolean }[]} conditions
- * @property {number[]} dice            Bonus dice for the roll against each target, in the order of `targets`.
+ * @property {{ index: number, dice: number, sides: number }|null} roll  For `needsRoll`.
+ * @property {{ unit: string, condition: string, active: boolean, strength?: number }[]} conditions  With a strength when
+ *   the script gave one; otherwise it is the rules' own.
+ * @property {number[]} dice            Bonus dice for the roll against each target, in the order of `targets`. A maneuver
+ *   has one number. The next four are alike:
+ * @property {number[]} modifier        To add to the flat modifier.
+ * @property {number[]} ignoredResistance  Points of resistance that do not count.
+ * @property {number[]} extraWounds     Wounds to add if the strike hits.
+ * @property {number[]} abilityFactor   What to multiply the ability dice by; a weakness makes it 2 anyway.
+ * @property {string[]} disarmed        Units whose armed boost is lost.
  * @property {{ text: string, target: number|null }[]} notes  `target` is an index, for a note inside `forEachTarget`.
  * @property {{ path: (string|number)[], unit: string }[]} skipped  Pool changes left out because the unit does not
  *   have that pool, or the amount depends on a number that does not exist.
@@ -36,9 +64,9 @@ const KEY = "ANIMAPRIME.Script.Result.";
 
 /** Ends a run from any depth. */
 class End extends Error {
-  constructor(status, reason, path, message = "") {
+  constructor(status, reason, path, { message = "", roll = null } = {}) {
     super(reason);
-    Object.assign(this, { status, reason, path, text: message });
+    Object.assign(this, { status, reason, path, text: message, roll });
   }
 }
 
@@ -71,6 +99,7 @@ export function runScript(script, slot, context) {
     run.blocks(blocksOf(slot), [slot]);
   } catch (end) {
     if (!(end instanceof End)) throw end;
+    if (end.roll) return { ...ended("needsRoll", null, end.path), roll: end.roll };
     if (end.status !== "done") return ended(end.status, end.text || KEY + end.reason, end.path);
   }
   // A card that will need a target is refused before anything is spent. A boost's blocks run with the action it boosts,
@@ -85,9 +114,11 @@ export function runScript(script, slot, context) {
 }
 
 /** A result without any effect. */
-const ended = (status, message, path, problems = []) => {
-  return { status, message, path, problems, changes: [], conditions: [], dice: [], notes: [], skipped: [] };
-};
+const ended = (status, message, path, problems = []) => ({
+  ...{ status, message, path, problems, roll: null },
+  ...{ changes: [], conditions: [], notes: [], skipped: [], disarmed: [] },
+  ...Object.fromEntries(ROLL_CHANGES.map(({ id }) => [id, []])),
+});
 
 /**
  * The context as it is once the changes of a run are made, for whatever runs next.
@@ -104,14 +135,21 @@ export function advance(context, { changes, conditions }) {
       const last = keys.pop();
       keys.reduce((data, key) => data[key], system)[last] = change.value;
     }
-    const active = new Set(unit.conditions);
+    const held = conditionsOf(unit);
     for (const change of conditions) {
-      if (change.unit === unit.id) active[change.active ? "add" : "delete"](change.condition);
+      if (change.unit !== unit.id) continue;
+      if (change.active) held.set(change.condition, change.strength);
+      else held.delete(change.condition);
     }
-    return { ...unit, system, conditions: [...active] };
+    return { ...unit, system, conditions: [...held.keys()], strengths: Object.fromEntries(held) };
   };
-  return { ...context, self: update(context.self), targets: context.targets.map(update) };
+  const [self, targets, units] = [[context.self], context.targets, context.units ?? []].map((list) => list.map(update));
+  return { ...context, self: self[0], targets, units };
 }
+
+/** Conditions of a unit with their strength, undefined when it is not known. */
+const conditionsOf = ({ conditions, strengths }) =>
+  new Map(Array.from(conditions, (id) => [id, numberAt(strengths, id) ?? undefined]));
 
 /* -------------------------------------------- */
 /*  One run                                     */
@@ -119,19 +157,27 @@ export function advance(context, { changes, conditions }) {
 
 /** Executes valid, completed blocks against working copies of the units' numbers. */
 class Run {
-  constructor(slot, { actionType, self, targets, rolls = [] }) {
-    this.place = { slot, actionType };
-    this.self = self;
-    this.targets = targets;
-    this.rolls = rolls;
+  constructor(slot, { actionType, boosted, self, targets, units, round = null, rolls, faces }) {
+    Object.assign(this, { slot, self, targets, fighters: units ?? [], round, rolls: rolls ?? [], faces });
+    /** A maneuver has one roll, whoever its targets are. */
+    this.hasOneRoll = (boosted ?? actionType) === "maneuver";
     this.steps = 0;
     /** Index of the target at hand inside `forEachTarget`. */
     this.current = null;
+    /** The unit in question inside `forEachUnit`. */
+    this.member = null;
     /** Working copies by unit id. */
     this.units = new Map();
-    this.dice = targets.map(() => 0);
+    /** Amounts by id of ROLL_CHANGES, for each roll. */
+    this.rollChanges = Object.fromEntries(
+      ROLL_CHANGES.map(({ id }) => [id, Array(this.hasOneRoll ? 1 : targets.length).fill(0)]),
+    );
+    /** Times this run rolled dice of its own, and what the last ones add up to. */
+    this.rolled = 0;
+    this.total = null;
     this.notes = [];
     this.skipped = [];
+    this.disarmed = new Set();
   }
 
   /* ---- Control flow ---- */
@@ -158,6 +204,16 @@ class Run {
         this.current = outer;
         return;
       }
+      case "forEachUnit": {
+        const outer = this.member;
+        for (const unit of this.group(block)) {
+          this.step(path);
+          this.member = unit;
+          this.blocks(block.blocks, [...path, "blocks"]);
+        }
+        this.member = outer;
+        return;
+      }
       case "repeat": {
         const times = this.value(block.times, path) ?? 0;
         if (times > LIMITS.repeats) throw new End("failed", "tooManyRepeats", path);
@@ -171,17 +227,18 @@ class Run {
         throw new End("done", "stopped", path);
       case "require":
         if (this.test(block.test, path)) return;
-        throw new End("refused", "requirementNotMet", path, block.message.trim());
+        throw new End("refused", "requirementNotMet", path, { message: block.message.trim() });
       case "changePool":
         return this.changePool(block, path);
       case "addDice":
-        return this.addDice(this.value(block.amount, path) ?? 0);
-      case "changeCondition": {
-        const { active } = this.unit(block.who, path);
-        if (block.change === "add") active.add(block.condition);
-        else active.delete(block.condition);
+        return this.changeRoll(block.what, this.value(block.amount, path) ?? 0);
+      case "rollDice":
+        return this.rollDice(this.value(block.dice, path), this.value(block.sides, path), path);
+      case "changeCondition":
+        return this.changeCondition(block, path);
+      case "disarmBoost":
+        this.disarmed.add(this.unit(block.who, path).id);
         return;
-      }
       case "note":
         return this.note(block.text.trim());
       default:
@@ -196,21 +253,60 @@ class Run {
 
   /* ---- Operations ---- */
 
-  changePool({ who, change, amount, pool }, path) {
+  changePool({ who, change, amount, pool, keep }, path) {
     const unit = this.unit(who, path);
     const before = this.read(unit, pool);
     const by = this.value(amount, path);
-    if (before === null || by === null) {
-      this.skipped.push({ path, unit: unit.id });
-      return;
+    if (before === null || by === null) return this.skip(unit, path);
+    const wanted = change === "set" ? by : change === "add" ? before + by : before - by;
+    const { most } = byId(STATS, pool);
+    const limit = (most && this.read(unit, most)) ?? LIMITS.result;
+    // What is already above its limit stays there until something lowers it.
+    const after = clamp(wanted, 0, Math.max(limit, before));
+    unit.numbers.set(pool, after);
+    if (pool === "wounds" && after > before) {
+      if (keep === "nothing" || keep === "conditions") unit.numbers.set("threat", 0);
+      if (keep === "nothing" || keep === "threat") unit.active.clear();
     }
-    const after = change === "set" ? by : change === "add" ? before + by : before - by;
-    unit.numbers.set(pool, clamp(after, 0, LIMITS.result));
   }
 
-  /** Inside `forEachTarget` the dice are for the target at hand, elsewhere for every roll. */
-  addDice(amount) {
-    this.dice = this.dice.map((dice, i) => (this.current === null || this.current === i ? dice + amount : dice));
+  /** Without a strength it adds what is not there; with one, the condition takes it. Below 1 there is nothing to add. */
+  changeCondition({ who, change, condition, strength }, path) {
+    const unit = this.unit(who, path);
+    if (change === "remove") unit.active.delete(condition);
+    else if (strength === null) {
+      if (!unit.active.has(condition)) unit.active.set(condition, undefined);
+    } else {
+      const number = this.value(strength, path);
+      if (number === null) this.skip(unit, path);
+      else if (number > 0) unit.active.set(condition, number);
+    }
+  }
+
+  /** Inside `forEachTarget` it is for the roll against the target at hand, elsewhere for every roll. */
+  changeRoll(what, amount) {
+    const { isLargest } = byId(ROLL_CHANGES, what);
+    this.rollChanges[what] = this.rollChanges[what].map((number, i) => {
+      if (!this.hasOneRoll && this.current !== null && this.current !== i) return number;
+      return isLargest ? Math.max(number, amount) : number + amount;
+    });
+  }
+
+  rollDice(dice, sides, path) {
+    this.total = dice === null || sides === null || sides < 1 ? null : 0;
+    if (this.total === null || dice < 1) return;
+    const index = this.rolled++;
+    if (dice > LIMITS.dice || index >= LIMITS.rolls) throw new End("failed", "tooManyDice", path);
+    // They come back from stored data: whatever is damaged is rolled again.
+    const faces = Array.isArray(this.faces) ? this.faces[index] : null;
+    const isFace = (face) => Number.isInteger(face) && face >= 1 && face <= sides;
+    if (!Array.isArray(faces) || faces.length !== dice || ![...faces].every(isFace))
+      throw new End("needsRoll", "needsRoll", path, { roll: { index, dice, sides } });
+    this.total = faces.reduce((sum, face) => sum + face, 0);
+  }
+
+  skip({ id }, path) {
+    this.skipped.push({ path, unit: id });
   }
 
   note(text) {
@@ -232,7 +328,23 @@ class Run {
         return this.targets.length;
       case "roll":
         return numberAt(this.roll, byId(ROLL_NUMBERS, node.result).path);
-      case "math": {
+      case "rollFaces": {
+        const least = this.value(node.face, path);
+        const dice = this.roll?.dice;
+        return least === null || !dice ? null : dice.filter(({ face }) => face !== null && face >= least).length;
+      }
+      case "dice":
+        return this.total;
+      case "unitCount":
+        return this.group(node).length;
+      case "round":
+        return this.round;
+      case "conditionStrength": {
+        const { active } = this.unit(node.who, path);
+        return active.has(node.condition) ? (active.get(node.condition) ?? null) : 0;
+      }
+      case "math":
+      case "pick": {
         const left = this.value(node.left, path);
         const right = this.value(node.right, path);
         return left === null || right === null ? null : calculate(node.operator, left, right);
@@ -254,6 +366,15 @@ class Run {
         return this.unit(node.who, path).active.has(node.condition);
       case "isType":
         return this.unit(node.who, path).type === node.actorType;
+      case "isOnSide":
+        return this.unit(node.who, path).side === this.self.side;
+      case "threatReads": {
+        const unit = this.unit(node.who, path);
+        const [threat, defense] = [this.read(unit, "threat"), this.read(unit, "defense")];
+        if (threat === null || defense === null) return false;
+        const { level } = threatReadout(threat, effectiveDefense(defense, { shielded: unit.active.has("shielded") }));
+        return level >= READOUTS.findIndex(({ id }) => id === node.readout);
+      }
       case "roll":
         return this.roll?.[byId(ROLL_RESULTS, node.result).path] === true;
       case "all":
@@ -271,29 +392,47 @@ class Run {
 
   /** Outside `forEachTarget`, "the target" is the first one. */
   unit(who, path) {
+    if (who === "unit") return this.member;
     const unit = who === "self" ? this.self : this.targets[this.current ?? 0];
     if (!unit) throw new End("refused", "noTarget", path);
+    return this.workingCopy(unit);
+  }
+
+  workingCopy(unit) {
     if (!this.units.has(unit.id)) {
-      const { id, type, system, conditions } = unit;
-      this.units.set(id, {
-        id,
-        type,
-        system,
-        numbers: new Map(),
-        held: new Set(conditions),
-        active: new Set(conditions),
-      });
+      const { id, type, side, system } = unit;
+      const [held, active] = [conditionsOf(unit), conditionsOf(unit)];
+      this.units.set(id, { id, type, side, system, numbers: new Map(), held, active });
     }
     return this.units.get(unit.id);
+  }
+
+  /** The units of a group that still stand, as they are now. */
+  group({ group, condition }) {
+    const isIn = {
+      enemies: ({ side }) => side !== this.self.side,
+      allies: ({ side, id }) => side === this.self.side && id !== this.self.id,
+      side: ({ side }) => side === this.self.side,
+      everyone: () => true,
+    }[group];
+    return this.fighters
+      .filter(isIn)
+      .map((unit) => this.workingCopy(unit))
+      .filter((unit) => !this.hasFallen(unit) && (condition === null || unit.active.has(condition)));
+  }
+
+  hasFallen(unit) {
+    const most = this.read(unit, "woundsMax");
+    return most !== null && this.read(unit, "wounds") >= most;
   }
 
   read(unit, stat) {
     return unit.numbers.get(stat) ?? numberAt(unit.system, byId(STATS, stat).path);
   }
 
-  /** The outcome against the target at hand. A maneuver has one roll, whoever the target is. */
+  /** The outcome against the target at hand. */
   get roll() {
-    return this.rolls[this.place.actionType === "maneuver" ? 0 : (this.current ?? 0)];
+    return this.rolls[this.hasOneRoll ? 0 : (this.current ?? 0)];
   }
 
   /** @returns {RunResult} */
@@ -305,10 +444,21 @@ class Run {
         const { path } = byId(STATS, stat);
         if (value !== numberAt(system, path)) changes.push({ unit: id, path: `system.${path}`, value });
       }
-      for (const condition of active) if (!held.has(condition)) conditions.push({ unit: id, condition, active: true });
-      for (const condition of held) if (!active.has(condition)) conditions.push({ unit: id, condition, active: false });
+      for (const [condition, strength] of active) {
+        if (held.has(condition) && held.get(condition) === strength) continue;
+        conditions.push({ unit: id, condition, active: true, ...(strength && { strength }) });
+      }
+      for (const condition of held.keys())
+        if (!active.has(condition)) conditions.push({ unit: id, condition, active: false });
     }
-    const dice = this.dice.map((count) => clamp(count, 0, LIMITS.dice));
-    return { ...ended("done", null, null), changes, conditions, dice, notes: this.notes, skipped: this.skipped };
+    const rollChanges = ROLL_CHANGES.map(({ id, least, most }) => [
+      id,
+      this.rollChanges[id].map((amount) => clamp(amount, least, most)),
+    ]);
+    return {
+      ...ended("done", null, null),
+      ...{ changes, conditions, notes: this.notes, skipped: this.skipped, disarmed: [...this.disarmed] },
+      ...Object.fromEntries(rollChanges),
+    };
   }
 }

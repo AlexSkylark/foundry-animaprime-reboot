@@ -23,9 +23,11 @@ const RAN = {
   after: ACTION_TYPES.filter((type) => type !== "boost"),
 };
 
-/** Legacy names of the numbers a script may read. */
+/** Legacy names of the numbers a script may read. The pools that came later did not exist, or no surveyed card used them. */
 const STAT_OF = Object.fromEntries(
-  STATS.filter(({ id, pool }) => pool || id === "focusMax" || id === "difficulty").map(({ id, path }) => [path, id]),
+  STATS.filter(({ id }) =>
+    ["strike", "charge", "threat", "focus", "progress", "focusMax", "difficulty"].includes(id),
+  ).map(({ id, path }) => [path, id]),
 );
 
 /**

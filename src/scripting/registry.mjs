@@ -2,7 +2,7 @@
  * Every block, value and test a script may hold (ADR-0005), described as data. Validation, the interpreter and the
  * editor all read this. How the format evolves is in README.md: an id in here never changes its meaning.
  */
-import { ACTION_TYPES, ACTOR_TYPES } from "../config/constants.mjs";
+import { ACTOR_TYPES } from "../config/constants.mjs";
 import { CONDITIONS } from "../rules/conditions.mjs";
 
 /**
@@ -14,6 +14,7 @@ import { CONDITIONS } from "../rules/conditions.mjs";
  * @property {string} id          What is stored.
  * @property {string} label       Localization key.
  * @property {string[]} [actionTypes]  Offered only on these action cards.
+ * @property {string} [inside]    Offered only somewhere inside a block of this type.
  *
  * @typedef {object} Field
  * @property {string} name        The property that holds it.
@@ -22,8 +23,10 @@ import { CONDITIONS } from "../rules/conditions.mjs";
  *   fields in `fields`. `tests` and `branches` may not be empty.
  * @property {string} label       Localization key.
  * @property {boolean} [optional] May be missing, which means the same as `initial`. Readers never notice: `completeBlocks`.
- * @property {unknown} [initial]  What it holds in a new node. Without it, the default of its kind: see `defaultOf`.
- * @property {string} [clause]    Localization key of what the sentence of its node goes on with, unless the field is empty.
+ * @property {unknown} [initial]  What it holds in a new node. Without it, the default of its kind: see `defaultOf`. With
+ *   null a new node lacks the field, and missing has a meaning of its own.
+ * @property {Record<string, string[]>} [when]  It matters only while these required fields hold one of these. See `matters`.
+ * @property {string} [clause]    Localization key of how the sentence says it. Without anything to say it leaves no trace.
  * @property {Option[]} [options] For `choice`. The first one offered is the default.
  * @property {Field[]} [fields]   For `branches`.
  *
@@ -51,8 +54,10 @@ export const LIMITS = {
   repeats: 100,
   /** Blocks executed and rounds of loops in one run. */
   steps: 1000,
-  /** Bonus dice one script gives one roll. */
+  /** Bonus dice one script gives one roll, and dice of one `rollDice`. */
   dice: 99,
+  /** Times one run may roll dice of its own. */
+  rolls: 50,
   /** Any calculated number, either sign. */
   result: 999_999,
 };
@@ -65,8 +70,9 @@ const options = (group, ids) => ids.map((id) => ({ id, label: `${KEY}${group}.${
 /* -------------------------------------------- */
 
 /**
- * Numbers of a unit. `path` is where it is stored under `system`; a script may change those marked `pool`.
- * @type {(Option & { path: string, pool?: boolean })[]}
+ * Numbers of a unit. `path` is where it is stored under `system`; a script may change those marked `pool`. `most` is the
+ * number it cannot pass.
+ * @type {(Option & { path: string, pool?: boolean, most?: string })[]}
  */
 export const STATS = [
   { id: "strike", path: "strikeDice", pool: true },
@@ -74,29 +80,56 @@ export const STATS = [
   { id: "threat", path: "threatDice", pool: true },
   { id: "focus", path: "actionDice", pool: true },
   { id: "progress", path: "progressDice", pool: true },
+  { id: "wounds", path: "health.value", pool: true, most: "woundsMax" },
+  { id: "rerolls", path: "reroll", pool: true },
+  { id: "edge", path: "edgeDice", pool: true },
+  { id: "guard", path: "guardDice", pool: true },
+  { id: "counter", path: "counter.value", pool: true },
+  { id: "countdown", path: "loomingTurns", pool: true },
   { id: "focusMax", path: "actionDiceMax" },
   { id: "difficulty", path: "difficulty" },
   { id: "defense", path: "defense" },
-  { id: "wounds", path: "health.value" },
   { id: "woundsMax", path: "health.max" },
 ].map((stat) => ({ ...stat, label: `${KEY}Stat.${stat.id}` }));
 
-/** Numbers of a roll. `path` is its name in the outcome of src/rules. */
+/** Numbers of a roll. `path` is its name in the outcome of src/rules. A boost has those of the action it boosts. */
 export const ROLL_NUMBERS = [
-  { id: "successes", path: "successes", actionTypes: ["strike", "achievement"] },
-  { id: "wounds", path: "wounds", actionTypes: ["strike"] },
-  { id: "progress", path: "progressDelta", actionTypes: ["achievement"] },
-  { id: "strike", path: "strike", actionTypes: ["maneuver"] },
-  { id: "charge", path: "charge", actionTypes: ["maneuver"] },
+  { id: "successes", path: "successes", actionTypes: ["strike", "achievement", "boost"] },
+  { id: "wounds", path: "wounds", actionTypes: ["strike", "boost"] },
+  { id: "progress", path: "progressDelta", actionTypes: ["achievement", "boost"] },
+  { id: "strike", path: "strike", actionTypes: ["maneuver", "boost"] },
+  { id: "charge", path: "charge", actionTypes: ["maneuver", "boost"] },
 ].map((number) => ({ ...number, label: `${KEY}RollNumber.${number.id}` }));
 
 /** Yes-or-no results of a roll. */
 export const ROLL_RESULTS = [
-  { id: "hit", path: "hit", actionTypes: ["strike"] },
-  { id: "completed", path: "completed", actionTypes: ["achievement"] },
+  { id: "hit", path: "hit", actionTypes: ["strike", "boost"] },
+  { id: "completed", path: "completed", actionTypes: ["achievement", "boost"] },
 ].map((result) => ({ ...result, label: `${KEY}RollResult.${result.id}` }));
 
-const WHO = options("Who", ["self", "target"]);
+/**
+ * What a script may change about the roll that follows. Amounts for one roll add up between `least` and `most`, or the
+ * largest counts. The first is what `addDice` did before there were others.
+ */
+export const ROLL_CHANGES = [
+  { id: "dice", least: 0, most: LIMITS.dice },
+  { id: "modifier", least: -LIMITS.result, most: LIMITS.result, actionTypes: ["strike", "achievement", "boost"] },
+  { id: "ignoredResistance", least: 0, most: LIMITS.result, actionTypes: ["strike", "boost"] },
+  { id: "extraWounds", least: 0, most: LIMITS.result, actionTypes: ["strike", "boost"] },
+  { id: "abilityFactor", least: 1, most: LIMITS.dice, isLargest: true, actionTypes: ["strike", "boost"] },
+].map((change) => ({ ...change, label: `${KEY}RollChange.${change.id}` }));
+
+/** Threat readouts by level, as `threatReadout` gives them. */
+export const READOUTS = options("Readout", [
+  "guarded",
+  "cautious",
+  "exposed",
+  "vulnerable",
+  "defenseless",
+  "fatalOpening",
+]);
+
+const WHO = [...options("Who", ["self", "target"]), { ...options("Who", ["unit"])[0], inside: "forEachUnit" }];
 const CONDITION_OPTIONS = CONDITIONS.map(({ id }) => ({ id, label: `ANIMAPRIME.Condition.${id}` }));
 const ACTOR_TYPE_OPTIONS = ACTOR_TYPES.map((id) => ({ id, label: `TYPES.Actor.${id}` }));
 
@@ -107,11 +140,21 @@ const ACTOR_TYPE_OPTIONS = ACTOR_TYPES.map((id) => ({ id, label: `TYPES.Actor.${
 const field = (kind, name, more = {}) => ({ name, kind, label: `${KEY}Field.${name}`, ...more });
 const choice = (name, list) => field("choice", name, { options: list });
 const who = choice("who", WHO);
+/** Units in the fight: a group, or those of it under a condition. */
+const units = [
+  choice("group", options("Group", ["enemies", "allies", "side", "everyone"])),
+  field("choice", "condition", {
+    options: CONDITION_OPTIONS,
+    optional: true,
+    initial: null,
+    clause: `${KEY}Phrase.withCondition`,
+  }),
+];
 
 /**
  * What a field holds in a new node, and what a missing optional field means. A fresh object each time.
  * @param {Field} field
- * @param {{ slot?: Slot, actionType?: string }} [place]  Narrows the choices, as in `isOffered`.
+ * @param {Place} [place]  Narrows the choices, as in `isOffered`.
  */
 export function defaultOf({ kind, options, fields, initial }, place = {}) {
   if (initial !== undefined) return structuredClone(initial);
@@ -135,20 +178,24 @@ export function defaultOf({ kind, options, fields, initial }, place = {}) {
   }
 }
 
-const defaultsOf = (fields, place) => Object.fromEntries(fields.map((each) => [each.name, defaultOf(each, place)]));
+const defaultsOf = (fields, place) =>
+  Object.fromEntries(
+    fields.filter(({ initial }) => initial !== null).map((each) => [each.name, defaultOf(each, place)]),
+  );
 
 /**
  * A new node of an entry, valid as it is wherever the entry is offered.
  * @param {Entry} entry
- * @param {{ slot?: Slot, actionType?: string }} [place]
+ * @param {Place} [place]
  * @returns {Node}
  */
 export const createNode = (entry, place) => ({ type: entry.id, ...defaultsOf(entry.fields, place) });
 
 /**
- * A copy of valid blocks in which no optional field is missing, so that whoever reads them need not care.
+ * A copy of valid blocks in which no optional field is missing, and those that do not matter hold their default, so that
+ * whoever reads them need not care.
  * @param {Node[]} blocks
- * @param {{ slot?: Slot, actionType?: string }} [place]
+ * @param {Place} [place]
  * @returns {Node[]}
  */
 export const completeBlocks = (blocks, place) => blocks.map((block) => completeNode(BLOCKS, block, place));
@@ -161,12 +208,14 @@ const completeNode = (entries, node, place) => ({
 const completeFields = (fields, record, place) =>
   Object.fromEntries(
     fields.map((field) => {
-      const value = Object.hasOwn(record, field.name) ? record[field.name] : defaultOf(field, place);
+      const isGiven = Object.hasOwn(record, field.name) && matters(field, record);
+      const value = isGiven ? record[field.name] : defaultOf(field, place);
       return [field.name, completeField(field, value, place)];
     }),
   );
 
 function completeField({ kind, fields }, value, place) {
+  if (value === null) return null;
   switch (kind) {
     case "value":
       return completeNode(VALUES, value, place);
@@ -190,14 +239,14 @@ export const emptyScript = () => ({ version: 1, requirements: [], before: [], af
 /*  Slots, blocks, values and tests             */
 /* -------------------------------------------- */
 
-const ROLLED = ["maneuver", "strike", "achievement"];
+const ROLLED = ["maneuver", "strike", "achievement", "boost"];
 
 /** @type {Record<Slot, { id: string, label: string, actionTypes?: string[] }>} */
 export const SLOTS = describe("Slot", {
   requirements: {},
-  /** A boost's runs with the roll of the action it boosts. */
-  before: { actionTypes: ["strike", "achievement", "boost"] },
-  after: { actionTypes: ACTION_TYPES.filter((type) => type !== "boost") },
+  /** Cards with a roll. A boost's `before` and `after` run with the action it boosts. */
+  before: { actionTypes: ROLLED },
+  after: {},
 });
 
 /** @type {Record<string, Entry>} */
@@ -210,6 +259,7 @@ export const BLOCKS = describe("Block", {
     ],
   },
   forEachTarget: { fields: [field("blocks", "blocks")] },
+  forEachUnit: { fields: [...units, field("blocks", "blocks")] },
   repeat: { slots: ["before", "after"], fields: [field("value", "times"), field("blocks", "blocks")] },
   stop: { fields: [] },
 
@@ -231,17 +281,39 @@ export const BLOCKS = describe("Block", {
         "pool",
         STATS.filter(({ pool }) => pool),
       ),
+      // A wound resets threat and clears every condition (rules-spec Q3), unless the card says otherwise.
+      field("choice", "keep", {
+        options: options("Keep", ["nothing", "threat", "conditions", "both"]),
+        optional: true,
+        when: { pool: ["wounds"], change: ["add", "set"] },
+        clause: `${KEY}Block.changePool.keep`,
+      }),
     ],
   },
-  addDice: { slots: ["before"], fields: [field("value", "amount")] },
+  addDice: {
+    slots: ["before"],
+    fields: [field("choice", "what", { options: ROLL_CHANGES, optional: true }), field("value", "amount")],
+  },
+  rollDice: {
+    slots: ["before", "after"],
+    fields: [field("value", "dice"), field("value", "sides", { initial: { type: "number", number: 6 } })],
+  },
   changeCondition: {
     slots: ["before", "after"],
     fields: [
       who,
       choice("change", options("ConditionChange", ["add", "remove"])),
       choice("condition", CONDITION_OPTIONS),
+      // Missing means the number the rules give the condition.
+      field("value", "strength", {
+        optional: true,
+        initial: null,
+        when: { change: ["add"] },
+        clause: `${KEY}Block.changeCondition.strength`,
+      }),
     ],
   },
+  disarmBoost: { slots: ["after"], fields: [who] },
   note: { slots: ["before", "after"], fields: [field("text", "text", { clause: `${KEY}Block.note.text` })] },
 });
 
@@ -250,11 +322,27 @@ export const VALUES = describe("Value", {
   number: { fields: [field("number", "number")] },
   stat: { fields: [who, choice("stat", STATS)] },
   targetCount: { fields: [] },
+  unitCount: { fields: units },
+  round: { fields: [] },
+  conditionStrength: { fields: [who, choice("condition", CONDITION_OPTIONS)] },
   roll: { slots: ["after"], actionTypes: ROLLED, fields: [choice("result", ROLL_NUMBERS)] },
+  rollFaces: {
+    slots: ["after"],
+    actionTypes: ROLLED,
+    fields: [field("value", "face", { initial: { type: "number", number: 6 } })],
+  },
+  dice: { slots: ["before", "after"], fields: [] },
   math: {
     fields: [
       field("value", "left"),
       choice("operator", options("Math", ["add", "subtract", "multiply"])),
+      field("value", "right"),
+    ],
+  },
+  pick: {
+    fields: [
+      choice("operator", options("Pick", ["smaller", "larger"])),
+      field("value", "left"),
       field("value", "right"),
     ],
   },
@@ -271,7 +359,9 @@ export const TESTS = describe("Test", {
   },
   hasCondition: { fields: [who, choice("condition", CONDITION_OPTIONS)] },
   isType: { fields: [who, choice("actorType", ACTOR_TYPE_OPTIONS)] },
-  roll: { slots: ["after"], actionTypes: ["strike", "achievement"], fields: [choice("result", ROLL_RESULTS)] },
+  isOnSide: { fields: [who] },
+  threatReads: { fields: [who, choice("readout", READOUTS)] },
+  roll: { slots: ["after"], actionTypes: ["strike", "achievement", "boost"], fields: [choice("result", ROLL_RESULTS)] },
   all: { join: `${KEY}Test.all.join`, fields: [field("tests", "tests")] },
   any: { join: `${KEY}Test.any.join`, fields: [field("tests", "tests")] },
   not: { fields: [field("test", "test")] },
@@ -293,9 +383,22 @@ function describe(group, entries) {
 
 /**
  * Whether an entry, option or slot may be used here. The editor offers what this allows; validation refuses the rest.
- * @param {{ slots?: Slot[], actionTypes?: string[] }} item
- * @param {{ slot?: Slot, actionType?: string }} place  What is left out is not checked.
+ * @typedef {object} Place         What is left out is not checked.
+ * @property {Slot} [slot]
+ * @property {string} [actionType]
+ * @property {string[]} [inside]   Types of the blocks around it.
+ *
+ * @param {{ slots?: Slot[], actionTypes?: string[], inside?: string }} item
+ * @param {Place} place
  */
-export function isOffered({ slots, actionTypes }, { slot, actionType }) {
-  return (!slot || !slots || slots.includes(slot)) && (!actionType || !actionTypes || actionTypes.includes(actionType));
+export function isOffered({ slots, actionTypes, inside }, place) {
+  return (
+    (!place.slot || !slots || slots.includes(place.slot)) &&
+    (!place.actionType || !actionTypes || actionTypes.includes(place.actionType)) &&
+    (!place.inside || !inside || place.inside.includes(inside))
+  );
 }
+
+/** Whether a field means anything, given the others of its node. The editor hides the rest; what they hold is ignored. */
+export const matters = ({ when = {} }, node) =>
+  Object.entries(when).every(([name, values]) => values.includes(node[name]));

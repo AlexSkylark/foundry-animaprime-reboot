@@ -58,7 +58,7 @@
       "Block": {
         "if": {
           "label": "Se … senão",
-          "summary": "{branches}",
+          "summary": "{branches}{else}",
           "else": "; senão: {else}"
         },
         "forEachTarget": {
@@ -75,25 +75,39 @@
         },
         "require": {
           "label": "Exigir",
-          "summary": "exigir: {test}",
+          "summary": "exigir: {test}{message}",
           "message": ", ou recusar com \"{message}\""
         },
         "changePool": {
           "label": "Alterar uma reserva",
-          "summary": "{pool} do {who}: {change} {amount}"
+          "summary": "{pool} do {who}: {change} {amount}{keep}",
+          "keep": " (um ferimento {keep})"
         },
         "addDice": {
-          "label": "Adicionar dados de bônus",
-          "summary": "adicionar dados de bônus: {amount}"
+          "label": "Alterar esta rolagem",
+          "summary": "{what}: {amount}"
         },
         "changeCondition": {
           "label": "Alterar uma condição",
-          "summary": "condições do {who}: {change} {condition}"
+          "summary": "condições do {who}: {change} {condition}{strength}",
+          "strength": " (força: {strength})"
         },
         "note": {
           "label": "Mostrar uma nota no cartão",
-          "summary": "mostrar uma nota",
+          "summary": "mostrar uma nota{text}",
           "text": ": \"{text}\""
+        },
+        "forEachUnit": {
+          "label": "Para cada combatente",
+          "summary": "para cada um dos {group}{condition}, {blocks}"
+        },
+        "rollDice": {
+          "label": "Rolar dados",
+          "summary": "rolar dados (quantos: {dice}, lados: {sides})"
+        },
+        "disarmBoost": {
+          "label": "Desarmar um reforço",
+          "summary": "o reforço armado do {who} é perdido"
         }
       },
       "Value": {
@@ -116,6 +130,30 @@
         "math": {
           "label": "Cálculo",
           "summary": "({left} {operator} {right})"
+        },
+        "unitCount": {
+          "label": "Número de combatentes",
+          "summary": "número de {group}{condition}"
+        },
+        "round": {
+          "label": "Rodada",
+          "summary": "número da rodada"
+        },
+        "conditionStrength": {
+          "label": "Força de uma condição",
+          "summary": "força de {condition} no {who}"
+        },
+        "rollFaces": {
+          "label": "Dados da rolagem por face",
+          "summary": "dados da rolagem com {face} ou mais"
+        },
+        "dice": {
+          "label": "Total dos dados rolados pelo script",
+          "summary": "total dos dados do script"
+        },
+        "pick": {
+          "label": "Menor ou maior de dois",
+          "summary": "o {operator} entre ({left}, {right})"
         }
       },
       "Test": {
@@ -148,6 +186,14 @@
         "not": {
           "label": "Não",
           "summary": "não é verdade que {test}"
+        },
+        "isOnSide": {
+          "label": "Está do lado do usuário",
+          "summary": "o {who} está do lado do usuário"
+        },
+        "threatReads": {
+          "label": "Como a ameaça aparece",
+          "summary": "o {who} parece no mínimo {readout}"
         }
       },
       "Field": {
@@ -170,11 +216,20 @@
         "left": "Primeiro",
         "operator": "Operação",
         "right": "Segundo",
-        "actorType": "Tipo"
+        "actorType": "Tipo",
+        "what": "O quê",
+        "keep": "O que um ferimento faz",
+        "strength": "Força",
+        "group": "Combatentes",
+        "dice": "Quantos",
+        "sides": "Lados",
+        "face": "Face",
+        "readout": "Parece no mínimo"
       },
       "Who": {
         "self": "usuário",
-        "target": "alvo"
+        "target": "alvo",
+        "unit": "combatente em questão"
       },
       "PoolChange": {
         "add": "ganhar",
@@ -195,7 +250,12 @@
         "difficulty": "dificuldade",
         "defense": "defesa",
         "wounds": "ferimentos",
-        "woundsMax": "máximo de ferimentos"
+        "woundsMax": "máximo de ferimentos",
+        "rerolls": "rerrolagens",
+        "edge": "dados de vantagem",
+        "guard": "dados de guarda",
+        "counter": "contador",
+        "countdown": "contagem regressiva"
       },
       "RollNumber": {
         "successes": "sucessos obtidos",
@@ -224,7 +284,7 @@
       "Problem": {
         "notAScript": "Isto não é um script.",
         "unknownVersion": "Este script foi feito por outra versão do sistema.",
-        "unusedSlot": "Blocos aqui nunca seriam executados neste tipo de ação.",
+        "unusedSlot": "Blocos aqui nunca seriam executados: este tipo de ação não tem rolagem.",
         "unknownType": "Esta versão do sistema não tem este bloco.",
         "unknownField": "Esta versão do sistema não tem este campo.",
         "missingField": "Falta um campo.",
@@ -237,20 +297,54 @@
         "wrongSlot": "Este bloco não pode ser usado nesta parte do script.",
         "wrongActionType": "Isto não se aplica a este tipo de ação.",
         "tooDeep": "Blocos demais uns dentro dos outros.",
-        "tooLarge": "O script é grande demais."
+        "tooLarge": "O script é grande demais.",
+        "wrongUnit": "Isto só pode ser usado dentro de \"Para cada combatente\"."
       },
       "Result": {
         "requirementNotMet": "Os requisitos desta ação não foram atendidos.",
         "noTarget": "Esta ação precisa de um alvo.",
         "tooManyRepeats": "O script desta ação repete vezes demais, então não foi aplicado.",
-        "tooManySteps": "O script desta ação tem passos demais, então não foi aplicado."
+        "tooManySteps": "O script desta ação tem passos demais, então não foi aplicado.",
+        "tooManyDice": "O script desta ação rola dados demais, então não foi aplicado."
       },
       "Phrase": {
         "nothing": "não fazer nada",
         "sequence": "{left}; {right}",
         "group": "({blocks})",
         "branch": "se {test}: {blocks}",
-        "nextBranch": "senão, se {test}: {blocks}"
+        "nextBranch": "senão, se {test}: {blocks}",
+        "withCondition": " (só os que têm {condition})"
+      },
+      "Group": {
+        "enemies": "inimigos",
+        "allies": "aliados",
+        "side": "combatentes do lado do usuário",
+        "everyone": "combatentes da luta"
+      },
+      "Keep": {
+        "nothing": "limpa ameaça e condições",
+        "threat": "mantém ameaça e limpa condições",
+        "conditions": "limpa ameaça e mantém condições",
+        "both": "mantém ameaça e condições"
+      },
+      "RollChange": {
+        "dice": "adicionar dados de bônus",
+        "modifier": "somar ao modificador fixo",
+        "ignoredResistance": "ignorar pontos de resistência",
+        "abilityFactor": "multiplicar os dados de habilidade por",
+        "extraWounds": "somar ferimentos se acertar"
+      },
+      "Readout": {
+        "guarded": "resguardado",
+        "cautious": "cauteloso",
+        "exposed": "exposto",
+        "vulnerable": "vulnerável",
+        "defenseless": "indefeso",
+        "fatalOpening": "totalmente aberto"
+      },
+      "Pick": {
+        "smaller": "menor",
+        "larger": "maior"
       }
     }
   }

@@ -8,6 +8,8 @@ import * as t from "./helpers.mjs";
 const { always, compare, condition, context, count, forEach, math, n, never, pool, repeat, script, stat, unit, when } =
   t;
 
+const { changeRoll, faces, forEachUnit, lookAt, pick, roundNumber, total, unitCount } = t;
+
 const after = (blocks, more) => runScript(script({ after: blocks }), "after", context(more));
 const before = (blocks, more) => runScript(script({ before: blocks }), "before", context(more));
 const require = (blocks, more) => runScript(script({ requirements: blocks }), "requirements", context(more));
@@ -31,11 +33,15 @@ describe("the result", () => {
   it("of an empty or missing slot", () => {
     const nothing = {
       ...{ status: "done", message: null, path: null, problems: [], changes: [], conditions: [] },
-      ...{ dice: [0, 0], notes: [], skipped: [] },
+      ...{ dice: [0, 0], modifier: [0, 0], ignoredResistance: [0, 0], extraWounds: [0, 0], abilityFactor: [1, 1] },
+      ...{ notes: [], skipped: [], disarmed: [], roll: null },
     };
     expect(after([])).toEqual(nothing);
     expect(runScript({ version: 1 }, "before", context())).toEqual(nothing);
-    expect(runScript({ version: 1 }, "requirements", context({ targets: [] }))).toEqual({ ...nothing, dice: [] });
+    expect(runScript({ version: 1 }, "requirements", context({ targets: [] }))).toEqual({
+      ...nothing,
+      ...{ dice: [], modifier: [], ignoredResistance: [], extraWounds: [], abilityFactor: [] },
+    });
   });
   it("runs only the slot asked for", () => {
     const both = script({ before: [pool("self", "add", 1, "strike")], after: [pool("self", "add", 1, "charge")] });
@@ -120,6 +126,109 @@ describe("changePool", () => {
   });
 });
 
+describe("wounds", () => {
+  const conditions = ["dazed", "shielded"];
+  const hurt = (more) => unit("a", {}, { conditions, ...more });
+  const wound = (change, amount, keep) => ({ ...pool("target", change, amount, "wounds"), ...(keep && { keep }) });
+
+  it("reset threat and clear every condition, unless the card keeps them", () => {
+    const both = (keep) => {
+      const result = after([wound("add", 1, keep)], { targets: [hurt()] });
+      expect(values(result)["a system.health.value"]).toBe(2);
+      return [values(result)["a system.threatDice"], result.conditions.length];
+    };
+    expect([undefined, "nothing", "threat", "conditions", "both"].map(both)).toEqual([
+      ...[
+        [0, 2],
+        [0, 2],
+        [undefined, 2],
+        [0, 0],
+        [undefined, 0],
+      ],
+    ]);
+  });
+  it("are caused by setting the number higher too; healing touches nothing else", () => {
+    expect(after([wound("set", 3)], { targets: [hurt()] })).toMatchObject({ conditions: [{}, {}] });
+    for (const heals of [wound("remove", 1), wound("set", 0), wound("add", -1), wound("set", 1)]) {
+      const result = after([heals], { targets: [hurt()] });
+      expect(result.conditions).toEqual([]);
+      expect(Object.keys(values(result))).not.toContain("a system.threatDice");
+    }
+  });
+  it("never pass what the unit can take, and one more on the fallen changes nothing", () => {
+    expect(values(after([wound("add", 9)]))).toMatchObject({ "a system.health.value": 4 });
+    const fallen = { targets: [unit("a", { health: { value: 4, max: 4 } }, { conditions })] };
+    expect(after([wound("add", 1)], fallen)).toMatchObject({ changes: [], conditions: [] });
+  });
+  it("that are already above the maximum are never lowered by gaining more", () => {
+    const over = { targets: [unit("a", { health: { value: 6, max: 4 } }, { conditions })] };
+    for (const gains of [wound("add", 1), wound("set", 9), wound("remove", -1)]) {
+      expect(after([gains], over)).toMatchObject({ changes: [], conditions: [] });
+    }
+    const down = [wound("remove", 1), wound("set", 5), wound("set", 0)];
+    expect(down.map((block) => values(after([block], over)))).toEqual(
+      [5, 5, 0].map((value) => ({ "a system.health.value": value })),
+    );
+  });
+  it("keep something only where the card can say so", () => {
+    const odd = after([wound("remove", -1, "both")], { targets: [hurt()] });
+    expect(odd).toEqual(after([wound("remove", -1)], { targets: [hurt()] }));
+    expect(values(odd)).toEqual({ "a system.health.value": 2, "a system.threatDice": 0 });
+    expect(odd.conditions).toHaveLength(2);
+  });
+  it("come before what later blocks add", () => {
+    const blocks = [wound("add", 1), pool("target", "add", 2, "threat"), condition("target", "add", "dazed")];
+    const result = after(blocks, { targets: [hurt()] });
+    expect(values(result)["a system.threatDice"]).toBe(2);
+    expect(result.conditions).toEqual([{ unit: "a", condition: "shielded", active: false }]);
+  });
+  it("a goal has none", () => {
+    const goal = { id: "g", type: "goal", system: { progressDice: 1 }, conditions: ["marked"] };
+    expect(after([wound("add", 1)], { targets: [goal] })).toMatchObject({ changes: [], conditions: [], skipped: [{}] });
+  });
+});
+
+describe("the strength of a condition", () => {
+  const held = { self: unit("self", {}, { conditions: ["shielded", "dazed"], strengths: { shielded: 3 } }) };
+  const strong = (id, amount) => condition("self", "add", id, typeof amount === "number" ? n(amount) : amount);
+  const strengthOf = (id) => ({ type: "conditionStrength", who: "self", condition: id });
+
+  it("is given, changed, and left alone without one", () => {
+    const now = (block) => after([block], held).conditions;
+    expect(now(strong("marked", 4))).toEqual([{ unit: "self", condition: "marked", active: true, strength: 4 }]);
+    expect(now(strong("shielded", 5))).toEqual([{ unit: "self", condition: "shielded", active: true, strength: 5 }]);
+    expect(now(strong("shielded", 3))).toEqual([]);
+    expect(now(condition("self", "add", "shielded"))).toEqual([]);
+  });
+  it("behaves as missing when it is damaged", () => {
+    for (const strengths of [null, undefined, "3", { shielded: null }, { shielded: "3" }, { shielded: NaN }]) {
+      const self = unit("self", {}, { conditions: ["shielded"], strengths });
+      expect(amountOf(strengthOf("shielded"), { self })).toBe(null);
+      expect(after([strong("marked", 2)], { self }).conditions).toHaveLength(1);
+      expect(advance(context({ self }), after([], { self })).self.conditions).toEqual(["shielded"]);
+    }
+  });
+  it("is not even mentioned without one, as this is written into documents", () => {
+    const { conditions } = after([condition("self", "add", "marked")]);
+    expect(conditions).toStrictEqual([{ unit: "self", condition: "marked", active: true }]);
+  });
+  it("below 1 adds nothing, and an unknown one is skipped", () => {
+    expect(after([strong("marked", 0), strong("marked", -1), strong("shielded", 0)], held).conditions).toEqual([]);
+    expect(after([strong("marked", stat("self", "progress"))], held)).toMatchObject({ conditions: [], skipped: [{}] });
+  });
+  it("can be read: 0 without the condition, nothing when only the rules know it", () => {
+    expect(amountOf(strengthOf("shielded"), held)).toBe(3);
+    expect(amountOf(strengthOf("marked"), held)).toBe(0);
+    expect(amountOf(strengthOf("dazed"), held)).toBe(null);
+    const more = strong("shielded", math(strengthOf("shielded"), "add", n(1)));
+    expect(after([more, more], held).conditions).toMatchObject([{ strength: 5 }]);
+  });
+  it("goes with the condition, back to that of the rules when added again", () => {
+    const again = [condition("self", "remove", "shielded"), condition("self", "add", "shielded")];
+    expect(after(again, held).conditions).toEqual([{ unit: "self", condition: "shielded", active: true }]);
+  });
+});
+
 describe("changeCondition", () => {
   it.each(CONDITIONS.map(({ id }) => id))("adds and removes %s", (id) => {
     const held = { self: unit("self", {}, { conditions: [id] }) };
@@ -161,6 +270,178 @@ describe("addDice", () => {
   });
   it("adds none for a number that does not exist", () => {
     expect(before([addDice(stat("self", "progress"))]).dice).toEqual([0, 0]);
+  });
+});
+
+describe("the other changes of a roll", () => {
+  it("add up for each roll; the ability dice take the largest factor", () => {
+    const blocks = [
+      ...[changeRoll("modifier", 2), changeRoll("modifier", -3), forEach(changeRoll("ignoredResistance", count))],
+      ...[changeRoll("extraWounds", 1), changeRoll("abilityFactor", 3), forEach(changeRoll("abilityFactor", 2))],
+    ];
+    expect(before(blocks)).toMatchObject({
+      ...{ dice: [0, 0], modifier: [-1, -1], ignoredResistance: [2, 2], extraWounds: [1, 1], abilityFactor: [3, 3] },
+    });
+  });
+  it("stay within what makes sense", () => {
+    const less = ["ignoredResistance", "extraWounds", "abilityFactor"].map((what) => changeRoll(what, -5));
+    expect(before(less)).toMatchObject({ ignoredResistance: [0, 0], extraWounds: [0, 0], abilityFactor: [1, 1] });
+    expect(before([changeRoll("abilityFactor", 500)]).abilityFactor).toEqual([99, 99]);
+  });
+  it("go to the one roll of a maneuver, once for each target when inside the loop", () => {
+    for (const place of [{ actionType: "maneuver" }, { actionType: "boost", boosted: "maneuver" }]) {
+      expect(before([addDice(2)], place).dice).toEqual([2]);
+      expect(before([addDice(2)], { ...place, targets: [] }).dice).toEqual([2]);
+      expect(before([forEach(addDice(2))], place).dice).toEqual([4]);
+    }
+  });
+});
+
+describe("rollDice", () => {
+  const roll = (dice, sides) => ({ type: "rollDice", dice, sides });
+  const twice = [
+    roll(n(2), n(6)),
+    pool("self", "set", total, "strike"),
+    roll(n(1), n(20)),
+    pool("self", "set", total, "charge"),
+  ];
+
+  it("asks for one roll at a time, and changes nothing until it has them all", () => {
+    expect(after(twice)).toMatchObject({
+      status: "needsRoll",
+      message: null,
+      roll: { index: 0, dice: 2, sides: 6 },
+      changes: [],
+    });
+    expect(after(twice, { faces: [[3, 4]] })).toMatchObject({
+      status: "needsRoll",
+      roll: { index: 1, dice: 1, sides: 20 },
+      changes: [],
+    });
+    const faces = [[3, 4], [15]];
+    expect(values(after(twice, { faces }))).toEqual({ "self system.strikeDice": 7, "self system.chargeDice": 15 });
+    expect(after(twice, { faces })).toEqual(after(twice, { faces }));
+  });
+  it("asks again when the faces do not fit the dice", () => {
+    for (const first of [[1], [1, 2, 3], [0, 1], [1, 7], [1.5, 1], ["1", 1], null, {}]) {
+      expect(after(twice, { faces: [first, [15]] })).toMatchObject({ status: "needsRoll", roll: { index: 0 } });
+    }
+  });
+  it("asks again when what was stored is damaged", () => {
+    const hole = Array(1);
+    for (const faces of [null, "3", 3, {}, ["34"], [{ length: 2 }], [[3, null]], [[[3], [4]]], hole, [Array(2)]]) {
+      expect(after(twice, { faces })).toMatchObject({ status: "needsRoll", roll: { index: 0 }, changes: [] });
+    }
+  });
+  it("rolls once for each round of a loop, and total is that of the last", () => {
+    const blocks = [forEach(roll(n(1), n(6)), pool("target", "set", total, "threat"))];
+    expect(values(after(blocks, { faces: [[2], [5]] }))).toEqual({
+      "a system.threatDice": 2,
+      "b system.threatDice": 5,
+    });
+  });
+  it("without dice adds up to 0, and without a number or sides to nothing", () => {
+    expect(values(after([roll(n(0), n(6)), pool("self", "set", total, "strike")]))).toEqual({
+      "self system.strikeDice": 0,
+    });
+    for (const [dice, sides] of [
+      [stat("self", "progress"), n(6)],
+      [n(1), stat("self", "progress")],
+      [n(1), n(0)],
+    ]) {
+      expect(after([roll(dice, sides), pool("self", "set", total, "strike")])).toMatchObject({
+        status: "done",
+        changes: [],
+        skipped: [{}],
+      });
+    }
+    expect(after([pool("self", "set", total, "strike")]).changes).toEqual([]);
+  });
+  it("has a limit of dice and of rolls", () => {
+    const failed = { status: "failed", message: "ANIMAPRIME.Script.Result.tooManyDice" };
+    expect(after([roll(n(99), n(6))]).status).toBe("needsRoll");
+    expect(after([roll(n(100), n(6))])).toMatchObject(failed);
+    const many = (times) => after([repeat(times, roll(n(1), n(6)))], { faces: Array(99).fill([1]) });
+    expect(many(50).status).toBe("done");
+    expect(many(51)).toMatchObject(failed);
+  });
+});
+
+describe("the units in the fight", () => {
+  const down = { health: { value: 4, max: 4 } };
+  const self = unit("self", {}, { side: "friendly", conditions: ["marked"] });
+  const units = [
+    self,
+    unit("ally", {}, { side: "friendly" }),
+    unit("down", down, { side: "friendly" }),
+    unit("a", {}, { side: "hostile", conditions: ["marked"] }),
+    unit("b", {}, { side: "hostile" }),
+    unit("gone", down, { side: "hostile" }),
+  ];
+  const fight = { self, units, targets: [units[3]] };
+  const met = (group, more = {}) =>
+    Object.keys(values(after([{ ...forEachUnit(group, pool("unit", "add", 1, "charge")), ...more }], fight))).map(
+      (key) => key.split(" ")[0],
+    );
+
+  it("are taken by group, the user included only where it says so, the fallen never", () => {
+    expect(met("enemies")).toEqual(["a", "b"]);
+    expect(met("allies")).toEqual(["ally"]);
+    expect(met("side")).toEqual(["self", "ally"]);
+    expect(met("everyone")).toEqual(["self", "ally", "a", "b"]);
+    expect(met("everyone", { condition: "marked" })).toEqual(["self", "a"]);
+  });
+  it("are seen from the user's side", () => {
+    expect(
+      values(after([forEachUnit("allies", pool("unit", "add", 1, "charge"))], { ...fight, self: units[3] })),
+    ).toEqual({
+      "b system.chargeDice": 4,
+    });
+  });
+  it("can be counted, as they are at that moment", () => {
+    const counted = (group, more) => amountOf({ ...unitCount(group), ...more }, fight);
+    expect(["enemies", "allies", "side", "everyone"].map((group) => counted(group))).toEqual([2, 1, 2, 4]);
+    expect(counted("enemies", { condition: "marked" })).toBe(1);
+    const kill = [pool("target", "set", 4, "wounds"), pool("self", "set", unitCount("enemies"), "strike")];
+    expect(values(after(kill, fight))["self system.strikeDice"]).toBe(1);
+  });
+  it("count without a number of wounds: what cannot fall has not", () => {
+    const units = [{ id: "x", type: "vehicle", side: "hostile", system: {}, conditions: [] }];
+    expect(amountOf(unitCount("enemies"), { self, units })).toBe(1);
+  });
+  it("are nobody outside a fight", () => {
+    expect(amountOf(unitCount("everyone"), { units: null })).toBe(0);
+    expect(amountOf(unitCount("everyone"))).toBe(0);
+    expect(after([forEachUnit("everyone", pool("unit", "add", 1, "charge"))]).changes).toEqual([]);
+  });
+  it("are apart from the target, which keeps its meaning inside the loop", () => {
+    const blocks = [
+      forEach(forEachUnit("enemies", pool("target", "add", 1, "threat"), pool("unit", "add", 1, "charge"))),
+    ];
+    expect(values(after(blocks, fight))).toEqual({
+      "a system.threatDice": 5,
+      "a system.chargeDice": 4,
+      "b system.chargeDice": 4,
+    });
+  });
+  it("nest, and count as steps", () => {
+    const inner = forEachUnit("allies", pool("unit", "add", 1, "charge"));
+    const outer = forEachUnit("enemies", inner, pool("unit", "add", 1, "threat"));
+    expect(values(after([outer], fight))).toEqual({
+      ...{ "ally system.chargeDice": 5, "a system.threatDice": 4, "b system.threatDice": 4 },
+    });
+    expect(after([repeat(100, repeat(3, forEachUnit("everyone")))], fight).status).toBe("failed");
+  });
+  it("one that falls inside the loop still gets the rest of its round", () => {
+    const blocks = [forEachUnit("enemies", pool("unit", "add", 9, "wounds"), pool("unit", "add", 1, "charge"))];
+    expect(values(after(blocks, fight))).toMatchObject({ "a system.chargeDice": 4, "b system.chargeDice": 4 });
+  });
+});
+
+describe("disarmBoost", () => {
+  it("names each unit once", () => {
+    const disarm = (who) => ({ type: "disarmBoost", who });
+    expect(after([disarm("target"), disarm("target"), disarm("self")]).disarmed).toEqual(["a", "self"]);
   });
 });
 
@@ -287,7 +568,7 @@ describe("limits of a run", () => {
 
 describe("values", () => {
   it.each(STATS.map(({ id, path }, i) => [id, path, i + 11]))("stat %s", (id, path, value) => {
-    const system = { chargeDice: 3, health: {} };
+    const system = { chargeDice: 3, health: {}, counter: {} };
     const keys = path.split(".");
     if (keys.length === 2) system[keys[0]][keys[1]] = value;
     else system[path] = value;
@@ -308,6 +589,24 @@ describe("values", () => {
     expect(amountOf(math(n(7), "multiply", n(2)))).toBe(14);
     expect(amountOf(math(stat("self", "progress"), "add", n(2)))).toBe(null);
     expect(amountOf(math(n(2), "add", stat("self", "progress")))).toBe(null);
+  });
+  it("pick", () => {
+    expect(["smaller", "larger"].map((which) => amountOf(pick(which, n(2), n(5))))).toEqual([2, 5]);
+    expect(amountOf(pick("smaller", n(2), stat("self", "progress")))).toBe(null);
+  });
+  it("round, which is nothing outside a fight", () => {
+    expect(amountOf(roundNumber, { round: 6 })).toBe(6);
+    expect(amountOf(roundNumber)).toBe(null);
+  });
+  it("rollFaces, the dice of the roll that show a face or more", () => {
+    const rolls = [{ dice: [1, 3, 6, 6, null].map((face) => ({ face })) }, { dice: [{ face: 2 }] }];
+    // A die voided by resistance was never rolled.
+    expect([0, 1, 3, 6, 7].map((face) => amountOf(faces(face), { rolls }))).toEqual([4, 4, 3, 2, 0]);
+    expect(values(after([forEach(pool("target", "set", faces(2), "threat"))], { rolls }))).toEqual({
+      ...{ "b system.threatDice": 1 },
+    });
+    expect(amountOf(faces(6))).toBe(null);
+    expect(amountOf({ type: "rollFaces", face: stat("self", "progress") }, { rolls })).toBe(null);
   });
   it("roll, against the target at hand or the first one", () => {
     const rolls = [
@@ -374,6 +673,24 @@ describe("tests", () => {
     const each = after([forEach(when(test("hit"), [note("hit")]))], { rolls: [{ hit: false }, { hit: true }] });
     expect(each.notes).toEqual([{ text: "hit", target: 1 }]);
   });
+  it("isOnSide", () => {
+    const more = (side) => ({ self: unit("self", {}, { side: "hostile" }), targets: [unit("a", {}, { side })] });
+    const test = { type: "isOnSide", who: "target" };
+    expect(["hostile", "friendly"].map((side) => holds(test, more(side)))).toEqual([true, false]);
+  });
+  it("threatReads, against the defense with shielded, as it is now", () => {
+    const readouts = ["guarded", "cautious", "exposed", "vulnerable", "defenseless", "fatalOpening"];
+    const seen = (threatDice, more) =>
+      readouts
+        .filter((readout) => holds(lookAt("target", readout), { targets: [unit("a", { threatDice }, more)] }))
+        .at(-1);
+    expect([0, 1, 3, 4, 5, 6].map((threat) => seen(threat))).toEqual(readouts);
+    expect(seen(5, { conditions: ["shielded"] })).toBe("vulnerable");
+    const blocks = [pool("target", "set", 5, "threat"), condition("target", "add", "shielded")];
+    expect(after([...blocks, when(lookAt("target", "defenseless"), [note("yes")])]).notes).toEqual([]);
+    const goal = { id: "g", type: "goal", system: {}, conditions: [] };
+    expect(holds(lookAt("target", "guarded"), { targets: [goal] })).toBe(false);
+  });
   it("all, any and not", () => {
     const rows = [[always], [never], [always, never], [never, always], [never, never], [always, always]];
     expect(rows.map((tests) => +holds({ type: "all", tests }))).toEqual([1, 0, 0, 0, 0, 1]);
@@ -423,6 +740,7 @@ describe("a card that needs a target and has none", () => {
       "a repeat": repeat(count, onTarget),
       "a test after another": when({ type: "all", tests: [some, has] }, []),
       self: pool("self", "add", 1, "threat"),
+      "a strength that does not matter": condition("self", "remove", "dazed", stat("target", "strike")),
       "a note with that word": note("target"),
     };
     for (const [name, block] of Object.entries(passes)) {
@@ -445,6 +763,9 @@ describe("a card that needs a target and has none", () => {
       ],
       "after a stop that is never reached": [forEach(stop), when(some, [stop]), repeat(count, stop), onTarget],
       "after a branch that is always taken": [when(always, [], [stop]), onTarget],
+      "the strength of a condition": [condition("self", "add", "dazed", stat("target", "strike"))],
+      "after a loop over units": [forEachUnit("enemies"), onTarget],
+      "a repeat with the smaller of two": [repeat(pick("larger", count, n(1)), onTarget)],
       "the second test of all": [when({ type: "all", tests: [always, has] }, [])],
       "the second test of any": [when({ type: "any", tests: [some, has] }, [])],
       "a test that holds whatever its open part says": [when({ type: "any", tests: [marked, always] }, [onTarget])],
@@ -461,6 +782,8 @@ describe("a card that needs a target and has none", () => {
       "one way of an if": [when(marked, [onTarget])],
       "the other way": [when(marked, [], [onTarget])],
       "a later branch": [{ type: "if", branches: [marked, has].map((test) => ({ test, blocks: [] })), else: [] }],
+      "a loop over units": [forEachUnit("enemies", onTarget)],
+      "after a loop over units that may stop": [forEachUnit("enemies", stop), onTarget],
       "a repeat with a pool": [repeat(stat("self", "focus"), onTarget)],
       "any after an open one": [when({ type: "any", tests: [marked, has] }, [])],
       "not known": [when({ type: "not", test: { type: "all", tests: [always, marked] } }, [], [onTarget])],
@@ -492,6 +815,22 @@ describe("advance", () => {
     expect(next.targets.map(({ conditions }) => conditions)).toEqual([["marked"], []]);
     expect(next.actionType).toBe("strike");
     expect(given.self.system.strikeDice).toBe(3);
+  });
+  it("carries strengths and the other units along", () => {
+    const given = context({ units: [unit("self"), unit("x")] });
+    const blocks = [
+      condition("self", "add", "shielded", n(4)),
+      forEachUnit("everyone", pool("unit", "add", 1, "strike")),
+    ];
+    const next = advance(given, after(blocks, given));
+    expect(next.self).toMatchObject({ conditions: ["shielded"], strengths: { shielded: 4 } });
+    expect(next.units[0]).toEqual(next.self);
+    expect(next.units[1].system.strikeDice).toBe(4);
+    expect(advance(next, after([condition("self", "remove", "shielded")], next)).self).toMatchObject({
+      conditions: [],
+      strengths: {},
+    });
+    expect(advance(context(), after([])).units).toEqual([]);
   });
   it("updates one unit wherever it stands, nested numbers included", () => {
     const hero = unit("hero");

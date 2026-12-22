@@ -485,5 +485,336 @@
         }
       ]
     }
+  },
+  {
+    "name": "The later blocks, values and tests, on a strike",
+    "actionType": "strike",
+    "script": {
+      "version": 1,
+      "requirements": [
+        {
+          "type": "require",
+          "test": {
+            "type": "compare",
+            "left": {
+              "type": "pick",
+              "operator": "larger",
+              "left": {
+                "type": "round"
+              },
+              "right": {
+                "type": "unitCount",
+                "group": "enemies"
+              }
+            },
+            "operator": "atLeast",
+            "right": {
+              "type": "number",
+              "number": 2
+            }
+          }
+        },
+        {
+          "type": "require",
+          "test": {
+            "type": "not",
+            "test": {
+              "type": "isOnSide",
+              "who": "target"
+            }
+          }
+        }
+      ],
+      "before": [
+        {
+          "type": "addDice",
+          "what": "dice",
+          "amount": {
+            "type": "number",
+            "number": 1
+          }
+        },
+        {
+          "type": "addDice",
+          "what": "modifier",
+          "amount": {
+            "type": "number",
+            "number": -1
+          }
+        },
+        {
+          "type": "addDice",
+          "what": "ignoredResistance",
+          "amount": {
+            "type": "stat",
+            "who": "self",
+            "stat": "rerolls"
+          }
+        },
+        {
+          "type": "forEachTarget",
+          "blocks": [
+            {
+              "type": "if",
+              "branches": [
+                {
+                  "test": {
+                    "type": "threatReads",
+                    "who": "target",
+                    "readout": "vulnerable"
+                  },
+                  "blocks": [
+                    {
+                      "type": "addDice",
+                      "what": "extraWounds",
+                      "amount": {
+                        "type": "number",
+                        "number": 1
+                      }
+                    },
+                    {
+                      "type": "addDice",
+                      "what": "abilityFactor",
+                      "amount": {
+                        "type": "number",
+                        "number": 3
+                      }
+                    }
+                  ]
+                }
+              ],
+              "else": []
+            }
+          ]
+        }
+      ],
+      "after": [
+        {
+          "type": "rollDice",
+          "dice": {
+            "type": "number",
+            "number": 2
+          },
+          "sides": {
+            "type": "number",
+            "number": 6
+          }
+        },
+        {
+          "type": "forEachUnit",
+          "group": "side",
+          "blocks": [
+            {
+              "type": "changePool",
+              "who": "unit",
+              "change": "add",
+              "amount": {
+                "type": "dice"
+              },
+              "pool": "edge"
+            },
+            {
+              "type": "changeCondition",
+              "who": "unit",
+              "change": "add",
+              "condition": "shielded",
+              "strength": {
+                "type": "pick",
+                "operator": "smaller",
+                "left": {
+                  "type": "dice"
+                },
+                "right": {
+                  "type": "number",
+                  "number": 4
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "forEachUnit",
+          "group": "everyone",
+          "blocks": [
+            {
+              "type": "changePool",
+              "who": "unit",
+              "change": "add",
+              "amount": {
+                "type": "number",
+                "number": 1
+              },
+              "pool": "wounds",
+              "keep": "both"
+            },
+            {
+              "type": "changePool",
+              "who": "unit",
+              "change": "add",
+              "amount": {
+                "type": "conditionStrength",
+                "who": "unit",
+                "condition": "shielded"
+              },
+              "pool": "guard"
+            }
+          ],
+          "condition": "shielded"
+        },
+        {
+          "type": "changePool",
+          "who": "target",
+          "change": "add",
+          "amount": {
+            "type": "rollFaces",
+            "face": {
+              "type": "number",
+              "number": 6
+            }
+          },
+          "pool": "counter"
+        },
+        {
+          "type": "disarmBoost",
+          "who": "target"
+        }
+      ]
+    }
+  },
+  {
+    "name": "The later pools and choices, on a boost",
+    "actionType": "boost",
+    "script": {
+      "version": 1,
+      "requirements": [],
+      "before": [
+        {
+          "type": "if",
+          "branches": [
+            {
+              "test": {
+                "type": "compare",
+                "left": {
+                  "type": "round"
+                },
+                "operator": "atLeast",
+                "right": {
+                  "type": "number",
+                  "number": 3
+                }
+              },
+              "blocks": [
+                {
+                  "type": "addDice",
+                  "what": "abilityFactor",
+                  "amount": {
+                    "type": "number",
+                    "number": 2
+                  }
+                }
+              ]
+            }
+          ],
+          "else": []
+        }
+      ],
+      "after": [
+        {
+          "type": "changePool",
+          "who": "self",
+          "change": "remove",
+          "amount": {
+            "type": "number",
+            "number": 1
+          },
+          "pool": "wounds"
+        },
+        {
+          "type": "changePool",
+          "who": "self",
+          "change": "set",
+          "amount": {
+            "type": "number",
+            "number": 1
+          },
+          "pool": "rerolls"
+        },
+        {
+          "type": "changePool",
+          "who": "target",
+          "change": "add",
+          "amount": {
+            "type": "number",
+            "number": 1
+          },
+          "pool": "wounds",
+          "keep": "threat"
+        },
+        {
+          "type": "changePool",
+          "who": "target",
+          "change": "add",
+          "amount": {
+            "type": "number",
+            "number": 1
+          },
+          "pool": "wounds",
+          "keep": "conditions"
+        },
+        {
+          "type": "changePool",
+          "who": "target",
+          "change": "add",
+          "amount": {
+            "type": "number",
+            "number": 1
+          },
+          "pool": "wounds",
+          "keep": "nothing"
+        },
+        {
+          "type": "if",
+          "branches": [
+            {
+              "test": {
+                "type": "hasCondition",
+                "who": "target",
+                "condition": "marked"
+              },
+              "blocks": [
+                {
+                  "type": "forEachUnit",
+                  "group": "allies",
+                  "blocks": [
+                    {
+                      "type": "changePool",
+                      "who": "unit",
+                      "change": "add",
+                      "amount": {
+                        "type": "unitCount",
+                        "group": "allies",
+                        "condition": "marked"
+                      },
+                      "pool": "charge"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "else": []
+        },
+        {
+          "type": "changePool",
+          "who": "target",
+          "change": "remove",
+          "amount": {
+            "type": "number",
+            "number": 1
+          },
+          "pool": "countdown"
+        }
+      ]
+    }
   }
 ]

@@ -1,3 +1,6 @@
 - [Foundry common runs in Node](foundry-common-runs-in-node.md) — test src/data against real v14 cleaning without launching Foundry
 - [Legacy world privacy](legacy-world-privacy.md) — copy before reading; which databases are off limits; shapes only in reports
 - [Legacy rolls as oracle](legacy-rolls-as-oracle.md) — run the legacy rollers in Node with stubs to compare new rules against them
+- [Probing src in Foundry](probing-src-in-foundry.md) — test real src modules in a running v14 without touching src/
+- [Count distinct random inputs](random-tests-count-distinct.md) — a weak generator made 106 scripts look like 150,000
+- [Token and actor identity in v14](token-actor-identity-v14.md) — synthetic actors, combatant fallback, id traps; read in source, not run

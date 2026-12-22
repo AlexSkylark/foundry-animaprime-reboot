@@ -26,7 +26,8 @@ Every block, value and test is `{ type, …fields }`, and `type` is its id in th
 
 **How it evolves.** Without a new version: new blocks, values, tests, choices, slots for a block, and new fields that are `optional`,
 whose default must mean what scripts without them did. The default is the field's `initial`, or else that of its kind (`defaultOf`); it may not hold a
-node that needs the same default again. A block with a new way through its blocks also needs a case in `target-need.mjs`. An id is never removed or given another meaning. Anything else takes
+node that needs the same default again. With `initial: null` the field is absent from new nodes and absence has a meaning of its own ("no condition",
+"the strength of the rules"); a stored `null` is a problem. A block with a new way through its blocks also needs a case in `target-need.mjs`. An id is never removed or given another meaning. Anything else takes
 `version: 2` and a function that brings version 1 up to date. A block or field that this version does not know is a problem, not
 something to skip: a script does all it says or nothing. `tests/scripting/saved-v1.json` holds scripts that must stay valid.
 
@@ -41,7 +42,18 @@ something to skip: a script does all it says or nothing. `tests/scripting/saved-
 - Later blocks see what earlier ones changed. The same unit id is the same unit, even as self and target.
 - Pools never go below 0. There is no upper limit, not even the focus maximum.
 - A number the unit does not have (focus of an adversity) makes a comparison false, and a pool change is `skipped`.
-- `addDice` inside `forEachTarget` is for the roll against that target, elsewhere for every roll. The total is never below 0.
+- `addDice`, shown as "Change this roll", inside `forEachTarget` is for the roll against that target, elsewhere for every roll. Amounts add up;
+  bonus dice, ignored resistance and extra wounds are never below 0 in total. Of the factors for the ability dice the largest counts. A maneuver has one
+  roll whoever its targets are.
+- "The unit in question" exists only inside `forEachUnit`, which goes through a group as it is when the loop begins, seen from the user's side. "Allies"
+  are the others on that side, without the user. The fallen are in no group and no count. "The target" keeps its meaning in there.
+- Wounds stop at the unit's maximum. When they go up, threat is reset and every condition cleared, good and bad, as with any wound (rules-spec Q3), unless
+  the block says what to `keep`. What a later block adds stays. Healing touches nothing else. At the maximum nothing goes up, so there is no wound
+  and threat and conditions stay. Wounds already above it (the maximum was lowered) stay too, until something lowers them.
+- A condition added without a strength has the number the rules give it. With one, it takes that number, also if it was there; below 1 nothing is
+  added. `conditionStrength` is 0 without the condition and unknown when only the rules know it.
+- The `counter` is one number for each unit. The GM names it on the unit's sheet; scripts do not know the name.
+- `rollDice` rolls dice of its own and `dice` is the total of the last ones, so that several branches can look at one roll.
 - `stop` ends the slot; what was done before it stays, and in the requirements the action is allowed.
 - `refused` and `failed` runs return no changes at all.
 
@@ -51,6 +63,11 @@ something to skip: a script does all it says or nothing. `tests/scripting/saved-
   `changes` are final and replace the pipeline's own. `advance` does this between two scripts, as with a boost and the action it boosts.
 - Unit ids are the caller's: use one that is equal for tokens that share an actor.
 - `message` and the texts of `notes` may be a localization key: pass them through `localize`. They are plain text: escape them.
+- `needsRoll` means that the script rolls dice: roll what `roll` says, put the faces in `faces[roll.index]` and run it again with the same context
+  until the answer is another. Keep `faces` with the action: the same faces give the same result. Nothing is random in here. Each slot of each card has a list of its own. Faces that are damaged or do not fit are asked for again.
+- Of a boost and its action, add up `dice`, `modifier`, `ignoredResistance` and `extraWounds`, and take the larger `abilityFactor`. A boost needs
+  `boosted`, the type of the action.
+- `units` is everyone in the fight without the goals, the user included; `side` is needed on every unit, goals included. Without `units` there are no groups.
 - `skipped` is for telling the GM; nothing needs to be done about it.
 
 ## Sentences
@@ -59,8 +76,10 @@ something to skip: a script does all it says or nothing. `tests/scripting/saved-
 what is put into it ("dados de foco do alvo: perder 1"), so a translation must keep that up. The two `Who` words are bare
 nouns; the texts around them hold the article ("do {who}").
 
-- A node reads as its `summary`. A field with a `clause` that is not empty adds that text at the end: the message of a `require`, the
-  `else` of an `if`, the text of a `note`.
+- A node reads as its `summary`. A field with a `clause` stands at its place in it as that text, or as nothing when it is empty or does not
+  matter: the message of a `require`, the `else` of an `if`, what a wound does. The texts bring their own space.
+- A field with `when` matters only while other fields hold certain choices (`matters`). The editor hides it otherwise; what it holds is ignored:
+  `completeBlocks` puts the default there.
 - Lists, under `ANIMAPRIME.Script.Phrase`: `sequence` puts two blocks or branches together, `branch` and `nextBranch` are the cases of
   an `if`, `nothing` stands for no blocks. Inside a block, several blocks, or one that holds blocks itself, go in a `group`.
 - `all` and `any` put their tests together with their own `join`.

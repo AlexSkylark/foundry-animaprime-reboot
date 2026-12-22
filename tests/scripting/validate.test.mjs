@@ -2,7 +2,23 @@ import { describe, expect, it } from "vitest";
 import { BLOCKS, LIMITS, SLOTS, TESTS, VALUES } from "../../src/scripting/registry.mjs";
 import { runScript } from "../../src/scripting/interpret.mjs";
 import { validateScript } from "../../src/scripting/validate.mjs";
-import { always, compare, context, forEach, math, n, pool, repeat, script, when } from "./helpers.mjs";
+import {
+  always,
+  changeRoll,
+  forEachUnit,
+  need,
+  stat,
+  total,
+  compare,
+  context,
+  forEach,
+  math,
+  n,
+  pool,
+  repeat,
+  script,
+  when,
+} from "./helpers.mjs";
 
 /** Problems as "path reason". */
 const found = (value, options) =>
@@ -66,7 +82,7 @@ describe("a damaged or hostile script", () => {
     NaN: [after(pool("self", "add", n(NaN), "strike")), "after.0.amount.number badNumber"],
     infinity: [after(pool("self", "add", n(-Infinity), "strike")), "after.0.amount.number badNumber"],
     "a bare number as value": [after({ ...pool("self", "add", 1, "strike"), amount: 1 }), "after.0.amount badShape"],
-    "an unknown choice": [after(pool("self", "add", 1, "wounds")), "after.0.pool badChoice"],
+    "an unknown choice": [after(pool("self", "add", 1, "defense")), "after.0.pool badChoice"],
     "a choice that is a list": [after(pool(["self"], "add", 1, "strike")), "after.0.who badChoice"],
     "a number as text": [after({ type: "note", text: 5 }), "after.0.text badText"],
     "no branches": [after({ type: "if", branches: [] }), "after.0.branches emptyList"],
@@ -205,10 +221,40 @@ describe("where a block may stand", () => {
         (actionType) => found(script({ [slot]: stop }), { actionType }).length,
       );
     expect(refused("requirements")).toEqual([]);
-    expect(refused("before")).toEqual(["maneuver", "power", "reaction", "extra"]);
-    expect(refused("after")).toEqual(["boost"]);
+    expect(refused("before")).toEqual(["power", "reaction", "extra"]);
+    expect(refused("after")).toEqual([]);
     expect(found(script({ before: stop }), { actionType: "power" })).toEqual(["before unusedSlot"]);
     expect(found(script(), { actionType: "power" })).toEqual([]);
+  });
+
+  it("depends on the blocks around it: the unit in question exists only inside forEachUnit", () => {
+    const add = pool("unit", "add", 1, "strike");
+    const wrong = "wrongUnit";
+    expect(found(after(add))).toEqual([`after.0.who ${wrong}`]);
+    expect(found(after(forEach(add), forEachUnit("allies"), add))).toEqual([
+      `after.0.blocks.0.who ${wrong}`,
+      `after.2.who ${wrong}`,
+    ]);
+    const amount = pool("self", "add", stat("unit", "threat"), "strike");
+    expect(found(after(forEachUnit("allies", add, amount, when(always, [forEach(repeat(1, add))]))))).toEqual([]);
+  });
+
+  it("depends on the slot: dice of its own are read and boosts are lost once the action goes on", () => {
+    const value = script({
+      requirements: [need(compare(total, "more", n(1)))],
+      before: [{ type: "disarmBoost", who: "self" }],
+    });
+    expect(found(value)).toEqual(["requirements.0.test.left wrongSlot", "before.0 wrongSlot"]);
+  });
+
+  it("depends on the card: only a roll with that part can be changed", () => {
+    const cards = ["maneuver", "strike", "achievement", "boost"];
+    const can = (what) =>
+      cards.filter((actionType) => !found(script({ before: [changeRoll(what, 1)] }), { actionType }).length);
+    expect(can("dice")).toEqual(cards);
+    expect(can("modifier")).toEqual(["strike", "achievement", "boost"]);
+    for (const what of ["ignoredResistance", "extraWounds", "abilityFactor"])
+      expect(can(what)).toEqual(["strike", "boost"]);
   });
 
   it("depends on the card: only what its roll has can be read", () => {
@@ -218,6 +264,10 @@ describe("where a block may stand", () => {
         { actionType },
       ).length;
     const cards = ["maneuver", "strike", "achievement", "power", "reaction", "extra"];
+    // A boost may ride on any roll. What the roll does not have is not there, and makes a comparison false.
+    for (const result of ["successes", "wounds", "progress", "strike", "charge"]) {
+      expect(reads("value", result)("boost")).toBe(true);
+    }
     expect(cards.filter(reads("value", "successes"))).toEqual(["strike", "achievement"]);
     expect(cards.filter(reads("value", "wounds"))).toEqual(["strike"]);
     expect(cards.filter(reads("value", "progress"))).toEqual(["achievement"]);
@@ -240,7 +290,7 @@ it("checks the fields of every entry: each one missing is a problem unless optio
   };
   for (const [kind, entries] of Object.entries({ blocks: BLOCKS, values: VALUES, tests: TESTS })) {
     for (const entry of Object.values(entries)) {
-      const problems = found(wrap[kind]({ type: entry.id }, entry.slots?.[0] ?? "after"));
+      const problems = found(wrap[kind]({ type: entry.id }, entry.slots?.at(-1) ?? "after"));
       const missing = problems.map((problem) => problem.match(/\.(\w+) missingField$/)?.[1]);
       expect(missing, `${kind} ${entry.id}`).toEqual(entry.fields.filter((f) => !f.optional).map((f) => f.name));
     }

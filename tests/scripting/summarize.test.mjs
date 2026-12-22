@@ -85,6 +85,41 @@ describe("how sentences are put together", () => {
       "if (the strike hit or it is not true that 1 = 1 or 1 = 1): do nothing",
     );
   });
+  it("says what is optional only where it matters", () => {
+    const wound = pool("target", "add", 1, "wounds");
+    expect(after(wound, { ...wound, keep: "both" })).toBe(
+      "the target's wounds: gain 1 (a wound clears threat and conditions); the target's wounds: gain 1 (a wound keeps threat and conditions)",
+    );
+    const lost = { ...pool("target", "remove", 1, "wounds"), keep: "both" };
+    expect(after(lost, { ...pool("target", "add", 1, "charge"), keep: "both" })).toBe(
+      "the target's wounds: lose 1; the target's charge dice: gain 1",
+    );
+    const daze = condition("self", "add", "dazed", n(2));
+    expect(after(daze, { ...daze, change: "remove" })).toBe(
+      "the user's conditions: add Dazed (strength: 2); the user's conditions: remove Dazed",
+    );
+  });
+  it("reads the newer blocks", () => {
+    const blocks = [
+      t.rollDice(1, 6),
+      when(compare(t.total, "atMost", t.pick("smaller", n(3), t.unitCount("allies"))), [
+        { ...t.forEachUnit("enemies", condition("unit", "remove", "shielded")), condition: "marked" },
+      ]),
+      { type: "disarmBoost", who: "target" },
+    ];
+    expect(both(script({ after: blocks }), "after")).toEqual([
+      "After the roll: roll dice (how many: 1, sides: 6); if total of the script's dice ≤ the smaller of (3, number of allies): (for each one of the enemies (only those with Marked), the unit in question's conditions: remove Shielded); the target's armed boost is lost",
+      "Depois da rolagem: rolar dados (quantos: 1, lados: 6); se total dos dados do script ≤ o menor entre (3, número de aliados): (para cada um dos inimigos (só os que têm Marcado), condições do combatente em questão: remover Protegido); o reforço armado do alvo é perdido",
+    ]);
+    const before = [
+      t.changeRoll("ignoredResistance", t.roundNumber),
+      when(t.lookAt("target", "vulnerable"), [t.changeRoll("dice", 2)]),
+    ];
+    expect(both(script({ before }), "before")).toEqual([
+      "Before the roll: ignore points of resistance: round number; if the target looks at least vulnerable: add bonus dice: 2",
+      "Antes da rolagem: ignorar pontos de resistência: número da rodada; se o alvo parece no mínimo vulnerável: adicionar dados de bônus: 2",
+    ]);
+  });
   it("needs no singular or plural", () => {
     expect(after(repeat(1, pool("self", "add", 1, "strike"), condition("self", "remove", "dazed")))).toBe(
       "repeat (times: 1): (the user's strike dice: gain 1; the user's conditions: remove Dazed)",
