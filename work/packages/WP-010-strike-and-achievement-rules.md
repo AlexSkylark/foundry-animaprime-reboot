@@ -4,7 +4,7 @@
 |---|---|
 | **Lead** | lead-engine |
 | **State** | done |
-| **Base commit** | `1f6adee` |
+| **Base commit** | `3fd24c0` |
 | **Branch** | shared working tree on `main`; the orchestrator commits (see Decisions) |
 | **Depends on** | — |
 
@@ -191,7 +191,7 @@ That Foundry v11 rolls two dice for "-2d6" (deviation 1) is inferred from the in
 
 ## Gate
 
-**Verdict:** **pass with follow-ups** (lead-quality, 2026-12-22, working tree on base `1f6adee`). The code matches the
+**Verdict:** **pass with follow-ups** (lead-quality, 2026-12-22, working tree on base `3fd24c0`). The code matches the
 legacy system everywhere the two can be compared. The follow-ups concern the spec text, the tests and the record of
 one deviation; none asks for a change in `src/rules`.
 

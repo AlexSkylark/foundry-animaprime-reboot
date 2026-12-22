@@ -18,7 +18,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 020 and 021 done; 013 
 | O5 | Script language (ADR-0005) | yes | 2026-12-22: visual blocks with control flow, GM only |
 | O6 | Rule questions Q1–Q28 | yes | 2026-12-22: Q13–Q16, Q18–Q22, Q24, Q28 answered; Q26 and Q27 left as they are. Q1–Q6, Q10–Q12, Q25 and Q29 answered; Not brought: Q7, Q9, Q17, Q23 |
 | O7 | Icon source / licence | no | |
-| O8 | Hosting for releases | yes | 2026-12-22: GitHub, `FoundryVTT-AnimaPrimeReboot`; private; first push 2026-12-22 (`be45d0e`), full history. Later pushes and public visibility are still asked |
+| O8 | Hosting for releases | yes | 2026-12-22: GitHub, `FoundryVTT-AnimaPrimeReboot`; private; first push 2026-12-22 (`03f0f6b`), full history. Later pushes and public visibility are still asked |
 | O10 | Six conversion questions from WP-003 (end of its Result) | no | needed by WP-053; question 3 by WP-018 |
 | O9 | Standing permission to commit | yes | 2026-12-22: yes, each accepted package. Pushing is still asked |
 
@@ -42,7 +42,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 020 and 021 done; 013 
 | 015 | Chat message sub-types | engine | ready | |
 | 016 | Combat and Combatant documents | engine | blocked: 013 | |
 | 017 | Actor and token lifecycle | engine | ready | |
-| 018 | Script blocks: format, interpreter, converter | engine | in progress | [WP-018](packages/WP-018-script-blocks.md) |
+| 018 | Script blocks: format, interpreter, converter | engine | in gate | [WP-018](packages/WP-018-script-blocks.md) |
 | 019 | Boosts and condition effects | engine | blocked: 014, 016 | |
 | 020 | Apply the owner's turn-order decisions | engine | done | [WP-020](packages/WP-020-owner-turn-order-decisions.md) |
 | 021 | Apply the owner's strike decisions | engine | done | [WP-021](packages/WP-021-owner-strike-decisions.md) |

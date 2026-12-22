@@ -4,7 +4,7 @@
 |---|---|
 | **Lead** | lead-engine |
 | **State** | done |
-| **Base commit** | `472f8a9` |
+| **Base commit** | `5e17056` |
 | **Branch** | shared working tree on `main`; the orchestrator commits |
 | **Depends on** | WP-010 (done) |
 
@@ -62,7 +62,7 @@ Done by the lead, without workers: one private function changes.
    fail on the old code.
 2. `strike.mjs`: void weakened first, then scale, from the end; only unvoided natural successes gain; cap from the dice rolled.
 3. rules-spec §4 and rows Q13, Q16.
-4. Scratch checks: compare with `472f8a9`, implement §4 from its text and compare, mutate.
+4. Scratch checks: compare with `5e17056`, implement §4 from its text and compare, mutate.
 
 ## Result
 
@@ -78,8 +78,8 @@ Done by the lead, without workers: one private function changes.
 
 - `npm run lint`: exit 0. `npm run check:boundaries`: "layer boundaries ok". `npx prettier --check` on both `.mjs` files: clean.
 - `npm run test`: 194 tests in 7 files pass; 84 of them in `strike.test.mjs` and `targets.test.mjs`.
-- The new tests fail on the `472f8a9` code: 7 failures, covering each decision and all three properties.
-- Scratch comparison with `472f8a9` (not committed): 781 424 strikes, 581 424 of them from an enumeration of small pools.
+- The new tests fail on the `5e17056` code: 7 failures, covering each decision and all three properties.
+- Scratch comparison with `5e17056` (not committed): 781 424 strikes, 581 424 of them from an enumeration of small pools.
   Hit, miss, wounds, successes, modifier, total and scale bonus equal in all. Threat gain differs in 102 169 (37 737
   higher, 64 432 lower), only when the owner is weakened or below the target's scale; every other strike is identical
   down to the die detail. 200 000 achievements: identical.
@@ -100,7 +100,7 @@ bookkeeping removed) and rows Q13 and Q16, now "Implemented".
 
 ## Gate
 
-**Verdict:** **pass** (lead-quality, 2026-12-22, working tree on `65544cf`, compared with the code of `472f8a9`).
+**Verdict:** **pass** (lead-quality, 2026-12-22, working tree on `c86e571`, compared with the code of `5e17056`).
 No findings and no follow-ups. Every acceptance criterion was checked independently of the lead's scripts, except the
 full `npm run test` (see Not verified).
 
@@ -111,14 +111,14 @@ full `npm run test` (see Not verified).
 | `npm run lint` · `check:boundaries` · `check:i18n` | exit 0 each |
 | `npx prettier --check` on the two `.mjs` files | clean |
 | `npx vitest run` on `strike.test.mjs` and `targets.test.mjs` | 84 tests, all pass |
-| New code against `472f8a9`: enumerated small pools plus 150 000 random ones | 273 480 strikes: pool, hit, miss, wounds, successes, modifier, total and scale bonus equal in all |
+| New code against `5e17056`: enumerated small pools plus 150 000 random ones | 273 480 strikes: pool, hit, miss, wounds, successes, modifier, total and scale bonus equal in all |
 | Where threat differs | 24 799 strikes (11 324 higher, 13 475 lower), all with a weakened owner or below the target's scale; every other strike is identical down to the die detail |
-| Achievements against `472f8a9`, negative modifiers included | 150 000: pool and result identical |
+| Achievements against `5e17056`, negative modifiers included | 150 000: pool and result identical |
 | New code against the unmodified legacy `attackRoll` | 130 820 strikes: hit, successes and wounds equal; 19 180 more are cases the legacy cannot run (Q14, Q15) |
 | Rules-spec §4 implemented from its text alone, rewritten for this gate | equal to the code in all 273 480 strikes: outcome, threat gain and which dice keep their success |
 | Owner's case: weakened, 5, 5, 1, equal scale, no hit | 1 success, 1 threat, not a miss |
 | Mutations in a scratch copy | 47 made, 47 caught, among them the four of F3 and "scale before weakened" |
-| New tests on the `472f8a9` code | 7 fail, as the Result says: each decision and all three properties |
+| New tests on the `5e17056` code | 7 fail, as the Result says: each decision and all three properties |
 
 The exported functions of `strike.mjs` and `targets.mjs` are unchanged. Q25 reproduces as described (1 success, 0 threat,
 not a miss) and is an open question, not a defect.

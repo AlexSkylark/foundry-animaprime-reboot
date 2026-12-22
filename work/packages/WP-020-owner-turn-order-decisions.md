@@ -4,7 +4,7 @@
 |---|---|
 | **Lead** | lead-engine |
 | **State** | done |
-| **Base commit** | `1e7ce08` |
+| **Base commit** | `4eeb05e` |
 | **Branch** | shared working tree on `main`; the orchestrator commits |
 | **Depends on** | WP-011 (done) |
 
@@ -48,7 +48,7 @@ one result makes sense, and list it. If two reasonable rules are possible, stop 
 - [x] The random walk takes, ends, cancels, joins, removes, defeats, revives, hides, reveals and changes side at any
       moment, without exclusions, and shows: in every reachable state where a unit can still act, some transition leads on; no unit
       acts twice in a round; every unit able to act gets its turn before the round ends; start-of-turn effects once per unit per round.
-- [x] Ordinary rounds (nobody hidden, removed, fallen or changing side) are unchanged from `1e7ce08`.
+- [x] Ordinary rounds (nobody hidden, removed, fallen or changing side) are unchanged from `4eeb05e`.
 - [x] rules-spec §8 describes the code, and Q18–Q22 say "Implemented".
 
 ## Decisions and context
@@ -72,7 +72,7 @@ Done by the lead alone; the work is one module whose rules hang together.
    current facts. No caller exists yet, so the signatures can change.
 2. Named tests per decision; the comparison with the legacy arithmetic kept for ordinary rounds and joins; the random
    walk rewritten without exclusions, with its own ledger.
-3. One-off checks outside the repository: exhaustive search over small line-ups, comparison with `1e7ce08`, mutations.
+3. One-off checks outside the repository: exhaustive search over small line-ups, comparison with `4eeb05e`, mutations.
 4. rules-spec §8 and Q18–Q22.
 
 ## Result
@@ -118,7 +118,7 @@ Effects are unchanged, except that `startOfTurn` comes once per unit and round. 
   each unit able to act does so exactly once, nobody else does. Both generated tests passed with 10 other seeds too.
 - Exhaustive search, one-off script outside the repository: line-ups of 0 to 4 units, 6 to 3 operations deep, every
   operation, with and without `settle`: 332 579 states, no lock, no double turn, no interrupted turn, allies last.
-- Same script, against the module of `1e7ce08`: every line-up of 1 to 5 units with a friendly, nobody hidden, removed,
+- Same script, against the module of `4eeb05e`: every line-up of 1 to 5 units with a friendly, nobody hidden, removed,
   fallen or changing side, take, end, cancel, next round and one join: 160 253 states with the same acting unit, choices,
   order, rejection codes and round ends. The committed test does this against the legacy arithmetic, at random.
 - 19 deliberate faults, one at a time: 18 caught, one not (`side` not recorded by `takeTurn`); a test added for it
@@ -157,7 +157,7 @@ The roadmap entry of WP-016 still names `changeFaction` and items of the old sta
 
 ## Gate
 
-**Verdict:** **pass with follow-ups** (lead-quality, 2026-12-22, working tree on `1e7ce08`). The goal is met: I found no
+**Verdict:** **pass with follow-ups** (lead-quality, 2026-12-22, working tree on `4eeb05e`). The goal is met: I found no
 lock-up, no double turn, no lost turn, no ally before a character and no repeated start of turn, whether `settle` is
 called, missed, late or repeated. No change to `src/rules/turn-order.mjs` is asked for. F1 is a sentence of rules-spec §8
 that does not describe the code; correct it before the commit.
@@ -171,8 +171,8 @@ that does not describe the code; correct it before the commit.
 | `npm run test -- tests/rules/turn-order.test.mjs` | 1 file, 58 tests, all pass |
 | Own exhaustive search, own ledger: every line-up of 0 to 4 units, 7 to 4 operations deep; take, end, cancel, next round, settle, join, remove, fall, revive, hide, show, change side; each GM change both with and without `settle` | 440 925 states, 1 964 766 steps, no violation. `settle` is idempotent and never changes who acts or may go |
 | Own random walk, up to 14 units, `settle` after 0, 10, 50 and 100 % of the changes, plus late and double calls | 2 400 000 steps, about 420 000 rounds, no violation |
-| Ordinary rounds with joins, against `1e7ce08` **and** the unmodified legacy classes with its real tracker template | 136 277 operations: same acting unit, choices, order, rejection codes, round ends and buttons |
-| Everything else against `1e7ce08`, 150 000 mixed fights, first difference sorted by operation | differences in lock-ups, turns that came back or were taken over, reveals, revivals, and cancels that offered the wrong units. All follow from Q18–Q21 or the Result's list of extra bugs |
+| Ordinary rounds with joins, against `4eeb05e` **and** the unmodified legacy classes with its real tracker template | 136 277 operations: same acting unit, choices, order, rejection codes, round ends and buttons |
+| Everything else against `4eeb05e`, 150 000 mixed fights, first difference sorted by operation | differences in lock-ups, turns that came back or were taken over, reveals, revivals, and cancels that offered the wrong units. All follow from Q18–Q21 or the Result's list of extra bugs |
 | §8 implemented from its text alone, compared after each operation | one difference (F1). With that one rule changed: 2 400 000 operations, none |
 | Own mutations in a scratch copy | 50 made, 47 caught, 3 survived (F4) |
 
