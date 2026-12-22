@@ -252,6 +252,18 @@ First half, pure, in `src/scripting`: items 2, 3, 4, 6, 7, 8, 9 and 10 of the ca
 
 **Accept:** every effect marked *small* in the catalogue can be built with numbers of the GM's choice; saved scripts still mean the same.
 
+### WP-028 · Recommended cost
+**Lead** lead-engine → rules-engineer; shown by WP-035 and WP-042 · **Needs** `docs/recommended-cost.md` (Fable) · **Depends** WP-024 · Asked for by the owner, 2026-12-22
+
+Beside a card's cost field the system shows a recommended cost with its breakdown: effects raise it, limitations lower it, never below 0. It is
+worked out from the card's own fields and blocks; what cannot be read there (how often a reaction comes up, an effect in text) the GM adds from short
+lists. An adversity has a category (common, sub-boss, boss, major boss) that gives a discount. **Advice only:** the GM writes whatever cost they want, and
+nothing is refused or changed. Based on the owner's own cost calculator, a separate project of theirs, improved by Fable.
+
+A pure function in `src/rules` or `src/scripting`, a category field on the adversity model, the GM's additions on the action model; GM only.
+
+**Accept:** set when the design is approved by the owner.
+
 ### WP-027 · Cards that fire by themselves, last, ask, or change turns
 **Lead** lead-engine · **Depends** WP-016, 022, 024 · **Source** `docs/card-effects.md` §3.1 items 5, 11, 12, 13
 
