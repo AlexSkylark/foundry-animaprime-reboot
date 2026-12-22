@@ -39,8 +39,8 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 | 013 | Query layer | engine | done | [WP-013](packages/WP-013-query-layer.md) |
 | 014 | Action pipeline, reroll, commit | engine | in progress | [WP-014](packages/WP-014-action-pipeline.md); K1–K14 pass in Foundry (K7 waits for WP-044); D1–D3 fixed (`2fb1179`); K15–K17 left |
 | 015 | Chat message sub-types | engine | done | [WP-015](packages/WP-015-chat-message-types.md); J1–J5 observed |
-| 016 | Combat and Combatant documents | engine | gate | [WP-016](packages/WP-016-combat-documents.md); gate passed with follow-ups, being built with the owner's answers (Q47–Q50); C1–C9 left |
-| 017 | Actor and token lifecycle | engine | in progress | [WP-017](packages/WP-017-actor-token-lifecycle.md) |
+| 016 | Combat and Combatant documents | engine | gate | [WP-016](packages/WP-016-combat-documents.md); follow-ups and the owner's answers (Q47–Q50) built (`931ce7d`), second look running; C1–C11 left |
+| 017 | Actor and token lifecycle | engine | gate | [WP-017](packages/WP-017-actor-token-lifecycle.md); built (`931ce7d`); L1–L7 left |
 | 018 | Script blocks: format, interpreter, converter | engine | done | [WP-018](packages/WP-018-script-blocks.md) |
 | 019 | Boosts and condition effects | engine | blocked: gate of 016 |  |
 | 020 | Apply the owner's turn-order decisions | engine | done | [WP-020](packages/WP-020-owner-turn-order-decisions.md) |
