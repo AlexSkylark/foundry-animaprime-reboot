@@ -48,8 +48,8 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 018, 020 and 021 done;
 | 021 | Apply the owner's strike decisions | engine | done | [WP-021](packages/WP-021-owner-strike-decisions.md) |
 | 022 | Scripts in the action pipeline | engine | blocked: 014 | |
 | 023 | Apply the owner's rule decisions, round 3 | engine | ready | Range, goals, voided bonus dice, minimum threat |
-| 024 | More script blocks, from the effect catalogue | engine | blocked: owner | Fable is writing `docs/card-effects.md` |
-| 025 | Tokens, actors and sides | engine | in progress | [WP-025](packages/WP-025-tokens-actors-and-sides.md); owner's request |
+| 024 | More script blocks, from the effect catalogue | engine | blocked: owner | Catalogue ready: [card-effects.md](../docs/card-effects.md). The owner picks, and answers its 7 questions |
+| 025 | Tokens, actors and sides | engine | in gate | [WP-025](packages/WP-025-tokens-actors-and-sides.md); owner's request |
 | 026 | Recovering from a lost connection | engine | in progress | [WP-026](packages/WP-026-connection-recovery.md); owner's request |
 
 ## Phase 3 — Interface
