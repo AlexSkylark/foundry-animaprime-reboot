@@ -16,7 +16,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | O4 | Keep id `animaprime`? (ADR-0002) | yes | 2026-12-22: no. New id `animaprime-reboot`; legacy worlds need a converter (WP-053) |
 | O5 | Script language (ADR-0005) | yes | 2026-12-22: visual blocks with control flow, GM only |
 | O6 | Rule questions Q1–Q28 | yes | 2026-12-22: Q13–Q16, Q18–Q22, Q24, Q28 answered; Q26 and Q27 left as they are. Q1–Q6, Q10–Q12, Q25 and Q29 answered; Not brought: Q7, Q9, Q17, Q23 |
-| O7 | Icon source / licence | no | 2026-12-22: the owner is having icons for the basic actions made with ChatGPT |
+| O7 | Icon source / licence | yes | 2026-12-22: the owner supplied 13 icons for the basic actions, made with ChatGPT (`assets/actions/`). Open: the source of the 18 condition icons |
 | O8 | Hosting for releases | yes | 2026-12-22: GitHub, `FoundryVTT-AnimaPrimeReboot`; private; first push 2026-12-22 (`03f0f6b`), full history. Releases, public visibility and force pushes are still asked |
 | O10 | Six conversion questions from WP-003 (end of its Result) | no | needed by WP-053; question 3 by WP-018 |
 | O9 | Standing permission to commit | yes | 2026-12-22: yes, each accepted package, and pushing it to the private repository |

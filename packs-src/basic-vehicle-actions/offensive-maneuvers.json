@@ -3,7 +3,7 @@
   "_key": "!items!YHT9NXKIAyfWeU9Q",
   "name": "Offensive Maneuvers",
   "type": "maneuver",
-  "img": "icons/skills/movement/arrow-upward-yellow.webp",
+  "img": "systems/animaprime-reboot/assets/actions/offensive-maneuvers.webp",
   "system": {
     "description": "Positioning and Maneuvering in an offensive manner to prepare for an attack.",
     "additionalEffect": "",

@@ -3,7 +3,7 @@
   "_key": "!items!xb9QlYijydI5J6cP",
   "name": "Confront Challenge",
   "type": "achievement",
-  "img": "icons/sundries/flags/banner-flag-white-mountain.webp",
+  "img": "systems/animaprime-reboot/assets/actions/confront-challenge.webp",
   "system": {
     "description": "Attempt to resolve a conflict challenge. This action is available to all characters.",
     "additionalEffect": "",
