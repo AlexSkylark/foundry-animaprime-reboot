@@ -371,7 +371,7 @@ language is added following only the guide.
 **Lead** lead-quality · Measure every row of architecture §6; zero deprecation warnings; security review of `src/net` and `src/scripting`.
 
 ### WP-052 · CI and release pipeline
-**Lead** lead-quality · **Needs** O8 · Finish `.github/workflows` (check on push; tagged release building the zip and
+**Lead** lead-quality · **Needs** O8 · The owner plays on The Forge: find out how a system from a private repository is installed there, and which v14 builds it offers · Finish `.github/workflows` (check on push; tagged release building the zip and
 manifest with correct `manifest`/`download` URLs); versioning policy; no auto-commits (D17).
 
 ### WP-053 · Legacy world conversion and rehearsal

@@ -18,7 +18,10 @@ quickly, say so, recover alone, and never leave a player looking at an old state
 - `client/game.mjs:470-538`: after a noticed drop it tries 10 times, about 0.5 s apart, then leaves for an error page, and only F5 helps.
 - A drop under 5 s reconnects **without** reloading, and what was missed in between never arrives (observed in WP-013).
 
-Not known: what cut the owner's connections, and whether v11 had the same values.
+The owner, 2026-12-22: the game runs on **The Forge**, and the page "just stopped responding", with no red message. So core never saw a
+disconnect, which fits the silent death above.
+
+Not known: what cut the owner's connections, whether v11 had the same values, and which values The Forge uses.
 
 ## Approach to verify first
 
