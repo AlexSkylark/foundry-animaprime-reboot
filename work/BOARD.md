@@ -59,10 +59,10 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 | --- | --- | --- | --- | --- |
 | 030 | Design system from proofs | interface | done | [WP-030](packages/WP-030-design-system.md); gap proposals pre-approved; not yet seen on a screen |
 | 031 | Shared components | interface | gate | [WP-031](packages/WP-031-shared-components.md); seen in Foundry; `game["animaprime-reboot"].gallery()` |
-| 032 | Character sheet | interface | blocked: 031, 014 |  |
-| 033 | Adversity, ally, vehicle sheets | interface | blocked: 031 |  |
-| 034 | Goal sheet | interface | blocked: 031 |  |
-| 035 | Item sheets | interface | blocked: 031 | Script editor after 018 |
+| 032 | Character sheet | interface | in progress | [WP-032](packages/WP-032-character-sheet.md) |
+| 033 | Adversity, ally, vehicle sheets | interface | blocked: 032 |  |
+| 034 | Goal sheet | interface | blocked: 032 (loading of windows) |  |
+| 035 | Item sheets | interface | blocked: 032 (loading of windows) | Script editor after 018 |
 | 036 | Combat tracker | interface | blocked: 016 |  |
 | 037 | Roll dialogs | interface | blocked: 014 |  |
 | 038 | Chat cards | interface | blocked: 015, 031 |  |
