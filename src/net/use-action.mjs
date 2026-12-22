@@ -144,7 +144,9 @@ function mayAimAt(user, { hidden, parent: scene }) {
   if (user.isGM) return true;
   if (hidden) return false;
   if (scene.active || scene.testUserPermission(user, "LIMITED")) return true;
-  return user.viewedScene === scene.id && scene.tokens.some((token) => token.testUserPermission(user, "OBSERVER"));
+  // Foundry calls everybody the owner of a token that has no actor.
+  const isTheirs = (token) => Boolean(token.actor) && token.testUserPermission(user, "OBSERVER");
+  return user.viewedScene === scene.id && scene.tokens.some(isTheirs);
 }
 
 /**

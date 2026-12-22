@@ -488,6 +488,13 @@ describe("refusing to use a card", () => {
       await expectRefusal(strike(), TEXTS.Query.NotFound);
     });
 
+    it("where only a token without an actor stands, which Foundry calls everybody's own", async () => {
+      PLAYER.viewedScene = "cellar";
+      scenes.cellar.tokens.push({ actor: null, testUserPermission: () => true });
+      await expectRefusal(strike(), TEXTS.Query.NotFound);
+      expect(writes).toEqual([]);
+    });
+
     it("with the permission of the scene, whatever is in view", async () => {
       scenes.cellar.viewers.push("player");
       await expect(strike()).resolves.toBeTruthy();
