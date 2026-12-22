@@ -66,7 +66,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 | 036 | Combat tracker | interface | blocked: 016 |  |
 | 037 | Roll dialogs | interface | blocked: 014 |  |
 | 038 | Chat cards | interface | blocked: 015, 031 |  |
-| 039 | Cards on the hotbar, row of basic actions | interface | in progress | [WP-039](packages/WP-039-hotbar-actions.md) |
+| 039 | Cards on the hotbar, row of basic actions | interface | in progress | [WP-039](packages/WP-039-hotbar-actions.md); built (`abd7cad`), not yet seen in Foundry (M1–M10) |
 | 040 | GM tools | interface | blocked: 014 |  |
 | 041 | Settings and localization completion | interface | blocked: Phase 3 |  |
 | 042 | Visual script editor | interface | blocked: 022, 031 |  |
