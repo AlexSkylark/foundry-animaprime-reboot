@@ -22,12 +22,12 @@ export class FightModel extends TypeDataModel {
         acting: new StringField({ required: true, nullable: true, blank: false, initial: null }),
         acted: new ArrayField(id()),
         started: new ArrayField(id()),
+        joined: new ArrayField(id()),
       }),
-      /**
-       * The units that take part. Only a GM lets one in or takes one out. A player can add and delete the combatants of
-       * their own units, and make a token stand for another being: none of that gives a second turn or frees from the first.
-       */
+      /** Who takes part: the `Roster` of rules/roster.mjs. */
       members: new ArrayField(id()),
+      tokens: new ArrayField(new SchemaField({ token: id(), unit: id() })),
+      entered: new ArrayField(id()),
       /** Each use of a card with a limit, see `CardUse` in rules/use-limits.mjs. */
       uses: new ArrayField(new SchemaField({ item: id(), round: count(), turn: id() })),
       /**

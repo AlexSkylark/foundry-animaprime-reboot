@@ -16,6 +16,10 @@ import { GAIN, MANEUVER_DICE, MANEUVER_STYLES } from "../rules/maneuver.mjs";
 import { SKILL_DIFFICULTIES } from "../rules/skill.mjs";
 import {
   ACHIEVEMENT_DICE,
+  GIVEN,
+  LONGEST_NOTES,
+  MOST_NOTES,
+  MOST_SCRIPT_ROLLS,
   MOST_TARGETS,
   SKIPPED,
   STRIKE_DICE,
@@ -69,8 +73,11 @@ const diceCounts = (kinds) =>
 /** How many of them were not rolled. */
 const unrolled = () => optional({ min: 0, validate: atMost(MAX_POOL_DICE) });
 
-/** `pending` waits for a reroll or the commit, and has changed nothing but what the roll cost. */
-export const CARD_STATES = /** @type {const} */ (["pending", "committed", "cancelled"]);
+/**
+ * `choosing`: the charge is paid and the script ran as far as it does before the roll; the card waits for the player to
+ * choose dice. `pending`: it waits for a reroll or the commit, and has changed nothing but what the roll cost.
+ */
+export const CARD_STATES = /** @type {const} */ (["choosing", "pending", "committed", "cancelled"]);
 
 /** The world actor of a linked token. It finds the being when that token is gone; a copy is gone with its token. */
 const worldActor = () => new DocumentUUIDField({ required: false, nullable: false, initial: undefined });
@@ -97,6 +104,8 @@ class CardModel extends TypeDataModel {
   }
 }
 
+const lengthOf = (notes) => notes.reduce((sum, { text: words }) => sum + words.length, 0);
+
 /** A card that was played. Its texts are read from it when shown; the name is kept in case it is deleted. */
 const played = () => ({ item: new DocumentUUIDField(), name: text() });
 
@@ -122,6 +131,35 @@ class ActionCardModel extends PlayedCardModel {
       raisesFallen: new BooleanField({ required: false, initial: undefined }),
       /** The boost it was played with. */
       boost: new SchemaField(played(), { nullable: true, initial: null }),
+      /** The script has something to do once the result is applied. Missing when it has not. */
+      scripted: new BooleanField({ required: false, initial: undefined }),
+      /**
+       * Everybody aimed at: until the dice are chosen, and of a maneuver with a script also after, for the maneuver itself
+       * knows only the target of its style.
+       */
+      aimed: listOf(new SchemaField(being()), MOST_TARGETS),
+      /** What the script gave the roll, a number for each target. null once it is rolled, for then it is in the record. */
+      given: new SchemaField(Object.fromEntries(GIVEN.map((id) => [id, listOf(integer(), MOST_TARGETS)])), {
+        nullable: true,
+        initial: null,
+      }),
+      /** What the script says; `target` is a place among those aimed at. */
+      notes: listOf(
+        new SchemaField({
+          text: text(),
+          target: integer({ nullable: true, min: 0, initial: null }),
+        }),
+        MOST_NOTES,
+        { validate: (notes) => notes.length <= MOST_NOTES && lengthOf(notes) <= LONGEST_NOTES },
+      ),
+      /** Dice the script rolled for itself. */
+      scriptDice: listOf(
+        new SchemaField({
+          sides: integer({ min: 1, initial: 6 }),
+          faces: listOf(integer({ min: 1, initial: 1 }), MAX_POOL_DICE),
+        }),
+        MOST_SCRIPT_ROLLS,
+      ),
     };
   }
 }

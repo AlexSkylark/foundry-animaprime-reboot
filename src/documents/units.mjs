@@ -145,7 +145,7 @@ export function distinctUnits(units) {
 
 /**
  * The running fights a unit takes part in, hidden or not. On which scene, or whether anybody looks at them, does not
- * matter. Nor does whether it has a combatant: a GM decides who takes part (`members` in src/data/combat-models.mjs).
+ * matter. Nor does whether it has a combatant: who takes part is on record (rules/roster.mjs).
  */
 export const fightsOf = ({ id }) =>
   game.combats.contents.filter(({ system }) => system.hasBegun && system.members.includes(id));
@@ -163,8 +163,8 @@ export const isFallen = (unit) =>
 
 /**
  * The fighters of a combat, as the turn order wants them: one per being, however many combatants it has. It is hidden
- * only when all of them are, and defeated when any is marked. Goals do not take turns, nor does who came into a running
- * fight without a GM.
+ * only when all of them are, and defeated when any is marked. Goals do not take turns, nor does who
+ * is not on record as taking part.
  * @param {Combat} combat
  * @returns {import("../rules/turn-order.mjs").TurnUnit[]}
  */

@@ -18,6 +18,7 @@
  *   `chargeDice`, `actionDice`, `wounds`, `counter`, `progressDice`, `completed`… Only those the being has.
  * @property {Record<string, true|number>} conditions  From `conditionsOf`.
  * @property {number} [maxWounds]
+ * @property {number} [maxFocus]
  * @property {number} [defense]     Its own, without conditions.
  * @property {number} [powerScale]
  * @property {{ name: string, rating: number }[]} [resistances]
@@ -97,6 +98,14 @@ export function checkAction({ card, owner, targets }) {
   if (card.type === "maneuver") return null;
   return checkTargets(card, targets) ?? fallenRefusal(card, targets);
 }
+
+/**
+ * What speaks against the targets of a card for its script, which does nothing to a completed goal or the knocked out.
+ * `checkAction` has said the same of all but maneuvers.
+ * @returns {Notice|null}
+ */
+export const checkAimed = ({ card, targets }) =>
+  checkTargets({ ...card, type: "" }, targets) ?? fallenRefusal(card, targets);
 
 /** @returns {Notice|null} */
 function checkTargets(card, targets) {

@@ -17,6 +17,15 @@ export const ACHIEVEMENT_DICE = DIE_KINDS.filter((kind) => !["threat", "conditio
 /** Most targets a card records. A limit against damaged or malicious requests, far above anything in play. */
 export const MOST_TARGETS = 100;
 
+/** What a script may give a roll; the ids of `ROLL_CHANGES` in src/scripting/registry.mjs, which players do not load. */
+export const GIVEN = /** @type {const} */ (["dice", "modifier", "ignoredResistance", "extraWounds", "abilityFactor"]);
+
+/** Most notes of scripts on one card, and their characters together. The rest is left out. */
+export const MOST_NOTES = 10;
+export const LONGEST_NOTES = 1000;
+/** Most times scripts roll dice of their own for one card. The rest counts, but is not kept. */
+export const MOST_SCRIPT_ROLLS = 20;
+
 /**
  * Why somebody took nothing of a committed roll. Written down only then, as `skipped`.
  * @typedef {typeof SKIPPED[number]} Skipped

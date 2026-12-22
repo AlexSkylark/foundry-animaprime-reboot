@@ -9,6 +9,47 @@
     "additionalEffect": "",
     "cost": 1,
     "basic": true,
+    "script": {
+      "version": 1,
+      "requirements": [
+        {
+          "type": "require",
+          "test": {
+            "type": "compare",
+            "left": {
+              "type": "targetCount"
+            },
+            "operator": "equal",
+            "right": {
+              "type": "number",
+              "number": 1
+            }
+          },
+          "message": "This ACTION needs a single target!"
+        },
+        {
+          "type": "require",
+          "test": {
+            "type": "isOnSide",
+            "who": "target"
+          },
+          "message": "This ACTION needs a friendly unit!"
+        }
+      ],
+      "before": [],
+      "after": [
+        {
+          "type": "changePool",
+          "who": "target",
+          "change": "add",
+          "amount": {
+            "type": "number",
+            "number": 1
+          },
+          "pool": "edge"
+        }
+      ]
+    },
     "scriptValidations": "",
     "scriptBeforeResolve": "",
     "scriptAfterResolve": "",

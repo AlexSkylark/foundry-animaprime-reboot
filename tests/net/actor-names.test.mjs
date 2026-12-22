@@ -47,17 +47,35 @@ describe("renaming the tokens of an actor", () => {
   }
   const namesOf = (...tokens) => tokens.map(({ name }) => name);
 
-  it("reaches those of a linked actor on every scene, and its prototype, in one write", async () => {
-    const ana = addActor("Ana");
+  it("reaches every token linked to the actor, a name of its own included, and its prototype, in one write", async () => {
+    const ana = addActor("Ana", { prototypeToken: { name: "Stranger", actorLink: true } });
     const tokens = [addToken(one, "Ana", ana), addToken(two, "Ana (hurt)", ana), addToken(two, "Hero", ana)];
     const other = addToken(one, "Ana ", addActor("Other"));
     // Foundry shows such a token while one is dragged, and it is on no scene.
     addToken(two, "Ana (drag)", ana).isPreview = true;
     await rename(ana, "Eva");
-    expect(namesOf(...tokens, other)).toEqual(["Eva", "Eva (hurt)", "Hero", "Ana "]);
+    expect(namesOf(...tokens, other)).toEqual(["Eva", "Eva", "Eva", "Ana "]);
     expect(ana.prototypeToken.name).toBe("Eva");
-    expect(world.requests[0].flatMap(({ updates }) => updates)).toHaveLength(3);
+    expect(world.requests[0].flatMap(({ updates }) => updates)).toHaveLength(4);
     expect(world.requests).toHaveLength(1);
+  });
+
+  it("asks each whether it is linked: tokens and prototype of one actor may differ", async () => {
+    const names = async (isLinked) => {
+      const ana = addActor("Ana", { prototypeToken: { name: "Masked", actorLink: !isLinked } });
+      const linked = addToken(one, "Masked", ana, { actorLink: isLinked });
+      await rename(ana, "Eva");
+      return [linked.name, ana.prototypeToken.name];
+    };
+    expect(await names(true)).toEqual(["Eva", "Masked"]);
+    expect(await names(false)).toEqual(["Masked", "Eva"]);
+  });
+
+  it("leaves alone what a linked token still has from a time when it was not", async () => {
+    const ana = addActor("Ana");
+    const token = addToken(one, "Masked", ana, { delta: { name: "Masked" } });
+    await rename(ana, "Eva");
+    expect([token.name, token.delta.name]).toEqual(["Eva", "Masked"]);
   });
 
   it("reaches the copies of an adversity, and the name of its own that Foundry gave each for its sheet", async () => {
@@ -137,7 +155,7 @@ describe("renaming the tokens of an actor", () => {
         copyOf.replace("$&", () => "Goblin $&"),
         { prototypeToken: { name: "Goblin $&" } },
       );
-      const token = addToken(one, "Goblin $& (2)", copy);
+      const token = addToken(one, "Goblin $& (2)", copy, { actorLink: false });
       await rename(copy, "Orc");
       const expected = follows ? ["Orc (2)", "Orc"] : ["Goblin $& (2)", "Goblin $&"];
       expect([token.name, copy.prototypeToken.name]).toEqual(expected);
@@ -158,6 +176,7 @@ describe("renaming the tokens of an actor", () => {
     const [a, b, c] = [goblin, goblin, addActor("Goblin's friend")].map((actor, i) =>
       addToken(one, `Goblin (${i})`, actor, { actorLink: false }),
     );
+    const linked = addToken(one, "Goblin (3)", goblin);
     const fight = { id: "f", combatants: [] };
     const add = (id, token, name) => {
       const document = Object.create(a, { token: { value: token } });
@@ -167,10 +186,13 @@ describe("renaming the tokens of an actor", () => {
       fight.combatants.push(document);
       return document;
     };
-    const combatants = [add("1", a, "Goblin (0)"), add("2", b, undefined), add("3", c, "Goblin (2)")];
+    const combatants = [
+      ...[add("1", a, "Goblin (0)"), add("2", b, undefined), add("3", c, "Goblin (2)"), add("4", a, "Masked")],
+      ...[add("5", linked, "Masked"), add("6", linked, undefined)],
+    ];
     globalThis.game.combats.contents.push(fight);
     await rename(goblin, "Orc");
-    expect(namesOf(...combatants)).toEqual(["Orc (0)", undefined, "Goblin (2)"]);
+    expect(namesOf(...combatants)).toEqual(["Orc (0)", undefined, "Goblin (2)", "Masked", "Orc", undefined]);
   });
 
   it("is refused to a player, and for what is no actor or no name", async () => {
