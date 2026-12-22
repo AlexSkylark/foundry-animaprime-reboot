@@ -40,7 +40,7 @@ const WINDOWS = {
     code: ["character-sheet", "hotbar-row", "options-dialog", "placeholder-sheet"],
     styles: ["unit-sheet", "hotbar-row", "options-dialog", "placeholder-sheet"],
   },
-  office: { code: ["gallery"], styles: ["gallery"] },
+  office: { code: ["gallery", "script-editor"], styles: ["gallery", "script-editor"] },
 };
 
 const STATIC_DIRS = ["templates", "lang", "assets"];

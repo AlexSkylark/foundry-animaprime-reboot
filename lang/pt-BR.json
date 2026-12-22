@@ -734,6 +734,182 @@
         "larger": "maior"
       }
     },
+    "ScriptEditor": {
+      "Title": "Automação: {name}",
+      "Close": "Fechar",
+      "Save": "Salvar automação",
+      "Stored": "A automação de {name} foi salva.",
+      "StoredFaulty": "A automação de {name} foi salva, mas tem problemas. A carta não pode ser usada até você corrigi-los.",
+      "NotStored": "A automação não foi salva. Ela continua aberta aqui; copie os blocos ou tente de novo.",
+      "OnlyGM": "Só o Mestre vê esta janela.",
+      "ReadOnly": "Só para leitura: esta carta está num compêndio trancado.",
+      "AskClose": "Há mudanças que não foram salvas. Fechar e perder essas mudanças?",
+      "Discard": "Fechar sem salvar",
+      "GoOn": "Continuar editando",
+      "Palette": "O que dá para pôr na carta",
+      "Script": "A automação desta carta",
+      "Taken": "A automação foi mudada em outro lugar e está atualizada aqui.",
+      "Conflict": "A automação desta carta foi mudada em outro lugar enquanto você editava. Com qual delas quer continuar? Dá para desfazer a escolha até salvar.",
+      "TakeTheirs": "Usar a do outro lugar",
+      "KeepMine": "Continuar com a minha",
+      "StartAgain": "Começar uma automação nova",
+      "InWords": "Em palavras",
+      "DoesNothing": "Esta carta não faz nada sozinha.",
+      "NoWords": "{slot}: corrija os problemas para ler isto em palavras.",
+      "Actions": "O que fazer com o bloco escolhido",
+      "NoProblem": "Nenhum problema na automação.",
+      "Problems": "Problemas: {count}. A carta não pode ser usada até você corrigi-los.",
+      "NextProblem": "Ir ao próximo problema",
+      "ProblemAt": "{name}: {reason}",
+      "Repair": "Corrigir",
+      "Search": "Procurar",
+      "NothingFound": "Nada encontrado.",
+      "Tab": {
+        "blocks": "Blocos",
+        "examples": "Exemplos"
+      },
+      "AddingTo": "O próximo bloco vai para: {place}",
+      "ExamplePlace": "Um exemplo entra no fim do que a carta já faz. Depois é só trocar os números.",
+      "GoesTo": "Vai para: {place}",
+      "AddBlock": "Adicionar bloco",
+      "AddTo": "Adicionar bloco em: {place}",
+      "AddCase": "Outro caso",
+      "DropCase": "Excluir este caso",
+      "AddTest": "Adicionar teste",
+      "TestOf": "Teste {number} de {count}",
+      "Without": "Tirar: {name}",
+      "Kind": {
+        "value": "{name}: de onde vem o número",
+        "test": "{name}: o que testar"
+      },
+      "Grip": "{label}, bloco {number} de {count}",
+      "Unknown": "Bloco desconhecido",
+      "IntoItself": "Um bloco não pode ir para dentro dele mesmo.",
+      "Moved": "Bloco movido para: {place}.",
+      "Copied": "Bloco copiado. Você pode colá-lo também em outra carta.",
+      "Removed": "Bloco excluído.",
+      "ExampleAdded": "Exemplo adicionado.",
+      "Undone": "Desfeito.",
+      "Redone": "Refeito.",
+      "Do": {
+        "undo": "Desfazer",
+        "redo": "Refazer",
+        "up": "Subir",
+        "down": "Descer",
+        "in": "Pôr no bloco acima",
+        "out": "Tirar de dentro",
+        "duplicate": "Duplicar",
+        "copy": "Copiar",
+        "paste": "Colar",
+        "remove": "Excluir"
+      },
+      "Group": {
+        "effect": "Efeitos",
+        "flow": "Decisões e repetições",
+        "ask": "Só em Requisitos"
+      },
+      "SlotHint": {
+        "requirements": "o que é preciso para usar a carta",
+        "before": "muda os dados que serão rolados",
+        "after": "o que acontece com o resultado"
+      },
+      "SlotEmpty": {
+        "requirements": "Nada é exigido.",
+        "before": "Nada muda na rolagem.",
+        "after": "Nada acontece."
+      },
+      "Keys": {
+        "title": "Usar só o teclado",
+        "arrows": {
+          "key": "Setas",
+          "does": "Andar pelos blocos, com o foco na alça de um deles"
+        },
+        "move": {
+          "key": "Alt + setas",
+          "does": "Subir, descer, pôr no bloco acima (→) ou tirar de dentro (←)"
+        },
+        "add": {
+          "key": "Enter",
+          "does": "Escolher um bloco para pôr depois deste"
+        },
+        "remove": {
+          "key": "Delete",
+          "does": "Excluir o bloco"
+        },
+        "copy": {
+          "key": "Ctrl + C, X, V, D",
+          "does": "Copiar, recortar, colar, duplicar"
+        },
+        "undo": {
+          "key": "Ctrl + Z, Ctrl + Y",
+          "does": "Desfazer, refazer"
+        }
+      },
+      "About": {
+        "block": {
+          "if": "Faz uma coisa ou outra, conforme um teste. Os casos são olhados em ordem e só o primeiro verdadeiro vale; “Senão” é para quando nenhum é.",
+          "forEachTarget": "Repete o que está dentro uma vez para cada alvo da carta. Fora deste bloco, “alvo” é só o primeiro.",
+          "forEachUnit": "Repete o que está dentro para cada um de um grupo da luta, mesmo que não seja alvo. Os derrotados ficam de fora. Dentro dele, escolha “combatente em questão”.",
+          "repeat": "Faz o que está dentro tantas vezes quantas você disser.",
+          "stop": "Encerra esta parte aqui. O que já foi feito continua valendo.",
+          "require": "Só deixa usar a carta se o teste for verdadeiro. Senão, ela é recusada com a sua mensagem e nada é gasto.",
+          "changePool": "Dá, tira ou muda dados de golpe, carga, ameaça, foco, ferimentos e outros números de alguém. Curar é perder ferimentos.",
+          "addDice": "Dá dados de bônus à rolagem da carta, soma um número fixo ou ignora resistência. Dentro de “Para cada alvo”, vale para a rolagem contra aquele alvo.",
+          "rollDice": "Rola dados à parte, que não contam para a rolagem da carta. Depois você usa o total deles num teste ou numa quantidade.",
+          "changeCondition": "Dá ou tira uma condição, como Marcado ou Em Chamas.",
+          "disarmBoost": "O reforço que a unidade tinha preparado para a próxima ação é perdido.",
+          "note": "Mostra um texto seu no cartão do chat, para o que a mesa resolve na conversa."
+        },
+        "value": {
+          "number": "Um número fixo.",
+          "stat": "Quanto alguém tem agora: dados de golpe, carga, ferimentos, defesa e outros.",
+          "targetCount": "Quantos alvos a carta tem desta vez.",
+          "unitCount": "Quantos combatentes há num grupo, se quiser só os que têm uma condição. Quem usa a carta não conta entre os aliados, e os derrotados não contam.",
+          "round": "O número da rodada atual do combate.",
+          "conditionStrength": "A força da condição em alguém. Sem a condição, é 0.",
+          "roll": "Um resultado da rolagem desta carta, como os sucessos obtidos.",
+          "rollFaces": "Quantos dados da rolagem mostraram esta face ou uma maior.",
+          "dice": "A soma dos últimos dados rolados pelo bloco “Rolar dados”.",
+          "math": "Uma conta com dois números: somar, subtrair ou multiplicar.",
+          "divide": "Um número dividido por outro, arredondado para baixo: 7 por 2 dá 3.",
+          "pick": "O menor ou o maior de dois números. Serve para pôr um limite: o menor entre ferimentos e 3 nunca passa de 3."
+        },
+        "test": {
+          "compare": "Compara dois números: igual, maior, no mínimo e assim por diante.",
+          "hasCondition": "Se alguém tem uma condição agora.",
+          "isType": "Se alguém é personagem, adversidade, aliado, veículo ou objetivo.",
+          "isOnSide": "Se alguém luta do mesmo lado de quem usa a carta.",
+          "threatReads": "O que os jogadores leem da ameaça de alguém, de resguardado a totalmente aberto. Vale também para tudo que é pior.",
+          "roll": "Se o golpe acertou ou se o objetivo foi concluído.",
+          "all": "Verdadeiro só quando todos os testes dentro dele são.",
+          "any": "Verdadeiro quando pelo menos um dos testes dentro dele é.",
+          "not": "O contrário do teste dentro dele."
+        }
+      },
+      "Example": {
+        "bonusDice": "Dados de bônus contra cada alvo",
+        "bonusAgainst": "Bônus contra quem está Marcado",
+        "bonusPerWound": "Mais forte a cada ferimento",
+        "nearMiss": "O quase-acerto ainda dói",
+        "onHit": "Pressão ao acertar",
+        "condition": "Dar uma condição aos alvos",
+        "everyEnemy": "Ameaça em todos os inimigos",
+        "rally": "Animar os aliados",
+        "heal": "Curar um ferimento",
+        "drawback": "A carta cobra um preço",
+        "payFocus": "Pagar com foco",
+        "singleTarget": "Um único alvo",
+        "needsCondition": "Só contra quem está Marcado",
+        "lastBreath": "Último Suspiro",
+        "chance": "Deixar a sorte decidir"
+      },
+      "Refuse": {
+        "payFocus": "Você precisa de um dado de foco para usar esta carta.",
+        "singleTarget": "Esta carta precisa de um único alvo.",
+        "needsCondition": "O alvo precisa estar Marcado.",
+        "lastBreath": "Esta carta só pode ser usada no último suspiro."
+      }
+    },
     "Component": {
       "Pool": {
         "focus": "Dados de Foco",

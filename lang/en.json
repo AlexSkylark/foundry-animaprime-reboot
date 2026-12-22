@@ -734,6 +734,182 @@
         "larger": "larger"
       }
     },
+    "ScriptEditor": {
+      "Title": "Automation: {name}",
+      "Close": "Close",
+      "Save": "Save automation",
+      "Stored": "The automation of {name} was saved.",
+      "StoredFaulty": "The automation of {name} was saved, but it has problems. The card cannot be used until you fix them.",
+      "NotStored": "The automation was not saved. It is still open here; copy the blocks or try again.",
+      "OnlyGM": "Only the Gamemaster sees this window.",
+      "ReadOnly": "Read only: this card is in a locked compendium.",
+      "AskClose": "There are changes that were not saved. Close and lose them?",
+      "Discard": "Close without saving",
+      "GoOn": "Keep editing",
+      "Palette": "What can be put on the card",
+      "Script": "The automation of this card",
+      "Taken": "The automation was changed elsewhere and is up to date here.",
+      "Conflict": "The automation of this card was changed elsewhere while you were editing. Which one do you want to go on with? You can undo the choice until you save.",
+      "TakeTheirs": "Use the other one",
+      "KeepMine": "Go on with mine",
+      "StartAgain": "Start a new automation",
+      "InWords": "In words",
+      "DoesNothing": "This card does nothing by itself.",
+      "NoWords": "{slot}: fix the problems to read this in words.",
+      "Actions": "What to do with the chosen block",
+      "NoProblem": "No problems in the automation.",
+      "Problems": "Problems: {count}. The card cannot be used until you fix them.",
+      "NextProblem": "Go to the next problem",
+      "ProblemAt": "{name}: {reason}",
+      "Repair": "Fix",
+      "Search": "Search",
+      "NothingFound": "Nothing found.",
+      "Tab": {
+        "blocks": "Blocks",
+        "examples": "Examples"
+      },
+      "AddingTo": "The next block goes to: {place}",
+      "ExamplePlace": "An example is added after what the card already does. Then just change the numbers.",
+      "GoesTo": "Goes to: {place}",
+      "AddBlock": "Add block",
+      "AddTo": "Add a block to: {place}",
+      "AddCase": "Another case",
+      "DropCase": "Delete this case",
+      "AddTest": "Add a test",
+      "TestOf": "Test {number} of {count}",
+      "Without": "Take out: {name}",
+      "Kind": {
+        "value": "{name}: where the number comes from",
+        "test": "{name}: what to test"
+      },
+      "Grip": "{label}, block {number} of {count}",
+      "Unknown": "Unknown block",
+      "IntoItself": "A block cannot go into itself.",
+      "Moved": "Block moved to: {place}.",
+      "Copied": "Block copied. You can paste it into another card too.",
+      "Removed": "Block deleted.",
+      "ExampleAdded": "Example added.",
+      "Undone": "Undone.",
+      "Redone": "Done again.",
+      "Do": {
+        "undo": "Undo",
+        "redo": "Redo",
+        "up": "Move up",
+        "down": "Move down",
+        "in": "Into the block above",
+        "out": "Take out",
+        "duplicate": "Duplicate",
+        "copy": "Copy",
+        "paste": "Paste",
+        "remove": "Delete"
+      },
+      "Group": {
+        "effect": "Effects",
+        "flow": "Decisions and repetition",
+        "ask": "Only in Requirements"
+      },
+      "SlotHint": {
+        "requirements": "what it takes to use the card",
+        "before": "changes the dice to be rolled",
+        "after": "what happens with the result"
+      },
+      "SlotEmpty": {
+        "requirements": "Nothing is required.",
+        "before": "Nothing changes the roll.",
+        "after": "Nothing happens."
+      },
+      "Keys": {
+        "title": "Using only the keyboard",
+        "arrows": {
+          "key": "Arrows",
+          "does": "Walk through the blocks, with the focus on the handle of one"
+        },
+        "move": {
+          "key": "Alt + arrows",
+          "does": "Move up, down, into the block above (→) or out (←)"
+        },
+        "add": {
+          "key": "Enter",
+          "does": "Choose a block to put after this one"
+        },
+        "remove": {
+          "key": "Delete",
+          "does": "Delete the block"
+        },
+        "copy": {
+          "key": "Ctrl + C, X, V, D",
+          "does": "Copy, cut, paste, duplicate"
+        },
+        "undo": {
+          "key": "Ctrl + Z, Ctrl + Y",
+          "does": "Undo, redo"
+        }
+      },
+      "About": {
+        "block": {
+          "if": "Does one thing or another, depending on a test. The cases are looked at in order and only the first true one counts; “Otherwise” is for when none is.",
+          "forEachTarget": "Repeats what is inside once for each target of the card. Outside this block, “target” is only the first one.",
+          "forEachUnit": "Repeats what is inside for each one of a group in the fight, target or not. The defeated are left out. Inside it, choose “unit in question”.",
+          "repeat": "Does what is inside as many times as you say.",
+          "stop": "Ends this part here. What was already done stays.",
+          "require": "The card can be used only if the test is true. Otherwise it is refused with your message, and nothing is spent.",
+          "changePool": "Gives, takes or sets somebody's strike, charge, threat and focus dice, wounds and other numbers. Healing is losing wounds.",
+          "addDice": "Gives the card's roll bonus dice, adds a fixed number or ignores resistance. Inside “For each target”, it is for the roll against that target.",
+          "rollDice": "Rolls dice apart, which do not count for the card's roll. Then use their total in a test or an amount.",
+          "changeCondition": "Gives or takes a condition, such as Marked or Burning.",
+          "disarmBoost": "The boost the unit had ready for its next action is lost.",
+          "note": "Shows a text of yours on the chat card, for what the table settles by talking."
+        },
+        "value": {
+          "number": "A fixed number.",
+          "stat": "How much somebody has now: strike dice, charge, wounds, defense and others.",
+          "targetCount": "How many targets the card has this time.",
+          "unitCount": "How many units are in a group, or only those with a condition. Whoever uses the card is not counted among the allies, and the defeated are not counted.",
+          "round": "The number of the current round of the fight.",
+          "conditionStrength": "The strength of the condition on somebody. Without the condition it is 0.",
+          "roll": "A result of this card's roll, such as the successes rolled.",
+          "rollFaces": "How many dice of the roll showed this face or a higher one.",
+          "dice": "The sum of the last dice rolled by the block “Roll dice”.",
+          "math": "A sum with two numbers: add, subtract or multiply.",
+          "divide": "One number divided by another, rounded down: 7 by 2 is 3.",
+          "pick": "The smaller or the larger of two numbers. Good for a limit: the smaller of wounds and 3 is never more than 3."
+        },
+        "test": {
+          "compare": "Compares two numbers: equal, more, at least and so on.",
+          "hasCondition": "Whether somebody has a condition now.",
+          "isType": "Whether somebody is a character, adversity, ally, vehicle or goal.",
+          "isOnSide": "Whether somebody fights on the same side as whoever uses the card.",
+          "threatReads": "What the players read of somebody's threat, from guarded to fatal opening. True for everything worse as well.",
+          "roll": "Whether the strike hit or the goal was completed.",
+          "all": "True only when all the tests in it are.",
+          "any": "True when at least one of the tests in it is.",
+          "not": "The opposite of the test in it."
+        }
+      },
+      "Example": {
+        "bonusDice": "Bonus dice against each target",
+        "bonusAgainst": "Bonus against the Marked",
+        "bonusPerWound": "Stronger with each wound",
+        "nearMiss": "A near miss still hurts",
+        "onHit": "Pressure on a hit",
+        "condition": "Give the targets a condition",
+        "everyEnemy": "Threat on every enemy",
+        "rally": "Rally the allies",
+        "heal": "Heal a wound",
+        "drawback": "The card takes its price",
+        "payFocus": "Pay with focus",
+        "singleTarget": "A single target",
+        "needsCondition": "Only against the Marked",
+        "lastBreath": "Last Breath",
+        "chance": "Let luck decide"
+      },
+      "Refuse": {
+        "payFocus": "You need a focus die to use this card.",
+        "singleTarget": "This card needs a single target.",
+        "needsCondition": "The target must be Marked.",
+        "lastBreath": "This card can only be used at the last breath."
+      }
+    },
     "Component": {
       "Pool": {
         "focus": "Focus Dice",

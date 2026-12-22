@@ -1,0 +1,342 @@
+/**
+ * What the templates of the script editor draw. Pure: `say` is `game.i18n.localize`, which leaves the `{places}` of a text
+ * as they are when it gets no data.
+ *
+ * A block is drawn as its own sentence: the `summary` of its entry in the registry, with a control at the place of each
+ * field. The blocks inside follow below. So a block added to the registry needs no line here.
+ */
+import { BLOCKS, LIMITS, PHRASES, SLOTS, defaultOf, isOffered, matters } from "../scripting/registry.mjs";
+import { summarize } from "../scripting/summarize.mjs";
+import { validateScript } from "../scripting/validate.mjs";
+import {
+  ENTRIES,
+  asList,
+  canRepair,
+  entryOf,
+  fieldAt,
+  isRecord,
+  isWithin,
+  nearest,
+  placeOf,
+  read,
+  spotAt,
+} from "./script-tree.mjs";
+
+const KEY = "ANIMAPRIME.ScriptEditor.";
+
+/** @typedef {import("./script-tree.mjs").Path} Path */
+
+/** As it stands in an attribute of the page. */
+export const pathText = (path) => JSON.stringify(path);
+
+/** The slots to show: those the card has, and one it lacks but that holds blocks, so that they can be taken out. */
+export const slotsFor = (script, actionType) =>
+  Object.values(SLOTS).filter((slot) => isOffered(slot, { actionType }) || asList(script?.[slot.id]).length);
+
+/** Whether there are slots to show at all. */
+export const isReadable = (script) => isRecord(script) && script.version === 1;
+
+const holdsBlocks = ({ kind }) => kind === "blocks" || kind === "branches";
+const capital = (text) => text.replace(/^\s*\p{L}/u, (letter) => letter.toUpperCase());
+
+/** How the list at a path is called: its slot, or the block around it. */
+export function placeName(script, list, say) {
+  if (list.length === 1) return say(SLOTS[list[0]].label);
+  const block = nearest(script, list.slice(0, -1));
+  const name = say(BLOCKS[read(script, block).type].label);
+  const { label, optional } = fieldAt(script, list);
+  return optional ? `${name} › ${say(label)}` : name;
+}
+
+/* -------------------------------------------- */
+/*  The script                                  */
+/* -------------------------------------------- */
+
+/**
+ * @param {object} input
+ * @param {import("./script-tree.mjs").Script} input.script
+ * @param {string} [input.actionType]
+ * @param {boolean} input.canEdit
+ * @param {(key: string, data?: object) => string} say
+ */
+export function scriptView({ script, actionType, canEdit }, say) {
+  const problems = validateScript(script, { actionType });
+  if (!isReadable(script)) return { unreadable: problems.map(({ reason }) => say(reason)), canEdit };
+
+  /** Those not shown yet. Blocks are drawn from the inside out, so each problem stands at the innermost one. */
+  let open = problems.map((problem) => ({ ...problem, at: pathText(problem.path) }));
+  const faulty = new Set(open.map(({ at }) => at));
+  const take = (path) => {
+    const taken = open.filter((problem) => isWithin(problem.path, path));
+    open = open.filter((problem) => !taken.includes(problem));
+    return taken.map((problem) => {
+      const field = fieldAt(script, problem.path);
+      const isInside = problem.path.length > path.length;
+      const name = isInside && (field?.label ? say(field.label) : problem.path.at(-1));
+      const reason = say(problem.reason);
+      return {
+        text: name ? say(`${KEY}ProblemAt`, { name, reason }) : reason,
+        repair: canEdit && canRepair(script, problem) ? pathText(problem.path) : "",
+        reason: problem.reason,
+      };
+    });
+  };
+
+  /** What every control has: where it writes, its spoken name, whether something is wrong with it. */
+  const base = (path, label) => {
+    const at = pathText(path);
+    return { path: at, label, isFaulty: faulty.has(at), isOff: !canEdit };
+  };
+
+  /** Options that fit here, and the one that is chosen even if it does not. */
+  const choices = (offered, chosen, all) => {
+    const known = all.find(({ id }) => id === chosen);
+    const extra = offered.includes(known)
+      ? []
+      : [{ id: chosen, label: known ? say(known.label) : String(chosen ?? "") }];
+    const fitting = offered.map(({ id, label }) => ({ id, label: say(label) }));
+    return [...extra, ...fitting].map((option) => ({ ...option, isChosen: option.id === chosen }));
+  };
+
+  /** One text of the registry with the controls of `fields` in it. Blocks inside are left out, they follow below. */
+  const sentence = (key, fields, record, path, trail) =>
+    say(key)
+      .split(/\{(\w+)\}/)
+      .flatMap((piece, i) => {
+        if (i % 2 === 0) return piece ? [{ text: piece }] : [];
+        const field = fields.find(({ name }) => name === piece);
+        return field && !holdsBlocks(field) ? control(field, record, path, trail) : [];
+      });
+
+  const control = (field, record, outer, trail) => {
+    const { name, kind, clause, optional, initial, options } = field;
+    if (!matters(field, record)) return [];
+    const path = [...outer, name];
+    const word = say(field.label);
+    const label = trail ? `${trail}, ${word}` : word;
+    const isMissing = !Object.hasOwn(record, name);
+    const isAsked = optional && initial === null;
+    if (isAsked && isMissing) return canEdit ? [{ add: { ...base(path, label), word } }] : [];
+    if (clause) {
+      const drop = isAsked && canEdit ? [{ drop: base(path, say(`${KEY}Without`, { name: word })) }] : [];
+      const plain = { ...field, clause: undefined, initial: undefined };
+      return [...sentence(clause, [plain], record, outer, trail), ...drop];
+    }
+    const place = placeOf(script, path, actionType);
+    const value = isMissing && optional ? defaultOf(field, place) : record[name];
+    switch (kind) {
+      case "choice": {
+        const offered = options.filter((option) => isOffered(option, place));
+        return [{ select: { ...base(path, label), options: choices(offered, value, options) } }];
+      }
+      case "number":
+        return [
+          { number: { ...base(path, label), value: typeof value === "number" ? value : "", most: LIMITS.number } },
+        ];
+      case "text":
+        return [{ area: { ...base(path, label), value: String(value ?? ""), most: LIMITS.text } }];
+      case "tests":
+        return tests(asList(value), path, trail, record.type);
+      default:
+        return [node(kind, value, path, label)];
+    }
+  };
+
+  const node = (kind, value, path, label) => {
+    const entry = entryOf(kind, value);
+    const place = placeOf(script, path, actionType);
+    const all = Object.values(ENTRIES[kind]);
+    const offered = all.filter((each) => isOffered(each, place));
+    const parts = entry
+      ? sentence(entry.summary, entry.fields, value, path, label)
+      : [{ text: value === undefined ? "" : JSON.stringify(value) }];
+    return {
+      node: {
+        about: entry ? pathText([kind, entry.id]) : "",
+        isValue: kind === "value",
+        kinds: {
+          ...base(path, say(`${KEY}Kind.${kind}`, { name: label })),
+          kind,
+          options: choices(offered, entry?.id, all),
+        },
+        parts,
+      },
+    };
+  };
+
+  const tests = (list, path, trail, type) => {
+    const [, between] = say(ENTRIES.test[type].join).split(/\{\w+\}/);
+    const parts = list.flatMap((test, i) => {
+      const label = say(`${KEY}TestOf`, { number: i + 1, count: list.length });
+      const at = [...path, i];
+      const drop = canEdit && list.length > 1 ? [{ drop: base(at, say(`${KEY}Without`, { name: label })) }] : [];
+      return [...(i ? [{ text: between }] : []), node("test", test, at, trail ? `${trail}, ${label}` : label), ...drop];
+    });
+    const more = { ...base(path, say(`${KEY}AddTest`)), word: between.trim() };
+    return canEdit ? [...parts, { more }] : parts;
+  };
+
+  const list = (path) => ({
+    path: pathText(path),
+    blocks: asList(read(script, path)).map((each, i, { length }) => block(each, [...path, i], length)),
+    canEdit,
+    add: say(`${KEY}AddTo`, { place: placeName(script, path, say) }),
+  });
+
+  /** What stands below one another in a block: sentences and lists of blocks. */
+  const rowsOf = (entry, value, path) => {
+    const parts = sentence(entry.summary, entry.fields, value, path, "");
+    const nested = entry.fields.filter(holdsBlocks).flatMap((field) => {
+      const at = [...path, field.name];
+      if (field.kind === "blocks") {
+        const heading = field.optional ? [{ parts: [{ text: say(field.label) }] }] : [];
+        return [...heading, { list: list(at) }];
+      }
+      const branches = asList(value[field.name]);
+      const rows = branches.flatMap((branch, i) => {
+        const inside = isRecord(branch) ? branch : {};
+        const words = sentence(i ? PHRASES.nextBranch : PHRASES.branch, field.fields, inside, [...at, i], "");
+        const drop = canEdit && branches.length > 1 ? [{ drop: base([...at, i], say(`${KEY}DropCase`)) }] : [];
+        const lists = field.fields.filter(({ kind }) => kind === "blocks");
+        return [
+          { parts: starting([...words, ...drop]) },
+          ...lists.map(({ name }) => ({ list: list([...at, i, name]) })),
+        ];
+      });
+      return canEdit ? [...rows, { more: { ...base(at, say(`${KEY}AddCase`)), word: say(`${KEY}AddCase`) } }] : rows;
+    });
+    return parts.length ? [{ parts: starting(parts) }, ...nested] : nested;
+  };
+
+  const block = (value, path, length) => {
+    const entry = entryOf("block", value);
+    const label = entry ? say(entry.label) : say(`${KEY}Unknown`);
+    const rows = entry ? rowsOf(entry, value, path) : [{ parts: [{ text: JSON.stringify(value) }] }];
+    const inside = rows.map((row) => row.list?.hasProblem || row.list?.blocks.some((each) => each.hasProblem));
+    const found = take(path);
+    return {
+      path: pathText(path),
+      group: entry ? groupOf(entry) : "unknown",
+      about: entry ? pathText(["block", entry.id]) : "",
+      label,
+      grip: say(`${KEY}Grip`, { label, number: path.at(-1) + 1, count: length }),
+      canEdit,
+      rows,
+      problems: found,
+      hasProblem: found.length > 0 || inside.includes(true),
+    };
+  };
+
+  const slots = slotsFor(script, actionType).map(({ id, label }) => ({
+    id,
+    label: say(label),
+    list: list([id]),
+    problems: take([id]),
+  }));
+  return { slots, others: take([]), canEdit };
+}
+
+/** The first word of a sentence, when it is no control. */
+const starting = ([first, ...rest]) => [first?.text ? { text: capital(first.text) } : first, ...rest].filter(Boolean);
+
+/* -------------------------------------------- */
+/*  What may be added                           */
+/* -------------------------------------------- */
+
+const GROUPS = ["effect", "flow", "ask"];
+
+/** What a block is for, by what it is: asking, deciding and repeating, or doing something. */
+export function groupOf({ slots, fields }) {
+  if (slots?.length === 1 && slots[0] === "requirements") return "ask";
+  return !fields.length || fields.some(holdsBlocks) ? "flow" : "effect";
+}
+
+const simple = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/** The items in whose name every word looked for is, or else those that have them in name or explanation. */
+function search(items, query) {
+  const words = simple(query).split(/\s+/);
+  const having = (textOf) => items.filter((item) => words.every((word) => simple(textOf(item)).includes(word)));
+  const named = having(({ label }) => label);
+  return named.length ? named : having(({ label, about }) => `${label} ${about}`);
+}
+
+/**
+ * Where a block of the palette goes: to the chosen spot or, when it does not fit there, to the end of the first slot in
+ * which it does. Null when this card has none.
+ * @returns {Path|null}
+ */
+export function targetOf(entry, script, at, actionType) {
+  const { list } = spotAt(script, at);
+  const fits = (slot) => isOffered(entry, { slot, actionType }) && isOffered(SLOTS[slot], { actionType });
+  if (fits(list[0])) return at;
+  const other = Object.keys(SLOTS).find(fits);
+  return other ? [other] : null;
+}
+
+/** @param {{ script: object, actionType?: string, at: Path, query: string }} input */
+export function paletteView({ script, actionType, at, query }, say) {
+  const place = placeName(script, spotAt(script, at).list, say);
+  const items = Object.values(BLOCKS).flatMap((entry) => {
+    const target = targetOf(entry, script, at, actionType);
+    const label = say(entry.label);
+    const about = say(`${KEY}About.block.${entry.id}`);
+    if (!target) return [];
+    const elsewhere = target === at ? "" : say(SLOTS[target[0]].label);
+    return [{ id: entry.id, group: groupOf(entry), label, about, elsewhere }];
+  });
+  const found = search(items, query);
+  const groups = GROUPS.map((id) => ({ id, items: found.filter(({ group }) => group === id) }));
+  return { groups, place, isEmpty: !found.length };
+}
+
+/** @param {{ name: string, script: object }[]} examples  Only those that can run on this card are offered. */
+export function examplesView(examples, { actionType, query }, say) {
+  const items = examples.flatMap(({ name, script }, index) => {
+    if (validateScript(script, { actionType }).length) return [];
+    const about = wordsOf(script, actionType, say).join(" ");
+    return about ? [{ index, label: name, about }] : [];
+  });
+  const found = search(items, query);
+  return { groups: [{ id: "example", items: found }], isEmpty: !found.length };
+}
+
+/* -------------------------------------------- */
+/*  In words                                    */
+/* -------------------------------------------- */
+
+/** A sentence for each slot that does something. A slot with a problem has none. */
+export function wordsOf(script, actionType, say) {
+  const faulty = new Set(validateScript(script, { actionType }).map(({ path }) => path[0]));
+  const filled = slotsFor(script, actionType).filter(({ id }) => asList(script[id]).length);
+  return filled.map(({ id, label }) => {
+    if (faulty.has(id)) return say(`${KEY}NoWords`, { slot: say(label) });
+    const words = summarize(script, id, say);
+    return /[.!?]"$/.test(words) ? words : `${words}.`;
+  });
+}
+
+const WAYS = ["up", "down", "in", "out"];
+
+/**
+ * @param {object} input
+ * @param {Path} input.at
+ * @param {Path|null} input.about  Kind and id of the entry the keyboard or the mouse is at.
+ * @param {string[]} input.ways    Where the chosen block can go.
+ * @param {boolean} input.hasCopied
+ */
+export function asideView({ script, actionType, at, about, ways, hasCopied, canEdit }, say) {
+  if (!isReadable(script)) return {};
+  const words = wordsOf(script, actionType, say);
+  const isBlock = typeof at.at(-1) === "number";
+  const block = isBlock ? entryOf("block", read(script, at)) : null;
+  const [kind, id] = about ?? (block ? ["block", block.id] : []);
+  const chosen = kind && { label: say(ENTRIES[kind][id].label), text: say(`${KEY}About.${kind}.${id}`) };
+  const ofBlock = ["duplicate", "copy", "remove"];
+  const actions = [
+    ...WAYS.map((way) => ({ action: "step", way, isOff: !ways.includes(way) })),
+    ...ofBlock.map((way) => ({ action: way, way, isOff: !isBlock })),
+    { action: "paste", way: "paste", isOff: !hasCopied },
+  ];
+  return { words, chosen, actions: canEdit ? actions : [] };
+}

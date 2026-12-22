@@ -1,0 +1,331 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { afterEach, describe, expect, it } from "vitest";
+import { patternsIn } from "../../src/apps/script-examples.mjs";
+import * as tree from "../../src/apps/script-tree.mjs";
+import * as view from "../../src/apps/script-view.mjs";
+import { ACTION_TYPES } from "../../src/config/constants.mjs";
+import { BLOCKS, SLOTS, TESTS, VALUES, isOffered, matters } from "../../src/scripting/registry.mjs";
+import { validateScript } from "../../src/scripting/validate.mjs";
+import { always, compare, forEach, n, need, pool, script, when } from "../scripting/helpers.mjs";
+import { languages } from "./language.mjs";
+
+const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
+const saved = JSON.parse(read("tests/scripting/saved-v1.json"));
+/** As game.i18n.localize: without data the places stay as they are. */
+const sayIn = (language) => (key, data) => {
+  const text = key.split(".").reduce((node, part) => node?.[part], languages[language]);
+  if (typeof text !== "string") throw new Error(`No text in ${language}: ${key}`);
+  return data ? text.replace(/\{(\w+)\}/g, (_, name) => data[name]) : text;
+};
+const pt = sayIn("pt-BR");
+const examples = patternsIn(JSON.parse(read("templates/scripts/examples.json")), pt);
+const draw = (value, actionType = "strike", say = pt, canEdit = true) =>
+  view.scriptView({ script: value, actionType, canEdit }, say);
+
+/** Every block that is drawn, and every control with what it shows, by path. */
+function collect(drawn) {
+  const blocks = new Map();
+  const controls = [];
+  const inParts = (parts) => {
+    for (const part of parts) {
+      const [[kind, it]] = Object.entries(part);
+      if (kind === "text") continue;
+      if (kind !== "node") controls.push({ kind, ...it });
+      else {
+        controls.push({ ...it.kinds, kind: "type" });
+        inParts(it.parts);
+      }
+    }
+  };
+  const inList = (list) => {
+    for (const block of list.blocks) {
+      blocks.set(block.path, block);
+      for (const row of block.rows) {
+        if (row.parts) inParts(row.parts);
+        else if (row.list) inList(row.list);
+        else controls.push({ kind: "more", ...row.more });
+      }
+    }
+  };
+  for (const { list } of drawn.slots) inList(list);
+  return { blocks, controls };
+}
+
+const shown = ({ kind, value, options }) => {
+  if (kind === "number" || kind === "area") return value;
+  return kind === "select" || kind === "type" ? options.find(({ isChosen }) => isChosen).id : undefined;
+};
+
+/** Every word, number and type of a script by its path, without what does not matter. */
+function leaves(value, path = [], root = value, found = {}) {
+  if (typeof value !== "object" || value === null) {
+    const field = tree.fieldAt(root, path);
+    const holder = tree.read(root, path.slice(0, -1));
+    if (path.length < 2 || !matters(field ?? {}, holder)) return found;
+    // The type of a node belongs to the node; that of a block is its label.
+    const isType = path.at(-1) === "type";
+    if (!isType || tree.fieldAt(root, path.slice(0, -1)).kind !== "block")
+      found[view.pathText(isType ? path.slice(0, -1) : path)] = value;
+    return found;
+  }
+  for (const [key, inner] of Object.entries(value))
+    leaves(inner, [...path, Array.isArray(value) ? Number(key) : key], root, found);
+  return found;
+}
+
+describe("a script on the screen", () => {
+  it.each([...saved, ...examples.map((each) => ({ ...each, actionType: "strike" }))].map((each) => [each.name, each]))(
+    "%s: every word and number of it can be read and changed",
+    (_name, { script: value, actionType }) => {
+      const before = structuredClone(value);
+      for (const language of Object.keys(languages)) {
+        const { controls, blocks } = collect(draw(value, actionType, sayIn(language)));
+        const read = Object.fromEntries(
+          controls.map((each) => [each.path, shown(each)]).filter(([, it]) => it !== undefined),
+        );
+        expect(read).toMatchObject(leaves(value));
+        for (const [path, block] of blocks)
+          expect(JSON.parse(block.about)[1]).toBe(tree.read(value, JSON.parse(path)).type);
+        for (const each of [...controls, ...blocks.values()]) {
+          const names = [each.label, each.word, each.grip].filter((text) => text !== undefined);
+          for (const text of names) expect(text).toMatch(/^[^{}]*\p{L}[^{}]*$|^[^{}]*[+×]?[^{}]+$/u);
+          expect(each.isFaulty ?? false).toBe(false);
+        }
+      }
+      expect(value).toEqual(before);
+    },
+  );
+
+  it("gives every control a name of its own in its block", () => {
+    for (const { script: value, actionType } of saved)
+      for (const block of collect(draw(value, actionType)).blocks.values()) {
+        const parts = block.rows.flatMap((row) => row.parts ?? []);
+        const names = collect({ slots: [{ list: { blocks: [{ path: "", rows: [{ parts }] }] } }] }).controls;
+        const said = names.filter(({ kind }) => !["drop", "more"].includes(kind)).map(({ label }) => label);
+        // Two cases of one `if` say the same, and are told apart by where they stand.
+        if (block.rows.filter((row) => row.parts).length < 3) expect(new Set(said).size).toBe(said.length);
+      }
+  });
+
+  it("marks the block and the control that have a problem, and only those", () => {
+    const wrong = script({ after: [forEach(pool("target", "add", 5000, "threat")), pool("self", "add", 1, "x")] });
+    const { blocks, controls } = collect(draw(wrong));
+    const faulty = [...blocks].filter(([, { problems }]) => problems.length).map(([path]) => JSON.parse(path));
+    expect(faulty).toEqual([
+      ["after", 0, "blocks", 0],
+      ["after", 1],
+    ]);
+    expect(blocks.get('["after",0,"blocks",0]').problems[0].text).toBe(
+      "Número: Digite um número inteiro de -999 a 999.",
+    );
+    expect(controls.filter(({ isFaulty }) => isFaulty).map(({ path }) => JSON.parse(path))).toEqual([
+      ["after", 0, "blocks", 0, "amount", "number"],
+      ["after", 1, "pool"],
+    ]);
+    // The choice that does not exist is still shown, so that nothing is changed without a word.
+    expect(shown(controls.find(({ path }) => path === '["after",1,"pool"]'))).toBe("x");
+  });
+
+  it("names a choice that exists but does not fit this card, and keeps it chosen", () => {
+    const value = script({ before: [{ type: "addDice", what: "extraWounds", amount: n(1) }] });
+    const what = collect(draw(value, "achievement")).controls[0];
+    expect([what.isFaulty, what.options.find(({ isChosen }) => isChosen).label]).toEqual([
+      true,
+      "somar ferimentos se acertar",
+    ]);
+  });
+
+  it("leaves out a field that does not matter now", () => {
+    const fields = (block) =>
+      collect(draw(script({ after: [block] }))).controls.map(({ path }) => JSON.parse(path).slice(2).join("."));
+    expect(fields({ ...pool("self", "add", 1, "wounds"), keep: "both" })).toContain("keep");
+    expect(fields({ ...pool("self", "remove", 1, "wounds"), keep: "both" })).not.toContain("keep");
+    const daze = { type: "changeCondition", who: "self", change: "add", condition: "dazed" };
+    expect(fields(daze)).toContain("strength");
+    expect(fields({ ...daze, change: "remove", strength: n(1) })).not.toContain("strength");
+  });
+
+  it("shows every problem somewhere, whatever is damaged", () => {
+    const places = (drawn) => [
+      ...drawn.others,
+      ...drawn.slots.flatMap(({ problems }) => problems),
+      ...[...collect(drawn).blocks.values()].flatMap(({ problems }) => problems),
+    ];
+    const damaged = [
+      ...[null, 5, "x", [], {}, { type: "gone", a: { b: 1 } }, { type: "if", branches: 5, else: {} }],
+      ...[
+        { type: "if", branches: [5, { test: null }] },
+        { type: "require", test: { type: "all", tests: "x" } },
+      ],
+      ...[
+        { ...pool("self", "add", 1, "threat"), who: 5, amount: "1", "x.y": 1 },
+        { type: "note", text: { a: 1 } },
+      ],
+      ...[{ type: "forEachUnit", group: "enemies", condition: null, blocks: [need(always)] }],
+    ];
+    for (const block of damaged)
+      for (const value of [script({ after: [block] }), { ...script({ before: [forEach(block)] }), extra: 1 }]) {
+        const problems = validateScript(value, { actionType: "strike" });
+        expect(problems.length).toBeGreaterThan(0);
+        expect(places(draw(value))).toHaveLength(problems.length);
+      }
+    expect(places(draw(script({ after: "x" })))).toHaveLength(1);
+  });
+
+  it("says why it cannot show something that is no script of this version", () => {
+    for (const value of ["x", [], { version: 2 }, 5]) {
+      expect(draw(value).unreadable).toHaveLength(1);
+      expect(view.asideView({ script: value, at: ["after"], ways: [] }, pt)).toEqual({});
+    }
+  });
+
+  it("has nothing to press when it is only to be read", () => {
+    for (const { script: value, actionType } of saved) {
+      const { controls } = collect(draw(value, actionType, pt, false));
+      expect(controls.every(({ isOff, kind }) => isOff && !["add", "drop", "more"].includes(kind))).toBe(true);
+    }
+  });
+
+  it("shows only the parts a card has, and one it lacks when there is something in it", () => {
+    const slots = (value, type) => view.slotsFor(value, type).map(({ id }) => id);
+    expect(slots(script({}), "strike")).toEqual(["requirements", "before", "after"]);
+    expect(slots(script({}), "power")).toEqual(["requirements", "after"]);
+    expect(slots(script({ before: [{ type: "stop" }] }), "power")).toEqual(["requirements", "before", "after"]);
+  });
+});
+
+describe("a block added to the registry", () => {
+  afterEach(() => delete BLOCKS.trial);
+  it("is drawn, offered and explained without a line here", () => {
+    const texts = {
+      label: "Trial",
+      summary: "try {who} with {amount}, then {blocks}",
+      about: "What it does.",
+    };
+    const label = "ANIMAPRIME.Script.Field.";
+    BLOCKS.trial = {
+      id: "trial",
+      label: "x.label",
+      summary: "x.summary",
+      slots: ["after"],
+      fields: [
+        { name: "who", kind: "choice", label: `${label}who`, options: [{ id: "me", label: "x.label" }] },
+        { name: "amount", kind: "value", label: `${label}amount` },
+        { name: "blocks", kind: "blocks", label: `${label}blocks` },
+      ],
+    };
+    const say = (key, data) => {
+      if (key.startsWith("x.")) return texts[key.slice(2)];
+      return key.endsWith("About.block.trial") ? texts.about : pt(key, data);
+    };
+    const value = script({ after: [{ type: "trial", who: "me", amount: n(3), blocks: [{ type: "stop" }] }] });
+    const drawn = draw(value, "strike", say);
+    const { blocks, controls } = collect(drawn);
+    expect(blocks.size).toBe(2);
+    expect(controls.map((each) => [JSON.parse(each.path).slice(2).join("."), shown(each)])).toEqual([
+      ["who", "me"],
+      ["amount", "number"],
+      ["amount.number", 3],
+    ]);
+    expect(blocks.get('["after",0]').rows[0].parts[0].text).toBe("Try ");
+    const { groups } = view.paletteView({ script: value, actionType: "strike", at: ["after"], query: "trial" }, say);
+    expect(groups.flatMap(({ items }) => items)).toEqual([
+      { id: "trial", group: "flow", label: "Trial", about: "What it does.", elsewhere: "" },
+    ]);
+  });
+});
+
+describe("the texts", () => {
+  it.each(Object.keys(languages))("explain every block, value and test in %s", (language) => {
+    for (const [kind, entries] of Object.entries({ block: BLOCKS, value: VALUES, test: TESTS }))
+      for (const id of Object.keys(entries))
+        expect(sayIn(language)(`ANIMAPRIME.ScriptEditor.About.${kind}.${id}`)).toMatch(/\p{L}.*\.$/u);
+  });
+});
+
+describe("what may be added", () => {
+  const palette = (more) =>
+    view.paletteView({ script: script({}), actionType: "strike", at: ["after"], query: "", ...more }, pt);
+  const items = (more) => palette(more).groups.flatMap((group) => group.items);
+
+  it("is what the registry offers this card, and says where it goes", () => {
+    for (const actionType of ACTION_TYPES)
+      for (const slot of Object.values(SLOTS)) {
+        if (!isOffered(slot, { actionType })) continue;
+        for (const { id, elsewhere } of items({ actionType, at: [slot.id] })) {
+          const target = view.targetOf(BLOCKS[id], script({}), [slot.id], actionType);
+          expect(tree.whyNot(script({}), target, [{ type: id }], actionType)).toBeNull();
+          expect(Boolean(elsewhere)).toBe(target[0] !== slot.id);
+        }
+        const offered = Object.values(BLOCKS).filter((entry) =>
+          Object.values(SLOTS).some(
+            (each) => isOffered(each, { actionType }) && isOffered(entry, { slot: each.id, actionType }),
+          ),
+        );
+        expect(items({ actionType, at: [slot.id] })).toHaveLength(offered.length);
+      }
+    expect(items({ actionType: "power" }).map(({ id }) => id)).not.toContain("addDice");
+  });
+  it("can be searched, without accents and in the explanations too", () => {
+    const found = (query) => items({ query }).map(({ id }) => id);
+    expect(found("condicao")).toContain("changeCondition");
+    expect(found("RESISTÊNCIA rolagem")).toEqual(["addDice"]);
+    expect(found("curar")).toEqual(["changePool"]);
+    // What has the words in its name comes alone, although others mention it.
+    expect(found("para cada alvo")).toEqual(["forEachTarget"]);
+    expect(palette({ query: "zzz" }).isEmpty).toBe(true);
+  });
+  it("names the place", () => {
+    const value = script({ after: [when(always, [forEach()])] });
+    const place = (at) => palette({ script: value, at }).place;
+    expect(place(["after"])).toBe("Depois da rolagem");
+    expect(place(["after", 0])).toBe("Depois da rolagem");
+    expect(place(["after", 0, "branches", 0, "blocks"])).toBe("Se … senão");
+    expect(place(["after", 0, "else"])).toBe("Se … senão › Senão");
+    expect(place(["after", 0, "branches", 0, "blocks", 0, "blocks"])).toBe("Para cada alvo");
+  });
+  it("offers the examples that run on this card, told in words", () => {
+    const offered = (actionType, query = "") =>
+      view.examplesView(examples, { actionType, query }, pt).groups[0].items.map(({ label }) => label);
+    expect(offered("strike")).toHaveLength(examples.length);
+    expect(offered("power")).not.toContain("Dados de bônus contra cada alvo");
+    expect(offered("power")).toContain("Curar um ferimento");
+    expect(offered("strike", "ultimo suspiro")).toEqual(["Último Suspiro"]);
+    const shipped = [{ name: "Empty", script: script({}) }, { name: "Old" }, saved[1]];
+    expect(view.examplesView(shipped, { actionType: "boost", query: "" }, pt).groups[0].items).toEqual([
+      {
+        index: 2,
+        label: "Power Strike",
+        about: "Antes da rolagem: para cada alvo, adicionar dados de bônus: 2.",
+      },
+    ]);
+  });
+});
+
+describe("in words", () => {
+  it("tells each part that does something, and which one has a problem", () => {
+    const value = script({ requirements: [need(always)], after: [pool("self", "add", 5000, "threat")] });
+    expect(view.wordsOf(value, "strike", pt)).toEqual([
+      "Antes de usar a ação: exigir: 1 = 1.",
+      "Depois da rolagem: corrija os problemas para ler isto em palavras.",
+    ]);
+    expect(view.wordsOf(script({}), "strike", pt)).toEqual([]);
+  });
+  it("explains the chosen block, or the value the focus is in", () => {
+    const value = script({ after: [when(compare(n(1), "less", n(2)), [])] });
+    const chosen = (more) => view.asideView({ script: value, ways: [], canEdit: true, ...more }, pt).chosen?.label;
+    expect(chosen({ at: ["after", 0] })).toBe("Se … senão");
+    expect(chosen({ at: ["after", 0], about: ["test", "compare"] })).toBe("Comparar números");
+    expect(chosen({ at: ["after"] })).toBeUndefined();
+  });
+});
+
+it("is for the GM alone: nothing that others load knows of it", () => {
+  const files = (folder) =>
+    readdirSync(new URL(`../../src/${folder}`, import.meta.url), { recursive: true }).filter((name) =>
+      name.endsWith(".mjs"),
+    );
+  for (const name of files(""))
+    if (!/[\\/]script-[a-z]+\.mjs$/.test(name))
+      expect(read(`src/${name.replaceAll("\\", "/")}`), name).not.toMatch(/apps\/script-|\.\/script-/);
+});

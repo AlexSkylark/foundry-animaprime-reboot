@@ -1,0 +1,392 @@
+/* The visual script editor (docs/visual-identity.md, G32) and the window around it: flat paper, a line that says what a block is. */
+@layer system.animaprime.apps {
+  .animaprime {
+    .script-host {
+      flex: 1;
+      display: flex;
+      min-block-size: 0;
+    }
+
+    .script-footer {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: var(--ap-space-2);
+      padding: var(--ap-space-2) var(--ap-space-4);
+      border-block-start: var(--ap-line-width) solid var(--ap-line-on-paper);
+
+      > .script-hint {
+        flex: 1;
+      }
+    }
+
+    .script-editor {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-block-size: 0;
+      min-inline-size: 0;
+      container-type: inline-size;
+
+      :is(h3, p, ul, ol, dl, dd) {
+        margin: 0;
+        padding: 0;
+        color: inherit;
+        list-style: none;
+        text-shadow: none;
+      }
+
+      h3 {
+        border: 0;
+        font-family: var(--ap-font-display);
+        font-size: var(--ap-size-speaker);
+        font-weight: 700;
+        line-height: 1.2;
+      }
+
+      small {
+        color: var(--ap-muted);
+        font: 400 var(--ap-size-note) var(--ap-font-body);
+      }
+
+      :is(select, input, textarea) {
+        inline-size: auto;
+        block-size: auto;
+        margin: 0;
+        padding: 3px var(--ap-space-2);
+        border: var(--ap-line-width) solid var(--ap-field-line);
+        border-radius: var(--ap-space-1);
+        outline: 0;
+        background: var(--ap-field-fill);
+        box-shadow: none;
+        color: inherit;
+        font: 500 var(--ap-size-body) / var(--ap-leading-body) var(--ap-font-body);
+
+        &[aria-invalid] {
+          border-color: var(--ap-wound);
+          box-shadow: 0 0 0 var(--ap-line-width) var(--ap-wound);
+        }
+
+        &:disabled {
+          opacity: 1;
+          color: var(--ap-off-text);
+        }
+      }
+
+      :is(select, input, textarea, summary, [role="button"]):focus-visible {
+        outline: var(--ap-line-width-glyph) solid var(--ap-ring);
+        outline-offset: var(--ap-line-width);
+      }
+    }
+
+    .script-hint,
+    .script-place {
+      color: var(--ap-muted);
+    }
+
+    .script-editor p:empty {
+      display: none;
+    }
+
+    .script-notice > div:not(:empty),
+    .script-status > div {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--ap-space-2);
+      padding: var(--ap-space-2) var(--ap-space-4);
+    }
+
+    .script-notice > div:not(:empty) {
+      background: var(--ap-outcome-partial);
+      color: var(--ap-outcome-partial-text);
+
+      > p {
+        flex: 1 1 40ch;
+      }
+    }
+
+    .script-status {
+      flex: none;
+      border-block-start: var(--ap-line-width) solid var(--ap-line-on-paper);
+
+      .script-spacer {
+        flex: 1;
+      }
+
+      [data-faulty] {
+        font-weight: 700;
+
+        &::before {
+          content: "! ";
+          color: var(--ap-wound);
+        }
+      }
+    }
+
+    .script-columns {
+      flex: 1;
+      display: grid;
+      grid-template: minmax(0, 1fr) / 250px minmax(0, 1fr) 270px;
+      min-block-size: 0;
+
+      > * {
+        padding: var(--ap-space-3);
+      }
+    }
+
+    .script-body {
+      border-inline: var(--ap-line-width) solid var(--ap-line-on-paper);
+      background: var(--ap-surface-cells);
+    }
+
+    /* Narrower: the words and buttons go below the script. */
+    @container (width < 900px) {
+      .script-columns {
+        grid-template: minmax(0, 3fr) minmax(0, 1fr) / 220px minmax(0, 1fr);
+      }
+
+      .script-palette {
+        grid-row: 1 / 3;
+      }
+
+      .script-aside {
+        grid-column: 2;
+        border-block-start: var(--ap-line-width) solid var(--ap-line-on-paper);
+      }
+    }
+
+    :is(.script-palette, .script-aside) > div,
+    .script-slot,
+    .script-palette section,
+    .script-palette ul,
+    .script-rows,
+    .script-list > ol {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ap-space-2);
+      min-inline-size: 0;
+    }
+
+    .script-slot + .script-slot {
+      margin-block-start: var(--ap-space-4);
+    }
+
+    .script-tabs,
+    .script-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ap-space-1) var(--ap-space-3);
+    }
+
+    .script-tab {
+      padding-block: var(--ap-space-1);
+      border-block-end: 3px solid transparent;
+      font-weight: 600;
+
+      &[aria-pressed="true"] {
+        border-color: var(--ap-line);
+      }
+    }
+
+    .script-palette .script-input {
+      inline-size: 100%;
+    }
+
+    /* The line at the left: what a block is for. */
+    .script-offer,
+    .script-block {
+      --kind: var(--ap-label-on-paper);
+
+      border: var(--ap-line-width) solid var(--ap-line-on-paper);
+      border-inline-start: 4px solid var(--kind);
+      border-radius: var(--ap-space-1);
+      background: var(--ap-surface-paper);
+    }
+
+    [data-group="flow"] > .script-offer,
+    [data-group="flow"] .script-offer,
+    .script-block[data-group="flow"] {
+      --kind: var(--ap-pool-threat-top);
+    }
+
+    [data-group="ask"] .script-offer,
+    .script-block[data-group="ask"] {
+      --kind: var(--ap-pool-focus-top);
+    }
+
+    .script-offer {
+      display: block;
+      padding: var(--ap-space-1) var(--ap-space-2);
+      cursor: pointer;
+
+      &:hover {
+        background: var(--ap-hover);
+      }
+
+      > * {
+        display: block;
+      }
+
+      > :is(span, em) {
+        color: var(--ap-muted);
+        font-size: var(--ap-size-note);
+        line-height: 1.3;
+      }
+    }
+
+    .script-block {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--ap-space-1) var(--ap-space-2);
+      padding: var(--ap-space-2);
+
+      &[data-chosen] {
+        outline: var(--ap-line-width-glyph) solid var(--ap-selection);
+      }
+
+      &[data-faulty] {
+        --kind: var(--ap-wound);
+      }
+
+      &[data-drop] {
+        box-shadow: 0 -5px 0 var(--ap-selection);
+      }
+    }
+
+    .script-grip {
+      inline-size: var(--ap-space-3);
+      block-size: 24px;
+      background: radial-gradient(circle, var(--ap-field-line) 1.5px, transparent 2px) 0 0 / 6px 6px;
+      cursor: grab;
+    }
+
+    /* A block is a sentence: its controls stand between the words. */
+    .script-row {
+      line-height: 30px;
+      overflow-wrap: anywhere;
+
+      :is(select, input, textarea) {
+        max-inline-size: 100%;
+        vertical-align: middle;
+      }
+
+      input[type="number"] {
+        inline-size: 7ch;
+      }
+
+      textarea {
+        inline-size: 34ch;
+        field-sizing: content;
+        min-inline-size: 12ch;
+        resize: none;
+      }
+    }
+
+    /* Several numbers in one sentence: each with a light ground, so that what belongs together is seen. */
+    .script-value {
+      padding: 3px;
+      border-radius: var(--ap-space-1);
+      background: color-mix(in srgb, var(--ap-line) 22%, transparent);
+      box-decoration-break: clone;
+
+      /* Where the number comes from: only the arrow, the sentence itself says it. */
+      > select {
+        inline-size: 24px;
+        margin-inline-start: var(--ap-line-width-glyph);
+        padding-inline: var(--ap-line-width-glyph);
+        color: transparent;
+
+        option {
+          color: var(--ap-text-on-paper);
+        }
+      }
+    }
+
+    .script-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ap-space-2);
+
+      > ol:empty {
+        display: none;
+      }
+    }
+
+    .script-add {
+      padding: var(--ap-space-1) var(--ap-space-2);
+      border: var(--ap-line-width) dashed var(--ap-field-line);
+      border-radius: var(--ap-space-1);
+      color: var(--ap-muted);
+
+      &:is(:hover, [data-drop], [data-chosen]) {
+        border-color: var(--ap-selection);
+        color: inherit;
+      }
+
+      &:is([data-drop], [data-chosen]) {
+        border-style: solid;
+        font-weight: 700;
+      }
+    }
+
+    .script-link,
+    .script-drop-part,
+    .script-remove {
+      display: inline-flex;
+      min-inline-size: 24px;
+      min-block-size: 24px;
+      color: var(--ap-selection);
+      font-weight: 600;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+
+    .script-rows > .script-link {
+      align-self: flex-start;
+    }
+
+    .script-button {
+      padding: var(--ap-space-1) var(--ap-space-2);
+      border: var(--ap-line-width) solid var(--ap-field-line);
+      border-radius: var(--ap-space-1);
+      background: var(--ap-field-fill);
+      color: var(--ap-text-on-paper);
+
+      &:hover:not([aria-disabled]) {
+        background: var(--ap-hover);
+      }
+
+      &[aria-disabled] {
+        border-color: var(--ap-off-line);
+        background: none;
+        color: var(--ap-off-text);
+      }
+    }
+
+    .script-problems {
+      grid-column: 2 / -1;
+      font-weight: 600;
+
+      &:empty {
+        display: none;
+      }
+
+      > li::before {
+        content: "! ";
+        color: var(--ap-wound);
+      }
+    }
+
+    .script-aside h3:not(:first-child),
+    .script-keys {
+      margin-block-start: var(--ap-space-3);
+    }
+
+    .script-keys dt {
+      font-weight: 700;
+    }
+  }
+}
