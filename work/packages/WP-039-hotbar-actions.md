@@ -3,8 +3,8 @@
 |                 |                                                         |
 | --------------- | ------------------------------------------------------- |
 | **Lead**        | lead-interface                                          |
-| **State**       | ready, opens when WP-032 is committed                   |
-| **Base commit** | the one of WP-032                                       |
+| **State**       | in progress                                             |
+| **Base commit** | `6574d72`                                               |
 | **Branch**      | shared working tree on `main`; the orchestrator commits |
 | **Depends on**  | WP-014, 016, 017, 031, 032                              |
 
