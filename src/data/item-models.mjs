@@ -1,12 +1,19 @@
 /**
  * Item data models. See the note at the top of actor-models.mjs.
- *
- * The legacy data stored most numbers as strings ("3"), spelled one field two
- * ways (`aditionalEffect` / `additionalEffect`) and encoded gain tables with
- * "fail". `migrateData` normalises all of that on load.
+ * Old shapes are repaired on load by migrations.mjs.
  */
 import { ACTION_TYPES } from "../config/constants.mjs";
+import { parseRollNotation } from "../rules/dice.mjs";
 import { GAIN } from "../rules/maneuver.mjs";
+import {
+  migrateAchievement,
+  migrateAction,
+  migrateBoost,
+  migrateManeuver,
+  migrateResistance,
+  migrateSkill,
+  migrateStrike,
+} from "./migrations.mjs";
 
 const { TypeDataModel } = foundry.abstract;
 const { BooleanField, NumberField, SchemaField, SetField, StringField } = foundry.data.fields;
@@ -14,18 +21,6 @@ const { BooleanField, NumberField, SchemaField, SetField, StringField } = foundr
 const count = (initial = 0, options = {}) =>
   new NumberField({ required: true, nullable: false, integer: true, min: 0, initial, ...options });
 const text = (initial = "") => new StringField({ required: true, blank: true, initial });
-
-const toInt = (value, fallback) => {
-  const n = Number.parseInt(value, 10);
-  return Number.isFinite(n) ? n : fallback;
-};
-
-/** Coerces legacy string/null numbers in place. */
-function migrateNumbers(source, defaults) {
-  for (const [key, fallback] of Object.entries(defaults)) {
-    if (key in source && typeof source[key] !== "number") source[key] = toInt(source[key], fallback);
-  }
-}
 
 /* -------------------------------------------- */
 /*  Traits                                      */
@@ -36,9 +31,8 @@ export class SkillModel extends TypeDataModel {
     return { rating: count(3) };
   }
 
-  static migrateData(source) {
-    migrateNumbers(source, { rating: 3 });
-    return super.migrateData(source);
+  static migrateData(source, options) {
+    return super.migrateData(migrateSkill(source), options);
   }
 }
 
@@ -47,9 +41,8 @@ export class ResistanceModel extends TypeDataModel {
     return { rating: count(1) };
   }
 
-  static migrateData(source) {
-    migrateNumbers(source, { rating: 1 });
-    return super.migrateData(source);
+  static migrateData(source, options) {
+    return super.migrateData(migrateResistance(source), options);
   }
 }
 
@@ -81,16 +74,8 @@ class ActionModel extends TypeDataModel {
     return actionSchema();
   }
 
-  static migrateData(source) {
-    if ("aditionalEffect" in source) {
-      if (!source.additionalEffect) source.additionalEffect = source.aditionalEffect ?? "";
-      delete source.aditionalEffect;
-    }
-    for (const key of ["description", "effect", "trigger", "key"]) {
-      if (source[key] === "-") source[key] = "";
-    }
-    migrateNumbers(source, { cost: 0 });
-    return super.migrateData(source);
+  static migrateData(source, options) {
+    return super.migrateData(migrateAction(source), options);
   }
 
   get hasScripts() {
@@ -98,7 +83,18 @@ class ActionModel extends TypeDataModel {
   }
 }
 
-export class ManeuverModel extends ActionModel {
+/** Actions that roll dice. */
+class RolledActionModel extends ActionModel {
+  /**
+   * The `roll` field as numbers. Throws when the text is not a valid notation.
+   * @returns {{ dice: number, modifier: number }}
+   */
+  get parsedRoll() {
+    return parseRollNotation(this.roll);
+  }
+}
+
+export class ManeuverModel extends RolledActionModel {
   static defineSchema() {
     const face = (initial) =>
       new NumberField({ required: true, nullable: false, integer: true, choices: Object.values(GAIN), initial });
@@ -117,13 +113,8 @@ export class ManeuverModel extends ActionModel {
     };
   }
 
-  static migrateData(source) {
-    if (source.gain && typeof source.gain === "object") {
-      for (const key of Object.keys(source.gain)) {
-        if (typeof source.gain[key] !== "number") source.gain[key] = toInt(source.gain[key], GAIN.FAIL);
-      }
-    }
-    return super.migrateData(source);
+  static migrateData(source, options) {
+    return super.migrateData(migrateManeuver(source), options);
   }
 
   /** The gain table keyed by die face, as rules/maneuver.mjs expects it. */
@@ -133,7 +124,7 @@ export class ManeuverModel extends ActionModel {
   }
 }
 
-export class StrikeModel extends ActionModel {
+export class StrikeModel extends RolledActionModel {
   static defineSchema() {
     return {
       ...actionSchema(),
@@ -149,20 +140,18 @@ export class StrikeModel extends ActionModel {
     };
   }
 
-  static migrateData(source) {
-    migrateNumbers(source, { sdl: 3, targets: 1, range: 0 });
-    return super.migrateData(source);
+  static migrateData(source, options) {
+    return super.migrateData(migrateStrike(source), options);
   }
 }
 
-export class AchievementModel extends ActionModel {
+export class AchievementModel extends RolledActionModel {
   static defineSchema() {
     return { ...actionSchema(), effect: text(), roll: text("1d"), sdl: count(4) };
   }
 
-  static migrateData(source) {
-    migrateNumbers(source, { sdl: 4 });
-    return super.migrateData(source);
+  static migrateData(source, options) {
+    return super.migrateData(migrateAchievement(source), options);
   }
 }
 
@@ -182,14 +171,8 @@ export class BoostModel extends ActionModel {
     };
   }
 
-  static migrateData(source) {
-    if (typeof source.actionTypes === "string") {
-      source.actionTypes = source.actionTypes
-        .split(",")
-        .map((s) => s.trim().toLowerCase())
-        .filter((s) => ACTION_TYPES.includes(s));
-    }
-    return super.migrateData(source);
+  static migrateData(source, options) {
+    return super.migrateData(migrateBoost(source), options);
   }
 }
 

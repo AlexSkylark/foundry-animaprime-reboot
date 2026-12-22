@@ -1,46 +1,35 @@
 {
+  "_id": "yFmazb2kxzvApfAw",
+  "_key": "!items!yFmazb2kxzvApfAw",
   "name": "Movement",
   "type": "extra",
   "img": "icons/skills/movement/feet-winged-boots-glowing-yellow.webp",
-  "effects": [],
-  "flags": {
-    "importid": {},
-    "core": {}
-  },
   "system": {
     "description": "Basic movement action. This action is available to all characters.",
+    "additionalEffect": "",
     "cost": 0,
     "basic": true,
-    "originalValues": {},
+    "scriptValidations": "",
     "scriptBeforeResolve": "",
     "scriptAfterResolve": "",
-    "scriptValidations": "",
-    "effect": "Move into an adjacent zone.",
-    "img": "icons/commodities/materials/feather-orange.webp"
+    "effect": "Move into an adjacent zone."
   },
-  "ownership": {
-    "default": 0,
-    "0000000000000001": 3
-  },
-  "_stats": {
-    "systemId": "animaprime",
-    "systemVersion": "0.2.0.9",
-    "coreVersion": "13.346",
-    "createdTime": 1677746884389,
-    "modifiedTime": 1725755315504,
-    "lastModifiedBy": "0000000000000002",
-    "compendiumSource": "Item.ezOmPsRDzr2BjVIt",
-    "exportSource": {
-      "worldId": "some-world---------------------------------------x",
-      "uuid": null,
-      "coreVersion": "9.269",
-      "systemId": "animaprime",
-      "systemVersion": "0.1.3.220720"
-    },
-    "duplicateSource": null
-  },
+  "effects": [],
+  "flags": {},
   "folder": null,
   "sort": 450000,
-  "_id": "yFmazb2kxzvApfAw",
-  "_key": "!items!yFmazb2kxzvApfAw"
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "coreVersion": "14.371",
+    "systemId": "animaprime-reboot",
+    "systemVersion": "0.3.0",
+    "createdTime": 1677746884389,
+    "modifiedTime": 1725755315504,
+    "lastModifiedBy": null,
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null
+  }
 }

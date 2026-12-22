@@ -5,7 +5,7 @@ changes state. Details of each package: [ROADMAP.md](ROADMAP.md); briefs and res
 
 States: `ready` (can start now) · `blocked` (says on what) · `in progress` · `in gate` · `done`
 
-_Last updated: 2026-12-22 — WP-001, 003, 010, 011, 020 and 021 done; 012 and 013 in the gate, 018 in progress. The system has loaded in Foundry 14.371._
+_Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 020 and 021 done; 013 and 018 in progress. The system has loaded in Foundry 14.371._
 
 ## Waiting on the owner
 
@@ -16,7 +16,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 020 and 021 done; 012 and 0
 | O3 | Visual proofs | yes | 2026-12-22: still to come |
 | O4 | Keep id `animaprime`? (ADR-0002) | yes | 2026-12-22: no. New id `animaprime-reboot`; legacy worlds need a converter (WP-053) |
 | O5 | Script language (ADR-0005) | yes | 2026-12-22: visual blocks with control flow, GM only |
-| O6 | Rule questions Q1–Q28 | yes | 2026-12-22: Q13–Q16, Q18–Q22, Q24, Q28 answered; Q26 and Q27 left as they are. Q1–Q3, Q5, Q6, Q10–Q12, Q25 and Q29 answered; Q4 waits for a design opinion they asked for (Fable). Not brought: Q7, Q9, Q17, Q23 |
+| O6 | Rule questions Q1–Q28 | yes | 2026-12-22: Q13–Q16, Q18–Q22, Q24, Q28 answered; Q26 and Q27 left as they are. Q1–Q3, Q5, Q6, Q10–Q12, Q25 and Q29 answered; Q4 waits for them, with the design opinion they asked for (Fable: keep). Not brought: Q7, Q9, Q17, Q23 |
 | O7 | Icon source / licence | no | |
 | O8 | Hosting for releases | yes | 2026-12-22: GitHub, `FoundryVTT-AnimaPrimeReboot`; created private and empty. First push and public visibility still to be confirmed |
 | O10 | Six conversion questions from WP-003 (end of its Result) | no | needed by WP-053; question 3 by WP-018 |
@@ -36,18 +36,18 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 020 and 021 done; 012 and 0
 |---|---|---|---|---|
 | 010 | Strike and achievement rules | engine | done | [WP-010](packages/WP-010-strike-and-achievement-rules.md) |
 | 011 | Turn-order state machine | engine | done | [WP-011](packages/WP-011-turn-order.md) |
-| 012 | Data hardening, compendium normalisation | engine | in progress | [WP-012](packages/WP-012-data-hardening.md); gate passed, follow-ups being fixed before acceptance |
-| 013 | Query layer | engine | in gate | [WP-013](packages/WP-013-query-layer.md) |
+| 012 | Data hardening, compendium normalisation | engine | done | [WP-012](packages/WP-012-data-hardening.md) |
+| 013 | Query layer | engine | in progress | [WP-013](packages/WP-013-query-layer.md); failed its gate 2026-12-22 (G1–G4), being fixed |
 | 014 | Action pipeline, reroll, commit | engine | blocked: 013, 015, 023 | |
 | 015 | Chat message sub-types | engine | ready | |
 | 016 | Combat and Combatant documents | engine | blocked: 013 | |
-| 017 | Actor and token lifecycle | engine | blocked: 012 | |
+| 017 | Actor and token lifecycle | engine | ready | |
 | 018 | Script blocks: format, interpreter, converter | engine | in progress | [WP-018](packages/WP-018-script-blocks.md) |
 | 019 | Boosts and condition effects | engine | blocked: 014, 016 | |
 | 020 | Apply the owner's turn-order decisions | engine | done | [WP-020](packages/WP-020-owner-turn-order-decisions.md) |
 | 021 | Apply the owner's strike decisions | engine | done | [WP-021](packages/WP-021-owner-strike-decisions.md) |
 | 022 | Scripts in the action pipeline | engine | blocked: 014, 018 | |
-| 023 | Apply the owner's rule decisions, round 3 | engine | blocked: 012 | Range, goals, voided bonus dice, minimum threat |
+| 023 | Apply the owner's rule decisions, round 3 | engine | ready | Range, goals, voided bonus dice, minimum threat |
 
 ## Phase 3 — Interface
 

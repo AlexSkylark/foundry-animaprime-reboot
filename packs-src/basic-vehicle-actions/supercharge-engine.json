@@ -1,41 +1,39 @@
 {
+  "_id": "uuZofZJ9NRRlnLhK",
+  "_key": "!items!uuZofZJ9NRRlnLhK",
   "name": "Supercharge Engine",
   "type": "boost",
   "img": "icons/magic/movement/trail-streak-zigzag-teal.webp",
   "system": {
     "description": "Spend extra fuel to overpower the vehicle main systems.",
+    "additionalEffect": "",
     "cost": 2,
     "basic": true,
-    "originalValues": {},
+    "scriptValidations": "",
     "scriptBeforeResolve": "",
     "scriptAfterResolve": "",
-    "scriptValidations": "",
     "effect": "Add 2 bonus dice to a STRIKE or ACHIEVEMENT action.",
-    "cancelled": false,
-    "actionTypes": "strike, achievement",
-    "additionalEffect": ""
+    "actionTypes": [
+      "strike",
+      "achievement"
+    ]
   },
   "effects": [],
+  "flags": {},
   "folder": null,
-  "flags": {
-    "core": {}
+  "sort": 600000,
+  "ownership": {
+    "default": 0
   },
   "_stats": {
-    "systemId": "animaprime",
-    "systemVersion": "0.2.0.30",
-    "coreVersion": "13.346",
+    "coreVersion": "14.371",
+    "systemId": "animaprime-reboot",
+    "systemVersion": "0.3.0",
     "createdTime": 1697393310837,
     "modifiedTime": 1727211331052,
-    "lastModifiedBy": "0000000000000002",
+    "lastModifiedBy": null,
     "compendiumSource": null,
     "duplicateSource": null,
     "exportSource": null
-  },
-  "_id": "uuZofZJ9NRRlnLhK",
-  "sort": 600000,
-  "ownership": {
-    "default": 0,
-    "0000000000000001": 3
-  },
-  "_key": "!items!uuZofZJ9NRRlnLhK"
+  }
 }

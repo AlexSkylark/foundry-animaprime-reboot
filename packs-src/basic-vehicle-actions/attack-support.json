@@ -1,46 +1,36 @@
 {
+  "_id": "v9X0oJAGOP6jlk9e",
+  "_key": "!items!v9X0oJAGOP6jlk9e",
   "name": "Attack Support",
   "type": "reaction",
   "img": "icons/skills/targeting/target-strike-triple-blue.webp",
   "system": {
     "description": "The vehicle pairs up with their ally, providing additional support for the attack.",
+    "additionalEffect": "",
     "cost": 1,
     "basic": true,
-    "originalValues": {},
+    "scriptValidations": "",
     "scriptBeforeResolve": "",
     "scriptAfterResolve": "",
-    "scriptValidations": "",
     "effect": "The friendly unit adds a bonus die to their STRIKE.",
-    "trigger": "A friendly unit is about to use a STRIKE action.",
-    "additionalEffect": ""
+    "trigger": "A friendly unit is about to use a STRIKE action."
   },
   "effects": [],
+  "flags": {},
   "folder": null,
-  "flags": {
-    "core": {}
-  },
-  "_stats": {
-    "systemId": "animaprime",
-    "systemVersion": "0.2.0.30",
-    "coreVersion": "13.346",
-    "createdTime": 1697393637959,
-    "modifiedTime": 1727211436287,
-    "lastModifiedBy": "0000000000000002",
-    "exportSource": {
-      "worldId": "some-world--x",
-      "uuid": null,
-      "coreVersion": "11.305",
-      "systemId": "animaprime",
-      "systemVersion": "0.1.8.13"
-    },
-    "compendiumSource": null,
-    "duplicateSource": null
-  },
-  "_id": "v9X0oJAGOP6jlk9e",
   "sort": 700000,
   "ownership": {
-    "default": 0,
-    "0000000000000001": 3
+    "default": 0
   },
-  "_key": "!items!v9X0oJAGOP6jlk9e"
+  "_stats": {
+    "coreVersion": "14.371",
+    "systemId": "animaprime-reboot",
+    "systemVersion": "0.3.0",
+    "createdTime": 1697393637959,
+    "modifiedTime": 1727211436287,
+    "lastModifiedBy": null,
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null
+  }
 }

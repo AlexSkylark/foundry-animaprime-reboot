@@ -4,6 +4,9 @@
  * Field names are kept from the legacy system so existing worlds load as they
  * are; see docs/legacy-analysis.md §3 for the mapping and what was dropped.
  */
+import { effectiveDefense } from "../rules/strike.mjs";
+import { migrateCharacter, migrateUnit, migrateVehicle } from "./migrations.mjs";
+
 const { TypeDataModel } = foundry.abstract;
 const { BooleanField, NumberField, SchemaField, StringField } = foundry.data.fields;
 
@@ -31,6 +34,15 @@ function unitSchema() {
 class UnitModel extends TypeDataModel {
   static defineSchema() {
     return unitSchema();
+  }
+
+  static migrateData(source, options) {
+    return super.migrateData(migrateUnit(source), options);
+  }
+
+  /** What a strike has to beat: `defense` plus what the unit's conditions add. */
+  get effectiveDefense() {
+    return effectiveDefense(this.defense, { shielded: this.parent.statuses.has("shielded") });
   }
 
   /** Wounds the unit can still take. */
@@ -61,6 +73,10 @@ export class CharacterModel extends UnitModel {
       traits: new SchemaField({ trait1: trait(), trait2: trait(), trait3: trait() }),
     };
   }
+
+  static migrateData(source, options) {
+    return super.migrateData(migrateCharacter(source), options);
+  }
 }
 
 export class AdversityModel extends UnitModel {}
@@ -70,6 +86,10 @@ export class AllyModel extends UnitModel {}
 export class VehicleModel extends UnitModel {
   static defineSchema() {
     return { ...unitSchema(), chargeDiceMax: count(10) };
+  }
+
+  static migrateData(source, options) {
+    return super.migrateData(migrateVehicle(source), options);
   }
 }
 

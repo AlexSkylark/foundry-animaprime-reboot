@@ -204,7 +204,7 @@ For the game's author. Each has a recommendation, or the owner's decision once t
 | Q1 | Skill critical: README says "4+ successes"; the chat card says 3+ **sixes**. | 3+ sixes | **Decided 2026-12-22:** three or more sixes. Implemented. |
 | Q2 | Should dazed/defensive be able to void a bonus die (reckless, quickened, supported)? | Base dice only; if none succeeded, nothing is voided even when a bonus die did | **Decided 2026-12-22:** yes, they may void bonus dice too; the legacy limit was a bug. WP-023. |
 | Q3 | Does a wound clear the target's conditions? | Code *tries* to (`effects.clear()`) but it has no lasting effect | **Decided 2026-12-22:** yes: a wound removes every condition of the target, good and bad. WP-014. |
-| Q4 | Strike hits on `total > defense`, goal completes on `total >= difficulty`. Intentional asymmetry? | As stated | The owner says it was intentional and is open to discussing it; stays as is until they decide. |
+| Q4 | Strike hits on `total > defense`, goal completes on `total >= difficulty`. Intentional asymmetry? | As stated | The owner says it was intentional and is open to discussing it. Design opinion they asked for (Fable, 2026-12-22): keep it, and let the interface show the total needed. Stays as is until they decide. |
 | Q5 | On completing a goal, progress resets to 0 and nothing else marks it complete. | As stated | **Decided 2026-12-22:** some goals can be completed once, others repeatedly; a field on the goal says which (§5). WP-023. |
 | Q6 | A cancelled or retracted boost keeps the charge it cost. | No refund | **Decided 2026-12-22:** refund the charge on cancel or retract. WP-019. |
 | Q7 | The shift-click "difficult" flag on skill rolls is accepted and ignored. | No effect | Drop it. |

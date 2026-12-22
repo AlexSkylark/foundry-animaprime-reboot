@@ -1,49 +1,43 @@
 {
+  "_id": "YHT9NXKIAyfWeU9Q",
+  "_key": "!items!YHT9NXKIAyfWeU9Q",
   "name": "Offensive Maneuvers",
   "type": "maneuver",
   "img": "icons/skills/movement/arrow-upward-yellow.webp",
   "system": {
     "description": "Positioning and Maneuvering in an offensive manner to prepare for an attack.",
+    "additionalEffect": "",
     "cost": 0,
     "basic": true,
-    "originalValues": {},
+    "scriptValidations": "",
     "scriptBeforeResolve": "",
     "scriptAfterResolve": "",
-    "scriptValidations": "",
     "roll": "6d",
     "gain": {
-      "r1": "0",
-      "r2": "0",
-      "r3": "1",
-      "r4": "1",
-      "r5": "1",
-      "r6": "1"
-    },
-    "gainText": "",
-    "aditionalEffect": "",
-    "additionalEffect": ""
+      "r1": 0,
+      "r2": 0,
+      "r3": 1,
+      "r4": 1,
+      "r5": 1,
+      "r6": 1
+    }
   },
   "effects": [],
+  "flags": {},
   "folder": null,
-  "flags": {
-    "core": {}
+  "sort": 200000,
+  "ownership": {
+    "default": 0
   },
   "_stats": {
-    "systemId": "animaprime",
-    "systemVersion": "0.1.9.6",
-    "coreVersion": "13.346",
+    "coreVersion": "14.371",
+    "systemId": "animaprime-reboot",
+    "systemVersion": "0.3.0",
     "createdTime": 1697392904302,
     "modifiedTime": 1697931431653,
-    "lastModifiedBy": "0000000000000001",
+    "lastModifiedBy": null,
     "compendiumSource": null,
     "duplicateSource": null,
     "exportSource": null
-  },
-  "_id": "YHT9NXKIAyfWeU9Q",
-  "sort": 200000,
-  "ownership": {
-    "default": 0,
-    "0000000000000001": 3
-  },
-  "_key": "!items!YHT9NXKIAyfWeU9Q"
+  }
 }

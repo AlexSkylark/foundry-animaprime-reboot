@@ -1,49 +1,38 @@
 {
+  "_id": "k2s70rWllHhB2kDl",
+  "_key": "!items!k2s70rWllHhB2kDl",
   "name": "Power Strike",
   "type": "boost",
   "img": "icons/magic/control/buff-strength-muscle-damage-red.webp",
-  "effects": [],
-  "flags": {
-    "importid": {},
-    "core": {}
-  },
   "system": {
     "description": "Gather your inner strength and unleash a powerful blow. This action is available to all characters.",
+    "additionalEffect": "",
     "cost": 2,
     "basic": true,
-    "originalValues": {},
+    "scriptValidations": "",
     "scriptBeforeResolve": "for (let target of targets)\n\tdialogOptions.push( { bonusDice: 2 } );",
     "scriptAfterResolve": "",
-    "scriptValidations": "",
     "effect": "Add 2 bonus dice to any of your Strikes.",
-    "cancelled": false,
-    "actionTypes": "strike",
-    "img": "icons/skills/movement/arrow-upward-yellow.webp",
-    "additionalEffect": ""
+    "actionTypes": [
+      "strike"
+    ]
   },
-  "ownership": {
-    "default": 0,
-    "0000000000000001": 3
-  },
-  "_stats": {
-    "systemId": "animaprime",
-    "systemVersion": "0.2.0.29",
-    "coreVersion": "13.346",
-    "createdTime": 1677746886094,
-    "modifiedTime": 1726988443129,
-    "lastModifiedBy": "0000000000000002",
-    "compendiumSource": "Item.dfNOOxCThmhEWJdV",
-    "exportSource": {
-      "worldId": "some-world---------------------------------------x",
-      "uuid": null,
-      "coreVersion": "9.269",
-      "systemId": "animaprime",
-      "systemVersion": "0.1.3.220720"
-    },
-    "duplicateSource": null
-  },
+  "effects": [],
+  "flags": {},
   "folder": null,
   "sort": 500000,
-  "_id": "k2s70rWllHhB2kDl",
-  "_key": "!items!k2s70rWllHhB2kDl"
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "coreVersion": "14.371",
+    "systemId": "animaprime-reboot",
+    "systemVersion": "0.3.0",
+    "createdTime": 1677746886094,
+    "modifiedTime": 1726988443129,
+    "lastModifiedBy": null,
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null
+  }
 }

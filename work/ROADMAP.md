@@ -232,6 +232,7 @@ write a script field by update, creation or import, not even on an item they own
 - Dazed and the defensive style may void any successful maneuver die, bonus dice included (first eligible in roll order).
 - A strike that does not hit causes at least 1 threat while an unvoided success on a natural die remains, however low the cap.
 - `range` becomes a choice, `short` or `long`; migrate 0 to `short` and 1 or more to `long`; update the cards in `packs-src` and both languages.
+- Drop the world name and user ids from the cards in `packs-src` (`_stats.exportSource`, `lastModifiedBy`, `ownership`) and have `packs:extract` leave them out.
 - Goals: a `repeatable` field and a completed state, as in rules-spec §5. New goals are one-time (orchestrator's default, told to
   the owner). A completed goal is refused as a target and its looming countdown stops.
 

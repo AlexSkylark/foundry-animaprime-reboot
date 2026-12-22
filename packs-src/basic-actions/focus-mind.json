@@ -1,49 +1,36 @@
 {
+  "_id": "2PFPaMyjvgQyqMTT",
+  "_key": "!items!2PFPaMyjvgQyqMTT",
   "name": "Focus Mind",
   "type": "power",
   "img": "icons/consumables/drinks/pitcher-dripping-white.webp",
-  "effects": [],
-  "flags": {
-    "importid": {},
-    "core": {}
-  },
   "system": {
     "description": "Take a brief pause to assess the battlefield, refocusing attention. This action is available to all characters.",
+    "additionalEffect": "",
     "cost": 0,
     "basic": true,
-    "originalValues": {},
+    "scriptValidations": "{\n\t\"script\": \"self.actionDice < self.actionDiceMax\",\n\t\"message\": \"Your Focus pool is already at full!\"\n}",
     "scriptBeforeResolve": "",
     "scriptAfterResolve": "self.actionDice = self.actionDiceMax;",
-    "scriptValidations": "{\n\t\"script\": \"self.actionDice < self.actionDiceMax\",\n\t\"message\": \"Your Focus pool is already at full!\"\n}",
     "effect": "Recharge your focus pool",
-    "key": "REFOCUS_MIND",
-    "img": "icons/magic/light/projectile-smoke-blue.webp",
-    "additionalEffect": ""
+    "key": "REFOCUS_MIND"
   },
+  "effects": [],
+  "flags": {},
+  "folder": null,
+  "sort": 400000,
   "ownership": {
-    "default": 0,
-    "0000000000000001": 3,
-    "0000000000000002": 3
+    "default": 0
   },
   "_stats": {
-    "systemId": "animaprime",
-    "systemVersion": "0.2.0.30",
-    "coreVersion": "13.346",
+    "coreVersion": "14.371",
+    "systemId": "animaprime-reboot",
+    "systemVersion": "0.3.0",
     "createdTime": 1677746882335,
     "modifiedTime": 1727211267778,
-    "lastModifiedBy": "0000000000000002",
-    "exportSource": {
-      "worldId": "some-world---------------------------------------x",
-      "uuid": null,
-      "coreVersion": "9.269",
-      "systemId": "animaprime",
-      "systemVersion": "0.1.3.220720"
-    },
+    "lastModifiedBy": null,
     "compendiumSource": null,
-    "duplicateSource": null
-  },
-  "folder": null,
-  "_id": "2PFPaMyjvgQyqMTT",
-  "sort": 400000,
-  "_key": "!items!2PFPaMyjvgQyqMTT"
+    "duplicateSource": null,
+    "exportSource": null
+  }
 }
