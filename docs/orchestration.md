@@ -116,7 +116,8 @@ Foundry behaviour asserted by an agent that cannot run Foundry.
 | A plain bug of the legacy system: a crash, a lock-up, a lost turn, a result that depends on an accident of the code | **Fix it**, with a test, and tell the owner (their standing instruction, 2026-12-22). If two reasonable rules are possible, it is a rule: ask. |
 | Visual identity; anything the proofs do not cover | **Owner**, via `lead-interface`'s gap list |
 | Package id (ADR-0002) and action scripts (ADR-0005) | **Owner** — both decided on 2026-12-22 |
-| Publishing: pushing, creating a remote or release, anything public | **Owner**, each time |
+| Pushing accepted work to the private GitHub repository | You (standing permission, 2026-12-22) |
+| Publishing: a release or tag, making anything public, a force push | **Owner**, each time |
 | Dropping or changing a legacy feature | **Owner** |
 | Architecture, an ADR, raising a budget, adding a dependency | **You**, recorded as an ADR; tell the owner if it affects what they will see |
 | Sequencing, parallelism, splitting packages, model tier of an agent | **You** |
@@ -176,8 +177,9 @@ G2 + G3 ──▶ Phase 4
 ## 7. Git
 
 - The founding session made one initial commit on `main`. There is no remote.
-- **You may commit each accepted package without asking** (owner, 2026-12-22). Pushing and creating a remote are
-  always asked.
+- **You may commit each accepted package without asking** (owner, 2026-12-22), and push `main` to the private GitHub
+  repository once it is committed. No Claude co-author line in commit messages. Releases, tags, public visibility and force pushes are
+  asked each time.
 - One branch per package (`wp/010-strike-rules`), merged to `main` when accepted. Commit message: `WP-010: <outcome>`.
 - Never commit `dist/`, `node_modules/`, `foundry.config.json`. Never edit `reference/`.
 - Workers run in the same working tree. Parallel workers must have disjoint file lists; if that is impossible, run
