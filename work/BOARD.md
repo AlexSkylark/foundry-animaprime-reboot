@@ -38,7 +38,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 018, 020, 021, 02
 | 011 | Turn-order state machine | engine | done | [WP-011](packages/WP-011-turn-order.md) |
 | 012 | Data hardening, compendium normalisation | engine | done | [WP-012](packages/WP-012-data-hardening.md) |
 | 013 | Query layer | engine | done | [WP-013](packages/WP-013-query-layer.md) |
-| 014 | Action pipeline, reroll, commit | engine | blocked: 015, 025 | |
+| 014 | Action pipeline, reroll, commit | engine | in progress | [WP-014](packages/WP-014-action-pipeline.md) |
 | 015 | Chat message sub-types | engine | in progress | [WP-015](packages/WP-015-chat-message-types.md); code accepted, the Foundry part (J1–J5) waits for WP-026 to free Foundry |
 | 016 | Combat and Combatant documents | engine | blocked: 025 | |
 | 017 | Actor and token lifecycle | engine | blocked: 025 | |
