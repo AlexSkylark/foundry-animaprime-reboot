@@ -91,6 +91,35 @@ export function resolveDamageOverTime(conditionId, face, held = true) {
   return { cleansed, threatDelta: cleansed ? 0 : conditionStrength(conditionId, held) };
 }
 
+/** In the order they are resolved in. */
+const AT_TURN_START = /** @type {const} */ (["doomed", "poisoned", "burning", "bleeding"]);
+
+/**
+ * How many d6 the start of a unit's turn needs.
+ * @param {Record<string, Held>} conditions  Of the unit.
+ */
+export const turnStartDice = (conditions) =>
+  AT_TURN_START.filter((id) => conditions[id] && DOT_CLEANSE_FACE[id]).length;
+
+/**
+ * What the conditions of a unit do at the start of its turn.
+ * @param {Record<string, Held>} conditions
+ * @param {number[]} faces  As many as `turnStartDice` says.
+ * @returns {{ id: string, face: number|null, ended: boolean, threatGain: number }[]}  One for each that does something;
+ *   `face` is null for one that does not roll.
+ */
+export function resolveTurnStart(conditions, faces) {
+  const left = [...faces];
+  return AT_TURN_START.filter((id) => conditions[id]).map((id) => {
+    if (!DOT_CLEANSE_FACE[id]) {
+      return { id, face: null, ended: false, threatGain: conditionStrength(id, conditions[id]) };
+    }
+    const face = left.shift();
+    const { cleansed, threatDelta } = resolveDamageOverTime(id, face, conditions[id]);
+    return { id, face, ended: cleansed, threatGain: threatDelta };
+  });
+}
+
 /**
  * Charge cost of an action for a unit, including the hexed surcharge (which never applies to free actions).
  * @param {number|null} baseCost

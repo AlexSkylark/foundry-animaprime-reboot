@@ -5,6 +5,8 @@ import {
   conditionStrength,
   heldConditions,
   resolveDamageOverTime,
+  resolveTurnStart,
+  turnStartDice,
 } from "../../src/rules/conditions.mjs";
 import { healthReadout, threatReadout } from "../../src/rules/readouts.mjs";
 import fs from "node:fs";
@@ -134,5 +136,34 @@ describe("healthReadout", () => {
     expect(healthReadout(3, 6).key).toBe("injured");
     expect(healthReadout(4, 6).key).toBe("wounded");
     expect(healthReadout(5, 6).key).toBe("critical");
+  });
+});
+
+describe("the start of a turn", () => {
+  const all = { burning: true, bleeding: true, doomed: true, poisoned: true, dazed: true };
+
+  it("rolls one die for each condition that burns down, and none for the others", () => {
+    expect(turnStartDice(all)).toBe(3);
+    expect(turnStartDice({ doomed: true, marked: true })).toBe(0);
+    expect(turnStartDice({})).toBe(0);
+  });
+
+  it("gives threat for each, and ends the one whose face came up", () => {
+    // Poisoned ends on 1, burning on 6, bleeding on 2: the same 6 only ends the burn.
+    expect(resolveTurnStart(all, [6, 6, 6])).toEqual([
+      { id: "doomed", face: null, ended: false, threatGain: 2 },
+      { id: "poisoned", face: 6, ended: false, threatGain: 1 },
+      { id: "burning", face: 6, ended: true, threatGain: 0 },
+      { id: "bleeding", face: 6, ended: false, threatGain: 1 },
+    ]);
+  });
+
+  it("counts with the strength a card gave", () => {
+    expect(resolveTurnStart({ doomed: 5, bleeding: 3 }, [4]).map(({ threatGain }) => threatGain)).toEqual([5, 3]);
+    expect(resolveTurnStart({ bleeding: 3 }, [2])).toEqual([{ id: "bleeding", face: 2, ended: true, threatGain: 0 }]);
+  });
+
+  it("does nothing without such a condition", () => {
+    expect(resolveTurnStart({ shielded: true }, [])).toEqual([]);
   });
 });

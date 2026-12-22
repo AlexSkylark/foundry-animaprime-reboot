@@ -66,8 +66,8 @@ describe("handlers loaded on demand", () => {
 
 it("registers every action query by name, and imports none of its code", async () => {
   const entry = readFileSync(new URL("../../src/animaprime.mjs", import.meta.url), "utf8");
-  const names = JSON.parse(/onDemand\((\[[^\]]*\])/.exec(entry)[1]);
-  const { actionQueries } = await import("../../src/gm.mjs");
-  expect(Object.keys(actionQueries())).toEqual(names);
-  expect(entry).not.toMatch(/from "\.\/(gm|net\/(use-action|action-logic))\.mjs"/);
+  const names = /onDemand\(([^;]*), *\s*loadGmQueries/.exec(entry)[1].match(/\w+/g);
+  const { gmQueries } = await import("../../src/gm.mjs");
+  expect(Object.keys(gmQueries())).toEqual(names);
+  expect(entry).not.toMatch(/from "\.\/(gm|rules\/index|net\/(use-action|action-logic|fight))\.mjs"/);
 });

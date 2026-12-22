@@ -5,45 +5,64 @@
 import { cardRenderers } from "./apps/chat-cards.mjs";
 import { chooseOptions } from "./apps/options-dialog.mjs";
 import { PlaceholderActorSheet, PlaceholderItemSheet } from "./apps/placeholder-sheet.mjs";
-import { createPlay } from "./apps/play.mjs";
+import { createPlay, request } from "./apps/play.mjs";
+import { addTurnControls } from "./apps/turn-controls.mjs";
 import { SYSTEM_ID } from "./config/constants.mjs";
 import { registerStatusEffects } from "./config/status-effects.mjs";
 import { actorModels, trackableAttributes } from "./data/actor-models.mjs";
 import { chatModels } from "./data/chat-models.mjs";
+import { combatModels } from "./data/combat-models.mjs";
 import { itemModels } from "./data/item-models.mjs";
 import { AnimaPrimeActor } from "./documents/actor.mjs";
 import { AnimaPrimeChatMessage, placeCards } from "./documents/chat-message.mjs";
+import { AnimaPrimeCombat } from "./documents/combat.mjs";
+import { AnimaPrimeCombatant } from "./documents/combatant.mjs";
 import { AnimaPrimeItem } from "./documents/item.mjs";
 import { explainReload, watchConnection } from "./net/connection.mjs";
 import { onDemand } from "./net/on-demand.mjs";
 import { registerQueries, startAnswering } from "./net/queries.mjs";
 import { changeSide } from "./net/sides.mjs";
-import * as rules from "./rules/index.mjs";
+import { watchTurns } from "./net/turn-watch.mjs";
 
 /** src/gm.mjs, which has the same place next to this file in the build. */
-async function loadActionQueries(attempt) {
+async function loadGmQueries(attempt) {
   const file = new URL(attempt ? `./gm.mjs?attempt=${attempt}` : "./gm.mjs", import.meta.url);
-  return (await import(file.href)).actionQueries();
+  const { gmQueries, rules } = await import(file.href);
+  game[SYSTEM_ID].rules = rules;
+  return gmQueries();
 }
-const actions = onDemand(["useAction", "checkSkill", "rollLuck", "rerollCard", "commitCard"], loadActionQueries);
+const onGM = onDemand(
+  [
+    ...["useAction", "checkSkill", "rollLuck", "rerollCard", "commitCard"],
+    ...["startFight", "takeTurn", "endTurn", "cancelTurn", "nextRound", "endFight", "settleFight"],
+  ],
+  loadGmQueries,
+);
 
 Hooks.once("init", () => {
-  // Public surface for macros, modules and the browser console.
-  game[SYSTEM_ID] = { rules, ...createPlay(chooseOptions) };
+  // Public surface for macros, modules and the browser console. A GM's page also gets `rules`, once gm.mjs is loaded.
+  game[SYSTEM_ID] = createPlay(chooseOptions);
 
   CONFIG.Actor.documentClass = AnimaPrimeActor;
   CONFIG.Item.documentClass = AnimaPrimeItem;
   CONFIG.ChatMessage.documentClass = AnimaPrimeChatMessage;
+  CONFIG.Combat.documentClass = AnimaPrimeCombat;
+  CONFIG.Combatant.documentClass = AnimaPrimeCombatant;
   Object.assign(CONFIG.Actor.dataModels, actorModels);
   Object.assign(CONFIG.Item.dataModels, itemModels);
   Object.assign(CONFIG.ChatMessage.dataModels, chatModels);
+  Object.assign(CONFIG.Combat.dataModels, combatModels);
+  // With "update", an effect that expired once stays on the actor and cannot be applied again.
+  CONFIG.ActiveEffect.expiryAction = "delete";
   CONFIG.Actor.trackableAttributes = trackableAttributes;
 
   AnimaPrimeChatMessage.cardRenderers = cardRenderers;
   placeCards();
+  AnimaPrimeCombat.ask = request;
+  addTurnControls(request);
 
   registerStatusEffects();
-  registerQueries({ changeSide, ...actions.handlers });
+  registerQueries({ changeSide, ...onGM.handlers });
   watchConnection();
 
   const { Actors, Items } = foundry.documents.collections;
@@ -60,5 +79,6 @@ Hooks.once("init", () => {
 Hooks.once("ready", () => {
   explainReload();
   startAnswering();
-  if (game.user.isGM) actions.preload();
+  if (game.user.isGM) onGM.preload();
+  watchTurns();
 });

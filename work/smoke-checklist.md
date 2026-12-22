@@ -39,6 +39,20 @@ One step group per action type — skill check, maneuver (each style), strike (s
 
 Start with 2 characters, 1 ally, 2 adversities, 1 goal. Take / end / cancel turn from each side; alternation; side continuing alone; ally last; defeated unit skipped; unit joining mid-round; token disposition flipped mid-combat; round rollover; looming goal countdown; combat end resets pools. Verify on the GM **and** a player client that the tracker agrees after every step.
 
+The script and exact steps are in `work/packages/WP-016-combat-documents.md`.
+
+| # | Step | Expect | Run by |
+| --- | --- | --- | --- |
+| C1 | `wp016.rounds()` as GM, with `wp016.watch()` on every page | The rows of the package's table; `wp016.watched` ends the same on every page | WP-016 |
+| C2 | The same with a second GM connected, and once more after the active GM left | One card, one start of turn, one countdown for each; the numbers as in C1 | WP-016 |
+| C3 | Tracker as a player: "Take turn", end and cancel one's own turn; another's; the first of a round | The button stands only at units that may go and are one's own; refusals with a text, nothing written | WP-016, 036 |
+| C4 | A card out of turn, a reaction in and out of a turn, a limited card once too often, in both languages | Refused before the dialog, with the reason; charge and uses as before | WP-016, 039 |
+| C5 | A hidden adversity takes its turn with _doomed_; look at tracker and chat as a player | Neither its name nor a card; the GM has both. A refusal does not name it | WP-016, 036 |
+| C6 | Reload a player's and the GM's page in a running turn; ask for the last step again under its old id | The turn, the order and the uses are as before; the repeat changes nothing | WP-016 |
+| C7 | As a player in the console, `combat.update({ round: 9, turn: 3 })`, and `{ "system.round": 9 }` | The first is put right within a moment, no turn starts; the second is refused by the server | WP-016 |
+| C8 | Two GMs press _End turn_ at the same moment | One turn ends; the other GM reads that the fight has moved on | WP-016 |
+| C9 | End the fight with Foundry's button | It asks; then pools 0, conditions gone, an effect without a duration stays, the fight is gone, in one request | WP-016 |
+
 ## D. Conditions (WP-016, 019)
 
 For each of the 14: apply, observe the mechanical effect of rules-spec §6 in play, observe removal/expiry. DoT conditions roll at start of turn and can cleanse.

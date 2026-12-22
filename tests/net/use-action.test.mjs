@@ -380,6 +380,14 @@ describe("using a card", () => {
     await restartGM({ armedBoost: ({ id }) => (id === hero.uuid ? boost : null) });
     expect(message(await ask("useAction", strikeAt(slash, foeToken))).system.boost).toEqual(boost);
   });
+
+  it("writes down that a limited card was used, in the same go", async () => {
+    const fight = new FakeDocument("Combat", "Combat.fight", { uses: 0 });
+    await restartGM({ recordUse: ({ id }, item) => [{ document: fight, update: { uses: `${id} ${item.id}` } }] });
+    await ask("useAction", strikeAt(addStrike(hero), foeToken));
+    expect(fight.uses).toBe("Actor.hero slash");
+    expect(writes).toHaveLength(1);
+  });
 });
 
 describe("who is shown a card", () => {

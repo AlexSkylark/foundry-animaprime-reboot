@@ -6,3 +6,4 @@
 - [Token and actor identity in v14](token-actor-identity-v14.md) — synthetic actors, combatant fallback, id traps; read in source, not run
 - [Mutation runs need a control](mutation-runs-need-a-control.md) — a copy that cannot start "catches" every mutation
 - [Imitated server for writes](imitated-server-for-writes.md) — run the Foundry probe script on real client classes in Node first
+- [Combat in v14](combat-in-v14.md) — who writes round and turn, missing turn events, hook before token side; not yet seen in Foundry

@@ -147,11 +147,19 @@ This replaces the socket protocol, the `turnTakable` lock, the "Updating…" cur
 
 ### 3.2 Combatant and Combat data models ✔ obs
 
-Turn state becomes explicit data (`combatant.system.turnState: "waiting" | "acted" | "idle"`, `system.actedOrder`) instead of magic initiative ranges; boost and reroll bookkeeping becomes `combat.system`. `_sortCombatants` orders the tracker from it.
+Turn state becomes explicit data (`combatant.system.turnState: "waiting" | "acted" | "idle"`, `system.actedOrder`) instead of magic initiative ranges; boost and reroll bookkeeping becomes `combat.system`. `_sortCombatants` orders the tracker from it. _(Built differently in WP-016: all of it is in `combat.system`, see architecture §3.)_
 
 Observed write access of a **player** (no query involved): `system` of a combatant they own, and `round` and `turn` of any combat, can be written; `combat.system` and other users' combatants cannot. Turn state that must be trustworthy belongs in `combat.system`, or the GM side must not trust `combatant.system`.
 
 Core UI creates combats and combatants **without a type**, which makes them `base`. Registering the model for `base` (`CONFIG.Combatant.dataModels.base = Model` during `init`) covers those documents and needs no `documentTypes` entry; observed for `Combatant`, including after a reload.
+
+Observed for WP-016 with the installed client classes of 14.371 in Node, without a server; to be seen in Foundry:
+
+- `Combat#setupTurns` hands `_sortCombatants` to `sort` without `this`, and runs again only when `combatants` changed. An order that depends on `system` needs a sort in `prepareDerivedData`.
+- The lifecycle callbacks and the expiry events `turnStart` and `turnEnd` come from a change of `round` or `turn`. With `turn` null in between, Foundry reports neither the end of a turn nor the start of the first one of a round: call `ActiveEffect.registry.refresh("turnStart", { combat })` oneself. `roundEnd` and `roundStart` effects expire already when a fight begins.
+- `ActiveEffect#isTemporary` is true only with an expiry or a finite duration. In v11 every effect with a status was temporary; now a condition without a duration is not.
+- The hooks `create…`, `update…` and `deleteActiveEffect` run before the token of the actor has its new values, `disposition` for one. Both happen without a pause, so a microtask later all is up to date.
+- Deleting a Combat refreshes `combatEnd` by itself. Effects deleted before it in the same `modifyBatch` are gone by then.
 
 ### 3.3 ChatMessage sub-types ✔ obs
 

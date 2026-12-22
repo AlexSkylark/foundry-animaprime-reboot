@@ -6,6 +6,7 @@ import { actingUnitOf, distinctUnits, unitOfToken, uuidOfUnit } from "../documen
 import { checkAction, checkChoices } from "../net/action-checks.mjs";
 import { describeBeing, describeCard } from "../net/beings.mjs";
 import { QueryError, askGM } from "../net/queries.mjs";
+import { mayActNow } from "../net/turn-gate.mjs";
 import { optionsOf, skillOptions } from "./action-options.mjs";
 
 /** @typedef {import("../net/use-action.mjs").ActionAnswer} ActionAnswer */
@@ -103,7 +104,7 @@ export function createPlay(chooseOptions) {
     const tokens = aimed ?? Array.from(game.user.targets, ({ document }) => document);
     const units = distinctUnits(tokens.map(unitOfToken));
     const action = { card: describeCard(item), owner: describeBeing(unit), targets: units.map(describeBeing) };
-    const refused = checkAction(action);
+    const refused = mayActNow(unit, item) ?? checkAction(action);
     if (refused) return warn(refused);
 
     const chosen = choices ?? (await chooseOptions(optionsOf(action), (chosen) => checkChoices(action, chosen)));

@@ -1,0 +1,289 @@
+/**
+ * The queries that move a fight: begin, take, end or cancel a turn, close the round, end (rules-spec §8). GM's client only.
+ * Each is one step of rules/turn-order.mjs with all that follows from it, written in one go. So it happens once, however
+ * many GMs are connected.
+ *
+ * All but `takeTurn` name the step they were asked at (`step` of the fight): who looks at an older state is refused, and
+ * ends nobody else's turn. `takeTurn` needs no such thing, for a unit that may not go is refused anyway.
+ *
+ * @typedef {{ notices: import("./action-checks.mjs").Notice[] }} FightAnswer
+ */
+import { distinctUnits, goalsInFight, nameOf, turnUnits, unitOfCombatant } from "../documents/units.mjs";
+import { resolveTurnStart, turnStartDice } from "../rules/conditions.mjs";
+import { POOLS_AT_END, poolsAtStart } from "../rules/fight.mjs";
+import { loomingAfterRound } from "../rules/goals.mjs";
+import { cancelTurn, endTurn, nextRound, settle, start, takeTurn } from "../rules/turn-order.mjs";
+import { withoutTurn } from "../rules/use-limits.mjs";
+import { describeBeing, writesFor } from "./beings.mjs";
+import { applyChanges, findDocument, requireOwner } from "./documents.mjs";
+import { QueryRefusal } from "./queries.mjs";
+import { rollDice, speakerOf } from "./use-action.mjs";
+
+const TURN = "ANIMAPRIME.Turn.";
+const DONE = Object.freeze({ notices: [] });
+const refuse = (key) => {
+  throw new QueryRefusal(TURN + key);
+};
+
+/* -------------------------------------------- */
+/*  Reading the request                         */
+/* -------------------------------------------- */
+
+/** Every being in the fight, goals and hidden ones included. */
+const beingsIn = (fight) => distinctUnits(fight.combatants.map(unitOfCombatant));
+
+const isRepeat = (fight, { requestId }) => fight.system.step === requestId;
+
+/** The fight to move, if it is still as the asker saw it. Null for a repeat of the request that made it so. */
+function findFight(data, context) {
+  const fight = findDocument(data?.combat, "Combat");
+  if (isRepeat(fight, context)) return null;
+  if (fight.system.step !== data.step) refuse("MovedOn");
+  return fight;
+}
+
+function requireBegun({ system }) {
+  if (!system.hasBegun) refuse("NotBegun");
+}
+
+function requireGM({ user }) {
+  if (!user.isGM) refuse("OnlyGM");
+}
+
+/** During a turn its unit's owner decides about it, between turns only a GM. */
+function requireActing(fight, context) {
+  const acting = fight.actingUnit;
+  if (acting) requireOwner(context.user, acting.actor);
+  else requireGM(context);
+}
+
+/* -------------------------------------------- */
+/*  What a step brings                          */
+/* -------------------------------------------- */
+
+/** The writes of one step, collected. */
+class Writes {
+  changes = [];
+  others = [];
+
+  add({ changes = [], others = [] }) {
+    this.changes.push(...changes);
+    this.others.push(...others);
+  }
+
+  /** Brings the fight to a new state, Foundry's own numbers included. */
+  move(fight, { round = fight.system.round, turn, uses }, requestId) {
+    const update = { "system.round": round, "system.turn": turn, "system.step": requestId };
+    if (uses) update["system.uses"] = uses;
+    this.add({ changes: [{ document: fight, update: { ...update, ...fight.mirrorOf({ round, turn }) } }] });
+  }
+}
+
+/** The new values of those pools a being has, for `writesFor`. */
+function setPools({ id, pools }, values) {
+  const own = Object.entries(values).filter(([pool]) => pool in pools);
+  return { id, pools: Object.fromEntries(own), ended: [] };
+}
+
+/** What the conditions of a unit do as its turn starts, and the card that tells of it. */
+function startOfTurn(unit, { user, requestId }) {
+  const { id, unit: uuid, actor, pools, conditions, isHidden } = describeBeing(unit);
+  const outcomes = resolveTurnStart(conditions, rollDice(turnStartDice(conditions)));
+  if (!outcomes.length) return {};
+
+  const threatDice = outcomes.reduce((sum, { threatGain }) => sum + threatGain, pools.threatDice);
+  const ended = outcomes.filter((one) => one.ended).map((one) => one.id);
+  const { changes, others } = writesFor([{ id, pools: { threatDice }, ended }], [unit]);
+  const card = {
+    _id: requestId,
+    type: "condition",
+    author: game.user.id,
+    speaker: speakerOf(unit),
+    // Nobody asked for this card, so it does not tell the players that somebody they do not see takes a turn.
+    whisper: isHidden ? game.users.filter(({ isGM }) => isGM).map((gm) => gm.id) : [],
+    sound: outcomes.some(({ face }) => face !== null) ? CONFIG.sounds.dice : null,
+    system: { state: "committed", user: user.id, unit: uuid, ...(actor && { actor }), conditions: outcomes },
+  };
+  others.push({ action: "create", documentName: "ChatMessage", parent: null, data: [card], keepId: true });
+  return { changes, others };
+}
+
+/**
+ * The countdown of looming goals.
+ * @returns {{ changes: object[], tell: () => void }}  `tell` is for this GM alone: a goal may be one the players do not know.
+ */
+function endOfRound(fight) {
+  const changes = [];
+  const texts = [];
+  for (const goal of goalsInFight(fight)) {
+    const { loomingTurns: before, completed } = goal.actor._source.system;
+    const { loomingTurns, expired } = loomingAfterRound({ loomingTurns: before, completed });
+    if (loomingTurns === before) continue;
+    changes.push({ document: goal.actor, update: { "system.loomingTurns": loomingTurns } });
+    texts.push([expired ? "Expired" : "Looming", { name: nameOf(goal), count: loomingTurns }]);
+  }
+  return {
+    changes,
+    tell: () => texts.forEach(([key, data]) => ui.notifications.warn(game.i18n.localize(TURN + key, data))),
+  };
+}
+
+/** Foundry does not tell effects of these by itself, because its own turn stands still while a side is choosing. */
+const tellEffects = (fight, event) =>
+  foundry.documents.ActiveEffect.implementation.registry.refresh(event, { combat: fight });
+
+/** Writes the state after a turn or round has ended. */
+async function finishTurn(fight, { turn, effects, rejected }, context) {
+  if (rejected) refuse(rejected);
+  const hadTurn = fight.actingUnit !== null;
+  const writes = new Writes();
+  const isRoundOver = effects.some(({ type }) => type === "roundEnded");
+  const { changes, tell } = isRoundOver ? endOfRound(fight) : { changes: [], tell() {} };
+  writes.add({ changes });
+  writes.move(fight, { round: fight.system.round + (isRoundOver ? 1 : 0), turn }, context.requestId);
+  await applyChanges(writes.changes);
+  tell();
+  if (hadTurn) await tellEffects(fight, "turnEnd");
+  return DONE;
+}
+
+/* -------------------------------------------- */
+/*  The queries                                 */
+/* -------------------------------------------- */
+
+/** @typedef {{ combat: string, step: string }} AtStep  The uuid of the fight, and its `step` as the asker sees it. */
+
+export const fightQueries = {
+  /** @param {AtStep} data */
+  async startFight(data, context) {
+    requireGM(context);
+    const fight = findFight(data, context);
+    if (!fight) return DONE;
+    if (fight.system.hasBegun) refuse("HasBegun");
+
+    const beings = beingsIn(fight);
+    const changes = beings.map((unit) => {
+      const { type, system } = unit.actor;
+      const { actionDiceMax, chargeDiceMax } = system;
+      return setPools(describeBeing(unit), poolsAtStart({ type, actionDiceMax, chargeDiceMax }));
+    });
+    const writes = new Writes();
+    writes.add(writesFor(changes, beings));
+    writes.move(fight, { round: 1, turn: start(turnUnits(fight)).turn }, context.requestId);
+    await applyChanges(writes.changes, writes.others);
+    await tellEffects(fight, "combatStart");
+    return DONE;
+  },
+
+  /** @param {{ combatant: string }} data  Any combatant of the unit. */
+  async takeTurn(data, context) {
+    const combatant = findDocument(data?.combatant, "Combatant");
+    const unit = unitOfCombatant(combatant);
+    if (!unit) throw new QueryRefusal("ANIMAPRIME.Query.NotFound");
+    requireOwner(context.user, unit.actor);
+    const fight = combatant.parent;
+    requireBegun(fight);
+    // Also what a repeat finds, unless the turn is over: then the unit has acted and is refused.
+    if (isRepeat(fight, context) || fight.actingUnit?.id === unit.id) return DONE;
+
+    const { turn, effects, rejected } = takeTurn(fight.system.turn, turnUnits(fight), unit.id);
+    if (rejected) refuse(`Blocked.${rejected}`);
+    const writes = new Writes();
+    if (effects.length) writes.add(startOfTurn(unit, context));
+    writes.move(fight, { turn }, context.requestId);
+    await applyChanges(writes.changes, writes.others);
+    await tellEffects(fight, "turnStart");
+    return DONE;
+  },
+
+  /** @param {AtStep} data */
+  async endTurn(data, context) {
+    const fight = findFight(data, context);
+    if (!fight) return DONE;
+    requireBegun(fight);
+    requireActing(fight, context);
+    return finishTurn(fight, endTurn(fight.system.turn, turnUnits(fight)), context);
+  },
+
+  /** @param {AtStep} data */
+  async cancelTurn(data, context) {
+    const fight = findFight(data, context);
+    if (!fight) return DONE;
+    requireBegun(fight);
+    requireActing(fight, context);
+    const { round, uses } = fight.system;
+    const acting = fight.actingUnit;
+    const { turn, rejected } = cancelTurn(fight.system.turn, turnUnits(fight));
+    if (rejected) refuse(rejected);
+    const writes = new Writes();
+    const left = acting ? withoutTurn(uses, { round, turn: acting.id }) : uses;
+    writes.move(fight, { turn, ...(left.length < uses.length && { uses: left }) }, context.requestId);
+    await applyChanges(writes.changes);
+    return DONE;
+  },
+
+  /** Closes the round, whoever has or has not acted. @param {AtStep} data */
+  async nextRound(data, context) {
+    requireGM(context);
+    const fight = findFight(data, context);
+    if (!fight) return DONE;
+    requireBegun(fight);
+    return finishTurn(fight, nextRound(turnUnits(fight)), context);
+  },
+
+  /**
+   * A repeat after the GM's client was reloaded finds no fight and is refused, which is true enough.
+   * @param {AtStep} data
+   */
+  async endFight(data, context) {
+    requireGM(context);
+    const fight = findFight(data, context);
+    if (!fight) return DONE;
+    const writes = new Writes();
+    // A fight that never began has changed nothing, so nothing is to be put back.
+    if (fight.system.hasBegun) {
+      const beings = beingsIn(fight);
+      writes.add(
+        writesFor(
+          beings.map((unit) => setPools(describeBeing(unit), POOLS_AT_END)),
+          beings,
+        ),
+      );
+      for (const { actor } of beings) {
+        const ids = actor.effects.filter(isTemporary).map(({ id }) => id);
+        if (ids.length) writes.others.push({ action: "delete", documentName: "ActiveEffect", parent: actor, ids });
+      }
+    }
+    // Last, so that Foundry finds the effects gone when it looks for those that expire with the fight.
+    writes.others.push({ action: "delete", documentName: "Combat", parent: null, ids: [fight.id] });
+    await applyChanges(writes.changes, writes.others);
+    return DONE;
+  },
+
+  /**
+   * The GM changed the units: what follows for the turn in progress (`settle` in rules/turn-order.mjs), and for
+   * Foundry's own numbers. Asked by src/net/turn-watch.mjs.
+   * @param {{ combat: string }} data
+   */
+  async settleFight(data, context) {
+    requireGM(context);
+    const fight = findDocument(data?.combat, "Combat");
+    if (!fight.needsSettling) return DONE;
+    const { hasBegun, round, turn: before } = fight.system;
+    const { turn } = hasBegun ? settle(before, turnUnits(fight)) : { turn: before };
+    if (turn === before) {
+      await applyChanges([{ document: fight, update: fight.mirrorOf({ round, turn }) }]);
+      return DONE;
+    }
+    const writes = new Writes();
+    writes.move(fight, { turn }, context.requestId);
+    await applyChanges(writes.changes);
+    return DONE;
+  },
+};
+
+/**
+ * Conditions last as long as the fight, like everything with a duration. In Version 14 a condition without a duration is
+ * not temporary for Foundry.
+ */
+const isTemporary = (effect) => effect.active && (effect.isTemporary || effect.statuses.size > 0);

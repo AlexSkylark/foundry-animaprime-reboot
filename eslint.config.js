@@ -94,7 +94,7 @@ const identityRules = [
 ];
 
 export default [
-  { ignores: ["dist/", "node_modules/", "reference/", "packs-src/"] },
+  { ignores: ["dist/", "node_modules/", "reference/", "packs-src/", ".local/"] },
   js.configs.recommended,
   {
     // Pure game rules get no globals at all: no browser, no Foundry.

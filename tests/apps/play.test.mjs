@@ -104,7 +104,7 @@ describe("useItem", () => {
     expect(unitAsked()).toBe("Token.a");
     await play.useItem(itemOf(hero, "strike"), { token: two });
     expect(unitAsked()).toBe("Token.b");
-    globalThis.game.combats.contents.push({ combatants: [{ token: two }] });
+    globalThis.game.combats.contents.push({ system: { hasBegun: false }, combatants: [{ token: two }] });
     await play.useItem(itemOf(hero, "strike"));
     expect(unitAsked()).toBe("Token.b");
   });

@@ -1,0 +1,552 @@
+import fs from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// Who may move a fight, what each step writes, and that it is one write. The order itself is in rules/turn-order.test.mjs.
+// Foundry's documents are plain objects here; its real classes were run by hand, see the Result of WP-016.
+
+const written = vi.hoisted(() => []);
+vi.mock("../../src/net/documents.mjs", async (original) => ({
+  ...(await original()),
+  async applyChanges(changes, others = []) {
+    written.push({ changes, others });
+    for (const { document, update } of changes) document.apply(update);
+    for (const { action, documentName, parent, ids } of others) {
+      if (action !== "delete") continue;
+      if (documentName === "Combat") documents.delete(`Combat.${ids[0]}`);
+      else parent.effects = parent.effects.filter(({ id }) => !ids.includes(id));
+    }
+  },
+}));
+
+const refreshed = [];
+class ActiveEffect {
+  static registry = { refresh: async (event) => refreshed.push(event) };
+  static implementation = ActiveEffect;
+}
+class BaseCombat {
+  prepareDerivedData() {}
+}
+class BaseCombatant {
+  get isDefeated() {
+    return this.defeated;
+  }
+  get visible() {
+    return this.isOwner || !this.hidden;
+  }
+}
+const fields = new Proxy({}, { get: () => class {} });
+const documents = new Map();
+let faces;
+const readPath = (object, path) => path.split(".").reduce((value, key) => value?.[key], object);
+vi.stubGlobal("foundry", {
+  abstract: { TypeDataModel: class {} },
+  data: { fields },
+  dice: {
+    terms: {
+      Die: class {
+        randomFace = () => faces.shift();
+      },
+    },
+  },
+  documents: { Combat: BaseCombat, Combatant: BaseCombatant, ActiveEffect, ChatMessage: { getSpeaker: () => ({}) } },
+  utils: { fromUuidSync: (uuid) => documents.get(uuid) ?? null, getProperty: readPath },
+});
+const { fightQueries } = await import("../../src/net/fight.mjs");
+const { mayActNow, recordUse } = await import("../../src/net/turn-gate.mjs");
+const { AnimaPrimeCombat } = await import("../../src/documents/combat.mjs");
+const { AnimaPrimeCombatant } = await import("../../src/documents/combatant.mjs");
+const { unitOfCombatant } = await import("../../src/documents/units.mjs");
+
+const GM = { id: "gm", isGM: true };
+const PLAYER = { id: "player", isGM: false };
+const MATE = { id: "mate", isGM: false };
+
+function applyTo(update) {
+  for (const [path, value] of Object.entries(update)) {
+    const keys = path.split(".");
+    const last = keys.pop();
+    readPath({ root: this }, ["root", ...keys].join("."))[last] = value;
+  }
+}
+const permission = (owners) => (user) => user.isGM || owners.includes(user.id);
+
+const scene = { id: "s", tokens: [] };
+function addActor(id, type, { owners = [], system, statuses = [] } = {}) {
+  const pools = { strikeDice: 5, chargeDice: 4, threatDice: 3, edgeDice: 1, guardDice: 1, reroll: 2 };
+  const goal = { loomingTurns: 2, completed: false, progressDice: 1 };
+  const actor = {
+    ...{ id, uuid: `Actor.${id}`, documentName: "Actor", type, name: id, pack: null, isToken: false, items: [] },
+    prototypeToken: { disposition: type === "character" ? 1 : -1 },
+    system: {
+      ...(type === "goal" ? goal : { ...pools, health: { value: 0, max: 3 }, counter: { value: 2 } }),
+      ...system,
+    },
+    effects: statuses.map((status) => ({ id: status, active: true, statuses: new Set([status]), flags: {} })),
+    ...{ testUserPermission: permission(owners), apply: applyTo, getDependentTokens: () => [] },
+    get _source() {
+      return this;
+    },
+    get appliedEffects() {
+      return this.effects;
+    },
+  };
+  documents.set(actor.uuid, actor);
+  return actor;
+}
+
+let fight;
+let lastId;
+function addCombatant(actor, { hidden = false, side } = {}) {
+  const id = `c${(lastId += 1)}`;
+  const { disposition } = actor.prototypeToken;
+  const token = {
+    ...{ id, uuid: `Scene.s.Token.${id}`, documentName: "Token", name: actor.name, parent: scene, hidden: false },
+    ...{ actor, baseActor: actor, disposition: side ?? disposition },
+  };
+  scene.tokens.push(token);
+  documents.set(token.uuid, token);
+  const combatant = Object.assign(new AnimaPrimeCombatant(), {
+    ...{ id, uuid: `Combat.f.Combatant.${id}`, documentName: "Combatant", tokenId: id, token, actor, parent: fight },
+    ...{ hidden, defeated: false, testUserPermission: actor.testUserPermission },
+  });
+  documents.set(combatant.uuid, combatant);
+  fight.combatants.push(combatant);
+  return combatant;
+}
+
+function addFight() {
+  const combatants = [];
+  Object.defineProperty(combatants, "contents", { get: () => [...combatants] });
+  fight = Object.assign(new AnimaPrimeCombat(), { id: "f", uuid: "Combat.f", documentName: "Combat", combatants });
+  const turn = { side: "friendly", acting: null, acted: [], started: [] };
+  const system = {
+    ...{ round: 0, turn, uses: [], step: "" },
+    get hasBegun() {
+      return this.round > 0;
+    },
+  };
+  Object.assign(fight, { system, round: 0, turn: null, apply: applyTo });
+  Object.defineProperty(fight, "_source", { get: () => fight });
+  documents.set(fight.uuid, fight);
+}
+
+const nextId = () => `request${(lastId += 1)}`;
+const seen = () => ({ combat: fight.uuid, step: fight.system.step });
+const ask = (query, user = GM, data = seen(), requestId = nextId()) => fightQueries[query](data, { user, requestId });
+const take = (combatant, user = GM, id) => ask("takeTurn", user, { combatant: combatant.uuid }, id);
+const refusal = (key) => ({ key: `ANIMAPRIME.Turn.${key}` });
+const NOT_OWNER = { key: "ANIMAPRIME.Query.NotOwner" };
+const threat = (actor) => actor.system.threatDice;
+
+let hero;
+let mate;
+let foe;
+let heroIn;
+let mateIn;
+let foeIn;
+let warnings;
+
+beforeEach(() => {
+  documents.clear();
+  scene.tokens = [];
+  written.length = 0;
+  refreshed.length = 0;
+  lastId = 0;
+  faces = [];
+  warnings = [];
+  const users = [GM, PLAYER, MATE, { id: "gm2", isGM: true }];
+  vi.stubGlobal("game", {
+    ...{ user: GM, users, combats: { contents: [] } },
+    i18n: { localize: (key, data) => [key, data?.name, data?.count].join(" ") },
+  });
+  vi.stubGlobal("ui", { notifications: { warn: (text) => warnings.push(text) } });
+  vi.stubGlobal("CONFIG", { sounds: { dice: "dice.wav" } });
+  addFight();
+  globalThis.game.combats.contents.push(fight);
+  hero = addActor("hero", "character", { owners: ["player"], system: { actionDice: 0, actionDiceMax: 2 } });
+  mate = addActor("mate", "character", { owners: ["mate"], system: { actionDice: 1, actionDiceMax: 2 } });
+  foe = addActor("foe", "adversity");
+  [heroIn, mateIn, foeIn] = [hero, mate, foe].map((actor) => addCombatant(actor));
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe("beginning a fight", () => {
+  it("sets the pools of every unit and opens the round, in one write", async () => {
+    const van = addActor("van", "vehicle", { system: { chargeDice: 1, chargeDiceMax: 8 } });
+    const goal = addActor("goal", "goal");
+    for (const actor of [van, goal, hero]) addCombatant(actor);
+    await ask("startFight");
+    expect(written).toHaveLength(1);
+    expect(hero.system).toMatchObject({ actionDice: 2, strikeDice: 0, threatDice: 0, chargeDice: 4, edgeDice: 1 });
+    expect(van.system).toMatchObject({ chargeDice: 8, strikeDice: 0 });
+    expect(foe.system).toMatchObject({ chargeDice: 4, strikeDice: 0, threatDice: 0 });
+    expect(goal.system).toEqual({ loomingTurns: 2, completed: false, progressDice: 1 });
+    expect([fight.system.round, fight.round, fight.turn, fight.choosingSide]).toEqual([1, 1, null, "friendly"]);
+  });
+
+  it("is for a GM, and happens once", async () => {
+    await expect(ask("startFight", PLAYER)).rejects.toMatchObject(refusal("OnlyGM"));
+    await expect(take(heroIn, PLAYER)).rejects.toMatchObject(refusal("NotBegun"));
+    expect(written).toHaveLength(0);
+    const first = seen();
+    await ask("startFight", GM, first, "begin");
+    // The GM's client was reloaded and forgot the request; the other GM pressed the button at the same moment.
+    expect(await ask("startFight", GM, first, "begin")).toEqual({ notices: [] });
+    await expect(ask("startFight", GM, first)).rejects.toMatchObject(refusal("MovedOn"));
+    await expect(ask("startFight")).rejects.toMatchObject(refusal("HasBegun"));
+    expect(written).toHaveLength(1);
+  });
+});
+
+describe("a turn", () => {
+  beforeEach(async () => {
+    await ask("startFight");
+    written.length = 0;
+  });
+
+  it("goes to a unit of the asker's own, when the order allows it", async () => {
+    await expect(take(mateIn, PLAYER)).rejects.toMatchObject(NOT_OWNER);
+    await expect(take(foeIn)).rejects.toMatchObject(refusal("Blocked.wrongSide"));
+    expect(written).toHaveLength(0);
+    await take(heroIn, PLAYER);
+    expect([fight.actingUnit.id, fight.turn, fight.choosingSide]).toEqual([hero.uuid, 0, null]);
+    await expect(take(mateIn, MATE)).rejects.toMatchObject(refusal("Blocked.turnInProgress"));
+    // Asked again by itself: it has the turn.
+    await take(heroIn, PLAYER);
+    expect(written).toHaveLength(1);
+  });
+
+  it("is ended and cancelled by its owner or a GM, and between turns by a GM", async () => {
+    await take(heroIn, PLAYER);
+    for (const query of ["endTurn", "cancelTurn"]) {
+      await expect(ask(query, MATE)).rejects.toMatchObject(NOT_OWNER);
+    }
+    await ask("endTurn", PLAYER);
+    expect(fight.choosingSide).toBe("hostile");
+    for (const query of ["endTurn", "cancelTurn", "nextRound"]) {
+      await expect(ask(query, PLAYER)).rejects.toMatchObject(refusal("OnlyGM"));
+    }
+    await expect(ask("endTurn")).rejects.toMatchObject(refusal("sideStillChoosing"));
+    await ask("cancelTurn");
+    expect(fight.actingUnit.id).toBe(hero.uuid);
+  });
+
+  it("is not ended by a click on an older state, nor twice by one", async () => {
+    await take(heroIn, PLAYER);
+    const before = seen();
+    await ask("endTurn", PLAYER, before, "end");
+    await take(foeIn);
+    const { length } = written;
+    await expect(ask("endTurn", GM, before)).rejects.toMatchObject(refusal("MovedOn"));
+    await expect(ask("cancelTurn", GM, { combat: fight.uuid })).rejects.toMatchObject(refusal("MovedOn"));
+    expect(written).toHaveLength(length);
+    const now = seen();
+    await ask("endTurn", GM, now, "again");
+    await ask("endTurn", GM, now, "again");
+    expect(written).toHaveLength(length + 1);
+  });
+
+  it("is one for each being, also when it is taken out and put back", async () => {
+    addCombatant(hero);
+    await take(heroIn, PLAYER);
+    await ask("endTurn", PLAYER);
+    fight.combatants.splice(fight.combatants.indexOf(heroIn), 1);
+    await expect(take(addCombatant(hero), PLAYER)).rejects.toMatchObject(refusal("Blocked.alreadyActed"));
+  });
+
+  it("is not for who has all wounds, until healed", async () => {
+    hero.system.health.value = 3;
+    hero.system.isDefeated = true;
+    await expect(take(heroIn, PLAYER)).rejects.toMatchObject(refusal("Blocked.defeated"));
+    hero.system.isDefeated = false;
+    await take(heroIn, PLAYER);
+    // Nobody has set a maximum: that is no defeat.
+    mate.system.health.max = 0;
+    mate.system.isDefeated = true;
+    expect(mateIn.isDefeated).toBe(false);
+  });
+});
+
+describe("the start of a turn", () => {
+  const afflict = (actor, ...statuses) => {
+    actor.effects = statuses.map((id) => ({ id, active: true, statuses: new Set([id]), flags: {} }));
+  };
+  beforeEach(() => ask("startFight"));
+
+  it("brings what the conditions do and a card, with the turn in one write", async () => {
+    afflict(hero, "burning", "doomed", "bleeding", "shielded");
+    faces = [6, 4];
+    written.length = 0;
+    await take(heroIn, PLAYER, "the-turn");
+    expect(written).toHaveLength(1);
+    expect(threat(hero)).toBe(3);
+    expect(hero.effects.map(({ id }) => id)).toEqual(["doomed", "bleeding", "shielded"]);
+    const [card] = written[0].others.find(({ action }) => action === "create").data;
+    expect(card).toMatchObject({ _id: "the-turn", type: "condition", author: "gm", whisper: [], sound: "dice.wav" });
+    expect(card.system).toMatchObject({ state: "committed", user: "player", unit: heroIn.token.uuid });
+    expect(card.system.conditions.map(({ id, ended }) => [id, ended])).toEqual([
+      ["doomed", false],
+      ["burning", true],
+      ["bleeding", false],
+    ]);
+  });
+
+  it("happens once a round, however often the turn is taken", async () => {
+    afflict(hero, "doomed");
+    await take(heroIn);
+    await ask("cancelTurn");
+    await take(heroIn);
+    expect(threat(hero)).toBe(2);
+    await ask("nextRound");
+    await take(heroIn);
+    expect(threat(hero)).toBe(4);
+  });
+
+  it("makes no card and no roll without such a condition", async () => {
+    afflict(hero, "shielded");
+    await take(heroIn);
+    expect(written.at(-1).others).toEqual([]);
+  });
+
+  it("tells only the GMs of a unit that players do not see, without its name", async () => {
+    await take(heroIn);
+    await ask("endTurn");
+    afflict(foe, "doomed");
+    foeIn.token.hidden = true;
+    await take(foeIn);
+    const [card] = written.at(-1).others[0].data;
+    expect(card).toMatchObject({ whisper: ["gm", "gm2"], speaker: { alias: "" }, sound: null });
+    expect(JSON.stringify({ ...card, system: { ...card.system, actor: "", unit: "" } })).not.toContain("foe");
+  });
+});
+
+describe("the end of a round", () => {
+  it("counts each looming goal down once, and tells the GM", async () => {
+    const goal = addActor("goal", "goal");
+    const done = addActor("done", "goal", { system: { completed: true } });
+    for (const actor of [goal, goal, done]) addCombatant(actor);
+    await ask("startFight");
+    foeIn.defeated = mateIn.defeated = true;
+    await take(heroIn);
+    written.length = 0;
+    // The last unit that can act: its end closes the round.
+    await ask("endTurn", PLAYER);
+    expect(written).toHaveLength(1);
+    expect([fight.system.round, fight.round, fight.turn]).toEqual([2, 2, null]);
+    expect([goal, done].map(({ system }) => system.loomingTurns)).toEqual([1, 2]);
+    await ask("nextRound");
+    await ask("nextRound");
+    expect(goal.system.loomingTurns).toBe(0);
+    expect(warnings).toEqual(["ANIMAPRIME.Turn.Looming goal 1", "ANIMAPRIME.Turn.Expired goal 0"]);
+  });
+});
+
+describe("ending a fight", () => {
+  it("empties the pools, takes the conditions and deletes it, once for each being", async () => {
+    addCombatant(hero);
+    hero.effects = [
+      { id: "burning", active: true, statuses: new Set(["burning"]), flags: {} },
+      { id: "short", active: true, isTemporary: true, statuses: new Set(), flags: {} },
+      { id: "lasting", active: true, isTemporary: false, statuses: new Set(), flags: {} },
+      { id: "off", active: false, statuses: new Set(["dazed"]), flags: {} },
+    ];
+    await ask("startFight");
+    await expect(ask("endFight", PLAYER)).rejects.toMatchObject(refusal("OnlyGM"));
+    written.length = 0;
+    await ask("endFight");
+    expect(written).toHaveLength(1);
+    expect(written[0].others.map(({ documentName, ids }) => [documentName, ids])).toEqual([
+      ["ActiveEffect", ["burning", "short"]],
+      ["Combat", ["f"]],
+    ]);
+    const none = { strikeDice: 0, chargeDice: 0, threatDice: 0, edgeDice: 0, guardDice: 0, counter: { value: 0 } };
+    expect(hero.system).toMatchObject({ ...none, actionDice: 0, reroll: 2 });
+    expect(foe.system).toMatchObject(none);
+    expect(foe.system).not.toHaveProperty("actionDice");
+  });
+
+  it("changes nobody when it had not begun", async () => {
+    await ask("endFight");
+    expect(written).toEqual([
+      { changes: [], others: [{ action: "delete", documentName: "Combat", parent: null, ids: ["f"] }] },
+    ]);
+  });
+});
+
+describe("a change by the GM", () => {
+  beforeEach(async () => {
+    await ask("startFight");
+    await take(heroIn);
+    written.length = 0;
+  });
+  const settle = () => ask("settleFight", GM, { combat: fight.uuid });
+
+  it("ends the turn of a unit that is hidden, for good", async () => {
+    expect(fight.needsSettling).toBe(false);
+    const before = seen();
+    heroIn.hidden = true;
+    expect(fight.needsSettling).toBe(true);
+    await settle();
+    await settle();
+    expect(written).toHaveLength(1);
+    heroIn.hidden = false;
+    expect([fight.actingUnit, fight.turn, fight.choosingSide]).toEqual([null, null, "hostile"]);
+    await expect(ask("cancelTurn", GM, before)).rejects.toMatchObject(refusal("MovedOn"));
+  });
+
+  it("puts Foundry's own round and turn right, which any player can write", async () => {
+    Object.assign(fight, { round: 7, turn: 2 });
+    expect(fight.actingUnit.id).toBe(hero.uuid);
+    const { step } = fight.system;
+    await settle();
+    expect([fight.round, fight.turn, fight.system.step]).toEqual([1, 0, step]);
+  });
+
+  it("is not for players to ask for", async () => {
+    await expect(ask("settleFight", PLAYER, { combat: fight.uuid })).rejects.toMatchObject(refusal("OnlyGM"));
+  });
+});
+
+it("tells effects with a duration what Foundry's own turn does not", async () => {
+  await ask("startFight");
+  await take(heroIn);
+  await ask("endTurn");
+  await take(foeIn);
+  await ask("cancelTurn");
+  await ask("nextRound");
+  expect(refreshed).toEqual(["combatStart", "turnStart", "turnEnd", "turnStart"]);
+});
+
+describe("using a card in a fight", () => {
+  const card = (actor, type = "power", times = null, per = "turn") => ({
+    ...{ uuid: `${actor.uuid}.Item.${type}`, name: type, type, system: { useLimit: { times, per } } },
+  });
+  const unit = (combatant) => unitOfCombatant(combatant);
+  const may = (combatant, item) => mayActNow(unit(combatant), item);
+  const use = (combatant, item) => {
+    expect(may(combatant, item)).toBeNull();
+    for (const { document, update } of recordUse(unit(combatant), item)) document.apply(update);
+  };
+
+  it("needs the turn, a reaction only that somebody has it", async () => {
+    expect(may(heroIn, card(hero))).toBeNull();
+    await ask("startFight");
+    expect(may(heroIn, card(hero))).toEqual(refusal("NobodyActs"));
+    expect(may(heroIn, card(hero, "reaction"))).toEqual(refusal("NobodyActs"));
+    await take(mateIn);
+    expect(may(heroIn, card(hero))).toEqual(refusal("SomebodyElse"));
+    expect(may(heroIn, card(hero, "reaction"))).toBeNull();
+    expect(may(mateIn, card(mate))).toBeNull();
+  });
+
+  it("is free for a unit that is in no fight", async () => {
+    await ask("startFight");
+    const bystander = addActor("bystander", "character");
+    const being = { id: bystander.uuid, actor: bystander };
+    expect(mayActNow(being, card(bystander, "power", 1))).toBeNull();
+    expect(recordUse(being, card(bystander, "power", 1))).toEqual([]);
+  });
+
+  it("counts up to the limit, and a cancelled turn gives its uses back", async () => {
+    await ask("startFight");
+    await take(heroIn);
+    const [limited, reaction] = [card(hero, "power", 1, "fight"), card(mate, "reaction", 1, "round")];
+    use(heroIn, limited);
+    use(mateIn, reaction);
+    const usedUp = { key: "ANIMAPRIME.Turn.UsedUp.fight", data: { name: "power", times: 1 } };
+    expect(may(heroIn, limited)).toEqual(usedUp);
+    await ask("cancelTurn");
+    expect(fight.system.uses).toEqual([]);
+    await take(heroIn);
+    use(heroIn, limited);
+    await ask("endTurn");
+    await take(foeIn);
+    use(mateIn, reaction);
+    expect(may(mateIn, reaction)).toMatchObject({ key: "ANIMAPRIME.Turn.UsedUp.round" });
+    await ask("nextRound");
+    await take(mateIn);
+    use(mateIn, reaction);
+    await ask("nextRound");
+    await take(heroIn);
+    expect(may(heroIn, limited)).toEqual(usedUp);
+    await ask("cancelTurn");
+    expect(may(heroIn, limited)).toEqual(refusal("NobodyActs"));
+    expect(fight.system.uses.filter(({ item }) => item === limited.uuid)).toHaveLength(1);
+  });
+
+  it("goes by the fight that lets it, for a unit that is in two", async () => {
+    const limited = card(hero, "power", 1, "fight");
+    await ask("startFight");
+    await take(heroIn);
+    const first = fight;
+    addFight();
+    fight.uuid = "Combat.g";
+    documents.set(fight.uuid, fight).set(first.uuid, first);
+    globalThis.game.combats.contents.unshift(fight);
+    addCombatant(hero);
+    await ask("startFight");
+    expect(may(heroIn, limited)).toBeNull();
+    expect(recordUse(unit(heroIn), limited).map(({ document }) => document)).toEqual([first]);
+  });
+
+  it("writes nothing down for a card without a limit", async () => {
+    await ask("startFight");
+    await take(heroIn);
+    expect(recordUse(unit(heroIn), card(hero))).toEqual([]);
+  });
+});
+
+describe("the tracker", () => {
+  it("lists who has acted first, then characters, allies, the hostile side and goals", async () => {
+    const ally = addCombatant(addActor("pal", "ally"), { side: 1 });
+    const goal = addCombatant(addActor("goal", "goal"));
+    const late = addCombatant(addActor("late", "character"));
+    await ask("startFight");
+    await take(mateIn);
+    await ask("endTurn");
+    await take(foeIn);
+    fight.turns = fight.combatants.contents;
+    fight.prepareDerivedData();
+    expect(fight.turns).toEqual([mateIn, foeIn, heroIn, late, ally, goal]);
+    expect(fight.turns[fight.turn]).toBe(foeIn);
+  });
+
+  it("marks a combatant that players see, when the unit has a hidden one too", async () => {
+    heroIn.hidden = true;
+    const second = addCombatant(hero);
+    await ask("startFight");
+    await take(second);
+    expect(fight.combatants.contents.sort(fight._sortCombatants)[fight.turn]).toBe(second);
+  });
+
+  it("shows players no unit whose token is hidden, characters aside", () => {
+    for (const combatant of [heroIn, foeIn]) combatant.token.hidden = true;
+    expect([heroIn.visible, foeIn.visible]).toEqual([true, false]);
+    foeIn.isOwner = true;
+    expect(foeIn.visible).toBe(true);
+    heroIn.hidden = true;
+    expect(heroIn.visible).toBe(false);
+  });
+
+  it("asks for each step with the fight as it is seen, and never writes itself", async () => {
+    const asked = [];
+    AnimaPrimeCombat.ask = async (query, data) => void asked.push([query, data]);
+    for (const control of ["startCombat", "nextTurn", "previousTurn", "nextRound"]) await fight[control]();
+    expect(asked).toEqual(["startFight", "endTurn", "cancelTurn", "nextRound"].map((query) => [query, seen()]));
+    await fight.previousRound();
+    await fight.rollInitiative(["c1"]);
+    expect(asked).toHaveLength(4);
+    expect(written).toHaveLength(0);
+  });
+});
+
+it("every refusal of the turn order has a text in both languages", async () => {
+  const source = fs.readFileSync("src/rules/turn-order.mjs", "utf8");
+  const codes = [...source.matchAll(/(?:return|reject\(turn,) "(\w+)"/g)].map(([, code]) => code);
+  const inTernary = [...source.matchAll(/\? "(\w+)" : null/g)].map(([, code]) => code);
+  for (const lang of ["en", "pt-BR"]) {
+    const { Turn } = JSON.parse(fs.readFileSync(`lang/${lang}.json`, "utf8")).ANIMAPRIME;
+    for (const code of [...codes, ...inTernary]) expect(Turn[code] ?? Turn.Blocked[code], code).toBeTruthy();
+  }
+  expect(codes).toHaveLength(8);
+});

@@ -140,7 +140,7 @@ Same machinery as strikes against a **goal**: progress dice instead of threat, `
   - different → **hampering**: only natural dice are rolled; the goal can never be completed by this roll; progress −= gain, minimum 0. Bonus dice do not count, whatever gives them, nor do edge dice, which are not spent on it (Q38).
 - A goal is **one-time** (the default) or **repeatable** (Q5). Completing a one-time goal marks it completed: it can no longer be a target of any action, the methodical style included, until the GM reopens it. Completing a repeatable goal leaves it open and counts the completion.
 
-## 6. Conditions ✅ data + DoT/cost in `conditions.mjs` · strike and achievement effects in `strike.mjs` · maneuver effects in `maneuver.mjs` · ⬜ the start of the turn in WP-016
+## 6. Conditions ✅ data + DoT/cost in `conditions.mjs` · strike and achievement effects in `strike.mjs` · maneuver effects in `maneuver.mjs` · start of the turn ✅ `resolveTurnStart`, `src/net/fight.mjs`
 
 | Condition | Effect at the rules' own strength | Own strength |
 | --- | --- | --- |
@@ -162,12 +162,12 @@ Same machinery as strikes against a **goal**: progress dice instead of threat, `
 
 A wound removes every condition of the unit, good and bad (Q3, Q37); one that comes with an item stays as long as the item does. ✅ All temporary effects are removed when combat ends.
 
-## 7. Powers, boosts, reactions, extras ✅ paid and posted · ⬜ turn (WP-016), armed boost (WP-019), effects (WP-022)
+## 7. Powers, boosts, reactions, extras ✅ paid and posted, turn · ⬜ armed boost (WP-019), effects (WP-022)
 
 - No roll. The owner confirms, pays `cost` (+1 if hexed), and the card is posted. Effects are text unless scripted.
-- **Reactions** may be used on someone else's turn. Everything else requires it to be the owner's turn.
+- **Reactions** may be used on someone else's turn. Everything else requires it to be the owner's turn. While a side is choosing, nobody has the turn and nothing can be used, reactions included. A unit that is in no running fight may use its cards freely. Skill checks and the luck roll never need the turn. ✅ `src/net/turn-gate.mjs`
 - A **boost** stays armed for its owner until their next action resolves. While armed, only actions of the boost's `actionTypes` may be used; the boost's before-resolve effect is combined with that action's. Cancelling the turn, or retracting the boost, disarms it (Q6: the charge is refunded).
-- **Use limit.** The GM may limit how often a unit can use a card: so many times per turn, per round or per fight (`useLimit`). Without a number there is no limit, and no shipped card has one. It is a tool, not a rule of balance (Q35). ⬜ Counted from WP-016 on; until then the field does nothing. Lead's reading, to be confirmed there: the turn is the one in progress, whoever takes it; uses count for each unit and card; outside a fight nothing is counted.
+- **Use limit.** The GM may limit how often a unit can use a card: so many times per turn, per round or per fight (`useLimit`). Without a number there is no limit, and no shipped card has one. It is a tool, not a rule of balance (Q35). ✅ `use-limits.mjs`. Lead's reading, to be confirmed by the owner: the turn is the one in progress, whoever takes it; uses count for each unit and card; a cancelled turn gives its uses back; outside a fight nothing is counted.
 
 ## 8. Turn structure ✅ `turn-order.mjs` and readouts ✅ `readouts.mjs`
 
@@ -182,6 +182,10 @@ The legacy version is described in [legacy-analysis.md §4](legacy-analysis.md#4
 7. **Hiding or removing the acting unit** ends its turn, and rule 3 follows. Revealing it does not give the turn back. A unit hidden after acting acts again from the next round on, like any other (Q21). A unit that falls during its own turn keeps the turn until it is ended.
 8. **Cancel** during a turn: the unit has not acted and its side chooses again. Cancel while a side is choosing: the turn that ended last resumes, hidden units aside. The opening of a round cannot be taken back.
 9. Start-of-turn conditions (doomed, poisoned, burning, bleeding) apply once per unit and round, however often its turn is taken and cancelled (Q22).
+
+**Beginning and ending a fight** ✅ `fight.mjs`. As it begins, characters get their action dice and vehicles their charge dice up to the maximum, and every unit loses its strike and threat dice; the other pools stay. As it ends, every pool of every unit goes to 0, and all conditions and other temporary effects end; a counter keeps its name. Goals are not touched. Ending a fight that never began changes nothing.
+
+**Fallen** is a unit with Foundry's defeat mark, or with all its wounds taken (lead's reading; the legacy system knew the mark only). It takes no turn, and may act again as soon as neither is true.
 
 What players see of **hostile** units is a coarse readout, not numbers:
 

@@ -10,7 +10,7 @@ ADR-0004 let the player's client roll, post the message and ask the GM to recomp
 
 - The player's client gathers **choices** and sends them in the query. The GM client validates them, evaluates the roll, resolves it with `src/rules`, and creates the chat message itself. The GM is therefore the message's author, and the player cannot alter it. The acting user's id is stored in `message.system`; the speaker is the acting unit.
 - Reroll and commit are queries on that message. Its `state` is trustworthy because only a GM can write it: a second commit finds `committed` and does nothing.
-- Turn state lives in `combat.system`, keyed by combatant id, with the round number the rules use. `Combatant.system` and core `round` and `turn` are at most a mirror for display, never an input.
+- Turn state lives in `combat.system`, keyed by the unit's id (`src/documents/units.mjs`; amended 2026-12-22 by WP-016, first worded as the combatant's), so that a being with two combatants has one turn, with the round number the rules use. `Combatant.system` and core `round` and `turn` are at most a mirror for display, never an input.
 - Handlers tolerate repeats: a query that times out for the player may still have been applied.
 
 ## Limits accepted

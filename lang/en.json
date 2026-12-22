@@ -73,6 +73,34 @@
       "mixedSides": "All targets must be on the same side.",
       "tooMany": "Too many targets: at most {most}."
     },
+    "Turn": {
+      "Take": "Take turn",
+      "NobodyActs": "Nobody has taken the turn yet. A unit has to take it first.",
+      "SomebodyElse": "It is another unit's turn. Only reactions can be used now.",
+      "UsedUp": {
+        "turn": "{name} was already used in this turn as often as it may be: {times}.",
+        "round": "{name} was already used in this round as often as it may be: {times}.",
+        "fight": "{name} was already used in this fight as often as it may be: {times}."
+      },
+      "Blocked": {
+        "unknownCombatant": "This unit is not in the fight.",
+        "hidden": "This unit is hidden, so it takes no turn.",
+        "defeated": "This unit is defeated and cannot take a turn.",
+        "alreadyActed": "This unit has already acted in this round.",
+        "turnInProgress": "Another unit's turn is still in progress.",
+        "wrongSide": "The other side goes now.",
+        "allyTooEarly": "Allies go after the players' characters."
+      },
+      "sideStillChoosing": "There is no turn to end: a unit has to take it first.",
+      "noTurnToCancel": "Nobody has acted in this round yet, so there is no turn to cancel.",
+      "NoWayBack": "A round cannot be taken back.",
+      "MovedOn": "The fight has moved on in the meantime. Look at it again, then decide.",
+      "NotBegun": "The fight has not begun yet.",
+      "HasBegun": "The fight has already begun.",
+      "OnlyGM": "Only a Gamemaster can do this now.",
+      "Looming": "The goal {name} is looming. Rounds left: {count}.",
+      "Expired": "The looming goal {name} has expired."
+    },
     "Refusal": {
       "Charge": "Not enough charge dice: this costs {cost}, and the unit has {held}.",
       "Budget": "More dice than allowed: at most {strikeDice} strike and {focusDice} focus dice, all targets together.",

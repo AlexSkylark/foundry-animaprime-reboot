@@ -73,6 +73,34 @@
       "mixedSides": "Todos os alvos precisam estar do mesmo lado.",
       "tooMany": "Alvos demais: no máximo {most}."
     },
+    "Turn": {
+      "Take": "Assumir turno",
+      "NobodyActs": "Ninguém assumiu o turno ainda. Uma unidade precisa assumi-lo primeiro.",
+      "SomebodyElse": "É o turno de outra unidade. Agora só é possível usar reações.",
+      "UsedUp": {
+        "turn": "{name} já foi usada neste turno tantas vezes quanto permitido: {times}.",
+        "round": "{name} já foi usada nesta rodada tantas vezes quanto permitido: {times}.",
+        "fight": "{name} já foi usada neste combate tantas vezes quanto permitido: {times}."
+      },
+      "Blocked": {
+        "unknownCombatant": "Esta unidade não está no combate.",
+        "hidden": "Esta unidade está oculta e por isso não assume turnos.",
+        "defeated": "Esta unidade está derrotada e não pode assumir o turno.",
+        "alreadyActed": "Esta unidade já agiu nesta rodada.",
+        "turnInProgress": "O turno de outra unidade ainda está em andamento.",
+        "wrongSide": "Agora é a vez do outro lado.",
+        "allyTooEarly": "Aliados agem depois dos personagens dos jogadores."
+      },
+      "sideStillChoosing": "Não há turno para encerrar: uma unidade precisa assumi-lo primeiro.",
+      "noTurnToCancel": "Ninguém agiu nesta rodada ainda, então não há turno para cancelar.",
+      "NoWayBack": "Não é possível voltar uma rodada.",
+      "MovedOn": "O combate avançou nesse meio-tempo. Confira a situação e decida de novo.",
+      "NotBegun": "O combate ainda não começou.",
+      "HasBegun": "O combate já começou.",
+      "OnlyGM": "Agora só um mestre pode fazer isso.",
+      "Looming": "O objetivo {name} é iminente. Rodadas restantes: {count}.",
+      "Expired": "O prazo do objetivo iminente {name} se esgotou."
+    },
     "Refusal": {
       "Charge": "Faltam dados de carga: custa {cost}, e a unidade tem {held}.",
       "Budget": "Mais dados do que o permitido: no máximo {strikeDice} de golpe e {focusDice} de foco, somando todos os alvos.",

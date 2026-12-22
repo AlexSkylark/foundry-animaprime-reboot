@@ -7,7 +7,7 @@ Target design of the reboot. Decisions with lasting consequences have an ADR in 
 1. **Correct rules**, provably: every rule is a pure function with unit tests.
 2. **Light**: small bundle, few database writes, no work on clients that do not need it. Budgets in §6.
 3. **Current**: Foundry v14 APIs only, nothing on a deprecation path.
-4. **Restylable**: a new visual identity is coming; structure and behaviour must not depend on today's look.
+4. **Restylable**: the look is specified in `visual-identity.md` and may change; structure and behaviour must not depend on it.
 5. **Safe**: players cannot make the GM client do anything the rules do not allow.
 
 ## 1. Layers
@@ -73,7 +73,13 @@ One pipeline for every action type, replacing the legacy split between roller, c
 
 `rules/turn-order.mjs` is a pure state machine. The record of the round, `{ side, acting, acted[], started[] }`, is stored whole in `combat.system`, which players cannot write (ADR-0008). Facts about the units, `{ id, faction, isAlly, defeated, hidden }[]`, are read from the documents at every call. The transitions `start`, `takeTurn`, `endTurn`, `cancelTurn`, `nextRound` and `settle` each return the new record, the effects to carry out (`startOfTurn`, `roundEnded`) and, when not allowed, a `rejected` code. Whose turn it is and who may go is always worked out from both, so nothing the GM does to a combatant can lock the fight. The Combat document exposes the transitions, players reach them through queries, and the tracker only renders.
 
-Start-of-turn conditions and looming goals hang off the Combat lifecycle callbacks, which Foundry runs once on one GM.
+Each transition is one query with one write on the GM's client (`src/net/fight.mjs`): the record, what the start of the turn does to the unit and its card, the countdown of goals, the pools at the start and end of the fight. So it happens once, however many GMs are connected. It does not hang off Foundry's lifecycle callbacks (`_onStartTurn` and the like): `round` and `turn`, which set them off, can be written by any player.
+
+- `combat.system` also holds `step`, the request that moved the fight last, and `uses`, one entry for each use of a card with a limit in this fight: `{ item, round, turn }`. Nothing is ever reset; a new turn or round simply does not count the old entries.
+- Units are named by `unit.id` (`src/documents/units.mjs`), not by combatant: a being with two combatants has one turn, and keeps it when one is deleted and put back.
+- Foundry's `round` and `turn` follow the record, for its tracker, the marker on the token and effects with a duration. `turn` is null while a side chooses. Written by somebody else, they are put right (`turn-watch.mjs`), and nothing reads them.
+- The active GM's client watches for units that are hidden, deleted or change side, and asks for `settle` like for any other step.
+- `mayActNow` (`turn-gate.mjs`) is asked before the dialog and again by the GM's client. A unit that is in no running fight may act freely.
 
 ## 4. Data
 
@@ -89,7 +95,7 @@ Start-of-turn conditions and looming goals hang off the Combat lifecycle callbac
 - Templates contain no logic beyond `if`/`each` over a context prepared in the class, and no `<script>`.
 - Events are `data-action` attributes handled by the class. No listeners on `document`.
 - CSS: components consume design tokens (`styles/tokens.css`) only. Re-skinning is editing tokens and component files, not templates. Layer order: `animaprime.tokens, animaprime.base, animaprime.components, animaprime.apps`.
-- Both core themes (light, dark) must be legible until the identity says otherwise.
+- Our windows look the same in both core themes (light, dark), and must be legible in both.
 - Works popped out (`this.element.ownerDocument`, never the global `document`).
 - No remote resources: fonts and images ship in `assets/`.
 
@@ -99,9 +105,10 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 
 | Measure | Budget | Legacy |
 | --- | --- | --- |
-| What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (56.0 kB on 2026-12-22) | ~180 kB unminified, 27 requests |
-| `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (11.2 kB on 2026-12-22) | in the above |
+| What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (59.7 kB on 2026-12-22) | ~180 kB unminified, 27 requests |
+| `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (19.3 kB on 2026-12-22) | in the above |
 | `src/scripting` as its own file, loaded on demand by the GM's client | ≤ 30 kB | in the above |
+| The recommended cost (`src/scripting/cost`), a file of its own, loaded when a GM edits a card | ≤ 30 kB (25.9 kB on 2026-12-22) | not there |
 | `animaprime.css`, production build | ≤ 40 kB | 88 kB |
 | Runtime npm dependencies | 0 | 0 (plus 2 modules) |
 | External network requests | 0 | Google Fonts |
@@ -110,7 +117,7 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 | Timers used for sequencing | 0 | 5 |
 | Re-render on an unrelated actor update | none | whole tracker and HUD |
 
-**The GM's part is a file of its own** (2026-12-22, WP-014). With the action pipeline in it, the entry had 19 bytes left. Handlers of queries run on the GM's client only, so `src/gm.mjs` holds them and nothing the entry imports may import them statically (a test guards it). What both need is in a chunk that esbuild makes, and counts for everyone. `npm run build:prod` prints both sums. How it is loaded, and what happens when it is not: `src/net/README.md`.
+**The GM's part is a file of its own** (2026-12-22, WP-014). With the action pipeline in it, the entry had 19 bytes left. Handlers of queries run on the GM's client only, so `src/gm.mjs` holds them and nothing the entry imports may import them statically (a test guards it). What both need is in a chunk that esbuild makes, and counts for everyone. `npm run build:prod` prints both sums. How it is loaded, and what happens when it is not: `src/net/README.md`. The whole of `src/rules`, as `game["animaprime-reboot"].rules` for macros and the console, comes with it, so only a GM has it (WP-016).
 
 **Scripting is a file of its own** (2026-12-22). With all of `src/scripting` in it, the entry measured 61.9 kB before there was a pipeline, a sheet or a tracker; without it, 37.8 kB. Scripts run on the GM's client only (ADR-0008) and only the GM edits them, so players never need this code. WP-022 loads it with a dynamic `import()`, and nothing the entry imports may import `src/scripting` statically. The converter of old scripts stays out of it too, and is loaded only when a world is converted (WP-053).
 

@@ -30,14 +30,16 @@ const ROLL_CARDS = ["skill", "maneuver", "strike", "achievement"];
 /**
  * @typedef {object} Gates  What later packages know. Each is asked on the GM's client, before anything is spent.
  * @property {(unit: import("../documents/units.mjs").Unit, item: Item) => import("./action-checks.mjs").Notice|null} mayActNow
- *   Why the unit may not use this card now, or null: its turn (WP-016), an armed boost that does not fit (WP-019), and
- *   how often the card was used (`useLimit`, WP-016).
+ *   Why the unit may not use this card now, or null: its turn and how often the card was used (turn-gate.mjs), and an armed
+ *   boost that does not fit (WP-019).
+ * @property {(unit: import("../documents/units.mjs").Unit, item: Item) => { document: Document, update: object }[]} recordUse
+ *   What to write with the action so that this use counts.
  * @property {(unit: import("../documents/units.mjs").Unit) => { item: string, name: string }|null} armedBoost
  *   The boost the unit plays its next action with (WP-019).
  */
 
 /** @param {Partial<Gates>} [gates]  @returns {Record<string, Function>} handlers for `registerQueries` */
-export function actionQueries({ mayActNow = () => null, armedBoost = () => null } = {}) {
+export function actionQueries({ mayActNow = () => null, recordUse = () => [], armedBoost = () => null } = {}) {
   return {
     /**
      * @param {{ unit: string, item: string, style?: string, targets?: { unit: string }[], mode?: string }} data  Each
@@ -58,7 +60,8 @@ export function actionQueries({ mayActNow = () => null, armedBoost = () => null 
         targets: targets.map(describeBeing),
         choices: { style: data.style, targets: choices },
       });
-      return post(prepared, [unit, ...targets], context, data.mode, { boost: armedBoost(unit) });
+      const extra = { boost: armedBoost(unit) };
+      return post(prepared, [unit, ...targets], context, data.mode, extra, recordUse(unit, item));
     },
 
     /**
@@ -202,7 +205,7 @@ function requirePending({ system }, rerolls) {
 /*  Rolling and writing                         */
 /* -------------------------------------------- */
 
-const rollDice = (count) => {
+export const rollDice = (count) => {
   const die = new foundry.dice.terms.Die({ faces: 6 });
   return Array.from({ length: count }, () => die.randomFace());
 };
@@ -241,13 +244,13 @@ function audienceOf(user, mode = "public") {
 }
 
 /** Without a name, a token or an actor when players do not see the unit: `AnimaPrimeChatMessage#alias` does the rest. */
-function speakerOf(unit) {
+export function speakerOf(unit) {
   if (describeBeing(unit).isHidden) return { alias: "" };
   return unit.token ? foundry.documents.ChatMessage.getSpeaker({ token: unit.token }) : { alias: nameOf(unit) };
 }
 
-/** Writes a new card together with all it changes. */
-async function post(prepared, units, { user, requestId }, mode, extra) {
+/** Writes a new card together with all it changes, and with `alongside`, changes to other documents. */
+async function post(prepared, units, { user, requestId }, mode, extra, alongside = []) {
   const [unit] = units;
   const name = nameOf(unit);
   const { type, system, changes, notices } = roll(prepared, name);
@@ -262,7 +265,7 @@ async function post(prepared, units, { user, requestId }, mode, extra) {
   };
   const create = { action: "create", documentName: "ChatMessage", parent: null, data: [data], keepId: true };
   const writes = writesFor(changes, units);
-  await applyChanges(writes.changes, [...writes.others, create]);
+  await applyChanges([...writes.changes, ...alongside], [...writes.others, create]);
   // The asker's page shows nothing at all of a blind card.
   if (data.blind && !user.isGM) notices.push({ key: "ANIMAPRIME.Action.Blind" });
   return { message: `ChatMessage.${requestId}`, state: system.state, notices };

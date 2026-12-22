@@ -10,6 +10,9 @@ The one channel through which a client asks the GM's client to act (ADR-0004, AD
 | `use-action.mjs` | The queries `useAction`, `checkSkill`, `rollLuck`, `rerollCard`, `commitCard`: fetch, ask the logic, write once. GM's client only |
 | `action-logic.mjs` | What an action costs and does, from plain numbers and faces. No Foundry; the place for every such decision. GM's client only |
 | `action-checks.mjs` | What speaks against an action before anything is chosen; asked on both clients. No Foundry |
+| `fight.mjs` | The queries `startFight`, `takeTurn`, `endTurn`, `cancelTurn`, `nextRound`, `endFight`, `settleFight`: one step of the turn order each, with all that follows from it. GM's client only |
+| `turn-gate.mjs` | Whether a unit may use a card now, by turn and use limit; asked on both clients. And what to write down once it did |
+| `turn-watch.mjs` | Asks for `settleFight` after a change that touches the turn order: a unit hidden, deleted, on another side |
 | `beings.mjs` | Units as plain numbers, and changes back into updates |
 | `sides.mjs` | The query `changeSide` |
 | `window.mjs` | Picks one window when a GM has Foundry open more than once |
@@ -57,6 +60,12 @@ What a handler must do:
 - Recognise from stored state that it already ran (a message `committed`, a turn already taken), because the memory above can be lost. When it creates a message, give it `_id: requestId` with `keepId: true` in the same `applyChanges` call. Then look for that message first, and return its result if it is there. Without that look the server still refuses the whole second write, but the asker gets `failed` for something that was done.
 - Read, decide and write without waiting in between, and write everything with one `applyChanges` call. Only that call has a deadline and checks that this client still answers. Two different values for the same field throw: add them up first.
 - Never wait for a person or an animation, and never call `askGM`: the queue would stop for everyone.
+
+## Moving a fight
+
+A request names the fight and the `step` it was asked at (`combat.system.step`, the id of the request that moved it last). So a repeat is recognised after a reload too, and a click on an older state is refused (`ANIMAPRIME.Turn.MovedOn`) instead of ending the turn of somebody else. `takeTurn` names a combatant only: a unit that may not go is refused anyway. The interface asks through the methods of the Combat document (`startCombat`, `nextTurn`, `previousTurn` to cancel, `nextRound`, `endCombat`) and never writes `round`, `turn` or `system`.
+
+A new query for the GM's client goes into `gmQueries()` of `src/gm.mjs`, and its name into the list in `src/animaprime.mjs`; a test compares the two.
 
 ## Lost connections
 

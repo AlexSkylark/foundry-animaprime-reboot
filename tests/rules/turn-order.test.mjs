@@ -678,3 +678,24 @@ describe("whatever the GM does", () => {
     for (const name of [...new Set(operations), "endOfRound"]) expect(counts[name], name).toBeGreaterThan(100);
   });
 });
+
+// F4 of the gate of WP-020.
+describe("what the caller stores", () => {
+  it("is the very object given when a transition is refused, also when the acting unit is hidden and not settled", () => {
+    const { turn } = begin(pc("a"), pc("b"), foe("x")).take("a");
+    const units = [pc("a", HIDDEN), pc("b"), foe("x")];
+    expect(endTurn(turn, units)).toEqual({ turn, effects: [], rejected: "sideStillChoosing" });
+    expect(endTurn(turn, units).turn).toBe(turn);
+    expect(cancelTurn(turn, units).rejected).toBe("noTurnToCancel");
+    expect(cancelTurn(turn, units).turn).toBe(turn);
+  });
+
+  it("keeps the side that was to choose when nobody can act", () => {
+    const { turn } = begin(pc("a"), foe("x")).take("a").end();
+    expect(turn.side).toBe("hostile");
+    const down = begin(pc("a", DOWN), foe("x", DOWN));
+    expect([down.turn.side, down.choosing]).toEqual(["friendly", null]);
+    const lastFell = new Fight({ ...turn, acting: null }, [pc("a"), foe("x", DOWN)]);
+    expect([settle(lastFell.turn, lastFell.units).turn.side, lastFell.choosing]).toEqual(["hostile", null]);
+  });
+});
