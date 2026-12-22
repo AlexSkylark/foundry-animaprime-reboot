@@ -52,11 +52,12 @@ Goals have `progressDice` against `difficulty` in the role threat plays against 
   quickened or supported dice — and each takes the first eligible die in roll order (Q2).
 - **Supported** is consumed by the roll.
 
-## 4. Strikes ⬜ (WP-010)
+## 4. Strikes ✅ `strike.mjs`, `targets.mjs`
 
-Notation `"<N>d+<M>"`: N ability dice, M flat **success modifier**.
+Notation `"<N>d+<M>"`: N ability dice, M flat **success modifier**. M is never negative: a minus is
+ignored. The legacy dialog lets the player change M for each target when rolling.
 
-**Targets.** Units only, at most `targets` of them (99 = no limit), all of one side: characters and allies together,
+**Targets.** Units only, at most `targets` of them (99 is used for "all"), all of one side: characters and allies together,
 or adversities only, or vehicles only.
 
 **Pool**, built per target and rolled as a single set, in this order:
@@ -74,7 +75,8 @@ With several targets, strike and focus dice are one budget shared across them.
 
 **Resistance.** If the target has a resistance item whose *name* occurs in the strike's damage type (case-insensitive),
 remove `rating` dice from the **end** of the pool before rolling — i.e. condition dice first, then bonus, threat,
-focus, strike and ability dice last.
+focus, strike and ability dice last. Only the first matching resistance counts. It never removes more dice than the
+pool holds (Q14).
 
 **Successes** = dice showing 3+, **−1** if the owner is weakened, then scaled:
 
@@ -87,32 +89,34 @@ focus, strike and ability dice last.
   `scale > 1` — and its threat resets to 0 (Q3).
 - otherwise → the target gains **threat** equal to the successes among the *natural* dice (ability, strike, focus) —
   multiplied by `scale` and floored when `scale > 1` — capped at `floor((abilityDice + 1) × scale)`, where
-  `abilityDice` already includes the weakness doubling. Threat, bonus and condition dice never generate threat.
+  `abilityDice` includes the weakness doubling and excludes ability dice whose success a lower scale took away (Q16). Threat, bonus and condition dice never generate threat.
 - When `scale < 1`, the successes lost to scaling are taken from the end of the pool first, so they come off the
   natural dice last.
-- The card calls zero successes a miss, yet threat is still computed from the natural dice (Q13).
+- Weakened voids the last success in the pool. The voided die still causes threat when the die after it is a natural
+  die, so a strike the card calls a miss can cause threat (Q13).
 
-The die-by-die bookkeeping (which die is voided by weakened, resistance or scale) lives in the legacy
-`splitRollResult`/`checkVariableGain` (`reference/legacy-v11/src/dice-rolls/dice-rolls.js`). WP-010 starts by pinning
-that behaviour with characterization tests, then restructures.
+The die-by-die bookkeeping is ported from the legacy `splitRollResult`, slips included. Below the target's scale it
+counts the dice lost to scale before the weakened penalty, and weakened then voids the last success even if scale already
+took it, so fewer dice are marked void than successes are lost. The outcome is unaffected; the threat gain is. WP-021
+removes this together with Q13 and Q16.
 
 **Costs**, paid when the result is applied: the strike and focus dice used, and `cost` charge (+1 if hexed).
 
-## 5. Achievements ⬜ (WP-010)
+## 5. Achievements ✅ `strike.mjs`, `targets.mjs`
 
 Same machinery as strikes against a **goal**: progress dice instead of threat, `difficulty` instead of defense.
 Differences:
 
-- Targets must all be goals.
+- Exactly one target, a goal.
 - Completion needs `total >= difficulty` (a strike needs strictly more than defense — Q4).
 - No weakness, damage type, resistance, power scale, empowered or weakened.
-- **Supported** adds one bonus die and is consumed.
+- **Supported** adds one bonus die and is consumed. Hampering consumes it without adding a die.
 - **Advancing vs. hampering**, by comparing token dispositions of goal and owner:
   - same → advancing: on completion progress resets to 0 (Q5); otherwise progress += gain.
   - different → **hampering**: only natural dice are rolled; the goal can never be completed by this roll;
     progress −= gain, minimum 0.
 
-## 6. Conditions ✅ data + DoT/cost in `conditions.mjs` · ⬜ the rest applied in WP-010/014/016
+## 6. Conditions ✅ data + DoT/cost in `conditions.mjs` · strike and achievement effects in `strike.mjs` · ⬜ the rest applied in WP-014/016
 
 | Condition | Effect |
 |---|---|
@@ -139,16 +143,22 @@ All temporary effects are removed when combat ends.
   `actionTypes` may be used; the boost's before-resolve effect is combined with that action's. Cancelling the turn, or
   retracting the boost, disarms it (Q6: the charge is not refunded).
 
-## 8. Turn structure ⬜ (WP-011) and readouts ✅ `readouts.mjs`
+## 8. Turn structure ✅ `turn-order.mjs` and readouts ✅ `readouts.mjs`
 
 The state machine is described in [legacy-analysis.md §4](legacy-analysis.md#4-turn-order-f3). As rules:
 
-1. Friendly side goes first each round.
-2. On a side's go, any of its units that has not acted this round may take the turn; an **ally** only after every
-   non-ally friendly that can still act has done so.
-3. After a turn, the other side goes if it has a unit left to act; otherwise the same side continues.
-4. When every non-defeated, non-hidden unit has acted, the round ends. Looming goals lose one turn; at 0 they expire.
-5. Defeated units are skipped. Hidden combatants do not take part.
+1. The friendly side opens each round (Q19).
+2. When a side's go begins, its units that have not acted this round and are not defeated may take the turn; one of
+   them does. An **ally** may only once no other friendly is waiting. When a round opens, defeated friendlies count as
+   waiting too (Q18).
+3. After a turn the other side goes if it has a unit left to act; otherwise the same side goes again.
+4. When no unit is left to act, the round ends. Looming goals lose one turn; at 0 they expire.
+5. Hidden combatants do not take part and keep the state they had when hidden (Q21).
+6. **Cancel** during a turn: the unit has not acted and its side chooses again. Cancel while a side is choosing: the
+   turn that ended last resumes. The opening of a round cannot be taken back. Start-of-turn effects stay (Q22).
+7. A unit **joining** may go at once if its side is choosing, otherwise at its side's next go.
+8. A unit **changing side** keeps "has acted"; otherwise it takes the state of its new side, and counts as having
+   acted if nobody there is left to act (Q20).
 
 What players see of **hostile** units is a coarse readout, not numbers:
 
@@ -166,7 +176,7 @@ What players see of **hostile** units is a coarse readout, not numbers:
 
 ## 10. Open questions
 
-For the game's author. Each has a recommendation; none is decided.
+For the game's author. Each has a recommendation, or the owner's decision once there is one.
 
 | # | Question | Legacy behaviour | Recommendation |
 |---|---|---|---|
@@ -182,4 +192,14 @@ For the game's author. Each has a recommendation; none is decided.
 | Q10 | The EXP economy in the README (costs, fragments → rerolls) has data fields but no automation. | Manual | Out of scope until asked for. |
 | Q11 | `range` is stored and shown but never used. Zones are not modelled. | Display only | Keep as display. |
 | Q12 | Resistance is matched by substring of the item **name** against free-text damage type. | As stated | Keep for now; revisit with typed damage. |
-| Q13 | A weakened owner whose only success is voided "misses", but the target still gains threat from that die. | Threat ignores the weakened penalty | Probably unintended; confirm. |
+| Q13 | A weakened owner whose only success is voided "misses", but the target still gains threat from that die. | Depends on dice order: the voided die still causes threat only if the next die in the pool is an ability, strike or focus die | **Decided 2026-12-22:** the target gains no threat; the strike is a miss. WP-021 applies it. |
+| Q14 | Resistance larger than the whole pool. | Rolls the difference as dice, which can hit (inferred, not observed) | **Decided 2026-12-22:** no dice are rolled; only the flat modifier can still hit. Implemented. |
+| Q15 | Resistance on a target of higher power scale. | The strike fails with an error | **Decided 2026-12-22:** remove the resisted dice, then scale. Implemented. |
+| Q16 | Should the threat cap shrink when a higher-scale target takes ability successes away? | Yes | **Decided 2026-12-22:** the cap does not shrink; it counts the ability dice rolled. WP-021 applies it. |
+| Q17 | Should a minus in the roll notation ("3d-1") cost a success? | The minus is ignored | Keep ignoring it; no known card uses one. |
+| Q18 | May an ally act when every character is down? Is a side with only fallen units passed over? | Nobody can act; the fight locks | Yes to both. |
+| Q19 | Who opens a round when no friendly is in the fight? | Nobody; the fight never starts | The hostile side. |
+| Q20 | A vehicle changes side before acting, and its new side has already finished. Does it still act this round? | It loses its turn, or takes over the turn in progress | It acts, on its new side. |
+| Q21 | Does a unit hidden after acting and revealed in the next round act in it? Does hiding the acting unit end its turn? | It misses that round; the previous unit gets the turn back | Yes to both. |
+| Q22 | Taking a turn, cancelling and retaking it applies doomed, poisoned, burning and bleeding twice. | As stated | Apply them once per round. |
+| Q23 | Should a goal be able to resist achievements with a resistance item, as units resist strikes? | A resistance whose name occurs in "physical" removes dice; no goal sheet shows such an item | No (implemented, provisional). |

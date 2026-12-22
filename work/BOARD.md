@@ -16,7 +16,7 @@ _Last updated: 2026-12-22 — first orchestrator session: WP-001, 003, 010 and 0
 | O3 | Visual proofs | yes | 2026-12-22: still to come |
 | O4 | Keep id `animaprime`? (ADR-0002) | yes | 2026-12-22: no. New id `animaprime-reboot`; legacy worlds need a converter (WP-053) |
 | O5 | Script language (ADR-0005) | yes | |
-| O6 | Rule questions Q1–Q13 | no | |
+| O6 | Rule questions Q1–Q23 | yes | 2026-12-22: Q13–Q16 answered. Q18–Q22 brought, no answer yet. The rest not asked |
 | O7 | Icon source / licence | no | |
 | O8 | Hosting for releases | no | |
 | O10 | Six conversion questions from WP-003 (end of its Result) | no | needed by WP-053; question 3 by WP-018 |
@@ -34,16 +34,18 @@ _Last updated: 2026-12-22 — first orchestrator session: WP-001, 003, 010 and 0
 
 | WP | Title | Lead | State | Notes |
 |---|---|---|---|---|
-| 010 | Strike and achievement rules | engine | in progress | [WP-010](packages/WP-010-strike-and-achievement-rules.md) |
-| 011 | Turn-order state machine | engine | in progress | [WP-011](packages/WP-011-turn-order.md) |
+| 010 | Strike and achievement rules | engine | done | [WP-010](packages/WP-010-strike-and-achievement-rules.md) |
+| 011 | Turn-order state machine | engine | in gate | [WP-011](packages/WP-011-turn-order.md) |
 | 012 | Data hardening, compendium normalisation | engine | blocked: 001 | |
 | 013 | Query layer | engine | blocked: 001 | |
-| 014 | Action pipeline, reroll, commit | engine | blocked: 010, 011, 013, 015 | |
+| 014 | Action pipeline, reroll, commit | engine | blocked: 011, 013, 015, 021 | |
 | 015 | Chat message sub-types | engine | blocked: 001 | |
 | 016 | Combat and Combatant documents | engine | blocked: 011, 013 | |
 | 017 | Actor and token lifecycle | engine | blocked: 012 | |
 | 018 | Action scripts v2 | engine | blocked: O5, 014 | |
 | 019 | Boosts and condition effects | engine | blocked: 014, 016 | |
+| 020 | Apply the owner's turn-order decisions | engine | blocked: O6 (Q18–Q22) | The legacy turn order can lock a fight |
+| 021 | Apply the owner's strike decisions | engine | blocked: O6 (general form of Q13) | Q13–Q16 answered; one confirmation pending |
 
 ## Phase 3 — Interface
 

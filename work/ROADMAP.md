@@ -95,6 +95,8 @@ unparsable `actionDiceMax`. Test with the anonymised shapes on Foundry's own `co
 `additionalEffect`, no `originalValues`/`system.img`/empty flags), keeping `_id`/`_key`. Add effective-defense and
 other derived getters the engine needs. Decide, with the owner if visible, the fate of `enableEdit` (UI state on the actor).
 
+Legacy *shielded* effects carry their own +2 defense change (`AnimaPrime.js:561-571`): strip it, or `effectiveDefense` counts it twice.
+
 **Accept:** unit tests for each `migrateData` on the surveyed shapes; compendia compile and open in v14; a legacy
 actor and item load with no validation errors (qa-tester).
 
@@ -114,7 +116,8 @@ queue and the validation helpers; no `game.socket` use.
 `Item#use()` implementing steps 1–9 of architecture §2 for all seven action types and skill checks; gates (turn,
 boost, charge); reroll (spend through a query, replace faces on the pending message); commit query that recomputes and
 applies. The options step takes an injected `chooseOptions(context)` so the UI (WP-037) plugs in later; until then a
-minimal DialogV2.
+minimal DialogV2. Read "For WP-014" in the WP-010 result first: wounds can be `Infinity` against defense 0, and the
+player may change the modifier and damage type per target.
 
 **Accept:** from the console/placeholder UI, as GM and as a player, each action type resolves and applies exactly the
 legacy outcomes for a set of fixed faces; a forged commit (edited message faces/outcome) is rejected or recomputed;
@@ -126,6 +129,8 @@ writes per action within budget.
 Data models for the card kinds; `ChatMessage` class with `renderHTML` delegating to a renderer registry (plain
 structural template now; styling in WP-038). Size test: a 3-target strike message under 2 kB.
 
+Note: a strike's `dice[]` lists every resisted die, where the legacy card showed at most as many as were rolled.
+
 **Accept:** messages persist and re-render after reload; `migrateData` in place; nothing rendered is stored in `content`.
 
 ### WP-016 · Combat and Combatant documents
@@ -135,6 +140,8 @@ Combatant/Combat data models (turn state, acted order; boost and reroll bookkeep
 WP-011 transitions through queries; `_sortCombatants`; combat start/end pool resets; start-of-turn conditions (doomed,
 DoT rolls with their own small chat card); looming goals on round end; joins and disposition changes; effect clean-up
 at combat end (expiry events if V3 allows).
+
+Read "For WP-016" and items F–G in the WP-011 result first (goals stay out of the list; `changeFaction` only on a real change).
 
 **Accept:** a scripted two-faction round runs in Foundry with correct state on every client; no initiative-range
 encoding anywhere; lifecycle work happens once with two GMs connected.
@@ -166,6 +173,33 @@ Arming, restricting, combining and disarming boosts; consumption of *supported*;
 *hexed* surcharge everywhere a cost is checked or paid.
 
 **Accept:** tests per condition row of spec §6; boost lifecycle verified in Foundry including cancel-turn.
+
+### WP-020 · Apply the owner's turn-order decisions
+**Lead** lead-engine → rules-engineer · **Needs** answers to Q18–Q22 · **Depends** WP-011 · **Blocks** G2
+
+Replace the legacy lock-ups pinned by WP-011 with the behaviour the owner chooses, and update rules-spec §8.
+
+**Accept:** the once-per-round property test runs without exclusions for every question answered; no reachable state
+leaves nobody able to act while a unit can.
+
+### WP-021 · Apply the owner's strike decisions
+**Lead** lead-engine → rules-engineer · **Depends** WP-010 accepted · **Blocks** WP-014
+
+Owner, 2026-12-22 (rules-spec Q13, Q16):
+
+- A strike whose successes were all voided is a miss and causes no threat. General form, inferred by the orchestrator
+  and told to the owner: a voided success, whatever voided it, never causes threat.
+- The threat cap counts the ability dice rolled, including those whose success was voided afterwards.
+
+Also remove the slip where weakened and a lower scale void the same die: spec §4 takes the weakened success first and
+scales what is left, so the unvoided successes must equal `successes`. Q14 and Q15 are confirmed as implemented.
+
+**Accept:** tests for each decision, including weakened at scale ½; property: a missed strike never causes threat;
+legacy pins of Q13 and Q16 replaced; rules-spec §4 updated; achievements unchanged; the four test gaps of finding F3 in
+the WP-010 gate closed.
+
+**Before dispatch:** the owner's explicit yes to the general form. Weakened, faces 5, 5, 1 at equal scale: one success,
+and 2 threat today, 1 threat under the general form.
 
 ---
 

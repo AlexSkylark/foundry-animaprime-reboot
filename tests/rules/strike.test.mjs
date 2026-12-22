@@ -1,0 +1,553 @@
+import { describe, expect, it } from "vitest";
+import {
+  achievementPool,
+  diceBudget,
+  effectiveDefense,
+  isHampering,
+  isWithinBudget,
+  powerScaleFactor,
+  progressAfterAchievement,
+  resistanceAgainst,
+  resolveAchievement,
+  resolveStrike,
+  strikePool,
+  threatAfterStrike,
+} from "../../src/rules/strike.mjs";
+
+// Expected values are traced by hand through reference/legacy-v11/src/dice-rolls/, cited as
+//   AR = attack-roll.js · DR = dice-rolls.js
+// and, for what is applied afterwards, reference/legacy-v11/src/AnimaPrime.js (AP).
+// Unless a case says otherwise a 3+ is a success (DR:314) and the defense is out of reach.
+
+/** Rolls a strike pool with the given faces. */
+const strike = (pool, faces, options) => resolveStrike({ pool: strikePool(pool), faces, defense: 20, ...options });
+
+/** Rolls an achievement pool with the given faces. */
+const achieve = (pool, faces, options) =>
+  resolveAchievement({
+    pool: achievementPool(pool),
+    faces,
+    difficulty: 20,
+    hampering: pool.hampering,
+    ...options,
+  });
+
+const voided = (result) => result.dice.map((die) => die.voidedBy);
+const gains = (result) => result.dice.map((die) => die.gains);
+
+describe("strikePool (rules-spec §4, Pool)", () => {
+  it("lists the dice in roll order", () => {
+    // AR:196, DR:252-259
+    const pool = strikePool({
+      abilityDice: 2,
+      strikeDice: 1,
+      focusDice: 1,
+      threatDice: 2,
+      bonusDice: 1,
+      empowered: true,
+    });
+    expect(pool.rolled).toEqual(["ability", "ability", "strike", "focus", "threat", "threat", "bonus", "condition"]);
+    expect(pool.resisted).toEqual([]);
+  });
+
+  it("doubles the ability dice, and only those, against a weakness", () => {
+    // AR:164
+    const pool = strikePool({ abilityDice: 2, weakness: true, strikeDice: 1, threatDice: 1 });
+    expect(pool.rolled).toEqual(["ability", "ability", "ability", "ability", "strike", "threat"]);
+  });
+
+  it("removes resisted dice from the end", () => {
+    // AR:196, DR:289
+    const all = { abilityDice: 1, strikeDice: 1, focusDice: 1, threatDice: 1, bonusDice: 1, empowered: true };
+    expect(strikePool({ ...all, resistance: 2 })).toEqual({
+      rolled: ["ability", "strike", "focus", "threat"],
+      resisted: ["bonus", "condition"],
+    });
+    expect(strikePool({ ...all, resistance: 5 })).toEqual({
+      rolled: ["ability"],
+      resisted: ["strike", "focus", "threat", "bonus", "condition"],
+    });
+  });
+
+  it("rolls nothing when the resistance equals the pool", () => {
+    // AR:196 builds "0d6"
+    expect(strikePool({ abilityDice: 1, strikeDice: 1, resistance: 2 })).toEqual({
+      rolled: [],
+      resisted: ["ability", "strike"],
+    });
+  });
+
+  it("rolls nothing when the resistance is larger than the pool", () => {
+    // Differs from the legacy system, which builds "-1d6" here (AR:196). See the Result of WP-010.
+    expect(strikePool({ abilityDice: 3, resistance: 4 })).toEqual({
+      rolled: [],
+      resisted: ["ability", "ability", "ability"],
+    });
+  });
+});
+
+describe("dice budget (rules-spec §4: strike dice up to the SDL, focus dice up to 2, shared across targets)", () => {
+  it("limits strike dice to what the owner has and to the SDL", () => {
+    // AR:125
+    expect(diceBudget({ type: "adversity", strikeDice: 5 }, 3).strikeDice).toBe(3);
+    expect(diceBudget({ type: "adversity", strikeDice: 1 }, 3).strikeDice).toBe(1);
+  });
+
+  it("limits focus dice to what the owner has and to two", () => {
+    // AR:126
+    expect(diceBudget({ type: "character", focusDice: 4 }, 3).focusDice).toBe(2);
+    expect(diceBudget({ type: "character", focusDice: 1 }, 3).focusDice).toBe(1);
+  });
+
+  it("gives focus dice to characters only", () => {
+    // dialog-itemroll.hbs:121
+    expect(diceBudget({ type: "vehicle", focusDice: 2 }, 3).focusDice).toBe(0);
+  });
+
+  it("is shared by all targets", () => {
+    // dialog-itemroll.hbs:60-73
+    const budget = { strikeDice: 3, focusDice: 2 };
+    expect(isWithinBudget([{ strikeDice: 2, focusDice: 1 }, { strikeDice: 1, focusDice: 1 }, {}], budget)).toBe(true);
+    expect(isWithinBudget([{ strikeDice: 2 }, { strikeDice: 2 }], budget)).toBe(false);
+    expect(isWithinBudget([{ focusDice: 2 }, { focusDice: 1 }], budget)).toBe(false);
+  });
+
+  it("refuses counts no dialog can produce", () => {
+    const budget = { strikeDice: 3, focusDice: 2 };
+    expect(isWithinBudget([{ strikeDice: 5 }, { strikeDice: -2 }], budget)).toBe(false);
+    expect(isWithinBudget([{ strikeDice: 0.5 }], budget)).toBe(false);
+    expect(isWithinBudget([{ strikeDice: NaN }], budget)).toBe(false);
+  });
+});
+
+describe("resistanceAgainst (rules-spec §4, Resistance)", () => {
+  // AR:156-159
+  const resistances = [
+    { name: "Fire", rating: 2 },
+    { name: "Physical", rating: 1 },
+  ];
+
+  it("matches the resistance's name inside the damage type, ignoring case", () => {
+    // legacy behaviour, see Q12
+    expect(resistanceAgainst("hellFIRE", resistances)).toBe(2);
+    expect(resistanceAgainst("physical", resistances)).toBe(1);
+    expect(resistanceAgainst("ice", resistances)).toBe(0);
+    expect(resistanceAgainst("fir", resistances)).toBe(0);
+  });
+
+  it("uses only the first of several matches", () => {
+    expect(resistanceAgainst("physical fire", resistances)).toBe(2);
+  });
+});
+
+describe("resolveStrike", () => {
+  describe("outcome (rules-spec §4)", () => {
+    it("hits when the total beats the defense, not when it equals it", () => {
+      // legacy behaviour, see Q4 — AR:288-289: 2 successes + 1 against 3, then against 2
+      expect(strike({ abilityDice: 2 }, [3, 6], { modifier: 1, defense: 3 })).toMatchObject({
+        hit: false,
+        total: 3,
+        wounds: 0,
+        threatGain: 2,
+      });
+      expect(strike({ abilityDice: 2 }, [3, 6], { modifier: 1, defense: 2 })).toMatchObject({
+        hit: true,
+        total: 3,
+        wounds: 1,
+        threatGain: 0,
+      });
+    });
+
+    it("counts threat, bonus and condition dice towards the hit", () => {
+      const pool = { abilityDice: 1, threatDice: 1, bonusDice: 1, empowered: true };
+      expect(strike(pool, [3, 3, 3, 3], { defense: 3 })).toMatchObject({ hit: true, successes: 4 });
+    });
+
+    it("deals one wound at equal power scale, however large the total", () => {
+      // AR:284, 291
+      expect(strike({ abilityDice: 4 }, [3, 3, 3, 3], { defense: 1 }).wounds).toBe(1);
+    });
+
+    it("counts a minus in the roll notation as no modifier", () => {
+      // AR:113-115 reads the modifier only when the notation contains a "+"
+      expect(strike({ abilityDice: 3 }, [3, 3, 3], { modifier: -1, defense: 2 })).toMatchObject({
+        hit: true,
+        modifier: 0,
+        total: 3,
+      });
+    });
+
+    it("resets the target's threat on a hit, and raises it otherwise", () => {
+      // AP:291-297
+      expect(threatAfterStrike(4, strike({ abilityDice: 2 }, [3, 3], { defense: 1 }))).toBe(0);
+      expect(threatAfterStrike(4, strike({ abilityDice: 2 }, [3, 3]))).toBe(6);
+    });
+
+    it("asks for nothing about conditions on a hit", () => {
+      // legacy behaviour, see Q3 — AP:294 clears the local collection only
+      expect(Object.keys(strike({ abilityDice: 1 }, [3], { defense: 0 })).sort()).toEqual(
+        "dice hit missed modifier scaleBonus successes threatGain total wounds".split(" ").sort(),
+      );
+    });
+
+    it("rejects a roll with the wrong number of dice", () => {
+      expect(() => strike({ abilityDice: 2 }, [3])).toThrow();
+      expect(() => strike({ abilityDice: 2, resistance: 1 }, [3, 3])).toThrow();
+    });
+  });
+
+  describe("threat gain (rules-spec §4)", () => {
+    it("counts natural dice only", () => {
+      // DR:323-333: ability, strike and focus succeed, and so do threat, bonus and condition
+      const pool = { abilityDice: 3, strikeDice: 1, focusDice: 1, threatDice: 1, bonusDice: 1, empowered: true };
+      const result = strike(pool, [3, 1, 2, 4, 5, 6, 6, 6]);
+      expect(result).toMatchObject({ successes: 6, threatGain: 3 });
+      expect(gains(result)).toEqual([true, false, false, true, true, false, false, false]);
+    });
+
+    it("is capped at the ability dice plus one, not counting the modifier", () => {
+      // DR:337: 4 natural successes, cap 1 + 1
+      expect(strike({ abilityDice: 1, strikeDice: 3 }, [3, 3, 3, 3], { modifier: 2 })).toMatchObject({
+        successes: 4,
+        total: 6,
+        threatGain: 2,
+      });
+    });
+
+    it("has its cap raised by a weakness", () => {
+      // AR:164, DR:337: 2 ability dice become 4, so 6 natural successes give 4 + 1
+      const pool = { abilityDice: 2, strikeDice: 2 };
+      expect(strike(pool, [3, 3, 3, 3]).threatGain).toBe(3);
+      expect(strike({ ...pool, weakness: true }, [3, 3, 3, 3, 3, 3]).threatGain).toBe(5);
+    });
+
+    it("is zero when every success came from other dice", () => {
+      expect(strike({ abilityDice: 1, threatDice: 2 }, [1, 5, 5])).toMatchObject({
+        successes: 2,
+        threatGain: 0,
+        missed: false,
+      });
+    });
+  });
+
+  describe("resistance (rules-spec §4)", () => {
+    it("shows the removed dice without a face", () => {
+      // DR:289, 299-301: natural successes 3, cap 2
+      const pool = { abilityDice: 1, strikeDice: 1, focusDice: 1, threatDice: 1, bonusDice: 1, empowered: true };
+      const result = strike({ ...pool, resistance: 2 }, [3, 3, 3, 3]);
+      expect(result).toMatchObject({ successes: 4, threatGain: 2 });
+      expect(result.dice.slice(4)).toEqual([
+        { kind: "bonus", face: null, success: false, voidedBy: "resistance", gains: false },
+        { kind: "condition", face: null, success: false, voidedBy: "resistance", gains: false },
+      ]);
+    });
+
+    it("reaches the natural dice once the others are gone", () => {
+      // 1 ability die left of 2: 1 success, cap 1 + 1
+      expect(strike({ abilityDice: 2, threatDice: 1, resistance: 2 }, [5])).toMatchObject({
+        successes: 1,
+        threatGain: 1,
+      });
+    });
+
+    it("leaves the modifier when it takes the whole pool", () => {
+      // AR:196, 288: no faces, DR:310-318 counts 0, the modifier alone can still hit
+      const pool = { abilityDice: 2, strikeDice: 1, resistance: 3 };
+      expect(strike(pool, [], { modifier: 2, defense: 1 })).toMatchObject({ hit: true, successes: 0, total: 2 });
+      expect(strike(pool, [], { modifier: 1, defense: 1 })).toMatchObject({ hit: false, missed: true, threatGain: 0 });
+    });
+
+    it("behaves the same when it is larger than the pool", () => {
+      expect(strike({ abilityDice: 2, resistance: 5 }, [], { modifier: 1 })).toMatchObject({
+        hit: false,
+        missed: true,
+        successes: 0,
+        threatGain: 0,
+      });
+    });
+  });
+
+  describe("weakened (rules-spec §4, §6)", () => {
+    const weakened = true;
+
+    it("loses one success, and never goes below zero", () => {
+      // AR:226, DR:317
+      expect(strike({ abilityDice: 3 }, [3, 3, 3], { weakened }).successes).toBe(2);
+      expect(strike({ abilityDice: 2 }, [1, 2], { weakened })).toMatchObject({ successes: 0, threatGain: 0 });
+      expect(voided(strike({ abilityDice: 2 }, [1, 2], { weakened }))).toEqual([null, null]);
+    });
+
+    it("can turn a hit into a failure", () => {
+      expect(strike({ abilityDice: 3 }, [3, 3, 3], { defense: 2 }).hit).toBe(true);
+      expect(strike({ abilityDice: 3 }, [3, 3, 3], { defense: 2, weakened }).hit).toBe(false);
+    });
+
+    it("voids the last success in the pool, so natural dice go last", () => {
+      // DR:281-287: the threat die at index 1 is voided, the ability die still gains
+      const result = strike({ abilityDice: 1, threatDice: 2 }, [5, 5, 1], { weakened });
+      expect(result).toMatchObject({ successes: 1, threatGain: 1 });
+      expect(voided(result)).toEqual([null, "weakened", null]);
+    });
+
+    it("skips the dice that resistance removed", () => {
+      // DR:281 starts below the resisted dice: the strike die at index 1 is the last one rolled
+      const result = strike({ abilityDice: 1, strikeDice: 1, threatDice: 1, resistance: 1 }, [5, 5], { weakened });
+      expect(result).toMatchObject({ successes: 1, threatGain: 1 });
+      expect(voided(result)).toEqual([null, "weakened", "resistance"]);
+    });
+
+    // With a single success the strike misses. Whether the voided die still causes threat depends on the die after
+    // it, because DR:284 shortens the list of kinds and not the list of results.
+    it("still gains threat from its only, voided, success when a natural die follows", () => {
+      // legacy behaviour, see Q13 — DR:284-297: kinds [ability], results[0] = 5, cap 1 + 1
+      const ability = strike({ abilityDice: 2 }, [5, 1], { weakened });
+      expect(ability).toMatchObject({ hit: false, missed: true, successes: 0, threatGain: 1 });
+      expect(ability.dice[0]).toMatchObject({ voidedBy: "weakened", gains: true });
+      // legacy behaviour, see Q13 — kinds [strike], results[0] = 5, cap 0 + 1
+      expect(strike({ abilityDice: 1, strikeDice: 1 }, [5, 1], { weakened })).toMatchObject({
+        missed: true,
+        threatGain: 1,
+      });
+    });
+
+    it("gains no threat from it when it was the last die rolled", () => {
+      // legacy behaviour, see Q13 — DR:289 stops one short, results[1] = 5 is never read
+      expect(strike({ abilityDice: 2 }, [1, 5], { weakened })).toMatchObject({ missed: true, threatGain: 0 });
+      expect(strike({ abilityDice: 1 }, [5], { weakened })).toMatchObject({ missed: true, threatGain: 0 });
+    });
+
+    it("gains no threat from it when a threat, bonus or condition die follows", () => {
+      // legacy behaviour, see Q13 — kinds [threat], results[0] = 5 is read as a threat die
+      expect(strike({ abilityDice: 1, threatDice: 1 }, [5, 1], { weakened }).threatGain).toBe(0);
+      expect(strike({ abilityDice: 1, bonusDice: 1 }, [5, 1], { weakened }).threatGain).toBe(0);
+      expect(strike({ abilityDice: 1, empowered: true }, [5, 1], { weakened }).threatGain).toBe(0);
+    });
+  });
+
+  describe("power scale (rules-spec §4)", () => {
+    it("doubles per step above the target and halves per step below", () => {
+      // AR:222
+      expect([powerScaleFactor(0, 0), powerScaleFactor(1, 0), powerScaleFactor(3, 1)]).toEqual([1, 2, 4]);
+      expect([powerScaleFactor(0, 1), powerScaleFactor(-1, 1)]).toEqual([0.5, 0.25]);
+    });
+
+    describe("above the target", () => {
+      it("multiplies successes, modifier and threat", () => {
+        // AR:231-237, DR:335: 1 success and +1 become 2 and 2; threat 1 x 2, cap (2 + 1) x 2
+        expect(strike({ abilityDice: 2 }, [3, 1], { modifier: 1, defense: 5, scale: 2 })).toMatchObject({
+          hit: false,
+          successes: 2,
+          modifier: 2,
+          total: 4,
+          scaleBonus: 2,
+          threatGain: 2,
+        });
+      });
+
+      it("multiplies the threat cap", () => {
+        // DR:335-337: 4 natural successes x 2 = 8, cap (1 + 1) x 2
+        expect(strike({ abilityDice: 1, strikeDice: 3 }, [3, 3, 3, 3], { scale: 2 }).threatGain).toBe(4);
+      });
+
+      it("deals a wound per time the total contains the defense", () => {
+        // AR:291: total 3 x 2 + 1 x 2 = 8
+        const wounds = (defense) => strike({ abilityDice: 3 }, [3, 4, 5], { modifier: 1, scale: 2, defense }).wounds;
+        expect([wounds(2), wounds(3), wounds(4), wounds(5), wounds(7)]).toEqual([4, 2, 2, 1, 1]);
+        expect(wounds(8)).toBe(0); // no hit
+      });
+
+      it("takes the weakened success before multiplying", () => {
+        // AR:226, 231: (2 - 1) x 2; DR:284: the voided die is the last one, so 1 natural success x 2
+        expect(strike({ abilityDice: 2 }, [3, 3], { weakened: true, scale: 2 })).toMatchObject({
+          successes: 2,
+          threatGain: 2,
+        });
+      });
+
+      it("has no finite number of wounds against a defense of zero", () => {
+        // AR:291 divides by zero; the caller must not store this
+        expect(strike({ abilityDice: 1 }, [3], { scale: 2, defense: 0 }).wounds).toBe(Infinity);
+      });
+    });
+
+    describe("below the target", () => {
+      const scale = 0.5;
+
+      it("halves successes and modifier separately, rounding down", () => {
+        // AR:231-232: floor(3 / 2) + floor(3 / 2)
+        expect(strike({ abilityDice: 3 }, [3, 3, 3], { modifier: 3, scale })).toMatchObject({
+          successes: 1,
+          modifier: 1,
+          total: 2,
+          scaleBonus: 0,
+        });
+      });
+
+      it("takes the lost successes from the end of the pool", () => {
+        // DR:261-278: 4 successes, 2 lost: threat first, then strike; 2 ability dice gain, cap floor(3 x 0.5) = 1
+        const result = strike({ abilityDice: 2, strikeDice: 1, threatDice: 2 }, [4, 4, 4, 4, 1], { scale });
+        expect(voided(result)).toEqual([null, null, "scale", "scale", null]);
+        expect(result).toMatchObject({ successes: 2, threatGain: 1 });
+      });
+
+      it("does not halve the threat itself, only its cap", () => {
+        // DR:335 applies above 1 only: 2 successes left (ability), 5 ability dice, cap floor(6 x 0.5) = 3
+        const result = strike({ abilityDice: 5, threatDice: 2 }, [4, 4, 1, 1, 1, 4, 4], { scale });
+        expect(result).toMatchObject({ successes: 2, threatGain: 2 });
+      });
+
+      it("lowers the threat cap by each ability die it takes", () => {
+        // DR:273, 337: 4 successes, the last 2 ability dice are taken: 2 natural successes, cap floor((2 + 1) x 0.5)
+        expect(strike({ abilityDice: 4 }, [3, 3, 3, 3], { scale })).toMatchObject({ successes: 2, threatGain: 1 });
+        // a quarter: 1 of 4 successes left, cap floor((1 + 1) x 0.25)
+        expect(strike({ abilityDice: 4 }, [3, 3, 3, 3], { scale: 0.25 })).toMatchObject({
+          successes: 1,
+          missed: false,
+          threatGain: 0,
+        });
+      });
+
+      it("combines with weakened, which takes the die the scale already took", () => {
+        // legacy behaviour, see Q13 — sux 2, 1 lost: kinds [ability, -, ability]; weakened removes index 1 too:
+        // kinds [ability, ability] against faces 4, 4: 2 natural successes, cap floor(3 x 0.5) = 1
+        const result = strike({ abilityDice: 3 }, [4, 4, 1], { weakened: true, scale });
+        expect(voided(result)).toEqual([null, "weakened", null]);
+        expect(gains(result)).toEqual([true, true, false]);
+        expect(result).toMatchObject({ successes: 0, missed: true, threatGain: 1 });
+      });
+
+      it("takes successes from the dice left after resistance", () => {
+        // The legacy roller throws here (DR:270-272 reads past the rolled dice), so no strike is ever posted.
+        // This follows rules-spec §4: 2 successes, 1 lost, 1 ability die left, cap floor((1 + 1) x 0.5).
+        const result = strike({ abilityDice: 2, threatDice: 2, resistance: 1 }, [4, 4, 1], { scale });
+        expect(voided(result)).toEqual([null, "scale", null, "resistance"]);
+        expect(result).toMatchObject({ successes: 1, threatGain: 1 });
+      });
+    });
+  });
+});
+
+describe("effectiveDefense (rules-spec §6)", () => {
+  it("adds two when shielded", () => {
+    // AP:561-571
+    expect(effectiveDefense(5)).toBe(5);
+    expect(effectiveDefense(5, { shielded: true })).toBe(7);
+  });
+});
+
+describe("achievementPool (rules-spec §5)", () => {
+  it("rolls progress dice in place of threat", () => {
+    // AR:108, 196
+    const pool = achievementPool({ abilityDice: 1, strikeDice: 1, focusDice: 1, progressDice: 2, bonusDice: 1 });
+    expect(pool).toEqual({
+      rolled: ["ability", "strike", "focus", "progress", "progress", "bonus"],
+      resisted: [],
+    });
+  });
+
+  it("adds one bonus die when supported", () => {
+    // AR:178-179
+    expect(achievementPool({ abilityDice: 1, supported: true }).rolled).toEqual(["ability", "bonus"]);
+    expect(achievementPool({ abilityDice: 1, bonusDice: 1, supported: true }).rolled).toEqual([
+      "ability",
+      "bonus",
+      "bonus",
+    ]);
+  });
+
+  it("rolls natural dice only when hampering, supported or not", () => {
+    // AR:211-217
+    const pool = { abilityDice: 1, strikeDice: 1, focusDice: 1, progressDice: 3, bonusDice: 2, supported: true };
+    expect(achievementPool({ ...pool, hampering: true }).rolled).toEqual(["ability", "strike", "focus"]);
+  });
+
+  it("ignores what only concerns strikes: weakness, resistance and empowered", () => {
+    // AR:22; dialog-itemroll.hbs:172 offers neither weakness nor damage type
+    const pool = achievementPool({ abilityDice: 2, weakness: true, resistance: 1, empowered: true });
+    expect(pool).toEqual({ rolled: ["ability", "ability"], resisted: [] });
+  });
+});
+
+describe("isHampering (rules-spec §5)", () => {
+  it("compares the dispositions of owner and goal", () => {
+    // AR:207, 250-253
+    expect(isHampering(1, 1)).toBe(false);
+    expect(isHampering(-1, -1)).toBe(false);
+    expect(isHampering(1, -1)).toBe(true);
+    expect(isHampering(1, 0)).toBe(true);
+  });
+});
+
+describe("resolveAchievement (rules-spec §5)", () => {
+  it("completes when the total reaches the difficulty", () => {
+    // legacy behaviour, see Q4 — AR:240: total 3 against difficulty 3 - 1, then 4 - 1
+    expect(achieve({ abilityDice: 2 }, [3, 3], { modifier: 1, difficulty: 3 })).toMatchObject({
+      completed: true,
+      total: 3,
+      progressDelta: 0,
+    });
+    expect(achieve({ abilityDice: 2 }, [3, 3], { modifier: 1, difficulty: 4 })).toMatchObject({
+      completed: false,
+      total: 3,
+      progressDelta: 2,
+    });
+  });
+
+  it("counts progress and bonus dice towards completion but not towards progress", () => {
+    const pool = { abilityDice: 1, progressDice: 1, supported: true };
+    expect(achieve(pool, [3, 3, 3], { difficulty: 3 }).completed).toBe(true);
+    const short = achieve(pool, [3, 3, 3], { difficulty: 4 });
+    expect(short).toMatchObject({ completed: false, successes: 3, progressDelta: 1 });
+    expect(gains(short)).toEqual([true, false, false]);
+  });
+
+  it("caps the progress at the ability dice plus one", () => {
+    // DR:337: 4 natural successes, cap 1 + 1
+    expect(achieve({ abilityDice: 1, strikeDice: 3 }, [3, 3, 3, 3]).progressDelta).toBe(2);
+  });
+
+  it("ignores power scale and weakened", () => {
+    // AR:22-23, 221-222
+    const result = achieve({ abilityDice: 2 }, [3, 3], { scale: 2, weakened: true });
+    expect(result).toMatchObject({ successes: 2, progressDelta: 2 });
+    expect(voided(result)).toEqual([null, null]);
+  });
+
+  it("resets the goal's progress on completion and marks nothing else", () => {
+    // legacy behaviour, see Q5 — AP:311-315
+    const done = achieve({ abilityDice: 1, progressDice: 4 }, [3, 3, 3, 1, 1], { difficulty: 3 });
+    expect(done.completed).toBe(true);
+    expect(progressAfterAchievement(4, done)).toBe(0);
+    expect(progressAfterAchievement(4, achieve({ abilityDice: 2 }, [3, 3]))).toBe(6);
+  });
+
+  describe("hampering", () => {
+    const pool = { abilityDice: 2, strikeDice: 1, hampering: true };
+
+    it("never completes the goal, whatever the total", () => {
+      // AR:208-209, 287
+      expect(achieve(pool, [3, 3, 3], { modifier: 5, difficulty: 1 })).toMatchObject({
+        completed: false,
+        total: 8,
+        progressDelta: -3,
+      });
+    });
+
+    it("takes progress away, down to zero", () => {
+      // AP:314
+      const result = achieve(pool, [3, 3, 1]);
+      expect(result.progressDelta).toBe(-2);
+      expect(progressAfterAchievement(5, result)).toBe(3);
+      expect(progressAfterAchievement(1, result)).toBe(0);
+    });
+
+    it("is capped like a gain", () => {
+      // DR:337: 4 natural successes, cap 1 + 1
+      expect(achieve({ abilityDice: 1, strikeDice: 3, hampering: true }, [3, 3, 3, 3]).progressDelta).toBe(-2);
+    });
+
+    it("changes nothing without successes", () => {
+      expect(achieve(pool, [1, 1, 2]).progressDelta).toBe(0);
+    });
+  });
+});

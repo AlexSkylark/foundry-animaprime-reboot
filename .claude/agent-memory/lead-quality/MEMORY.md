@@ -1,0 +1,1 @@
+- [Gating pure rules](gating-pure-rules.md) — oracle, mutations and a spec-only implementation; watch for N = 2 test inputs
