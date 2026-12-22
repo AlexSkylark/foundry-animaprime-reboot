@@ -239,6 +239,7 @@ effect that has fixed numbers, make them variable." So:
 
 - **Nothing is refused for balance.** No caps, no enforced defaults. The recommended limits of the catalogue go to the guide. What stays is
   technical: a script always ends, pools do not go below 0, damaged scripts are refused.
+- **Overlaps are merged** (owner, same day): effects or blocks that differ only by what is now variable become one.
 - **Every number is the GM's:** amounts, thresholds, ceilings, durations, uses. Each takes a value block, so a formula too.
 - **Conditions that have a number** (shielded +2, supported +1 and so on) get an optional strength on the card that applies them. Without one, the rule's number.
 - **Use limits** are a tool the GM may set on a card (times per turn, round or fight). Empty means unlimited, for every type.
