@@ -1,0 +1,462 @@
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  actionsOf,
+  browse,
+  create,
+  documents,
+  drawnBy,
+  hooks,
+  loadTemplates,
+  makeActor,
+  makeItems,
+  settled,
+  stubFoundry,
+  stubGame,
+  targetOf,
+  warn,
+} from "./sheet-fakes.mjs";
+
+// The windows of actors (WP-033, WP-034): who gets which, what no window tells a player, and that what is offered is what
+// is accepted.
+
+const request = vi.hoisted(() => vi.fn());
+const openWindow = vi.hoisted(() => vi.fn());
+vi.mock("../../src/apps/play.mjs", () => ({ request }));
+vi.mock("../../src/apps/windows.mjs", () => ({ openWindow }));
+stubFoundry();
+const { mayReadNumbers, viewOf } = await import("../../src/apps/actor-view.mjs");
+const { BriefSheet, prepare: prepareBrief } = await import("../../src/apps/brief-sheet.mjs");
+const { GoalSheet } = await import("../../src/apps/goal-sheet.mjs");
+const SHEETS = {
+  character: (await import("../../src/apps/character-sheet.mjs")).CharacterSheet,
+  adversity: (await import("../../src/apps/adversity-sheet.mjs")).AdversitySheet,
+  ally: (await import("../../src/apps/ally-sheet.mjs")).AllySheet,
+  vehicle: (await import("../../src/apps/vehicle-sheet.mjs")).VehicleSheet,
+  goal: GoalSheet,
+};
+const LEVEL = { none: 0, limited: 1, observer: 2, owner: 3 };
+const FIGHTERS = ["adversity", "ally", "vehicle"];
+const DISPOSITION = { friendly: 1, hostile: -1 };
+
+beforeEach(() => {
+  documents.clear();
+  for (const fake of [request, openWindow, create, browse, warn, ...Object.values(hooks)]) fake.mockClear();
+  request.mockResolvedValue(null);
+  openWindow.mockImplementation(async (name) => (name === "brief-sheet" ? { BriefSheet } : null));
+  loadTemplates.mockReset().mockResolvedValue([]);
+  stubGame();
+});
+afterAll(() => vi.unstubAllGlobals());
+
+describe("which window somebody gets", () => {
+  const seen = (of) => viewOf(makeActor(of));
+
+  it("is the full one for the GM, whatever the unit is", () => {
+    stubGame({ isGM: true });
+    for (const type of Object.keys(SHEETS))
+      for (const tokens of ["linked", "unlinked", "none", "split"])
+        expect(seen({ type, tokens, level: 0, disposition: -1 })).toBe("full");
+  });
+
+  it.each(["linked", "unlinked", "none"])("goes by the rights and the side, with tokens: %s", (tokens) => {
+    const row = (type, side) =>
+      Object.values(LEVEL).map((level) => seen({ type, tokens, level, disposition: DISPOSITION[side] }));
+    for (const type of FIGHTERS) {
+      expect(row(type, "friendly")).toEqual([null, "brief", "brief", "full"]);
+      expect(row(type, "hostile")).toEqual([null, "brief", "brief", "brief"]);
+    }
+    // Characters never change sides.
+    for (const side of ["friendly", "hostile"]) {
+      expect(row("character", side)).toEqual([null, "brief", "full", "full"]);
+      expect(row("goal", side)).toEqual([null, "full", "full", "full"]);
+    }
+  });
+
+  it("keeps the numbers secret while the tokens are on different sides", () => {
+    for (const type of [...FIGHTERS, "goal"]) expect(mayReadNumbers(makeActor({ type, tokens: "split" }))).toBe(false);
+    for (const type of FIGHTERS) expect(seen({ type, tokens: "split" })).toBe("brief");
+  });
+
+  it("shows nothing of a copy on the map that is hidden, but to its owner", () => {
+    const actor = makeActor({ type: "ally", tokens: "unlinked", level: LEVEL.observer });
+    actor.token.hidden = true;
+    expect(viewOf(actor)).toBe(null);
+    actor.level = LEVEL.owner;
+    expect(viewOf(actor)).toBe("full");
+  });
+});
+
+describe("handing over", () => {
+  /** An actor with its registered sheet, as Foundry finds it. */
+  function open(of, Sheet = SHEETS[of.type]) {
+    const actor = makeActor(of);
+    Object.defineProperty(actor, "sheet", { get: () => (actor._sheet ??= new Sheet({ document: actor })) });
+    actor.sheet.rendered = false;
+    return actor;
+  }
+
+  it("opens the reduced window for whoever may not have the full one", async () => {
+    const actor = open({ type: "adversity", level: LEVEL.limited, disposition: -1 });
+    const [first, second] = await Promise.all([actor.sheet.render({ force: true }), actor.sheet.render(true)]);
+    expect(first).toBeInstanceOf(BriefSheet);
+    expect(second).toBe(first);
+    expect(actor.sheet).toBe(first);
+    expect(openWindow).toHaveBeenCalledOnce();
+  });
+
+  it("opens nothing because of a mere change", async () => {
+    const actor = open({ type: "adversity", level: LEVEL.limited });
+    await actor.sheet.render({ renderContext: "updateActor" }).catch(() => {});
+    expect(openWindow).not.toHaveBeenCalled();
+  });
+
+  it("changes the window while it is open, both ways", async () => {
+    const actor = open({ type: "ally" });
+    const full = await actor.sheet.render({ force: true });
+    expect(full).toBeInstanceOf(SHEETS.ally);
+    actor.tokens[0].disposition = -1;
+    await full._redraw();
+    expect(full.rendered).toBe(false);
+    const brief = actor.sheet;
+    expect(brief).toBeInstanceOf(BriefSheet);
+    actor.tokens[0].disposition = 1;
+    await brief._redraw();
+    expect([brief.rendered, actor.sheet]).toEqual([false, expect.any(SHEETS.ally)]);
+  });
+
+  it("closes when the reader may see nothing any more", async () => {
+    const actor = open({ type: "ally" });
+    const sheet = await actor.sheet.render({ force: true });
+    actor.level = LEVEL.none;
+    await sheet._redraw();
+    expect([sheet.rendered, actor.sheet]).toEqual([false, sheet]);
+  });
+
+  it("can be tried again when the other window could not be loaded", async () => {
+    openWindow.mockResolvedValueOnce(null);
+    const actor = open({ type: "ally", level: LEVEL.limited });
+    const sheet = await actor.sheet.render({ force: true });
+    expect(sheet).toBeInstanceOf(SHEETS.ally);
+    expect(sheet.rendered).toBe(false);
+    expect(await actor.sheet.render({ force: true })).toBeInstanceOf(BriefSheet);
+  });
+});
+
+describe("what the page never tells a player", () => {
+  // Numbers that nothing else in a window has.
+  const SECRET = {
+    ...{ health: { value: 1711, max: 1733 }, defense: 1747, effectiveDefense: 1759, powerScale: 1777 },
+    ...{ strikeDice: 1783, chargeDice: 1787, threatDice: 1789, reroll: 1801, edgeDice: 1811, guardDice: 1823 },
+    counter: { value: 1831, name: "Fury" },
+  };
+  const burning = { statuses: new Set(["burning"]), flags: { "animaprime-reboot": { strength: 1847 } } };
+  const cases = ["en", "pt-BR"].flatMap((language) =>
+    [...FIGHTERS, "goal"].flatMap((type) =>
+      ["hostile", "undecided"].flatMap((side) =>
+        ["limited", "observer", "owner"].map((reader) => ({ language, type, side, reader })),
+      ),
+    ),
+  );
+
+  it.each(cases)("$language: a number of a $side $type to its $reader", async ({ language, type, side, reader }) => {
+    stubGame({ language });
+    const isSplit = side === "undecided";
+    const of = { type, level: LEVEL[reader], disposition: -1, tokens: isSplit ? "split" : "linked" };
+    const system =
+      type === "goal" ? { difficulty: 1709, progressDice: 427, completions: 1861, repeatable: true } : SECRET;
+    const actor = makeActor({ ...of, system, items: makeItems(), appliedEffects: [burning], name: "Secret name" });
+    const Sheet = viewOf(actor) === "brief" ? BriefSheet : SHEETS[type];
+    const sheet = new Sheet({ document: actor });
+    const context = await sheet._prepareContext({});
+    const page = JSON.stringify([context, sheet.title]);
+    if (type === "goal") {
+      expect(page.match(/\d+/g)).toEqual(["24", "24"]);
+      expect(page).toContain("24%");
+    } else {
+      expect(page.replace(/"icon":"[^"]*"/g, "")).not.toMatch(/\d/);
+      expect(page).toContain("Fury");
+    }
+    // The token's name is what they know it by.
+    expect(page).toContain("Masked");
+    expect(page).not.toContain("Secret name");
+    // And nothing to press.
+    expect(page).not.toContain('"action"');
+    expect(sheet.isEditable).toBe(false);
+  });
+
+  it.each(FIGHTERS)("the numbers of a friendly one it does: %s", async (type) => {
+    const actor = makeActor({ type, level: LEVEL.limited, system: SECRET, appliedEffects: [burning] });
+    const page = JSON.stringify(await new BriefSheet({ document: actor })._prepareContext({}));
+    for (const number of [1711, 1733, 1759, 1789, 1777, 1847]) expect(page).toContain(String(number));
+    // What it holds for its own actions is for whoever plays it.
+    for (const number of [1783, 1787, 1801]) expect(page).not.toContain(String(number));
+  });
+
+  it("says of an enemy that is knocked out only that", async () => {
+    const actor = makeActor({ type: "adversity", level: LEVEL.limited, disposition: -1, statuses: new Set(["dead"]) });
+    const { described } = await new BriefSheet({ document: actor })._prepareContext({});
+    expect(described.header.isFallen).toBe(true);
+    expect(described.health.word).toBe("Knocked out");
+  });
+});
+
+describe("offered is accepted", () => {
+  /** What each action did when it was asked for, however the window looks. */
+  const DATA = {
+    ...{ stepPool: { pool: "strike", by: "1" }, stepWound: { by: "1" }, stepCount: { kind: "edge", by: "1" } },
+    ...{ toggleCondition: { condition: "burning" }, addItem: { type: "skill" }, changeSide: { value: "hostile" } },
+    ...{ useCard: { itemId: "strike" }, rollTrait: { itemId: "skill" }, deleteItem: { itemId: "skill" } },
+  };
+  const CHANGES = "stepPool stepWound stepCount editPortrait addItem deleteItem restoreBasics".split(" ");
+  const PLAYS = "useCard rollTrait rollUntrained rollLuck".split(" ");
+  const GMS = "toggleLock toggleCondition changeSide".split(" ");
+  const names = [...CHANGES, ...PLAYS, ...GMS];
+
+  async function accepted(Sheet, of, isGM) {
+    const done = [];
+    for (const name of names) {
+      const api = { useItem: vi.fn(), checkSkill: vi.fn(), rollLuck: vi.fn() };
+      stubGame({ isGM, ...api });
+      for (const fake of [request, create, browse]) fake.mockClear();
+      const items = makeItems();
+      const actor = makeActor({ ...of, items });
+      const sheet = new Sheet({ document: actor });
+      sheet.element = { ownerDocument: { activeElement: {}, body: null } };
+      await actionsOf(Sheet)[name].call(sheet, {}, targetOf(DATA[name]));
+      await settled();
+      const effects = [actor.update, actor.toggleStatusEffect, request, create, browse, ...Object.values(api)];
+      if ([...effects, ...items.map((item) => item.deleteDialog)].some((fake) => fake.mock.calls.length))
+        done.push(name);
+    }
+    return done;
+  }
+
+  const rows = FIGHTERS.flatMap((type) =>
+    ["linked", "unlinked"].flatMap((tokens) =>
+      [false, true].flatMap((isOpen) =>
+        ["GM", "owner", "observer", "limited"].map((who) => ({ type, tokens, who, isOpen })),
+      ),
+    ),
+  );
+
+  it.each(rows)("$type, $tokens, open: $isOpen, to the $who", async ({ type, tokens, who, isOpen }) => {
+    const isGM = who === "GM";
+    const of = { type, tokens, level: isGM ? 0 : LEVEL[who], system: { enableEdit: isOpen } };
+    const Sheet = SHEETS[type];
+    const wanted = {
+      GM: names,
+      owner: isOpen ? [...CHANGES, ...PLAYS] : PLAYS,
+      observer: [],
+      limited: [],
+    }[who];
+    expect(await accepted(Sheet, of, isGM)).toEqual(wanted);
+
+    // The buttons whose names are in the content. The others stand in the templates, behind `isEditing` or `lock.isGM`.
+    stubGame({ isGM });
+    const sheet = new Sheet({ document: makeActor({ ...of, items: makeItems() }) });
+    const { described } = await sheet._prepareContext({});
+    const page = JSON.stringify(described);
+    const mayChange = isGM || (who === "owner" && isOpen);
+    for (const action of ['"stepPool"', '"stepWound.']) expect(page.includes(action)).toBe(mayChange);
+    expect(page.includes('"changeSide"')).toBe(isGM);
+    expect(page.includes('"isEditing":true')).toBe(isOpen && mayChange);
+    expect(page.includes('"restoreBasics"')).toBe(isOpen && mayChange);
+    expect(described.header.lock.isGM).toBe(isGM);
+    expect(sheet._canDragStart()).toBe(isGM || who === "owner");
+    // The gear of a scripted card opens its window.
+    expect(described.own.cards[0].card.isGear).toBe(mayChange);
+  });
+
+  it("has no generic roll for a vehicle, and takes no trait", async () => {
+    const actor = makeActor({ type: "vehicle", system: { enableEdit: true } });
+    const sheet = new SHEETS.vehicle({ document: actor });
+    const { described } = await sheet._prepareContext({});
+    expect(described.rolls.buttons.map(({ action }) => action)).toEqual(["rollLuck"]);
+    const toObject = () => ({ type: "resistance", system: {} });
+    expect(await sheet._onDropItem({}, { id: "x", type: "skill", system: {}, toObject })).toBeNull();
+    expect(create).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith("ANIMAPRIME.Sheet.NoTraits", expect.anything());
+    await sheet._onDropItem({}, { id: "y", type: "resistance", system: {}, toObject });
+    expect(create).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the side", () => {
+  const change = async (actor, side) => {
+    const sheet = new SHEETS.ally({ document: actor });
+    await actionsOf(SHEETS.ally).changeSide.call(sheet, {}, targetOf({ value: side }));
+  };
+
+  it("is changed by the query, and told when it could not", async () => {
+    stubGame({ isGM: true });
+    const actor = makeActor({ type: "ally" });
+    request.mockResolvedValue({ side: "hostile" });
+    await change(actor, "hostile");
+    expect(request).toHaveBeenCalledWith("changeSide", { actor: actor.uuid, side: "hostile" });
+    expect(warn).not.toHaveBeenCalled();
+    request.mockResolvedValue({ side: null });
+    await change(actor, "hostile");
+    expect(warn).toHaveBeenCalledWith("ANIMAPRIME.Sheet.Side.Held", expect.anything());
+  });
+
+  it("is left alone when it is that side already, but not while tokens disagree", async () => {
+    stubGame({ isGM: true });
+    await change(makeActor({ type: "ally" }), "friendly");
+    expect(request).not.toHaveBeenCalled();
+    await change(makeActor({ type: "ally", tokens: "split" }), "friendly");
+    expect(request).toHaveBeenCalledOnce();
+  });
+
+  it("is a choice for the GM, and neither pressed while the tokens disagree", async () => {
+    stubGame({ isGM: true });
+    const sideOf = async (tokens) => {
+      const sheet = new SHEETS.adversity({ document: makeActor({ type: "adversity", tokens }) });
+      return (await sheet._prepareContext({})).described.header.side;
+    };
+    const one = await sideOf("linked");
+    expect(one.choice.options.map(({ isPressed }) => isPressed)).toEqual([true, false]);
+    expect(one.hint).toBe("");
+    const both = await sideOf("split");
+    expect(both.choice.options.map(({ isPressed }) => isPressed)).toEqual([false, false]);
+    expect(both.hint).not.toBe("");
+  });
+});
+
+describe("one change draws only its part", () => {
+  const change = async (Sheet, of, edit) => {
+    const actor = makeActor({ ...of, items: makeItems() });
+    const sheet = new Sheet({ document: actor });
+    expect(await drawnBy(sheet, true)).toEqual(Object.keys(Sheet.PARTS));
+    expect(await drawnBy(sheet)).toEqual([]);
+    edit(actor);
+    return drawnBy(sheet);
+  };
+  const system = (values) => (actor) => Object.assign(actor.system, values);
+
+  it.each(FIGHTERS)("of the sheet of: %s", async (type) => {
+    const by = (edit) => change(SHEETS[type], { type }, edit);
+    expect(await by(system({ strikeDice: 9 }))).toEqual(["strike"]);
+    expect(await by(system({ health: { value: 2, max: 3 } }))).toEqual(["portrait"]);
+    expect(await by((actor) => (actor.items.get("resistance").system.rating = 5))).toEqual(["resistances"]);
+    expect(await by((actor) => (actor.tokens[0].disposition = -1))).toEqual(["header"]);
+    expect(await by((actor) => (actor.tokens[0].x = 100))).toEqual([]);
+  });
+
+  it("of the reduced window, and not for what the reader does not see", async () => {
+    const enemy = { type: "adversity", level: LEVEL.limited, disposition: -1 };
+    const friend = { ...enemy, disposition: 1 };
+    const by = (of, values) => change(BriefSheet, of, system(values));
+    expect(await by(friend, { threatDice: 2 })).toEqual(["threat"]);
+    expect(await by(friend, { health: { value: 2, max: 3 } })).toEqual(["health"]);
+    expect(await by(enemy, { strikeDice: 9, chargeDice: 3, defense: 5 })).toEqual([]);
+  });
+
+  it("of a goal", async () => {
+    const by = (values, of = {}) => change(GoalSheet, { type: "goal", ...of }, system(values));
+    expect(await by({ progressDice: 3 })).toEqual(["progress"]);
+    expect(await by({ loomingTurns: 3 })).toEqual(["state"]);
+    expect(await by({ completions: 3 }, { disposition: -1, system: { repeatable: true } })).toEqual([]);
+  });
+});
+
+describe("a goal", () => {
+  const sheetOf = (system = {}, of = {}) => new GoalSheet({ document: makeActor({ type: "goal", system, ...of }) });
+  const describeIt = async (sheet) => (await sheet._prepareContext({})).described;
+  const press = async (sheet, action, dataset) => {
+    await actionsOf(GoalSheet)[action].call(sheet, {}, targetOf(dataset));
+    await settled();
+  };
+
+  it("shows a friendly one with its numbers, and nothing to press to a player", async () => {
+    const parts = await describeIt(sheetOf({ repeatable: true, completions: 2, loomingTurns: 1 }));
+    expect(parts.progress).toMatchObject({ text: "2 / 6", width: 33, isHostile: false });
+    expect(parts.state).toMatchObject({ completed: "", looming: "1 round left" });
+    expect(parts.state.note).toContain("2 times");
+    expect(parts.controls).toEqual({ isShown: false });
+    expect(parts.header.pencil).toBeNull();
+  });
+
+  it("takes nothing from its owner", async () => {
+    const sheet = sheetOf();
+    await press(sheet, "stepCount", { kind: "progress", by: "1" });
+    await press(sheet, "toggleCompleted");
+    await press(sheet, "changeSide", { value: "hostile" });
+    await press(sheet, "editPortrait");
+    expect(sheet.actor.update).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
+    expect(browse).not.toHaveBeenCalled();
+  });
+
+  it("gives the GM its counts, every quick click of them", async () => {
+    stubGame({ isGM: true });
+    const sheet = sheetOf({}, { level: 0, disposition: -1 });
+    const { controls } = await describeIt(sheet);
+    expect(controls.counts.map(({ pool, value }) => [pool, value])).toEqual([
+      ["progress", "2"],
+      ["difficulty", "6"],
+      ["rounds", "—"],
+    ]);
+    for (const kind of ["progress", "progress", "difficulty", "rounds"]) press(sheet, "stepCount", { kind, by: "1" });
+    await settled();
+    const { progressDice, difficulty, loomingTurns } = sheet.actor.system;
+    expect([progressDice, difficulty, loomingTurns]).toEqual([4, 7, 1]);
+  });
+
+  it("is completed as an achievement completes it, and opened again", async () => {
+    stubGame({ isGM: true });
+    const once = sheetOf({ progressDice: 5, loomingTurns: 2 });
+    await press(once, "toggleCompleted");
+    expect(once.actor.system).toMatchObject({ completed: true, progressDice: 0, completions: 0 });
+    const shown = await describeIt(once);
+    expect(shown.progress).toMatchObject({ text: "6 / 6", width: 100 });
+    expect(shown.state).toMatchObject({ completed: "Completed", looming: "" });
+    expect(shown.controls).toEqual({ isShown: true, finish: expect.objectContaining({ label: "Reopen" }) });
+    await press(once, "toggleCompleted");
+    expect(once.actor.system).toMatchObject({ completed: false, progressDice: 0, loomingTurns: 2 });
+
+    const often = sheetOf({ progressDice: 5, repeatable: true, completions: 1 });
+    await press(often, "toggleCompleted");
+    expect(often.actor.system).toMatchObject({ completed: false, progressDice: 0, completions: 2 });
+  });
+
+  it("says that it was completed once, or can be completed more often", async () => {
+    const note = async (system, of) => (await describeIt(sheetOf(system, of))).state.note;
+    expect(await note({ completions: 1, repeatable: true })).toContain("once");
+    expect(await note({ completions: 0, repeatable: true })).toBe("Can be completed more than once");
+    expect(await note({ completions: 3, repeatable: false })).toBe("");
+    expect(await note({ completions: 3, repeatable: true }, { disposition: -1 })).toBe(
+      "Can be completed more than once",
+    );
+  });
+});
+
+describe("every window", () => {
+  it("fetches its templates before it opens, and passes a failure on", async () => {
+    await prepareBrief();
+    expect(loadTemplates).toHaveBeenCalledWith(Object.values(BriefSheet.PARTS).map(({ template }) => template));
+    loadTemplates.mockRejectedValue(new Error("gone"));
+    await expect(prepareBrief()).rejects.toThrow("gone");
+  });
+
+  it("listens while it is open, and to what of a token matters", async () => {
+    const actor = makeActor({ type: "ally" });
+    const sheet = new SHEETS.ally({ document: actor });
+    sheet.render = vi.fn();
+    await sheet._onFirstRender({}, {});
+    const on = new Map(hooks.on.mock.calls);
+    on.get("updateToken")({}, { x: 5 });
+    expect(sheet.render).not.toHaveBeenCalled();
+    on.get("updateToken")({}, { disposition: 1 });
+    expect(sheet.render).toHaveBeenCalledOnce();
+    sheet._onClose({});
+    expect(hooks.off.mock.calls).toEqual(hooks.on.mock.calls);
+  });
+
+  it("keeps the old name when the field was emptied", () => {
+    stubGame({ isGM: true });
+    const sheet = new GoalSheet({ document: makeActor({ type: "goal" }) });
+    const form = { elements: { name: { value: " " } } };
+    expect(sheet._processFormData(null, form, { name: " ", img: "x" })).toEqual({ img: "x" });
+    expect(form.elements.name.value).toBe("Hero");
+  });
+});

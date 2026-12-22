@@ -221,7 +221,7 @@ Read in the installed 14.371 client, and seen with its client classes in Node ag
 - Creating and deleting items of an actor, of an unlinked copy too, and an update of the actor go into one `modifyBatch`.
 - Replacing an item of a base actor leaves a copy that had changed that item with both: its changed one is now a card of its own.
 - `createItem` is not called for the items an actor is created with; `updateActor` is called for a copy when its delta changes, `createActor` never.
-- `gmOnlyFields`: on creation by a player the value is dropped (read in the server code), so a player's duplicate of an actor loses them.
+- `gmOnlyFields`: on creation by a player the value is dropped (read in the server code), so a player's duplicate of an actor loses them. On update it guards the document it is declared for, not what an unlinked token stores of its own (`ActorDelta`): an owner can write `system.enableEdit` of such a copy from the console (seen in 14.371, gate of WP-032, E2).
 
 ### 3.9 The hotbar and its macros (WP-039)
 

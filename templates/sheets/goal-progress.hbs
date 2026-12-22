@@ -1,0 +1,7 @@
+<section class="goal-sheet__progress">
+  <h3 class="small-sheet__label">{{label}}</h3>
+  <div class="goal-sheet__measure">
+    <span class="goal-sheet__bar ap-cut"{{#if isHostile}} data-hostile{{/if}} role="progressbar" aria-label="{{label}}" aria-valuenow="{{width}}" aria-valuemin="0" aria-valuemax="100" aria-valuetext="{{text}}"><i style="inline-size: {{width}}%"></i></span>
+    <b>{{text}}</b>
+  </div>
+</section>

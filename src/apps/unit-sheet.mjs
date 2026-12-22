@@ -1,60 +1,59 @@
 /**
- * The sheet of a unit that fights: everything but the look, which parts there are and how they are laid out. A sheet
- * extends this, names its PARTS (the first is the layout, the others as in PART_CONTENT) and their templates.
+ * The sheet of a unit that fights, for whoever plays it: everything but the look, which parts there are and how they are
+ * laid out. A sheet extends this, names its PARTS (the first is the layout, the others as in PART_CONTENT) and their
+ * templates. What others see of the unit is brief-sheet.mjs; which of both somebody gets, actor-view.mjs.
  *
  * Who may do what (visual-identity.md, G11): the GM always changes everything, an owner only while the padlock is open.
  * That is `isEditable`, which Foundry asks as well before a drop or a form. Cards and rolls are any owner's.
  */
-import { ACTION_TYPES, SYSTEM_ID, assetPath, templatePath } from "../config/constants.mjs";
+import { ACTION_TYPES, SYSTEM_ID, templatePath } from "../config/constants.mjs";
 import { conditionsOf } from "../data/actor-models.mjs";
-import { actingUnitOf, isFallen } from "../documents/units.mjs";
-import { CONDITIONS } from "../rules/conditions.mjs";
+import { actingUnitOf, isFallen, sideOnSheet } from "../documents/units.mjs";
+import { ActorWindow, FIGHT_EVENTS, allConditions } from "./actor-window.mjs";
 import { cardCheck } from "./card-check.mjs";
-import { isOff, loadComponents } from "./components.mjs";
-import { DrawsChanges, selectorOf } from "./draw-changes.mjs";
 import { request } from "./play.mjs";
-import { COUNTS, PART_CONTENT, POOLS, listOf, read, stepped } from "./unit-parts.mjs";
+import { COUNTS, PART_CONTENT, POOLS, listOf } from "./unit-parts.mjs";
 
-const { DialogV2, HandlebarsApplicationMixin } = foundry.applications.api;
+const { DialogV2 } = foundry.applications.api;
 
 const say = (key, data) => game.i18n.localize(key, data);
 const sheetTemplate = (name) => templatePath(`sheets/${name}.hbs`);
 const component = (name) => ({ template: templatePath(`components/${name}.hbs`) });
 
-/** Where the reasons on the cards come from, besides the actor: whose turn it is and what was used. */
-const FIGHT_EVENTS = ["Combat", "Combatant"].flatMap((name) =>
-  ["create", "update", "delete"].map((event) => event + name),
-);
-const allConditions = CONDITIONS.map(({ id, icon }) => ({ id, icon: assetPath(`icons/${icon}`) }));
+const plain = (names) => Object.fromEntries(names.map((name) => [name, { template: sheetTemplate(name) }]));
+const cards = { template: sheetTemplate("cards"), scrollable: [""] };
 
 /** The parts a sheet picks from. */
-export const parts = {
-  layout: (name) => ({ template: sheetTemplate(name), root: true }),
-  ...Object.fromEntries(
-    ["portrait", "background", "rolls", "header", "passion", "chips"].map((name) => [
-      name,
-      { template: sheetTemplate(name) },
-    ]),
-  ),
+const parts = {
+  ...plain(["portrait", "background", "rolls", "header", "passion", "chips"]),
   traits: { template: sheetTemplate("traits"), scrollable: [".unit-sheet__trait-list"] },
   resistances: { template: sheetTemplate("resistances"), scrollable: ["ul"] },
   ...Object.fromEntries(Object.keys(POOLS).map((pool) => [pool, component("pool")])),
   tabs: component("tabs"),
-  own: { template: sheetTemplate("cards"), scrollable: [""] },
-  basic: { template: sheetTemplate("cards"), scrollable: [""] },
+  own: cards,
+  basic: cards,
 };
 
-export class UnitSheet extends DrawsChanges(HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2)) {
+/**
+ * The PARTS of a sheet: its layout, `<type>-layout.hbs`, and what stands in it.
+ * @param {string} type  Of the actor.
+ * @param {string[]} names
+ */
+export const partsOf = (type, names) => ({
+  layout: { template: sheetTemplate(`${type}-layout`), root: true },
+  ...Object.fromEntries(names.map((name) => [name, parts[name]])),
+});
+
+/** The part that shows an item. */
+const partOf = (item) => ({ skill: "traits", resistance: "resistances" })[item.type] ?? listOf(item);
+
+export class UnitSheet extends ActorWindow {
   /** The build may rename classes, and Foundry makes the names of hooks from this. */
   static name = "UnitSheet";
 
   static DEFAULT_OPTIONS = {
-    classes: ["animaprime", "ap-window", "unit-sheet"],
+    classes: ["unit-sheet"],
     position: { width: 1024, height: 736 },
-    window: { resizable: true, contentClasses: ["ap-on-dark"] },
-    // Somebody with less would read every number. What others see is WP-033 (G26).
-    viewPermission: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER,
-    form: { submitOnChange: true },
     actions: {
       stepPool: UnitSheet.#stepPool,
       stepWound: UnitSheet.#stepWound,
@@ -68,30 +67,22 @@ export class UnitSheet extends DrawsChanges(HandlebarsApplicationMixin(foundry.a
       deleteItem: UnitSheet.#deleteItem,
       addItem: UnitSheet.#addItem,
       restoreBasics: UnitSheet.#restoreBasics,
-      editPortrait: UnitSheet.#editPortrait,
       toggleLock: UnitSheet.#toggleLock,
-      toggleEditing: UnitSheet.#toggleEditing,
       chooseConditions: UnitSheet.#chooseConditions,
       toggleCondition: UnitSheet.#toggleCondition,
     },
   };
 
-  /** The GM has pressed the pencil: fields although the padlock is closed. */
-  #isEditing = false;
+  static EVENTS = FIGHT_EVENTS;
+  static PARTIALS = { "ap-sheet-tools": sheetTemplate("tools") };
+
   #isChoosingConditions = false;
 
   /** What is being asked or rolled, so that a second click does not ask twice: ids of items, and names of rolls. */
   #asking = new Set();
 
-  /** Changes of numbers, one after another: each counts from what the one before has stored. */
-  #changes = Promise.resolve();
-
   /** Of the window, when the resistances were last counted. */
   #size = "";
-
-  #redraw = async () => {
-    if (this.rendered) await this.render();
-  };
 
   constructor(options) {
     super(options);
@@ -100,17 +91,13 @@ export class UnitSheet extends DrawsChanges(HandlebarsApplicationMixin(foundry.a
   }
 
   /** @inheritDoc */
-  get title() {
-    return this.actor.name;
-  }
-
-  /** @inheritDoc */
   get isEditable() {
     return super.isEditable && (game.user.isGM || this.actor.system.enableEdit);
   }
 
+  /** With the padlock open there is no pencil. @inheritDoc */
   get isEditing() {
-    return this.isEditable && (this.#isEditing || this.actor.system.enableEdit);
+    return super.isEditing || (this.isEditable && this.actor.system.enableEdit);
   }
 
   /* -------------------------------------------- */
@@ -120,10 +107,10 @@ export class UnitSheet extends DrawsChanges(HandlebarsApplicationMixin(foundry.a
   /** @inheritDoc */
   _describeParts() {
     const { actor } = this;
-    const { system, name, img } = actor;
+    const { system, name, img, type } = actor;
     const unit = actingUnitOf(actor);
     const view = {
-      ...{ name, img, system, allConditions },
+      ...{ name, img, type, system, allConditions },
       stored: system._source,
       items: actor.items.contents.toSorted((a, b) => a.sort - b.sort),
       defense: system.effectiveDefense,
@@ -136,6 +123,8 @@ export class UnitSheet extends DrawsChanges(HandlebarsApplicationMixin(foundry.a
       isEditing: this.isEditing,
       isGM: game.user.isGM,
       isChoosingConditions: this.isEditing && this.#isChoosingConditions,
+      side: sideOnSheet(actor),
+      isInPack: Boolean(actor.pack),
     };
     const drawn = Object.keys(this.constructor.PARTS).filter((id) => id in PART_CONTENT);
     return Object.fromEntries(drawn.map((id) => [id, PART_CONTENT[id](view, say)]));
@@ -153,13 +142,6 @@ export class UnitSheet extends DrawsChanges(HandlebarsApplicationMixin(foundry.a
   }
 
   /** @inheritDoc */
-  async _preFirstRender(context, options) {
-    await super._preFirstRender(context, options);
-    const tools = { "ap-sheet-tools": sheetTemplate("tools") };
-    await Promise.all([loadComponents(), foundry.applications.handlebars.loadTemplates(tools)]);
-  }
-
-  /** @inheritDoc */
   async _renderFrame(options) {
     const frame = await super._renderFrame(options);
     const system = frame.ownerDocument.createElement("span");
@@ -170,16 +152,8 @@ export class UnitSheet extends DrawsChanges(HandlebarsApplicationMixin(foundry.a
   }
 
   /** @inheritDoc */
-  async _onFirstRender(context, options) {
-    await super._onFirstRender(context, options);
-    for (const event of FIGHT_EVENTS) Hooks.on(event, this.#redraw);
-  }
-
-  /** @inheritDoc */
   _onClose(options) {
     super._onClose(options);
-    for (const event of FIGHT_EVENTS) Hooks.off(event, this.#redraw);
-    this.#isEditing = false;
     this.#isChoosingConditions = false;
   }
 
@@ -241,64 +215,36 @@ export class UnitSheet extends DrawsChanges(HandlebarsApplicationMixin(foundry.a
   /*  Numbers                                     */
   /* -------------------------------------------- */
 
-  /**
-   * @param {string} path  Below `system`.
-   * @param {HTMLElement} target  The button, with `data-by`.
-   * @param {() => object} [limits]  Asked when it is its turn.
-   */
-  #step(path, target, limits = () => ({})) {
-    if (isOff(target)) return;
-    const by = Number(target.dataset.by);
-    this.#changes = this.#changes
-      .then(() => {
-        if (!this.isEditable) return null;
-        const value = read(this.actor.system._source, path);
-        const next = stepped(value, by, limits());
-        return next === value ? null : this.actor.update({ [`system.${path}`]: next });
-      })
-      .catch((error) => Hooks.onError("UnitSheet#step", error, { log: "error", notify: "error" }));
-  }
-
   static #stepPool(_event, target) {
     const { path, max } = POOLS[target.dataset.pool];
-    this.#step(path, target, () => ({ most: this.actor.system._source[max] }));
+    this._step(path, target, () => ({ most: this.actor.system._source[max] }));
   }
 
   static #stepWound(_event, target) {
-    this.#step("health.value", target, () => ({ most: this.actor.system.health.max }));
+    this._step("health.value", target, () => ({ most: this.actor.system.health.max }));
   }
 
   static #stepCount(_event, target) {
     const { path, least } = COUNTS[target.dataset.kind];
-    this.#step(path, target, () => ({ least }));
+    this._step(path, target, () => ({ least }));
   }
 
   /* -------------------------------------------- */
   /*  Cards and rolls                             */
   /* -------------------------------------------- */
 
-  /**
-   * One at a time for each `what`. Meanwhile its row is marked. A dialog takes the keyboard focus and drops it when it is
-   * closed, so the button that opened it gets it back.
-   */
+  /** One at a time for each `what`. Meanwhile its row is marked. */
   async #ask(what, target, play) {
     if (!this.actor.isOwner || this.#asking.has(what)) return;
     this.#asking.add(what);
-    this.#redraw();
+    this._redraw();
     try {
       await play();
     } finally {
       this.#asking.delete(what);
-      await this.#redraw();
-      this.#focusAgain(target);
+      await this._redraw();
+      this._focusAgain(target);
     }
-  }
-
-  #focusAgain(target) {
-    if (!this.rendered) return;
-    const { activeElement, body } = this.element.ownerDocument;
-    if (activeElement && activeElement !== body) return;
-    this.element.querySelector(selectorOf(target))?.focus();
   }
 
   #itemOf(target) {
@@ -328,16 +274,6 @@ export class UnitSheet extends DrawsChanges(HandlebarsApplicationMixin(foundry.a
   /*  Editing                                     */
   /* -------------------------------------------- */
 
-  /** @inheritDoc */
-  _processFormData(event, form, formData) {
-    const data = super._processFormData(event, form, formData);
-    if ("name" in data && !data.name.trim()) {
-      delete data.name;
-      form.elements.name.value = this.actor.name;
-    }
-    return data;
-  }
-
   /** The window of an item, in the browser window this sheet is in. */
   static #editItem(_event, target) {
     const { windowId } = this.window;
@@ -347,7 +283,7 @@ export class UnitSheet extends DrawsChanges(HandlebarsApplicationMixin(foundry.a
   static async #deleteItem(_event, target) {
     if (!this.isEditable) return;
     await this.#itemOf(target)?.deleteDialog();
-    this.#focusAgain(target);
+    this._focusAgain(target);
   }
 
   /** Behind all others. */
@@ -393,14 +329,7 @@ export class UnitSheet extends DrawsChanges(HandlebarsApplicationMixin(foundry.a
         (replaced.length ? word("Replaced", { name }) + list(replaced) : "") + word("Added", { name }) + list(added),
     });
     if (isSure) await request("restoreBasics", { actor, replace: replaced.map(({ id }) => id) });
-    this.#focusAgain(target);
-  }
-
-  static #editPortrait() {
-    if (!this.isEditable) return null;
-    const callback = (img) => this.actor.update({ img });
-    const { implementation: FilePicker } = foundry.applications.apps.FilePicker;
-    return new FilePicker({ current: this.actor._source.img, type: "image", callback, document: this.actor }).browse();
+    this._focusAgain(target);
   }
 
   static #toggleLock() {
@@ -408,14 +337,9 @@ export class UnitSheet extends DrawsChanges(HandlebarsApplicationMixin(foundry.a
     return this.actor.update({ "system.enableEdit": !this.actor.system._source.enableEdit });
   }
 
-  static #toggleEditing() {
-    this.#isEditing = !this.#isEditing;
-    this.#redraw();
-  }
-
   static #chooseConditions() {
     this.#isChoosingConditions = !this.#isChoosingConditions;
-    this.#redraw();
+    this._redraw();
   }
 
   static #toggleCondition(_event, target) {
@@ -437,6 +361,10 @@ export class UnitSheet extends DrawsChanges(HandlebarsApplicationMixin(foundry.a
     const { actor } = this;
     if (!this.isEditable) return null;
     if (item.parent?.uuid === actor.uuid) return super._onDropItem(event, item);
+    if (!(partOf(item) in this.constructor.PARTS)) {
+      ui.notifications.warn("ANIMAPRIME.Sheet.NoTraits", { localize: true, console: false });
+      return null;
+    }
     // As Foundry does it, but behind the others, and in view.
     const keepId = !actor.items.has(item.id);
     const data = item.inCompendium ? game.items.fromCompendium(item, { clearFolder: true, keepId }) : item.toObject();
