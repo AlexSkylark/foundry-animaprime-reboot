@@ -13,7 +13,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 018, 020, 021, 02
 |---|---|---|---|
 | O1 | A Foundry v14 to test in | yes | 2026-12-22: 14.371 desktop build on this machine; paths in WP-001 |
 | O2 | Copy of a legacy world | yes | 2026-12-22: copied to `.local/legacy-world/` (gitignored); core 11.315, system 0.2-rc5 |
-| O3 | Visual proofs | yes | 2026-12-22: still to come |
+| O3 | Visual proofs | yes | 2026-12-22: received, a PDF in `.local/provas/` (stays out of git) |
 | O4 | Keep id `animaprime`? (ADR-0002) | yes | 2026-12-22: no. New id `animaprime-reboot`; legacy worlds need a converter (WP-053) |
 | O5 | Script language (ADR-0005) | yes | 2026-12-22: visual blocks with control flow, GM only |
 | O6 | Rule questions Q1–Q28 | yes | 2026-12-22: Q13–Q16, Q18–Q22, Q24, Q28 answered; Q26 and Q27 left as they are. Q1–Q6, Q10–Q12, Q25 and Q29 answered; Not brought: Q7, Q9, Q17, Q23 |
@@ -58,7 +58,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 018, 020, 021, 02
 
 | WP | Title | Lead | State | Notes |
 |---|---|---|---|---|
-| 030 | Design system from proofs | interface | blocked: O3 | |
+| 030 | Design system from proofs | interface | in progress | [WP-030](packages/WP-030-design-system.md); proofs received 2026-12-22 |
 | 031 | Shared components | interface | ready | Structure with provisional tokens |
 | 032 | Character sheet | interface | blocked: 031, 014 | |
 | 033 | Adversity, ally, vehicle sheets | interface | blocked: 031 | |
