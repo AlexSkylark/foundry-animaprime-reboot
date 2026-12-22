@@ -40,7 +40,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 | 013 | Query layer | engine | done | [WP-013](packages/WP-013-query-layer.md) |
 | 014 | Action pipeline, reroll, commit | engine | in progress | [WP-014](packages/WP-014-action-pipeline.md); K1–K14 pass in Foundry (K7 waits for WP-044); D1–D3 being fixed |
 | 015 | Chat message sub-types | engine | done | [WP-015](packages/WP-015-chat-message-types.md); J1–J5 observed |
-| 016 | Combat and Combatant documents | engine | blocked: 014 | |
+| 016 | Combat and Combatant documents | engine | in progress | [WP-016](packages/WP-016-combat-documents.md) |
 | 017 | Actor and token lifecycle | engine | blocked: 014 | |
 | 018 | Script blocks: format, interpreter, converter | engine | done | [WP-018](packages/WP-018-script-blocks.md) |
 | 019 | Boosts and condition effects | engine | blocked: 014, 016 | |
@@ -59,7 +59,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 | WP | Title | Lead | State | Notes |
 |---|---|---|---|---|
 | 030 | Design system from proofs | interface | done | [WP-030](packages/WP-030-design-system.md); gap proposals pre-approved; not yet seen on a screen |
-| 031 | Shared components | interface | ready | Structure with provisional tokens |
+| 031 | Shared components | interface | in progress | [WP-031](packages/WP-031-shared-components.md) |
 | 032 | Character sheet | interface | blocked: 031, 014 | |
 | 033 | Adversity, ally, vehicle sheets | interface | blocked: 031 | |
 | 034 | Goal sheet | interface | blocked: 031 | |
