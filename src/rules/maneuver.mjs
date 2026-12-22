@@ -11,7 +11,7 @@ export const MANEUVER_STYLES = /** @type {const} */ ([
   "supportive",
 ]);
 
-/** Styles that need exactly one target, and the actor types that target may be. */
+/** Styles that need exactly one target, and the roles (`roleOf`) that target may have. Only characters use styles. */
 export const STYLE_TARGETS = /** @type {const} */ ({
   cunning: ["adversity", "vehicle"],
   methodical: ["goal"],

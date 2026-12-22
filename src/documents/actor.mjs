@@ -10,9 +10,4 @@ export class AnimaPrimeActor extends foundry.documents.Actor {
   hasCondition(conditionId) {
     return this.statuses.has(conditionId);
   }
-
-  /** Token disposition of this actor: its own token's when unlinked, else the prototype's. */
-  get disposition() {
-    return this.token?.disposition ?? this.prototypeToken.disposition;
-  }
 }

@@ -1,34 +1,38 @@
-/** The sides a strike can be aimed at: every target must belong to the same one. */
-export const STRIKE_TARGET_SIDES = /** @type {const} */ ([["character", "ally"], ["adversity"], ["vehicle"]]);
+/** The roles a strike can be aimed at: every target must belong to the same group. */
+export const STRIKE_TARGET_GROUPS = /** @type {const} */ ([["character", "ally"], ["adversity"], ["vehicle"]]);
 
 /**
+ * @typedef {object} Target
+ * @property {string} role  From `roleOf`, not the bare actor type: a friendly adversity is an "ally" here.
+ *
  * @typedef {object} TargetCheck
  * @property {boolean} valid
  * @property {null | "none" | "wrongType" | "mixedSides" | "tooMany"} reason
  */
 
 /**
- * @param {string[]} types       Actor type of each target.
+ * @param {Target[]} targets     Each being once, however many tokens it has.
  * @param {number} [maxTargets]  The action's target limit.
  * @returns {TargetCheck}
  */
-export function validateStrikeTargets(types, maxTargets = 1) {
-  if (!types.length) return refuse("none");
-  if (!types.every((type) => STRIKE_TARGET_SIDES.some((side) => side.includes(type)))) return refuse("wrongType");
-  if (!STRIKE_TARGET_SIDES.some((side) => types.every((type) => side.includes(type)))) return refuse("mixedSides");
-  if (types.length > maxTargets) return refuse("tooMany");
+export function validateStrikeTargets(targets, maxTargets = 1) {
+  const inGroup = (group) => (target) => group.includes(target.role);
+  if (!targets.length) return refuse("none");
+  if (!targets.every(inGroup(STRIKE_TARGET_GROUPS.flat()))) return refuse("wrongType");
+  if (!STRIKE_TARGET_GROUPS.some((group) => targets.every(inGroup(group)))) return refuse("mixedSides");
+  if (targets.length > maxTargets) return refuse("tooMany");
   return { valid: true, reason: null };
 }
 
 /**
- * @param {string[]} types       Actor type of each target.
+ * @param {Target[]} targets     Each being once, however many tokens it has.
  * @param {number} [maxTargets]  Achievements declare no target limit, which means one.
  * @returns {TargetCheck}
  */
-export function validateAchievementTargets(types, maxTargets = 1) {
-  if (!types.length) return refuse("none");
-  if (!types.every((type) => type === "goal")) return refuse("wrongType");
-  if (types.length > maxTargets) return refuse("tooMany");
+export function validateAchievementTargets(targets, maxTargets = 1) {
+  if (!targets.length) return refuse("none");
+  if (!targets.every((target) => target.role === "goal")) return refuse("wrongType");
+  if (targets.length > maxTargets) return refuse("tooMany");
   return { valid: true, reason: null };
 }
 

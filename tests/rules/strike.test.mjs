@@ -3,7 +3,6 @@ import {
   achievementPool,
   diceBudget,
   effectiveDefense,
-  isHampering,
   isWithinBudget,
   powerScaleFactor,
   progressAfterAchievement,
@@ -520,16 +519,6 @@ describe("achievementPool (rules-spec §5)", () => {
     // AR:22; dialog-itemroll.hbs:172 offers neither weakness nor damage type
     const pool = achievementPool({ abilityDice: 2, weakness: true, resistance: 1, empowered: true });
     expect(pool).toEqual({ rolled: ["ability", "ability"], resisted: [] });
-  });
-});
-
-describe("isHampering (rules-spec §5)", () => {
-  it("compares the dispositions of owner and goal", () => {
-    // AR:207, 250-253
-    expect(isHampering(1, 1)).toBe(false);
-    expect(isHampering(-1, -1)).toBe(false);
-    expect(isHampering(1, -1)).toBe(true);
-    expect(isHampering(1, 0)).toBe(true);
   });
 });
 

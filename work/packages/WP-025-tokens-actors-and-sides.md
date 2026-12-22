@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Lead** | lead-engine |
-| **State** | in progress |
+| **State** | code accepted; waiting for Foundry (I1 to I3) and the query, after WP-013 |
 | **Base commit** | `4e4c189` |
 | **Branch** | shared working tree on `main`; the orchestrator commits |
 | **Depends on** | WP-012 (done) · **Blocks** WP-014, 016, 017 |
@@ -48,9 +48,10 @@ Paths under `reference/legacy-v11/src/`.
 
 **Side** is `friendly` or `hostile`, worked out in one pure function:
 
-- character, ally: friendly. Adversity: hostile (as in the legacy tracker; the owner is being asked about adversities that change sides).
+- character: friendly, always.
+- ally: by its token too, hostile only when that is hostile. Adversity: friendly only when its token is friendly (Q34, decided during the package).
 - vehicle, goal: by the disposition of **the token in play**; friendly only when it is friendly, otherwise hostile. Without a token, the prototype's.
-- Changing the side of a linked vehicle or goal changes the prototype and all its tokens; of an unlinked one, only that token.
+- Changing the side of a linked actor changes the prototype and all its tokens; of an unlinked one, only that token.
 
 **Goals**
 
@@ -70,18 +71,234 @@ change of side; remove the misleading getter), their tests, a test matrix for Fo
 
 ## Acceptance
 
-- [ ] Every row of T1–T5 and G1–G5 has a test of the new behaviour, or a line in the smoke matrix naming the package that must run it.
-- [ ] Side and hampering: all actor types × all four dispositions × both owners' sides.
+- [x] Every row of T1–T5 and G1–G5 has a test of the new behaviour, or a line in the smoke matrix naming the package that must run it.
+- [x] Side and hampering: all actor types × all four dispositions × both owners' sides.
 - [ ] Observed in Foundry: a linked actor with two tokens, three unlinked copies of one adversity, an unlinked copy on a scene nobody is viewing; a
       linked and an unlinked goal and vehicle changing sides from the sidebar and from the token.
-- [ ] A lint rule or test forbids the patterns above in `src`.
+- [x] A lint rule or test forbids the patterns above in `src`.
 
 ---
 
 ## Plan
 
+Done by the lead alone: few lines, all delicate.
+
+1. `src/rules/sides.mjs`: side of a type and disposition, its inverse, role, secrecy of the defense, hampering. Target validation takes roles.
+2. `src/documents/units.mjs`: token, uuid or combatant to a unit; distinct units; goals of a fight; side on a sheet; change of side. Remove `AnimaPrimeActor#disposition`.
+3. Lint rules against the legacy patterns, with a test. Tests per defect. Section I of the smoke checklist.
+4. Foundry observation (I1 to I3), when Foundry is free.
+
 ## Result
+
+**State:** code, tests and matrix done, the gate's F1 to F3 and F5 to F7 fixed. **Nothing was observed in Foundry**; what is said about 14.371 was read in its
+installed source. The query that writes a change of side is still to be added in `src/net` (below).
+
+### Changed after the gate
+
+- **`changeSide` no longer writes** (F1). It returns `{ document, update }` pairs, at once and not as a promise, and must be passed to `applyChanges`; called alone it does nothing.
+  The name was kept because WP-024 reads the module; `sideChanges` would say better what it does. It refuses an actor of a compendium (F2).
+- **`unitOfToken`, `findUnit`, `unitOfCombatant`** are null as soon as the base actor is deleted (F3).
+- **`turnUnits(combat)`** is new (F6): one turn-order unit per being, without goals; hidden only when all its combatants are, defeated when any is.
+- **Lint** (F5) now also refuses: writes of a disposition through `update`, `updateDocuments`, `updateEmbeddedDocuments` or an `{ update }` pair; `game.combats.active` and `.viewed`,
+  `game.combat`, `ui.combat.viewed`; `canvas.tokens`, `game.canvas.scene`; `owner.id`, `baseActor.id`; the old `getCombatantBy…`; destructured `actorId`, `tokenId`, and `viewed` and the like
+  taken from `game` or `canvas`. It no longer complains about `_id: actor.id` or `changed.disposition`. Gaps left on purpose, to spare false alarms: `token.id`, ids and
+  sides behind another variable name, a disposition written in creation data or `updateSource`. `units.mjs` is exempt only from the identity rules, not from the whole list.
+
+### The query to add in `src/net` when WP-013 is accepted
+
+`changeSide`, asked with `{ actor: uuid, side }`. The handler, in this order:
+
+1. Refuses unless `user.isGM`. Ownership is not enough. New text needed, for example "Only a Gamemaster may change sides".
+2. `findDocument(data.actor, "Actor")`: refuses what is missing, malformed or in a compendium. The uuid of a copy's own actor works. If `actor.isToken` and
+   `unitOfToken(actor.token)` is null, its base actor is gone: refuse as `NotFound`.
+3. Refuses a `side` other than `"friendly"` or `"hostile"`, and then a side the type cannot have, `sideOf(actor.type, dispositionOf(side)) !== side`. New text
+   needed, for example "Characters never change sides". Left to `changeSide`, both would throw and reach the asker as a failure instead of a refusal.
+4. `await applyChanges(changeSide(actor, side))`, with nothing awaited between 2 and this. It throws unless everything was written, and that must reach the asker.
+5. Returns `{ side: sideOnSheet(actor) }`, read after the write. If that is not the side asked for, an active effect holds the token's disposition (F4): the sheet must say
+   so and not show success.
+
+A repeat writes the same values, so it needs no stored mark. WP-016 decides how `settle` follows; it must also follow effects.
+
+### What there is
+
+| Function | Answer |
+|---|---|
+| `sideOf(type, disposition)` · `dispositionOf(side)` | The side and its inverse. The only place with the rule of each type |
+| `roleOf(type, side)` | The type a being counts as where sides matter: friendly adversity → ally, hostile ally → adversity |
+| `hasSecretDefense(side)` | Whether players may not know its defense, exact health and exact threat: while hostile, whatever its type or owner |
+| `isHampering(unitSide, goalSide)` | The goals table. Throws when given dispositions |
+| `validateStrikeTargets(units, max)` · `validateAchievementTargets(units, max)` | Now take units (anything with a `role`). A bare type or actor is refused |
+| `unitOfToken(token)` · `findUnit(tokenUuid)` · `unitOfCombatant(combatant)` | A unit `{ id, actor, token, side, role }`, or null |
+| `distinctUnits(units)` | Each being once |
+| `turnUnits(combat)` | The units for `turn-order.mjs`: one per being, without goals |
+| `goalsInFight(combat)` | Each goal on the scenes of the combatants, once |
+| `sideOnSheet(actor)` | Side for a sheet; null when linked tokens disagree |
+| `changeSide(actor, side)` | What to write, for `applyChanges`: a copy's token, or prototype and all linked tokens. Writes nothing. Refuses a hostile character and a compendium actor |
+
+The first four rows are in `src/rules`, the rest in `src/documents/units.mjs`, except the two validators (`src/rules/targets.mjs`).
+
+### What later packages call
+
+- **WP-014:** the request carries token uuids; `findUnit` each on the GM client. For the acting token of a click in a sheet or HUD: a copy has
+  `actor.token`; a linked actor has none, so take the unit in `distinctUnits([...combat.combatants].map(unitOfCombatant))` whose `id` is `actor.uuid`.
+  Targets go through `distinctUnits`, then a validator; styles through `STYLE_TARGETS[style].includes(unit.role)` with exactly one distinct target.
+  Achievements and methodical: `isHampering(owner.side, goal.side)`. Cards: `hasSecretDefense`. Script unit ids are `unit.id`. Write to `unit.actor`, single fields.
+  Focus and rerolls go by `actor.type`, never by role.
+- **WP-016:** `turnUnits(combat)` for `turn-order.mjs`; a hostile ally does not wait there. `unitOfCombatant` leads from a combatant to its unit, by the same `id`; null means
+  it is not in the fight. Count looming goals from `goalsInFight`. `settle` after a side changes, on one client
+  only and for the token's own combat. End of combat: clean up per being, not per combatant.
+- **WP-017:** `dispositionOf` for prototypes of new actors (a new vehicle had no value in the legacy, so it was hostile). Core's token configuration can move one token
+  of a linked actor alone; complete it with the query above.
+- **WP-019:** a boost belongs to `unit.id`.
+- **WP-033, 034:** `sideOnSheet` to show (null: tokens disagree, keep the numbers secret; `hasSecretDefense(null)` throws), the query above to change. **WP-036, 039:** `token.name`, not `actor.name`, or copies look the same; `side`; `hasSecretDefense`.
+
+### Corrections to this brief
+
+- T7: `preUpdateActor` runs only on the client that renames, not on every client. The damage is the rest: a token whose name lacks the actor's gets "undefined" in it,
+  and renaming a copy reaches all copies.
+- T4 is exact for unlinked units (never matches); for linked ones it matches.
+- G1 also reaches the display: the vehicle sheet's select reads a token that a linked actor lacks, so it always shows "Friendly".
+- Maneuver styles: the lists in `STYLE_TARGETS` make sense. Only characters choose a style (`maneuver-roll.js:30-41`, everyone else is "regular"), and
+  characters are always friendly, so there is no hostile user of cunning or supportive.
+
+### Further defects found in the legacy (read, not run)
+
+| # | Defect | Where | For |
+|---|---|---|---|
+| F1 | A reroll restores whole snapshots of owner and targets, undoing whatever happened in between | `attack-roll.js:9-18`, `maneuver-roll.js:6-17` | WP-014 |
+| F2 | In scripts, `self` has no token id, so checking or adding a condition on it finds nothing; two tokens of one actor overwrite each other's name and id | `AnimaPrimeScriptEngine.js:6`, `:55-60`, `:108-128` | WP-022 |
+| F3 | A boost serves the next strike of anyone, and any other unit's action, reactions included, clears it | `attack-roll.js:89`, `AnimaPrime.js:408-415` | WP-019 |
+| F4 | A goal in the combat counts as a hostile unit that has not acted, so the hostile side can wait for it for ever | `AnimaPrimeCombatant.js:24-32`, `AnimaPrimeCombatTracker.js:297-303` | WP-016 |
+| F5 | The tracker drops any unit with "goal" in its name, and breaks on a goal without it | `Handlebars.js:73-77`, `AnimaPrimeCombatTracker.js:51` | WP-036 |
+| F6 | Tracker and cards show the actor's name, so numbered copies look the same | `AnimaPrimeCombatTracker.js:53` | WP-036, 038 |
+| F7 | A changed disposition is handled by every client, on the combat being viewed, matching a bare token id | `AnimaPrime.js:98-106` | WP-016 |
+| F8 | The action HUD finds its unit in the active scene | `AnimaPrimeActionHUD.js:55`, `AnimaPrimeCombat.js:188` | WP-039 |
+| F9 | The end of combat deletes the same effects once per token of a being and fails the second time | `AnimaPrimeCombat.js:59-72` | WP-016 |
+| F10 | Players see the exact numbers of a hostile goal opened from the sidebar | `actor-goal-sheet.hbs:16` | WP-034 |
+
+### Traps in Foundry 14.371 (read in its source)
+
+- `combatant.actor` falls back to the world actor when the token is gone. For a copy that is the actor of *all* copies. `unitOfCombatant` answers null instead.
+- `actor.token` is null for every linked actor, however its sheet was opened.
+- `getCombatantsByActor` matches all copies; `getCombatantsByToken` a bare token id, which a duplicated scene repeats. Core makes one combatant per token, also of one linked actor.
+- A copy inherits every field it did not change, and effects, from its base actor. That is Foundry's design; it bites when a GM edits the sidebar actor in a fight (I21).
+- Switching a token between linked and unlinked in play makes it another being.
+
+### Others' files, read as asked
+
+`src/net/documents.mjs` and `src/scripting/README.md` do not contradict the rules: updates are grouped by document uuid, and the README asks for an id
+shared by tokens of one actor, which is `unit.id`. One remark: permission for a combatant whose token is gone is judged on the base actor. Harmless if WP-016 treats a null unit as out of the fight.
+
+### Verified
+
+- `npx eslint .` exit 0; `check:boundaries` ok; Prettier clean on the package's `.mjs` files; `npx vitest run` before the gate: 1023 tests in 20 files pass, others' uncommitted work included.
+- After the gate's fixes, `tests/rules` and `tests/documents` pass (314 tests). The full run also has failures, all in `tests/scripting`, where WP-024 is being written.
+- 22 mutations of the three modules before the gate, 16 of `units.mjs` after it. All caught in the end but one, harmless: `findUnit` without its check for a string, since the lookup's own error is caught.
+- With the gate's method (installed 14.371 client classes in Node, imitation server) and the real `applyChanges`, its check of the answering window stubbed: a linked vehicle on two scenes and a
+  copy move in one request; a vetoed scene, a vetoed prototype, a full veto and a refusing server all throw; a compendium twin is refused and the world actor stays; a copy
+  is no unit once its base actor is deleted, though Foundry still gives it an actor; joined combatants as decided.
+- The lint rules refuse the legacy patterns and accept the safe forms in their test; the rest of `src`, others' work included, is clean.
+
+### Not verified
+
+- Everything in Foundry: I1 to I3 of the smoke checklist, above all what the real server does with one request for the prototype and tokens of several scenes, and the
+  lookups on a scene nobody views. I3 waits for the query as well.
+- `npm run check` and the build, as instructed.
+
+### Limits and questions
+
+- When two tokens of one linked actor disagree, a fight goes by the one that comes first in the list, until a change of side settles it.
+- Answered by the owner, 2026-12-22: secrecy goes by side alone. An adversity that turns friendly shows its defense, exact health and exact threat; a hostile ally's
+  are secret with no exception for an owning player, since only the GM controls allies.
+- **Old worlds (WP-053):** adversities whose tokens happen to be friendly, and allies whose tokens happen to be hostile, now change sides. Linked actors whose prototype and
+  tokens disagree (G1) will show up.
+
+### Proposed text
+
+- rules-spec §5: "A unit advances the goals of its own side and hampers those of the other. Sides, not raw dispositions, are compared: a neutral or secret goal is hostile. `isHampering`."
+  In §3, methodical: "+ if the goal is on the owner's side, − otherwise".
+- rules-spec §3 and §4, targets: "types are roles (Q34): a friendly adversity is an ally, a hostile ally an adversity. Several tokens of one linked actor are one target."
+- foundry-migration: the traps listed above.
+- `lang`: nothing now. WP-034 and 033 need "Friendly", "Hostile" and "Its tokens are on different sides". The query needs the two refusals above.
 
 ## Gate
 
+**Verdict on the code (2026-12-22, working tree on `a8e288b`): pass with follow-ups.** The rules, identities and guards hold. `changeSide` does not:
+it reports success when nothing, or half, was written (F1), and can write to the wrong actor (F2). Nothing calls it yet; fix F1 to F3 before anything does.
+The Foundry part (I1 to I3) is not done. `hasSecretDefense` was judged by the owner's new rule: secret while hostile, visible while friendly.
+
+### Checks run
+
+| Check | Result |
+|---|---|
+| Lint, boundaries, Prettier on the package's files; `npm run test` | Clean; 1023 tests in 20 files pass, others' uncommitted work included |
+| 5 types × 4 dispositions: side and role | As the owner decided |
+| `units.mjs` on the **installed 14.371 client classes**, loaded in Node (real documents and `modifyBatch`; canvas and UI stubbed, server imitated) | Linked, unlinked, repeated token ids, missing token, missing actor: right. 32 hostile inputs to `findUnit`: always null |
+| `changeSide` on the same classes, two scenes, none viewed | Operations accepted as written; prototype and linked tokens move, copies stay; a copy moves alone |
+| Turn order with units built as "What later packages call" says, any side change at any moment, one round, with and without `settle` | 55 608 states: no lock, no second turn, the right unit waits, Q20, Q24 and Q26 hold |
+| Lint guard on the legacy lines listed above, and on 41 lines of my own | F5 |
+| 38 mutations of `sides`, `targets`, `units` | 33 caught, 2 survivors harmless, 3 in F7 |
+
+### Findings
+
+**F1 · `changeSide` resolves although the change was refused or only half made.** Medium.
+
+| Case | What happened | `changeSide` |
+|---|---|---|
+| A `preUpdateToken` hook vetoes the tokens of one scene | Prototype hostile → friendly, those tokens stay hostile | resolves |
+| A hook vetoes everything | Nothing changes | resolves |
+| The server refuses (a player who does not own the actor) | Nothing changes; Foundry shows its own notification | resolves |
+
+Cause: `modifyBatch` drops vetoed parts silently, and the server answers a refused batch with one error per operation, which the client shows and skips
+(`client-backend.mjs`, `#handleModifyDocumentBatch`; `server-backend.mjs`). The documentation of `modifyBatch` says otherwise and is wrong. There is also no deadline.
+Expected: it throws, as `applyChanges` does. A way out: `units.mjs` returns the list of `{ document, update }`, and a handler in `src/net` passes it to `applyChanges`.
+A player who *owns* the actor is not refused: Foundry lets owners change dispositions, with or without this function.
+
+**F2 · On an actor inside a compendium, `changeSide` changes the world actor with the same id.** Medium. The operation carries no `pack`. Adventures and "keep document
+IDs" create such twins. Reproduced: world and compendium vehicle with one id, `changeSide(compendiumActor, "friendly")` → the world one turns friendly, the
+compendium one stays, no error. Without a twin it throws "does not exist". Expected: refuse, or write to the pack.
+
+**F3 · A copy whose base actor was deleted remains a unit until the page is reloaded.** Medium-low. Foundry keeps the copy's actor in memory. Reproduced: read the unit of A1, delete
+the adversity in the sidebar → `unitOfToken` and `unitOfCombatant` still return it; after a reload both return null. So clients disagree about who is in the fight, and
+what is written to it changes nothing on the client. The comment of `unitOfToken` promises null, and `goalsInFight` does skip it. Expected: null when `token.baseActor` is.
+
+**F4 · In v14 an active effect can change a side.** For WP-016. An effect on `token.disposition` alters `token.disposition` without an update of the token. The unit does change side
+(a charm card could use this), but no `updateToken` hook runs when it starts or expires, so `settle` must also follow effect changes; and `changeSide` against such an effect resolves and does nothing.
+
+**F5 · The lint guard misses writes of a disposition and fights found by what is viewed.** Low. It catches most of the listed legacy lines. These pass:
+- `token.update({ disposition })` and `actor.update({ "prototypeToken.disposition": … })`: the very lines of G1 and G2 (`AnimaPrimeVehicleSheet.js:25`, `AnimaPrimeGoalSheet.js:56`);
+- `game.combats.active`, `game.combats.viewed`, `game.combat`, `ui.combat.viewed`: T3 and F7 in another shape, and WP-016 and 036 will be tempted;
+- `canvas.tokens.get`, `.placeables`, `.controlled`; `game.canvas.scene`; the deprecated `getCombatantByToken` and `getCombatantByActor`;
+- `owner.id`, `baseActor.id`, `token.id`; and `({ actorId })`, `({ viewed }) = game.scenes`, although destructured dispositions are caught.
+
+Worth adding: the first three groups. It also refuses legitimate lines: `actor.id` as `_id` of an update or in a DOM id, `game.actors.get` of a world actor, `canvas.scene` in a HUD,
+`changed.disposition` in the hook WP-016 needs. A commented exception is acceptable. `units.mjs` is exempt from the whole rule, so also from the bans on `new Function` and timers.
+
+**F6 · The recipe for WP-016 does not say how to join two combatants of one being.** Low. `hidden` and `defeated` live on the combatant, which `distinctUnits` drops. Taking the first:
+H1 hidden, H2 visible → the character cannot act and the hostile side opens the round. A being is hidden only when all its combatants are; `defeated` needs the same decision. The
+roadmap's "match by token" for WP-016 should become "by `unit.id`", which also cures the second turn of a combatant deleted and added again.
+
+**F7 · Test gaps.** `findUnit` without its check for "Token" passes the tests, though a combatant's or item's uuid also leads to something with an `.actor`; `concreteOnly`; the `await` in `changeSide`.
+
+### Smoke matrix
+
+Every legacy defect of the table has a row that would show it. Missing or too narrow:
+- I3: also with a hook that vetoes one token, as a player, and from a compendium sheet (F1, F2).
+- New, WP-016: end a fight in which one being has two combatants; effects are cleaned once, without an error (legacy F9).
+- New, WP-016: delete the adversity in the sidebar while A1 is in the fight, with a second client that reloads (F3).
+- New, WP-022: a script that adds and checks a condition on `self`, and on two tokens of one actor (legacy F2).
+- I9: also with one of the character's two combatants hidden (F6).
+- I13: "mid-round" should name before, during and after the unit's own turn, with two GMs connected (legacy F7), and by an effect that expires (F4).
+
+### Not verified
+
+- Anything in a running Foundry or against its real server: I1 to I3, hooks on several clients, sheets, permissions.
+- What the server does with a write to a copy whose base actor is gone (F3).
+- Read only: owners may update tokens and prototypes; Foundry's world setting for prototype token overrides replaces the disposition of prototypes when a world loads, so
+  a tokenless linked actor would fall back to it.
+
 ## Acceptance by the orchestrator
+
+2026-12-22, code only. Code gate passed with follow-ups; F1 to F3 and F5 to F7 fixed by the lead, reviewed by the orchestrator, not gated
+again. The function `changeSide` was then renamed `sideChanges`, since it writes nothing; above, the old name means it. The query keeps the
+name `changeSide`. Open: the query in `src/net`, and rows I1 to I3 in Foundry. Nothing here has run in Foundry.

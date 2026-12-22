@@ -78,3 +78,37 @@ player's action fails with a clear message and changes nothing. Player without o
 A **copy** of a legacy world opened by Foundry v14, then by this system: actors and items load without validation
 errors, scripts are converted or reported, old chat messages render. Clean install from the manifest URL into an
 empty user-data folder.
+
+## I. Tokens, actors and sides  (WP-025 now; then WP-014, 016, 017, 033, 034, 036, 039)
+
+The legacy system's most recurrent bugs. Setup: two scenes; the GM views and activates the second, the fight is on the first unless a step says otherwise.
+Tokens on the first scene: one linked character twice (H1, H2), three unlinked copies of one adversity (A1, A2, A3),
+a linked and an unlinked vehicle, a linked goal twice, an unlinked goal. One more copy of the adversity on the second scene (A4).
+*Defect* is the row in `work/packages/WP-025-tokens-actors-and-sides.md`.
+
+| # | Defect | Step | Expect | Run by |
+|---|---|---|---|---|
+| I1 | T1, T2 | `findUnit(uuid)` for every token above | H1 and H2 have one `id`; each copy has its own; `side` and `role` follow the token | WP-025 |
+| I2 | T3 | The same while neither scene is viewed | Same answers | WP-025 |
+| I3 | G1, G2 | Through the query that changes a side: the sidebar actor of the linked goal, vehicle, ally and adversity, then a copy. Again with a hook that vetoes one token, as a player who owns the actor, and from a compendium sheet | Prototype and all linked tokens change in one request; copies stay as they were. A copy changes alone; its base actor and the other copies stay. Veto: reported as failed. Player and compendium: refused, nothing changes, neither does a world actor with the same id | WP-025, once the query exists |
+| I4 | T1 | A1 has the turn; act from the sheet and HUD of A2 | Refused as not its turn. From A1 it works | WP-014, 039 |
+| I5 | T2, T3 | The character acts from its sidebar sheet, then from each of its tokens, on the unviewed scene | Card and result name the right token; costs are paid once, by the one actor | WP-014 |
+| I6 | T4 | A1 uses a boost, A2 strikes, A1 strikes; repeat with the linked character | The boost serves its owner's next action only, and another unit's action does not clear it | WP-014, 016 |
+| I7 | T5 | Strike A1 and A2 together; strike H1 and H2 together with a limit of 2 | A1 and A2 each take their own hit; the character is one target and is hit once | WP-014 |
+| I8 | T6 | Change a target's threat by hand between roll and commit, and between commit and reroll | The hand-made change survives; only the action's fields change | WP-014, 019 |
+| I9 | T5 | Add every token to the combat, take turns through a round. Again with one of the character's two combatants hidden, then one marked defeated | The character has one turn, also with one combatant hidden, none with one marked defeated; each copy its own; the tracker lists each being once, by token name | WP-016, 036 |
+| I10 | G5 | Looming goal with two tokens, and one token whose actor was deleted, through two rounds | Each goal counts down once per round, on the scene of the fight | WP-016 |
+| I11 | G6 | A goal without "goal" in its name and an adversity with it | Goals are never units and never block a round; the adversity is listed | WP-016, 036 |
+| I12 | G3, G4 | Friendly and hostile units × goals of all four dispositions, by achievement and by methodical maneuver | Same direction in both, as in the package's table; a neutral or secret goal is hostile | WP-014 |
+| I13 | Q34 | Turn an adversity and an ally before, during and after their own turn: by sheet, by token configuration, and by an active effect on `token.disposition` that starts and expires. Two GMs connected | They act with the new side, the friendly adversity after the human players, the hostile ally without waiting; the round neither locks nor repeats a turn | WP-016, 033, 036 |
+| I14 | Q34 | Cunning and supportive on both; strike them together with units of each side | Friendly adversity as an ally, hostile ally as an adversity | WP-014 |
+| I15 | Q34 | As a player, look for the defense, exact health and exact threat of an adversity, an ally and a vehicle, each on both sides; also of a hostile ally the player owns | While hostile, not in the DOM of sheet, tracker, card or tooltip, ownership or not; while friendly, shown | WP-014, 033, 036 |
+| I16 | G1, G2 | Set one of the two tokens of a linked goal hostile in token configuration; open the sidebar sheet; choose a side | The sheet shows that the tokens disagree instead of picking one; afterwards both agree | WP-017, 034 |
+| I17 | G2 | As a player, open a hostile goal from the sidebar and from the token | A percentage in both | WP-034 |
+| I18 | T7 | Rename the linked character, the adversity and one copy, with two clients connected | Only their own tokens follow; no doubled or "undefined" names | WP-017 |
+| I19 | — | Delete the token of A2 mid-fight | Its combatant leaves; nothing is written to the adversity in the sidebar or to A1 and A3 | WP-016 |
+| I20 | — | Duplicate the first scene and fight on the copy | Nothing changes on the original's tokens, except on linked actors | WP-014, 016 |
+| I21 | — | Edit the adversity in the sidebar while its copies are in play | Copies keep the fields they changed and follow the rest (Foundry's behaviour); GM actions never write there | WP-014, 016 |
+| I22 | F9 of the Result | End a fight in which one being has two combatants with temporary effects | Effects and pools are cleaned once, without an error | WP-016 |
+| I23 | — | Delete the adversity in the sidebar while A1 is in the fight and has the turn; reload a second client | A1 leaves the fight at once and on both clients; the round goes on | WP-016 |
+| I24 | F2 of the Result | A script that adds and checks a condition on `self`, then on two tokens of one actor | `self` gets it and the check finds it; the shared actor gets it once | WP-022 |

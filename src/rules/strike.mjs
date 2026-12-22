@@ -101,11 +101,6 @@ export function strikePool({
   return { rolled: dice.slice(0, kept), resisted: dice.slice(kept) };
 }
 
-/** An achievement on a goal of another disposition than the owner's holds the goal back instead of advancing it. */
-export function isHampering(ownerDisposition, goalDisposition) {
-  return ownerDisposition !== goalDisposition;
-}
-
 /**
  * The dice of an achievement on one goal. Hampering rolls natural dice only.
  * @param {object} input

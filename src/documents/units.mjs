@@ -1,0 +1,136 @@
+/**
+ * Which being a token or combatant stands for, and which side it is on. The only place that answers either question.
+ *
+ * A linked token stands for the world actor, which it shares with every other token of that actor. An unlinked token
+ * has an actor of its own, a copy whose `id` equals that of the actor it was copied from: only the `uuid` tells copies
+ * apart. A token's `id` is no better, because duplicating a scene repeats it.
+ *
+ * @typedef {import("../rules/sides.mjs").Side} Side
+ *
+ * @typedef {object} Unit   A being in play: a fighter or a goal.
+ * @property {string} id    Equal for all tokens of one being, different for every other being.
+ * @property {Actor} actor  Where its numbers and conditions are read and written.
+ * @property {TokenDocument|null} token  The token in play. Null only for a combatant that never had one.
+ * @property {Side} side
+ * @property {string} role  What it counts as where sides matter, see `roleOf`.
+ */
+import { dispositionOf, roleOf, sideOf } from "../rules/sides.mjs";
+
+function makeUnit(actor, token) {
+  if (!actor) return null;
+  const { disposition } = token ?? actor.prototypeToken;
+  const side = sideOf(actor.type, disposition);
+  return { id: actor.uuid, actor, token, side, role: roleOf(actor.type, side) };
+}
+
+/**
+ * @param {TokenDocument|null|undefined} token  On any scene, viewed or not.
+ * @returns {Unit|null} null when there is no token, or its actor was deleted. A copy goes with the actor it was made
+ *   from: Foundry keeps it in memory until the page reloads, so without this check clients would disagree about it.
+ */
+export function unitOfToken(token) {
+  return token?.baseActor ? makeUnit(token.actor, token) : null;
+}
+
+/**
+ * The unit an action names, by the uuid it carries from the click to the commit.
+ * @param {string} tokenUuid  May come from a player's request, so it may be anything.
+ * @returns {Unit|null} null unless it is the uuid of a token that is still there and has an actor
+ */
+export function findUnit(tokenUuid) {
+  let found = null;
+  try {
+    if (typeof tokenUuid === "string") found = foundry.utils.fromUuidSync(tokenUuid);
+  } catch {
+    // Not a uuid, or one of a compendium: no token either way.
+  }
+  return found?.documentName === "Token" ? unitOfToken(found) : null;
+}
+
+/**
+ * @param {Combatant} combatant
+ * @returns {Unit|null} null when its token or actor is gone. `combatant.actor` would then be the actor the token was
+ *   copied from, and a change to that one reaches all its copies.
+ */
+export function unitOfCombatant(combatant) {
+  return combatant.tokenId ? unitOfToken(combatant.token) : makeUnit(combatant.actor, null);
+}
+
+/**
+ * Each being once, the first time it appears. Use it on targets, combatants and any other list made from tokens.
+ * @param {(Unit|null)[]} units  Nulls are left out.
+ * @returns {Unit[]}
+ */
+export function distinctUnits(units) {
+  const byId = new Map();
+  for (const unit of units) if (unit && !byId.has(unit.id)) byId.set(unit.id, unit);
+  return [...byId.values()];
+}
+
+/**
+ * The fighters of a combat, as the turn order wants them: one per being, however many combatants it has. It is hidden
+ * only when all of them are, and defeated when any is marked. Goals do not take turns.
+ * @param {Combat} combat
+ * @returns {import("../rules/turn-order.mjs").TurnUnit[]}
+ */
+export function turnUnits(combat) {
+  const byId = new Map();
+  for (const combatant of combat.combatants) {
+    const unit = unitOfCombatant(combatant);
+    if (!unit || unit.role === "goal") continue;
+    const { id, side, role } = unit;
+    const { hidden, isDefeated } = combatant;
+    const known = byId.get(id);
+    if (known) {
+      known.hidden &&= hidden;
+      known.defeated ||= isDefeated;
+    } else byId.set(id, { id, faction: side, isAlly: role === "ally", defeated: isDefeated, hidden });
+  }
+  return [...byId.values()];
+}
+
+/**
+ * The goals on the scenes where the combatants are, each once.
+ * @param {Combat} combat
+ * @returns {Unit[]}
+ */
+export function goalsInFight(combat) {
+  const scenes = new Set(Array.from(combat.combatants, (combatant) => combatant.token?.parent).filter(Boolean));
+  const tokens = [...scenes].flatMap((scene) => [...scene.tokens]);
+  // Asking the base actor first spares Foundry building the actor of every unlinked token on the map.
+  return distinctUnits(tokens.filter((token) => token.baseActor?.type === "goal").map(unitOfToken));
+}
+
+/** The tokens of this very being, on every scene. */
+const tokensOf = (actor) => actor.getDependentTokens({ linked: true, concreteOnly: true });
+
+/**
+ * The side to show on an actor's own sheet, which knows no token when the actor is linked. In play, ask for the unit
+ * instead.
+ * @param {Actor} actor
+ * @returns {Side|null} null when its tokens disagree, until `sideChanges` settles it
+ */
+export function sideOnSheet(actor) {
+  const tokens = tokensOf(actor);
+  const sources = tokens.length ? tokens : [actor.prototypeToken];
+  const sides = new Set(sources.map(({ disposition }) => sideOf(actor.type, disposition)));
+  return sides.size === 1 ? [...sides][0] : null;
+}
+
+/**
+ * What to write to move an adversity, ally, vehicle or goal to a side: of an unlinked copy its token alone, of any other
+ * actor its prototype and all its linked tokens. Writes nothing: a query handler passes the result to `applyChanges`,
+ * which writes it in one request and throws unless all of it was written.
+ * @param {Actor} actor  `unit.actor`, or the actor of the sheet
+ * @param {Side} side
+ * @returns {{ document: Actor|TokenDocument, update: Record<string, number> }[]}
+ */
+export function sideChanges(actor, side) {
+  const disposition = dispositionOf(side);
+  if (sideOf(actor.type, disposition) !== side) throw new Error(`A ${actor.type} cannot be ${side}`);
+  if (actor.pack) throw new Error(`${actor.uuid} is in a compendium, so it is on no side`);
+
+  const changes = tokensOf(actor).map((document) => ({ document, update: { disposition } }));
+  if (!actor.isToken) changes.unshift({ document: actor, update: { "prototypeToken.disposition": disposition } });
+  return changes;
+}

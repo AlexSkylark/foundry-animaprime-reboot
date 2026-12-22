@@ -49,7 +49,7 @@ Goals have `progressDice` against `difficulty` in the role threat plays against 
 | defensive | one strike gain is voided; owner −1 threat (min 0) | — |
 | reckless | +2 dice; owner +1 threat | — |
 | cunning | target +1 threat | exactly one adversity or vehicle |
-| methodical | goal ±1 progress: + if goal and owner share disposition, − otherwise (min 0) | exactly one goal |
+| methodical | goal ±1 progress: + if the goal is on the owner's side, − otherwise (min 0) | exactly one goal |
 | supportive | target +1 strike die | exactly one character, ally or vehicle |
 
 - **Dazed** voids one successful die. Dazed and defensive only ever void **base** dice — never the reckless,
@@ -63,7 +63,8 @@ Notation `"<N>d+<M>"`: N ability dice, M flat **success modifier**. M is never n
 ignored. The legacy dialog lets the player change M for each target when rolling.
 
 **Targets.** Units only, at most `targets` of them (99 is used for "all"), all of one side: characters and allies together,
-or adversities only, or vehicles only.
+or adversities only, or vehicles only. These types are roles (Q34): a friendly adversity is an ally, a hostile ally an adversity. Several tokens
+of one linked actor are one target; unlinked copies are each their own.
 
 **Pool**, built per target and rolled as a single set, in this order:
 
@@ -113,6 +114,8 @@ gains 1 threat.
 
 **An enemy's defense is always secret** (owner, 2026-12-22). No player ever sees the defense of a hostile unit, nor the total needed to
 hit it: not in dialogs, chat cards, tooltips, the tracker or a sheet, and it is not stored in the chat message. The GM may see both.
+It goes by the side alone (Q34): an adversity that turned friendly shows its defense, an ally or vehicle that turned hostile hides it. While a
+defense is secret, health and threat stay coarse readouts too: exact threat next to a coarse readout would give it away.
 Known limit: a player's browser still receives the number, and the console can show it (ADR-0008).
 
 ## 5. Achievements ✅ `strike.mjs`, `targets.mjs`
@@ -124,7 +127,8 @@ Differences:
 - Completion needs `total >= difficulty` (a strike needs strictly more than defense — Q4).
 - No weakness, damage type, resistance, power scale, empowered or weakened.
 - **Supported** adds one bonus die and is consumed. Hampering consumes it without adding a die.
-- **Advancing vs. hampering**, by comparing token dispositions of goal and owner:
+- **Advancing vs. hampering** (`isHampering` in `sides.mjs`): a unit advances the goals of its own side and hampers those of the other. Sides
+  are compared, not raw dispositions: a goal with a neutral or secret token is hostile (Q34).
   - same → advancing: on completion progress resets to 0 (Q5); otherwise progress += gain.
   - *Decided, not implemented (Q5)* ⬜ WP-023: a goal is **one-time** or **repeatable**. Completing a one-time goal marks it
     completed, and it can no longer be a target until the GM reopens it. Completing a repeatable goal resets its progress
@@ -238,4 +242,6 @@ For the game's author. Each has a recommendation, or the owner's decision once t
 | Q31 | A boost and the boosted action both give bonus dice. | The action's own are lost | **Decided 2026-12-22:** they add up. WP-022. |
 | Q32 | A card says "the target" and several are targeted. | Only the first one is changed | **Decided 2026-12-22:** keep; "for each target" is a block of its own. |
 | Q33 | May scripts heal, wound or grant rerolls? | No surveyed card does | Yes, by the golden rule of Q30 (orchestrator's reading, told to the owner). Which effects to build comes from the catalogue in `docs/card-effects.md`. WP-024. |
-| Q34 | Who may change sides during a fight? | No: its type decides in the tracker, its token for achievements | **Decided 2026-12-22:** adversities, allies, vehicles and goals, by the disposition of their token. Characters never. A friendly adversity counts as an ally wherever sides matter (goals, targets, acting after the human players), and a hostile ally as an adversity (orchestrator's reading). The defense of an adversity is always secret, and that of an ally or vehicle while it is hostile. WP-025. |
+| Q34 | Who may change sides during a fight? | No: its type decides in the tracker, its token for achievements | **Decided 2026-12-22:** adversities, allies, vehicles and goals, by the disposition of their token. Characters never. A friendly adversity counts as an ally wherever sides matter (goals, targets, acting after the human players), and a hostile ally as an adversity (orchestrator's reading). A defense is secret while its unit is hostile and may be shown while it is friendly, whatever the type; allies are controlled by the GM only. WP-025. |
+| Q35 | Should the system enforce balance limits on cards (uses per turn, highest amounts, no lost turns)? | None | **Decided 2026-12-22:** no. Nothing is blocked; a guide for the GM teaches balance, and every number in an effect is variable. Limits exist only as tools the GM may set on a card. WP-024, WP-027. |
+| Q36 | Is one step of power scale meant to be as strong as it is, and does it count in the recommended cost? | Doubles or halves successes | **Decided 2026-12-22:** it is meant so: a step is an order of magnitude of power. Fights are balanced at equal scale and unbalanced on purpose when scales differ. It has no influence on the recommended cost. |

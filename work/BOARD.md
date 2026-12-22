@@ -49,7 +49,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 018, 020 and 021 done;
 | 022 | Scripts in the action pipeline | engine | blocked: 014 | |
 | 023 | Apply the owner's rule decisions, round 3 | engine | ready | Range, goals, voided bonus dice, minimum threat |
 | 024 | More script blocks, from the effect catalogue | engine | in progress | First half (pure); second half after 025. Source: [card-effects.md](../docs/card-effects.md) |
-| 025 | Tokens, actors and sides | engine | in gate | [WP-025](packages/WP-025-tokens-actors-and-sides.md); owner's request. Code gate passed, follow-ups being fixed; Foundry part to do |
+| 025 | Tokens, actors and sides | engine | in gate | [WP-025](packages/WP-025-tokens-actors-and-sides.md); owner's request. Code accepted; its query and Foundry part wait for 013 |
 | 026 | Recovering from a lost connection | engine | in progress | [WP-026](packages/WP-026-connection-recovery.md); owner's request |
 | 027 | Cards that fire by themselves, last, ask, or change turns | engine | blocked: 016, 022, 024 | |
 | 028 | Recommended cost | engine | blocked: 024, owner | Owner's request; Fable is designing it from the owner's calculator |
