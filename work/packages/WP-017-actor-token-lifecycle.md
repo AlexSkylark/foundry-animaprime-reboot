@@ -206,4 +206,30 @@ globalThis.wp017 = {
 
 ## Gate
 
+**Verdict on the code of `931ce7d`: pass with follow-ups** (lead-quality, 2026-12-22). F1 has to be settled before the package is accepted. L1 to L7 are open: nothing here was seen in Foundry. The owner's two questions are not counted.
+
+**Checks run**, in a scratch clone of `931ce7d`
+
+| Check | Result |
+| --- | --- |
+| `npm run check` and `build:prod` | pass, 2177 tests; 58,985 bytes for everyone (limit 60,000), `gm.mjs` 22,401 (limit 25,000), `animaprime.css` 37,278 (limit 40,000) |
+| Installed client classes of 14.371 in Node, imitation server, cards from `packs-src`: every type, created by a GM and by a player, with a trait, with a card, with own token data, duplicated, inside a compendium | as the package says, in one write per actor after its creation |
+| Who may ask | `settleActor`: owners; `restoreBasics`: owners while unlocked, and GMs; `renameTokens`: GMs only. A stranger, a locked sheet, damaged data: refused, nothing written |
+| Double grants: two watches, repeats through the queue, 40 actors at once with two watches, a token with a card of its own placed before its actor was settled | never twice. 41 requests for the 40 actors |
+| `restoreBasics`: same id again, other id with the old ids, three windows at once, wrong lists | done once; everything else refused with "have changed" |
+| Compendium slow, failing; actor deleted or given a card meanwhile | no grant to the deleted or to the one with a card; after a failure the mark stays and the next connection grants |
+| Renames: linked, copies, a copy alone, a duplicate, `$&(.*)[x]`, "Orc" to "Orc King" and back, three in one moment, each with one and with two watches | right, and at most one write more per rename. Except F1 and F2 |
+| 19 mutations of this package's code | 2 not noticed, see F4 |
+
+**Defects**
+
+- **F1 (medium): a rename puts the real name on tokens that hide part of it.** `src/net/actor-names.mjs`, `renameTokens`: `wordOf(called).test(from) ? called : from`. It is meant for duplicates ("Goblin (Copy)" with a prototype "Goblin"), but it holds for every prototype whose name is part of the actor's. Actor "Count Orlok", prototype and tokens "Count": renamed to "Count Dracula", every token on every scene is called "Count Dracula". "Ser Brandt the traitor", shown as "Ser Brandt", becomes "Ser Brandt a traitor" when the GM corrects a word. Reproduced. That is the leak the package set out to avoid with "Stranger". Suggestion: only when `from` is what Foundry calls a copy of `called`.
+- **F2 (low): a token renamed right after its actor loses the name.** `await actor.update({ name }); await token.update({ name: "Masked" })`, as a macro would: the token ends with the actor's name, because our write was worked out before and arrives after. Reproduced. The window is one trip to the server, so by hand it hardly happens. To write down, or to leave as it is.
+- **F3 (low): a rename that fails is not made up for.** `src/net/actor-watch.mjs` says of all requests that what fails is tried again when a GM's page is loaded. True for the cards, not for names: nothing stores the old one. Seen with a scene deleted in the same moment; the warning is in the console only. Correct the comment and put the case beside "a rename while no GM is connected".
+- **F4 (tests):** not noticed are: `watchActors()` or `watchTurns()` missing in `loadGmQueries` of `src/animaprime.mjs`, which would switch off this package's grants and names, or the care for the turn order, without any test failing; and `basicCardsFor` without its deadline.
+
+**Seen, not counted:** an owner can write `isNew` on an actor without cards and so gets the basic ones on a locked sheet. The owner may create the same cards by hand, so nothing is gained. A maneuver of a player's own named "Basic Maneuver" gets the mark, whatever it rolls; the real card can be edited to the same.
+
+**Not verified:** everything in Foundry (L1 to L7): the real server with `gmOnlyFields`, two real GMs and two windows (here two watches in one page), a real compendium, `new-actor` loaded from `dist/`, the permission to create actors, texts on screen.
+
 ## Acceptance by the orchestrator

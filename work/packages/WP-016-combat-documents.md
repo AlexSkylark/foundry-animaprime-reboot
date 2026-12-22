@@ -551,3 +551,27 @@ globalThis.wp016 = {
 - **D7 (tests):** not noticed are: cancelling while a side chooses forgets all uses; the watch ignores `actorId` and `actorLink`; a wrong `round` alone is not put right; `useItem` no longer asks `mayActNow` before the dialog.
 
 **Not verified:** everything in Foundry (C1 to C9, and K15 to K17 of WP-014): real permissions of the server, a second GM and page, tracker and buttons, sound, Portuguese on screen. Two GMs were only read in the code: the step refuses the later one.
+
+### Second look, at `931ce7d`
+
+**Verdict: pass with follow-ups** (lead-quality, 2026-12-22). D1 to D7 are settled, and Q47 to Q50 are built as the specification says. E1 is a new way around the turn order, of the kind of D1, that I missed at the first gate; it was there already. C1 to C11 are open.
+
+| Checked again | Result |
+| --- | --- |
+| **D1, first route:** the player takes out both combatants, while a side chooses, during another's turn and in the own turn | cards out of turn refused, the reaction works once per round, "once per turn" does not work again, no second turn after coming back |
+| **D1, second route:** the player joins a second running fight and takes the turn there | refused in the first fight |
+| **D2:** `round` 9, 2, 0 and a thousand million, `turn` wrong | put right at once, no effect lost, and durations in rounds still end when they should |
+| **D3, D4, D6, D7** | the turn is taken and the queue goes on when the effects fail or hang; no "next up"; the running fight keeps its pools; the four mutations are caught |
+| Random fights, 3 × 1,200 steps, players now taking out their own combatants | no alarm, `members` right after every step |
+| Q47 to Q50: a second implementation of the numbers with knocked-out targets, 2 × 20,000 runs, against `action-logic.mjs` | equal. Two faults put in on purpose are seen |
+| 30 mutations of the follow-up | all caught, but for `watchTurns()` in the entry (F4 of WP-017) |
+
+**Defects**
+
+- **E1 (medium): a player unlinks the own token and gets another turn.** `src/documents/units.mjs`, `makeUnit`: the unit's id is the uuid of the token's actor. `token.update({ actorLink: false })` makes it another being: it has not acted in this round, its limits per turn start again, and its pools are a fresh copy. Linking it again brings the old one back. Reproduced: H1 acts, unlinks, takes a second turn in round 1 and uses a "once per turn" card a second time. An owner may write that field: Foundry's server asks nothing more (`dist/database/documents/token.mjs`, read), and for trusted players it is a tick in the token's window. `actorId` should do the same with a second actor of the player's, not tried. Suggestion: a being that appears because a token changed takes over the turn and the uses of the one before, or the GM's client puts the field back during a fight when no GM changed it.
+- **E2 (low): who leaves a second fight by themselves is stuck.** A player adds the own unit to a second running fight and takes it out again. It stays a member there, so its cards are refused in its own turn in the first fight, with the text that nobody has the turn. The GM sees no row to remove: they have to add the unit there and take it out. Reproduced. At least the text should name the other fight.
+- **E3 (low): the end of a fight forgets members without a combatant.** `endFight` goes by `beingsIn(fight)`, not by `members`: a unit whose player took it out keeps all its pools (3 edge dice, seen) and, by the code, its conditions.
+- **E4 (low): the defeat mark is a shield now.** A player may write `defeated` on the own combatant. Since Q49 every card aimed at it is then refused; taken off before the own turn, it costs nothing. Reproduced. Reading 7 names only the taking off. It is no more than a player can do with the wounds on the own sheet, so a sentence for the GM may be enough.
+- **E5 (low): a second GM's page remembers removed units for ever.** `src/net/turn-watch.mjs`, `taken`: filled on every GM's page, emptied only by the active one. When that page takes over, units removed long ago are struck from `members`, also one that a GM has put back and whose player has taken it out since. Reproduced. Suggestion: note them only where `isActiveGM`.
+
+**Not verified:** everything in Foundry (C1 to C11, K15 to K17 of WP-014). Deleting "as a player" was imitated by the user id in the server's answer.
