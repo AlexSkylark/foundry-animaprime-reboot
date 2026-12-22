@@ -78,27 +78,31 @@ remove `rating` dice from the **end** of the pool before rolling — i.e. condit
 focus, strike and ability dice last. Only the first matching resistance counts. It never removes more dice than the
 pool holds (Q14).
 
-**Successes** = dice showing 3+, **−1** if the owner is weakened, then scaled:
+**Successes** = dice showing 3+, **−1** if the owner is weakened (minimum 0), then scaled:
 
 - `scale = 2 ^ (owner.powerScale − target.powerScale)`.
 - `successes = floor(successes × scale)`; `modifier = floor(M × scale)`.
+
+**Voided successes.** The successes lost on the way are voided on specific dice, always the last unvoided success in
+the pool, so natural dice (ability, strike, focus) go last:
+
+1. weakened voids one;
+2. then, when `scale < 1`, the lower scale voids successes until `floor(remaining × scale)` are left.
+
+So up to equal scale the unvoided successes are exactly `successes`. A higher scale voids nothing.
 
 **Outcome.** With `total = successes + modifier`:
 
 - `total > target.defense` → **hit**: the target takes `1` wound — or `floor(total / defense)` wounds when
   `scale > 1` — and its threat resets to 0 (Q3).
-- otherwise → the target gains **threat** equal to the successes among the *natural* dice (ability, strike, focus) —
-  multiplied by `scale` and floored when `scale > 1` — capped at `floor((abilityDice + 1) × scale)`, where
-  `abilityDice` includes the weakness doubling and excludes ability dice whose success a lower scale took away (Q16). Threat, bonus and condition dice never generate threat.
-- When `scale < 1`, the successes lost to scaling are taken from the end of the pool first, so they come off the
-  natural dice last.
-- Weakened voids the last success in the pool. The voided die still causes threat when the die after it is a natural
-  die, so a strike the card calls a miss can cause threat (Q13).
+- otherwise → the target gains **threat** equal to the unvoided successes on natural dice — multiplied by `scale` when
+  `scale > 1` — capped at `floor((abilityDice + 1) × scale)`. `abilityDice` is the number of ability dice rolled: it
+  includes the weakness doubling, excludes resisted dice, and is not lowered by voided successes (Q16). Threat, bonus
+  and condition dice never generate threat.
+- No hit and zero `successes` → the strike is a **miss**, and causes no threat (Q13).
 
-The die-by-die bookkeeping is ported from the legacy `splitRollResult`, slips included. Below the target's scale it
-counts the dice lost to scale before the weakened penalty, and weakened then voids the last success even if scale already
-took it, so fewer dice are marked void than successes are lost. The outcome is unaffected; the threat gain is. WP-021
-removes this together with Q13 and Q16.
+Example: a weakened owner rolls ability dice 5, 5, 1 at equal scale and does not hit. The second 5 is voided; the target
+gains 1 threat.
 
 **Costs**, paid when the result is applied: the strike and focus dice used, and `cost` charge (+1 if hexed).
 
@@ -192,10 +196,10 @@ For the game's author. Each has a recommendation, or the owner's decision once t
 | Q10 | The EXP economy in the README (costs, fragments → rerolls) has data fields but no automation. | Manual | Out of scope until asked for. |
 | Q11 | `range` is stored and shown but never used. Zones are not modelled. | Display only | Keep as display. |
 | Q12 | Resistance is matched by substring of the item **name** against free-text damage type. | As stated | Keep for now; revisit with typed damage. |
-| Q13 | A weakened owner whose only success is voided "misses", but the target still gains threat from that die. | Depends on dice order: the voided die still causes threat only if the next die in the pool is an ability, strike or focus die | **Decided 2026-12-22:** the target gains no threat; the strike is a miss. WP-021 applies it. |
+| Q13 | A weakened owner whose only success is voided "misses", but the target still gains threat from that die. | Depends on dice order: the voided die still causes threat only if the next die in the pool is an ability, strike or focus die | **Decided 2026-12-22:** the target gains no threat; the strike is a miss. No voided success causes threat, whatever voided it. Implemented. |
 | Q14 | Resistance larger than the whole pool. | Rolls the difference as dice, which can hit (inferred, not observed) | **Decided 2026-12-22:** no dice are rolled; only the flat modifier can still hit. Implemented. |
 | Q15 | Resistance on a target of higher power scale. | The strike fails with an error | **Decided 2026-12-22:** remove the resisted dice, then scale. Implemented. |
-| Q16 | Should the threat cap shrink when a higher-scale target takes ability successes away? | Yes | **Decided 2026-12-22:** the cap does not shrink; it counts the ability dice rolled. WP-021 applies it. |
+| Q16 | Should the threat cap shrink when a higher-scale target takes ability successes away? | Yes | **Decided 2026-12-22:** the cap does not shrink; it counts the ability dice rolled. Implemented. |
 | Q17 | Should a minus in the roll notation ("3d-1") cost a success? | The minus is ignored | Keep ignoring it; no known card uses one. |
 | Q18 | May an ally act when every character is down? Is a side with only fallen units passed over? | Nobody can act; the fight locks | Yes to both. |
 | Q19 | Who opens a round when no friendly is in the fight? | Nobody; the fight never starts | The hostile side. |
@@ -203,3 +207,5 @@ For the game's author. Each has a recommendation, or the owner's decision once t
 | Q21 | Does a unit hidden after acting and revealed in the next round act in it? Does hiding the acting unit end its turn? | It misses that round; the previous unit gets the turn back | Yes to both. |
 | Q22 | Taking a turn, cancelling and retaking it applies doomed, poisoned, burning and bleeding twice. | As stated | Apply them once per round. |
 | Q23 | Should a goal be able to resist achievements with a resistance item, as units resist strikes? | A resistance whose name occurs in "physical" removes dice; no goal sheet shows such an item | No (implemented, provisional). |
+| Q24 | Must an ally wait until every character of its team has acted? The owner describes the order within a team as free. | Yes: an ally gets the turn only when no other friendly is waiting | **Decided 2026-12-22:** yes; allies and helping NPCs act only after the human players. Implemented. |
+| Q25 | On a target of much higher power scale, may a strike that keeps a success cause no threat? Two steps below, the cap can round down to 0: 2 ability and 2 strike dice, all successes, no hit. | Yes, 0 threat | Ask; stays as is. |

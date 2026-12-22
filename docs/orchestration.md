@@ -192,7 +192,7 @@ Raise these early; each unblocks packages. Ask in Portuguese, one topic per mess
 | O3 | **The visual proofs.** The owner said they come after the project starts. Ask for image files in a folder of the repo (suggest `docs/proofs/`), and what each one represents. | WP-030 and all styling | UI structure with provisional tokens |
 | O4 | ~~Package id.~~ Answered 2026-12-22: clean break, `animaprime-reboot` (ADR-0002). | — | — |
 | O5 | **Action scripts**: replace free-form JavaScript with the declarative format of ADR-0005 (recommended: closes a real privilege escalation), or keep JavaScript for GM-authored items only? | WP-018 | Scripted actions show text, do not auto-apply |
-| O6 | **Rule questions Q1–Q24** in rules-spec.md §10. Not urgent as a block; needed before the corresponding rule is considered final. Bring them in small groups with the legacy behaviour described in play terms. | Final form of WP-010, 014 | Port legacy behaviour, pinned by tests |
+| O6 | **Rule questions Q1–Q25** in rules-spec.md §10. Not urgent as a block; needed before the corresponding rule is considered final. Bring them in small groups with the legacy behaviour described in play terms. | Final form of WP-010, 014 | Port legacy behaviour, pinned by tests |
 | O7 | **Icon licence.** The 18 condition icons carried over look like game-icons.net (CC BY 3.0, attribution required). Confirm the source so the credit can be added to the README. | Release | — |
 | O8 | **Hosting**: a new GitHub repository for the reboot, or continue in the existing `foundryvtt-animaprime` one? Determines manifest and download URLs. | WP-052 | — |
 | O9 | **Permission to commit** accepted packages without asking each time (§7). | Your own efficiency | Ask each time |

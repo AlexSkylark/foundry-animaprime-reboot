@@ -52,8 +52,8 @@ describe("strikePool (rules-spec §4, Pool)", () => {
 
   it("doubles the ability dice, and only those, against a weakness", () => {
     // AR:164
-    const pool = strikePool({ abilityDice: 2, weakness: true, strikeDice: 1, threatDice: 1 });
-    expect(pool.rolled).toEqual(["ability", "ability", "ability", "ability", "strike", "threat"]);
+    const pool = strikePool({ abilityDice: 3, weakness: true, strikeDice: 1, threatDice: 1 });
+    expect(pool.rolled).toEqual([...Array(6).fill("ability"), "strike", "threat"]);
   });
 
   it("removes resisted dice from the end", () => {
@@ -161,6 +161,15 @@ describe("resolveStrike", () => {
     it("counts threat, bonus and condition dice towards the hit", () => {
       const pool = { abilityDice: 1, threatDice: 1, bonusDice: 1, empowered: true };
       expect(strike(pool, [3, 3, 3, 3], { defense: 3 })).toMatchObject({ hit: true, successes: 4 });
+    });
+
+    it("is not a miss when the modifier alone hits", () => {
+      expect(strike({ abilityDice: 1 }, [1], { modifier: 2, defense: 1 })).toMatchObject({
+        hit: true,
+        missed: false,
+        successes: 0,
+        wounds: 1,
+      });
     });
 
     it("deals one wound at equal power scale, however large the total", () => {
@@ -296,31 +305,24 @@ describe("resolveStrike", () => {
       expect(voided(result)).toEqual([null, "weakened", "resistance"]);
     });
 
-    // With a single success the strike misses. Whether the voided die still causes threat depends on the die after
-    // it, because DR:284 shortens the list of kinds and not the list of results.
-    it("still gains threat from its only, voided, success when a natural die follows", () => {
-      // legacy behaviour, see Q13 — DR:284-297: kinds [ability], results[0] = 5, cap 1 + 1
-      const ability = strike({ abilityDice: 2 }, [5, 1], { weakened });
-      expect(ability).toMatchObject({ hit: false, missed: true, successes: 0, threatGain: 1 });
-      expect(ability.dice[0]).toMatchObject({ voidedBy: "weakened", gains: true });
-      // legacy behaviour, see Q13 — kinds [strike], results[0] = 5, cap 0 + 1
-      expect(strike({ abilityDice: 1, strikeDice: 1 }, [5, 1], { weakened })).toMatchObject({
-        missed: true,
-        threatGain: 1,
-      });
+    // Decided by the owner, see Q13: a voided success never causes threat. The legacy system let it, depending on
+    // the die that came next.
+    it("misses and gains no threat when its only success is voided, whatever die follows", () => {
+      const miss = { hit: false, missed: true, successes: 0, threatGain: 0 };
+      expect(strike({ abilityDice: 1 }, [5], { weakened })).toMatchObject(miss);
+      expect(strike({ abilityDice: 2 }, [5, 1], { weakened })).toMatchObject(miss);
+      expect(strike({ abilityDice: 2 }, [1, 5], { weakened })).toMatchObject(miss);
+      expect(strike({ abilityDice: 1, strikeDice: 1 }, [5, 1], { weakened })).toMatchObject(miss);
+      expect(strike({ abilityDice: 1, focusDice: 1 }, [5, 1], { weakened })).toMatchObject(miss);
+      expect(strike({ abilityDice: 1, threatDice: 1 }, [5, 1], { weakened })).toMatchObject(miss);
     });
 
-    it("gains no threat from it when it was the last die rolled", () => {
-      // legacy behaviour, see Q13 — DR:289 stops one short, results[1] = 5 is never read
-      expect(strike({ abilityDice: 2 }, [1, 5], { weakened })).toMatchObject({ missed: true, threatGain: 0 });
-      expect(strike({ abilityDice: 1 }, [5], { weakened })).toMatchObject({ missed: true, threatGain: 0 });
-    });
-
-    it("gains no threat from it when a threat, bonus or condition die follows", () => {
-      // legacy behaviour, see Q13 — kinds [threat], results[0] = 5 is read as a threat die
-      expect(strike({ abilityDice: 1, threatDice: 1 }, [5, 1], { weakened }).threatGain).toBe(0);
-      expect(strike({ abilityDice: 1, bonusDice: 1 }, [5, 1], { weakened }).threatGain).toBe(0);
-      expect(strike({ abilityDice: 1, empowered: true }, [5, 1], { weakened }).threatGain).toBe(0);
+    it("gains threat from the successes it has left", () => {
+      // The owner's own case, see Q13: ability dice 5, 5, 1 at equal scale, no hit: 1 threat (legacy: 2)
+      const result = strike({ abilityDice: 3 }, [5, 5, 1], { weakened });
+      expect(result).toMatchObject({ hit: false, missed: false, successes: 1, threatGain: 1 });
+      expect(voided(result)).toEqual([null, "weakened", null]);
+      expect(gains(result)).toEqual([true, false, false]);
     });
   });
 
@@ -357,7 +359,7 @@ describe("resolveStrike", () => {
       });
 
       it("takes the weakened success before multiplying", () => {
-        // AR:226, 231: (2 - 1) x 2; DR:284: the voided die is the last one, so 1 natural success x 2
+        // AR:226, 231: (2 - 1) x 2; 1 natural success left x 2
         expect(strike({ abilityDice: 2 }, [3, 3], { weakened: true, scale: 2 })).toMatchObject({
           successes: 2,
           threatGain: 2,
@@ -384,7 +386,7 @@ describe("resolveStrike", () => {
       });
 
       it("takes the lost successes from the end of the pool", () => {
-        // DR:261-278: 4 successes, 2 lost: threat first, then strike; 2 ability dice gain, cap floor(3 x 0.5) = 1
+        // DR:261-278: 4 successes, 2 lost: threat first, then strike; 2 ability dice gain, cap floor((2 + 1) x 0.5) = 1
         const result = strike({ abilityDice: 2, strikeDice: 1, threatDice: 2 }, [4, 4, 4, 4, 1], { scale });
         expect(voided(result)).toEqual([null, null, "scale", "scale", null]);
         expect(result).toMatchObject({ successes: 2, threatGain: 1 });
@@ -396,34 +398,87 @@ describe("resolveStrike", () => {
         expect(result).toMatchObject({ successes: 2, threatGain: 2 });
       });
 
-      it("lowers the threat cap by each ability die it takes", () => {
-        // DR:273, 337: 4 successes, the last 2 ability dice are taken: 2 natural successes, cap floor((2 + 1) x 0.5)
-        expect(strike({ abilityDice: 4 }, [3, 3, 3, 3], { scale })).toMatchObject({ successes: 2, threatGain: 1 });
-        // a quarter: 1 of 4 successes left, cap floor((1 + 1) x 0.25)
+      it("does not lower the threat cap by the ability dice it takes", () => {
+        // Decided by the owner, see Q16. 4 successes, 2 left, cap floor((4 + 1) x 0.5) = 2 (legacy: 1)
+        expect(strike({ abilityDice: 4 }, [3, 3, 3, 3], { scale })).toMatchObject({ successes: 2, threatGain: 2 });
+        // a quarter: 1 left, cap floor((4 + 1) x 0.25) = 1 (legacy: 0)
         expect(strike({ abilityDice: 4 }, [3, 3, 3, 3], { scale: 0.25 })).toMatchObject({
           successes: 1,
-          missed: false,
-          threatGain: 0,
+          threatGain: 1,
         });
       });
 
-      it("combines with weakened, which takes the die the scale already took", () => {
-        // legacy behaviour, see Q13 — sux 2, 1 lost: kinds [ability, -, ability]; weakened removes index 1 too:
-        // kinds [ability, ability] against faces 4, 4: 2 natural successes, cap floor(3 x 0.5) = 1
-        const result = strike({ abilityDice: 3 }, [4, 4, 1], { weakened: true, scale });
-        expect(voided(result)).toEqual([null, "weakened", null]);
-        expect(gains(result)).toEqual([true, true, false]);
-        expect(result).toMatchObject({ successes: 0, missed: true, threatGain: 1 });
+      it("still scales the threat cap itself", () => {
+        // 6 successes, 3 left, all natural, cap floor((2 + 1) x 0.5) = 1
+        expect(strike({ abilityDice: 2, strikeDice: 4 }, [3, 3, 3, 3, 3, 3], { scale })).toMatchObject({
+          successes: 3,
+          threatGain: 1,
+        });
+      });
+
+      it("takes its share of what weakened leaves, never the same die", () => {
+        // 5 successes: weakened takes the last, then half of 4 go: 2 left, cap floor((5 + 1) x 0.5) = 3
+        const result = strike({ abilityDice: 5 }, [4, 4, 4, 4, 4], { weakened: true, scale });
+        expect(voided(result)).toEqual([null, null, "scale", "scale", "weakened"]);
+        expect(result).toMatchObject({ successes: 2, threatGain: 2 });
+        // 2 successes: weakened takes one, floor(1 x 0.5) = 0 leaves none: a miss, so no threat (legacy: 1)
+        const miss = strike({ abilityDice: 3 }, [4, 4, 1], { weakened: true, scale });
+        expect(voided(miss)).toEqual(["scale", "weakened", null]);
+        expect(miss).toMatchObject({ successes: 0, missed: true, threatGain: 0 });
+      });
+
+      it("deals one wound on a hit, however large the total", () => {
+        // AR:284, 291: 8 successes x 0.5 = 4 against 2
+        const faces = Array(8).fill(3);
+        expect(strike({ abilityDice: 8 }, faces, { scale, defense: 2 })).toMatchObject({
+          hit: true,
+          total: 4,
+          wounds: 1,
+        });
       });
 
       it("takes successes from the dice left after resistance", () => {
         // The legacy roller throws here (DR:270-272 reads past the rolled dice), so no strike is ever posted.
-        // This follows rules-spec §4: 2 successes, 1 lost, 1 ability die left, cap floor((1 + 1) x 0.5).
+        // This follows rules-spec §4: 2 successes, 1 lost, cap floor((2 + 1) x 0.5).
         const result = strike({ abilityDice: 2, threatDice: 2, resistance: 1 }, [4, 4, 1], { scale });
         expect(voided(result)).toEqual([null, "scale", null, "resistance"]);
         expect(result).toMatchObject({ successes: 1, threatGain: 1 });
       });
     });
+  });
+});
+
+describe("resolveStrike, over every small pool", () => {
+  const cases = [];
+  for (const abilityDice of [0, 1, 2, 3])
+    for (const strikeDice of [0, 1, 2])
+      for (const threatDice of [0, 1, 2])
+        for (const resistance of [0, 1, 3]) {
+          const pool = strikePool({ abilityDice, strikeDice, threatDice, resistance });
+          for (let bits = 0; bits < 2 ** pool.rolled.length; bits++) {
+            const faces = pool.rolled.map((_, i) => ((bits >> i) & 1 ? 3 : 2));
+            for (const weakened of [false, true])
+              for (const scale of [0.25, 0.5, 1, 2, 4]) cases.push({ pool, faces, weakened, scale, defense: 99 });
+          }
+        }
+  const failing = (holds) => cases.filter((input) => !holds(resolveStrike(input), input));
+
+  it("never causes threat without a success left", () => {
+    expect(failing(({ successes, threatGain }) => successes > 0 || threatGain === 0)).toEqual([]);
+  });
+
+  it("voids exactly the successes it does not count, up to equal scale", () => {
+    const unvoided = ({ dice }) => dice.filter((die) => die.success && !die.voidedBy).length;
+    expect(failing((result, { scale }) => scale > 1 || unvoided(result) === result.successes)).toEqual([]);
+  });
+
+  it("gains only from unvoided successes on natural dice", () => {
+    const natural = ["ability", "strike", "focus"];
+    expect(
+      failing(({ dice }) =>
+        dice.every((die) => die.gains === (die.success && !die.voidedBy && natural.includes(die.kind))),
+      ),
+    ).toEqual([]);
   });
 });
 
@@ -490,6 +545,15 @@ describe("resolveAchievement (rules-spec §5)", () => {
       completed: false,
       total: 3,
       progressDelta: 2,
+    });
+  });
+
+  it("counts a minus in the roll notation as no modifier", () => {
+    // AR:113-115
+    expect(achieve({ abilityDice: 2 }, [3, 3], { modifier: -1, difficulty: 2 })).toMatchObject({
+      completed: true,
+      modifier: 0,
+      total: 2,
     });
   });
 

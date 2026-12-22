@@ -20,8 +20,7 @@ const NATURAL_KINDS = ["ability", "strike", "focus"];
  * @property {number|null} face   null when the die was never rolled (voided by resistance).
  * @property {boolean} success    The face succeeds, whether or not the success was voided.
  * @property {null|"resistance"|"scale"|"weakened"} voidedBy
- * @property {boolean} gains      Counts towards the threat or progress gain. Can be true on a die voided by
- *                                weakened: see `voidSuccesses`.
+ * @property {boolean} gains      Counts towards the threat or progress gain: an unvoided success on a natural die.
  */
 
 /* -------------------------------------------- */
@@ -167,7 +166,7 @@ export function effectiveDefense(defense, { shielded = false } = {}) {
  *   hit: boolean, missed: boolean, wounds: number, threatGain: number,
  *   successes: number, modifier: number, total: number, scaleBonus: number, dice: RolledDie[],
  * }} `successes` and `modifier` are after scaling; `scaleBonus` is how much a higher scale added to them.
- *    `missed` means no success on the dice, which does not rule out a threat gain (Q13).
+ *    `missed` means no hit and no success left, in which case there is no threat gain either (Q13).
  */
 export function resolveStrike({ pool, faces, modifier = 0, defense, scale = 1, weakened = false }) {
   const baseModifier = Math.max(0, modifier);
@@ -218,6 +217,10 @@ export function resolveAchievement({ pool, faces, modifier = 0, difficulty, hamp
 
 /**
  * Per-die detail of a roll and the threat or progress it is worth.
+ *
+ * Weakened takes its success first, then a lower scale takes its share of what is left. A voided success gains
+ * nothing (Q13), but its die still counts for the cap (Q16).
+ *
  * @param {Pool} pool
  * @param {number[]} faces
  * @returns {{ dice: RolledDie[], gain: number }}
@@ -234,13 +237,16 @@ function readDice(pool, faces, { scale = 1, weakened = false } = {}) {
     gains: false,
   }));
 
-  const abilityDice = voidSuccesses(dice, { scale, weakened });
+  if (weakened) voidLastSuccesses(dice, 1, "weakened");
+  if (scale < 1) {
+    const left = dice.filter(isUnvoidedSuccess).length;
+    voidLastSuccesses(dice, left - Math.floor(left * scale), "scale");
+  }
+  for (const die of dice) die.gains = isUnvoidedSuccess(die) && NATURAL_KINDS.includes(die.kind);
+
   const gaining = dice.filter((die) => die.gains).length;
-  const gain = Math.min(
-    scale > 1 ? Math.floor(gaining * scale) : gaining,
-    // The cap counts the ability dice left after voiding, not the ones rolled (legacy dice-rolls.js:337).
-    Math.floor((abilityDice + 1) * scale),
-  );
+  const abilityDice = dice.filter((die) => die.kind === "ability").length;
+  const gain = Math.min(scale > 1 ? Math.floor(gaining * scale) : gaining, Math.floor((abilityDice + 1) * scale));
 
   const resisted = pool.resisted.map((kind) => ({
     kind,
@@ -252,42 +258,14 @@ function readDice(pool, faces, { scale = 1, weakened = false } = {}) {
   return { dice: [...dice, ...resisted], gain };
 }
 
-/**
- * Marks which successes a lower scale and the weakened condition void, last dice first, and which dice gain
- * threat or progress.
- *
- * This keeps the bookkeeping of the legacy `splitRollResult` (dice-rolls.js:261-297), including its slip: weakened
- * takes one entry out of the list of kinds but not out of the list of faces, so the voided die is then read as the
- * kind of the die *after* it. It still gains when that next die is a natural one, and does not when it is a threat,
- * bonus or condition die or when there is none. Legacy behaviour, see rules-spec Q13.
- *
- * @param {RolledDie[]} dice  Updated in place.
- * @returns {number} ability dice left to cap the gain with
- */
-function voidSuccesses(dice, { scale, weakened }) {
-  if (scale < 1) {
-    const successes = dice.filter((die) => die.success).length;
-    let lost = successes - Math.floor(successes * scale);
-    for (const die of dice.toReversed()) {
-      if (lost === 0) break;
-      if (!die.success) continue;
-      die.voidedBy = "scale";
-      lost--;
-    }
-  }
+function isUnvoidedSuccess(die) {
+  return die.success && !die.voidedBy;
+}
 
-  const readAs = dice.map((die) => (die.voidedBy ? null : die.kind));
-  if (weakened) {
-    const last = dice.findLastIndex((die) => die.success);
-    if (last >= 0) {
-      dice[last].voidedBy = "weakened";
-      readAs.splice(last, 1);
-    }
-  }
-  readAs.forEach((kind, i) => {
-    dice[i].gains = dice[i].success && NATURAL_KINDS.includes(kind);
-  });
-  return readAs.filter((kind) => kind === "ability").length;
+/** Voids up to `count` successes, starting from the end of the pool so that natural dice go last. */
+function voidLastSuccesses(dice, count, reason) {
+  const last = dice.filter(isUnvoidedSuccess).toReversed().slice(0, count);
+  for (const die of last) die.voidedBy = reason;
 }
 
 /* -------------------------------------------- */
