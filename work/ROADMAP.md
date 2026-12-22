@@ -225,6 +225,9 @@ and 1 threat (2 in the legacy system, which the owner calls a bug).
 
 Script fields on the action models and in `gmOnlyFields`; the three slots wired into the pipeline; the three shipped cards converted in `packs-src`.
 
+Read "Using it" in `src/scripting/README.md`. Limit the total size of the notes in a message; always write all three slots of a script; load the converter
+only when it is needed (3.8 kB) if the budget asks for it.
+
 **Accept:** Focus Mind, Tactical Assist and Power Strike behave as in the legacy system in Foundry; observed: a player cannot
 write a script field by update, creation or import, not even on an item they own.
 

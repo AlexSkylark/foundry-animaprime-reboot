@@ -5,7 +5,7 @@ changes state. Details of each package: [ROADMAP.md](ROADMAP.md); briefs and res
 
 States: `ready` (can start now) · `blocked` (says on what) · `in progress` · `in gate` · `done`
 
-_Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 020 and 021 done; 013 and 018 in progress. The system has loaded in Foundry 14.371._
+_Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 018, 020 and 021 done; 013, 025 and 026 in progress. The system has loaded in Foundry 14.371._
 
 ## Waiting on the owner
 
@@ -42,13 +42,13 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 020 and 021 done; 013 
 | 015 | Chat message sub-types | engine | ready | |
 | 016 | Combat and Combatant documents | engine | blocked: 013, 025 | |
 | 017 | Actor and token lifecycle | engine | blocked: 025 | |
-| 018 | Script blocks: format, interpreter, converter | engine | in progress | [WP-018](packages/WP-018-script-blocks.md); gate passed 2026-12-22, follow-ups F1–F7 being fixed before acceptance |
+| 018 | Script blocks: format, interpreter, converter | engine | done | [WP-018](packages/WP-018-script-blocks.md) |
 | 019 | Boosts and condition effects | engine | blocked: 014, 016 | |
 | 020 | Apply the owner's turn-order decisions | engine | done | [WP-020](packages/WP-020-owner-turn-order-decisions.md) |
 | 021 | Apply the owner's strike decisions | engine | done | [WP-021](packages/WP-021-owner-strike-decisions.md) |
-| 022 | Scripts in the action pipeline | engine | blocked: 014, 018 | |
+| 022 | Scripts in the action pipeline | engine | blocked: 014 | |
 | 023 | Apply the owner's rule decisions, round 3 | engine | ready | Range, goals, voided bonus dice, minimum threat |
-| 024 | More script blocks, from the effect catalogue | engine | blocked: 018, owner | Fable is writing `docs/card-effects.md` |
+| 024 | More script blocks, from the effect catalogue | engine | blocked: owner | Fable is writing `docs/card-effects.md` |
 | 025 | Tokens, actors and sides | engine | in progress | [WP-025](packages/WP-025-tokens-actors-and-sides.md); owner's request |
 | 026 | Recovering from a lost connection | engine | in progress | [WP-026](packages/WP-026-connection-recovery.md); owner's request |
 
@@ -68,7 +68,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 020 and 021 done; 013 
 | 039 | Action HUD | interface | blocked: 014, 031 | |
 | 040 | GM tools | interface | blocked: 014 | |
 | 041 | Settings and localization completion | interface | blocked: Phase 3 | |
-| 042 | Visual script editor | interface | blocked: 018, 022, 031 | |
+| 042 | Visual script editor | interface | blocked: 022, 031 | |
 | 043 | Multi-language support | interface | blocked: 015, 041 | Owner's request, 2026-12-22 |
 
 ## Phase 4 — Release

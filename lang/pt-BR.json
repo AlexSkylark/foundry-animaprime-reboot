@@ -39,6 +39,219 @@
       "diseased": "Doente",
       "immobilized": "Imobilizado",
       "marked": "Marcado"
+    },
+    "Script": {
+      "Slot": {
+        "requirements": {
+          "label": "Requisitos",
+          "summary": "Antes de usar a ação: {blocks}"
+        },
+        "before": {
+          "label": "Antes da rolagem",
+          "summary": "Antes da rolagem: {blocks}"
+        },
+        "after": {
+          "label": "Depois da rolagem",
+          "summary": "Depois da rolagem: {blocks}"
+        }
+      },
+      "Block": {
+        "if": {
+          "label": "Se … senão",
+          "summary": "{branches}",
+          "else": "; senão: {else}"
+        },
+        "forEachTarget": {
+          "label": "Para cada alvo",
+          "summary": "para cada alvo, {blocks}"
+        },
+        "repeat": {
+          "label": "Repetir",
+          "summary": "repetir (vezes: {times}): {blocks}"
+        },
+        "stop": {
+          "label": "Parar aqui",
+          "summary": "parar aqui"
+        },
+        "require": {
+          "label": "Exigir",
+          "summary": "exigir: {test}",
+          "message": ", ou recusar com \"{message}\""
+        },
+        "changePool": {
+          "label": "Alterar uma reserva",
+          "summary": "{pool} do {who}: {change} {amount}"
+        },
+        "addDice": {
+          "label": "Adicionar dados de bônus",
+          "summary": "adicionar dados de bônus: {amount}"
+        },
+        "changeCondition": {
+          "label": "Alterar uma condição",
+          "summary": "condições do {who}: {change} {condition}"
+        },
+        "note": {
+          "label": "Mostrar uma nota no cartão",
+          "summary": "mostrar uma nota",
+          "text": ": \"{text}\""
+        }
+      },
+      "Value": {
+        "number": {
+          "label": "Número",
+          "summary": "{number}"
+        },
+        "stat": {
+          "label": "Número de uma unidade",
+          "summary": "{stat} do {who}"
+        },
+        "targetCount": {
+          "label": "Número de alvos",
+          "summary": "número de alvos"
+        },
+        "roll": {
+          "label": "Número da rolagem",
+          "summary": "{result}"
+        },
+        "math": {
+          "label": "Cálculo",
+          "summary": "({left} {operator} {right})"
+        }
+      },
+      "Test": {
+        "compare": {
+          "label": "Comparar números",
+          "summary": "{left} {operator} {right}"
+        },
+        "hasCondition": {
+          "label": "Tem uma condição",
+          "summary": "as condições do {who} incluem {condition}"
+        },
+        "isType": {
+          "label": "É um tipo de unidade",
+          "summary": "o {who} é do tipo {actorType}"
+        },
+        "roll": {
+          "label": "A rolagem teve sucesso",
+          "summary": "{result}"
+        },
+        "all": {
+          "label": "Todos estes",
+          "summary": "({tests})",
+          "join": "{left} e {right}"
+        },
+        "any": {
+          "label": "Qualquer um destes",
+          "summary": "({tests})",
+          "join": "{left} ou {right}"
+        },
+        "not": {
+          "label": "Não",
+          "summary": "não é verdade que {test}"
+        }
+      },
+      "Field": {
+        "branches": "Casos",
+        "test": "Se",
+        "tests": "Testes",
+        "blocks": "Fazer",
+        "else": "Senão",
+        "times": "Vezes",
+        "message": "Mensagem ao recusar",
+        "who": "Quem",
+        "change": "Alteração",
+        "amount": "Quantidade",
+        "pool": "Reserva",
+        "condition": "Condição",
+        "text": "Texto",
+        "number": "Número",
+        "stat": "Qual número",
+        "result": "Resultado",
+        "left": "Primeiro",
+        "operator": "Operação",
+        "right": "Segundo",
+        "actorType": "Tipo"
+      },
+      "Who": {
+        "self": "usuário",
+        "target": "alvo"
+      },
+      "PoolChange": {
+        "add": "ganhar",
+        "remove": "perder",
+        "set": "mudar para"
+      },
+      "ConditionChange": {
+        "add": "adicionar",
+        "remove": "remover"
+      },
+      "Stat": {
+        "strike": "dados de golpe",
+        "charge": "dados de carga",
+        "threat": "dados de ameaça",
+        "focus": "dados de foco",
+        "progress": "dados de progresso",
+        "focusMax": "máximo de dados de foco",
+        "difficulty": "dificuldade",
+        "defense": "defesa",
+        "wounds": "ferimentos",
+        "woundsMax": "máximo de ferimentos"
+      },
+      "RollNumber": {
+        "successes": "sucessos obtidos",
+        "wounds": "ferimentos causados",
+        "progress": "progresso obtido",
+        "strike": "dados de golpe ganhos",
+        "charge": "dados de carga ganhos"
+      },
+      "RollResult": {
+        "hit": "o golpe acertou",
+        "completed": "o objetivo foi concluído"
+      },
+      "Math": {
+        "add": "+",
+        "subtract": "−",
+        "multiply": "×"
+      },
+      "Compare": {
+        "equal": "=",
+        "notEqual": "≠",
+        "atLeast": "≥",
+        "atMost": "≤",
+        "more": ">",
+        "less": "<"
+      },
+      "Problem": {
+        "notAScript": "Isto não é um script.",
+        "unknownVersion": "Este script foi feito por outra versão do sistema.",
+        "unusedSlot": "Blocos aqui nunca seriam executados neste tipo de ação.",
+        "unknownType": "Esta versão do sistema não tem este bloco.",
+        "unknownField": "Esta versão do sistema não tem este campo.",
+        "missingField": "Falta um campo.",
+        "badShape": "Esta parte está danificada.",
+        "badChoice": "Escolha uma das opções.",
+        "badNumber": "Digite um número inteiro de -999 a 999.",
+        "badText": "Isto não é um texto.",
+        "textTooLong": "O texto tem mais de 500 caracteres.",
+        "emptyList": "Adicione pelo menos um item.",
+        "wrongSlot": "Este bloco não pode ser usado nesta parte do script.",
+        "wrongActionType": "Isto não se aplica a este tipo de ação.",
+        "tooDeep": "Blocos demais uns dentro dos outros.",
+        "tooLarge": "O script é grande demais."
+      },
+      "Result": {
+        "requirementNotMet": "Os requisitos desta ação não foram atendidos.",
+        "noTarget": "Esta ação precisa de um alvo.",
+        "tooManyRepeats": "O script desta ação repete vezes demais, então não foi aplicado.",
+        "tooManySteps": "O script desta ação tem passos demais, então não foi aplicado."
+      },
+      "Phrase": {
+        "nothing": "não fazer nada",
+        "sequence": "{left}; {right}",
+        "group": "({blocks})",
+        "branch": "se {test}: {blocks}",
+        "nextBranch": "senão, se {test}: {blocks}"
+      }
     }
   }
 }

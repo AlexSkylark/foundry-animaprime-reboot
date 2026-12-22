@@ -39,6 +39,219 @@
       "diseased": "Diseased",
       "immobilized": "Immobilized",
       "marked": "Marked"
+    },
+    "Script": {
+      "Slot": {
+        "requirements": {
+          "label": "Requirements",
+          "summary": "Before using the action: {blocks}"
+        },
+        "before": {
+          "label": "Before the roll",
+          "summary": "Before the roll: {blocks}"
+        },
+        "after": {
+          "label": "After the roll",
+          "summary": "After the roll: {blocks}"
+        }
+      },
+      "Block": {
+        "if": {
+          "label": "If … else",
+          "summary": "{branches}",
+          "else": "; otherwise: {else}"
+        },
+        "forEachTarget": {
+          "label": "For each target",
+          "summary": "for each target, {blocks}"
+        },
+        "repeat": {
+          "label": "Repeat",
+          "summary": "repeat (times: {times}): {blocks}"
+        },
+        "stop": {
+          "label": "Stop here",
+          "summary": "stop here"
+        },
+        "require": {
+          "label": "Require",
+          "summary": "require: {test}",
+          "message": ", or refuse with \"{message}\""
+        },
+        "changePool": {
+          "label": "Change a pool",
+          "summary": "the {who}'s {pool}: {change} {amount}"
+        },
+        "addDice": {
+          "label": "Add bonus dice",
+          "summary": "add bonus dice: {amount}"
+        },
+        "changeCondition": {
+          "label": "Change a condition",
+          "summary": "the {who}'s conditions: {change} {condition}"
+        },
+        "note": {
+          "label": "Show a note on the card",
+          "summary": "show a note",
+          "text": ": \"{text}\""
+        }
+      },
+      "Value": {
+        "number": {
+          "label": "Number",
+          "summary": "{number}"
+        },
+        "stat": {
+          "label": "A unit's number",
+          "summary": "the {who}'s {stat}"
+        },
+        "targetCount": {
+          "label": "Number of targets",
+          "summary": "number of targets"
+        },
+        "roll": {
+          "label": "Number from the roll",
+          "summary": "{result}"
+        },
+        "math": {
+          "label": "Calculation",
+          "summary": "({left} {operator} {right})"
+        }
+      },
+      "Test": {
+        "compare": {
+          "label": "Compare numbers",
+          "summary": "{left} {operator} {right}"
+        },
+        "hasCondition": {
+          "label": "Has a condition",
+          "summary": "the {who}'s conditions include {condition}"
+        },
+        "isType": {
+          "label": "Is a kind of unit",
+          "summary": "the {who} is of type {actorType}"
+        },
+        "roll": {
+          "label": "The roll succeeded",
+          "summary": "{result}"
+        },
+        "all": {
+          "label": "All of these",
+          "summary": "({tests})",
+          "join": "{left} and {right}"
+        },
+        "any": {
+          "label": "Any of these",
+          "summary": "({tests})",
+          "join": "{left} or {right}"
+        },
+        "not": {
+          "label": "Not",
+          "summary": "it is not true that {test}"
+        }
+      },
+      "Field": {
+        "branches": "Cases",
+        "test": "If",
+        "tests": "Tests",
+        "blocks": "Do",
+        "else": "Otherwise",
+        "times": "Times",
+        "message": "Message when refused",
+        "who": "Who",
+        "change": "Change",
+        "amount": "Amount",
+        "pool": "Pool",
+        "condition": "Condition",
+        "text": "Text",
+        "number": "Number",
+        "stat": "Which number",
+        "result": "Result",
+        "left": "First",
+        "operator": "Operation",
+        "right": "Second",
+        "actorType": "Type"
+      },
+      "Who": {
+        "self": "user",
+        "target": "target"
+      },
+      "PoolChange": {
+        "add": "gain",
+        "remove": "lose",
+        "set": "set to"
+      },
+      "ConditionChange": {
+        "add": "add",
+        "remove": "remove"
+      },
+      "Stat": {
+        "strike": "strike dice",
+        "charge": "charge dice",
+        "threat": "threat dice",
+        "focus": "focus dice",
+        "progress": "progress dice",
+        "focusMax": "maximum focus dice",
+        "difficulty": "difficulty",
+        "defense": "defense",
+        "wounds": "wounds",
+        "woundsMax": "maximum wounds"
+      },
+      "RollNumber": {
+        "successes": "successes rolled",
+        "wounds": "wounds caused",
+        "progress": "progress made",
+        "strike": "strike dice gained",
+        "charge": "charge dice gained"
+      },
+      "RollResult": {
+        "hit": "the strike hit",
+        "completed": "the goal was completed"
+      },
+      "Math": {
+        "add": "+",
+        "subtract": "−",
+        "multiply": "×"
+      },
+      "Compare": {
+        "equal": "=",
+        "notEqual": "≠",
+        "atLeast": "≥",
+        "atMost": "≤",
+        "more": ">",
+        "less": "<"
+      },
+      "Problem": {
+        "notAScript": "This is not a script.",
+        "unknownVersion": "This script was made by another version of the system.",
+        "unusedSlot": "Blocks here would never run on this type of action.",
+        "unknownType": "This version of the system does not have this block.",
+        "unknownField": "This version of the system does not have this field.",
+        "missingField": "A field is missing.",
+        "badShape": "This part is damaged.",
+        "badChoice": "Choose one of the options.",
+        "badNumber": "Enter a whole number from -999 to 999.",
+        "badText": "This is not a text.",
+        "textTooLong": "The text is longer than 500 characters.",
+        "emptyList": "Add at least one item.",
+        "wrongSlot": "This block cannot be used in this part of the script.",
+        "wrongActionType": "This does not apply to this type of action.",
+        "tooDeep": "Too many blocks inside one another.",
+        "tooLarge": "The script is too large."
+      },
+      "Result": {
+        "requirementNotMet": "The requirements of this action are not met.",
+        "noTarget": "This action needs a target.",
+        "tooManyRepeats": "This action's script repeats too many times, so it was not applied.",
+        "tooManySteps": "This action's script takes too many steps, so it was not applied."
+      },
+      "Phrase": {
+        "nothing": "do nothing",
+        "sequence": "{left}; {right}",
+        "group": "({blocks})",
+        "branch": "if {test}: {blocks}",
+        "nextBranch": "otherwise, if {test}: {blocks}"
+      }
     }
   }
 }

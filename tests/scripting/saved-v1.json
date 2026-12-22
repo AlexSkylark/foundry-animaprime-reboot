@@ -1,0 +1,489 @@
+[
+  {
+    "name": "Focus Mind",
+    "actionType": "power",
+    "script": {
+      "version": 1,
+      "requirements": [
+        {
+          "type": "require",
+          "test": {
+            "type": "compare",
+            "left": {
+              "type": "stat",
+              "who": "self",
+              "stat": "focus"
+            },
+            "operator": "less",
+            "right": {
+              "type": "stat",
+              "who": "self",
+              "stat": "focusMax"
+            }
+          },
+          "message": "Your Focus pool is already at full!"
+        }
+      ],
+      "before": [],
+      "after": [
+        {
+          "type": "changePool",
+          "who": "self",
+          "change": "set",
+          "amount": {
+            "type": "stat",
+            "who": "self",
+            "stat": "focusMax"
+          },
+          "pool": "focus"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Power Strike",
+    "actionType": "boost",
+    "script": {
+      "version": 1,
+      "requirements": [],
+      "before": [
+        {
+          "type": "forEachTarget",
+          "blocks": [
+            {
+              "type": "addDice",
+              "amount": {
+                "type": "number",
+                "number": 2
+              }
+            }
+          ]
+        }
+      ],
+      "after": []
+    }
+  },
+  {
+    "name": "Tactical Assist",
+    "actionType": "reaction",
+    "script": {
+      "version": 1,
+      "requirements": [
+        {
+          "type": "require",
+          "test": {
+            "type": "compare",
+            "left": {
+              "type": "targetCount"
+            },
+            "operator": "equal",
+            "right": {
+              "type": "number",
+              "number": 1
+            }
+          },
+          "message": "This ACTION needs a single target!"
+        },
+        {
+          "type": "require",
+          "test": {
+            "type": "compare",
+            "left": {
+              "type": "stat",
+              "who": "self",
+              "stat": "focus"
+            },
+            "operator": "more",
+            "right": {
+              "type": "number",
+              "number": 0
+            }
+          },
+          "message": "Not enough FOCUS dice to use this ACTION."
+        }
+      ],
+      "before": [],
+      "after": [
+        {
+          "type": "changePool",
+          "who": "self",
+          "change": "remove",
+          "amount": {
+            "type": "number",
+            "number": 1
+          },
+          "pool": "focus"
+        },
+        {
+          "type": "changeCondition",
+          "who": "target",
+          "change": "add",
+          "condition": "supported"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Every block, value and test, on a strike",
+    "actionType": "strike",
+    "script": {
+      "version": 1,
+      "requirements": [
+        {
+          "type": "require",
+          "test": {
+            "type": "compare",
+            "left": {
+              "type": "targetCount"
+            },
+            "operator": "atMost",
+            "right": {
+              "type": "number",
+              "number": 3
+            }
+          }
+        },
+        {
+          "type": "if",
+          "branches": [
+            {
+              "test": {
+                "type": "isType",
+                "who": "self",
+                "actorType": "goal"
+              },
+              "blocks": [
+                {
+                  "type": "require",
+                  "test": {
+                    "type": "not",
+                    "test": {
+                      "type": "hasCondition",
+                      "who": "self",
+                      "condition": "dazed"
+                    }
+                  },
+                  "message": "No"
+                }
+              ]
+            }
+          ],
+          "else": []
+        }
+      ],
+      "before": [
+        {
+          "type": "addDice",
+          "amount": {
+            "type": "math",
+            "left": {
+              "type": "stat",
+              "who": "self",
+              "stat": "focus"
+            },
+            "operator": "multiply",
+            "right": {
+              "type": "number",
+              "number": 2
+            }
+          }
+        },
+        {
+          "type": "repeat",
+          "times": {
+            "type": "number",
+            "number": 2
+          },
+          "blocks": [
+            {
+              "type": "changePool",
+              "who": "self",
+              "change": "remove",
+              "amount": {
+                "type": "number",
+                "number": 1
+              },
+              "pool": "charge"
+            }
+          ]
+        }
+      ],
+      "after": [
+        {
+          "type": "forEachTarget",
+          "blocks": [
+            {
+              "type": "if",
+              "branches": [
+                {
+                  "test": {
+                    "type": "all",
+                    "tests": [
+                      {
+                        "type": "roll",
+                        "result": "hit"
+                      },
+                      {
+                        "type": "any",
+                        "tests": [
+                          {
+                            "type": "hasCondition",
+                            "who": "target",
+                            "condition": "marked"
+                          },
+                          {
+                            "type": "compare",
+                            "left": {
+                              "type": "roll",
+                              "result": "wounds"
+                            },
+                            "operator": "more",
+                            "right": {
+                              "type": "number",
+                              "number": 1
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "blocks": [
+                    {
+                      "type": "changeCondition",
+                      "who": "target",
+                      "change": "remove",
+                      "condition": "marked"
+                    },
+                    {
+                      "type": "note",
+                      "text": "Struck"
+                    }
+                  ]
+                },
+                {
+                  "test": {
+                    "type": "compare",
+                    "left": {
+                      "type": "stat",
+                      "who": "target",
+                      "stat": "wounds"
+                    },
+                    "operator": "equal",
+                    "right": {
+                      "type": "stat",
+                      "who": "target",
+                      "stat": "woundsMax"
+                    }
+                  },
+                  "blocks": [
+                    {
+                      "type": "stop"
+                    }
+                  ]
+                }
+              ],
+              "else": [
+                {
+                  "type": "changePool",
+                  "who": "target",
+                  "change": "add",
+                  "amount": {
+                    "type": "roll",
+                    "result": "successes"
+                  },
+                  "pool": "threat"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "Every value and test outside a loop, for the user alone",
+    "actionType": "strike",
+    "script": {
+      "version": 1,
+      "requirements": [
+        {
+          "type": "require",
+          "test": {
+            "type": "any",
+            "tests": [
+              {
+                "type": "isType",
+                "who": "self",
+                "actorType": "character"
+              },
+              {
+                "type": "hasCondition",
+                "who": "self",
+                "condition": "marked"
+              }
+            ]
+          }
+        }
+      ],
+      "before": [
+        {
+          "type": "addDice",
+          "amount": {
+            "type": "math",
+            "left": {
+              "type": "targetCount"
+            },
+            "operator": "add",
+            "right": {
+              "type": "number",
+              "number": 1
+            }
+          }
+        },
+        {
+          "type": "repeat",
+          "times": {
+            "type": "stat",
+            "who": "self",
+            "stat": "focus"
+          },
+          "blocks": [
+            {
+              "type": "changePool",
+              "who": "self",
+              "change": "add",
+              "amount": {
+                "type": "number",
+                "number": 1
+              },
+              "pool": "charge"
+            }
+          ]
+        }
+      ],
+      "after": [
+        {
+          "type": "if",
+          "branches": [
+            {
+              "test": {
+                "type": "all",
+                "tests": [
+                  {
+                    "type": "not",
+                    "test": {
+                      "type": "hasCondition",
+                      "who": "self",
+                      "condition": "dazed"
+                    }
+                  },
+                  {
+                    "type": "any",
+                    "tests": [
+                      {
+                        "type": "isType",
+                        "who": "self",
+                        "actorType": "goal"
+                      },
+                      {
+                        "type": "compare",
+                        "left": {
+                          "type": "roll",
+                          "result": "successes"
+                        },
+                        "operator": "atMost",
+                        "right": {
+                          "type": "stat",
+                          "who": "self",
+                          "stat": "defense"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "roll",
+                    "result": "hit"
+                  }
+                ]
+              },
+              "blocks": [
+                {
+                  "type": "note",
+                  "text": "Struck"
+                }
+              ]
+            }
+          ],
+          "else": [
+            {
+              "type": "changeCondition",
+              "who": "self",
+              "change": "add",
+              "condition": "dazed"
+            }
+          ]
+        },
+        {
+          "type": "if",
+          "branches": [
+            {
+              "test": {
+                "type": "compare",
+                "left": {
+                  "type": "math",
+                  "left": {
+                    "type": "stat",
+                    "who": "self",
+                    "stat": "strike"
+                  },
+                  "operator": "subtract",
+                  "right": {
+                    "type": "number",
+                    "number": 1
+                  }
+                },
+                "operator": "more",
+                "right": {
+                  "type": "number",
+                  "number": 0
+                }
+              },
+              "blocks": []
+            }
+          ],
+          "else": []
+        },
+        {
+          "type": "if",
+          "branches": [
+            {
+              "test": {
+                "type": "not",
+                "test": {
+                  "type": "roll",
+                  "result": "hit"
+                }
+              },
+              "blocks": [
+                {
+                  "type": "stop"
+                }
+              ]
+            }
+          ],
+          "else": []
+        },
+        {
+          "type": "changePool",
+          "who": "self",
+          "change": "set",
+          "amount": {
+            "type": "roll",
+            "result": "wounds"
+          },
+          "pool": "focus"
+        }
+      ]
+    }
+  }
+]

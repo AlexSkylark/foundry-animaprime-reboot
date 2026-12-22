@@ -1,0 +1,46 @@
+/** Short ways to write scripts and contexts in tests. */
+export const n = (number) => ({ type: "number", number });
+export const stat = (who, name) => ({ type: "stat", who, stat: name });
+export const count = { type: "targetCount" };
+export const compare = (left, operator, right) => ({ type: "compare", left, operator, right });
+export const math = (left, operator, right) => ({ type: "math", left, operator, right });
+export const pool = (who, change, amount, name) => ({
+  type: "changePool",
+  who,
+  change,
+  amount: typeof amount === "number" ? n(amount) : amount,
+  pool: name,
+});
+export const condition = (who, change, id) => ({ type: "changeCondition", who, change, condition: id });
+export const forEach = (...blocks) => ({ type: "forEachTarget", blocks });
+export const repeat = (times, ...blocks) => ({
+  type: "repeat",
+  times: typeof times === "number" ? n(times) : times,
+  blocks,
+});
+export const when = (test, blocks, otherwise = []) => ({
+  type: "if",
+  branches: [{ test, blocks }],
+  else: otherwise,
+});
+export const always = compare(n(1), "equal", n(1));
+export const never = compare(n(1), "equal", n(2));
+export const script = (slots) => ({ version: 1, requirements: [], before: [], after: [], ...slots });
+
+export const unit = (id, system = {}, more = {}) => ({
+  id,
+  type: "character",
+  conditions: [],
+  ...more,
+  system: {
+    strikeDice: 3,
+    chargeDice: 3,
+    threatDice: 3,
+    actionDice: 1,
+    actionDiceMax: 2,
+    defense: 5,
+    health: { value: 1, max: 4 },
+    ...system,
+  },
+});
+export const context = (more = {}) => ({ self: unit("self"), targets: [unit("a"), unit("b")], ...more });
