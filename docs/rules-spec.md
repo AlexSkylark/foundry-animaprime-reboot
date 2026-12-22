@@ -172,7 +172,7 @@ Players see neither an enemy's **power scale** nor how strong *shielded* or *ung
 scale changed its result.
 
 **A hidden unit is not named to players** (owner, 2026-12-22; Q44). A card on which it acts or is aimed at calls it "Unknown"; the GM, and an owner of the unit, read the
-name. This holds for every unit whose token was hidden when the card was made, except characters (lead's reading), and it stays so after the unit is revealed. The name is
+name. This holds for every unit whose token was hidden when the card was made, except characters (confirmed by the owner), and it stays so after the unit is revealed. The name is
 not in the message at all. Known limit: the message names the token by its id, and from the console that id leads to the name in the player's own copy of the world.
 
 **A damage type the player changed** for a target is shown on the card, for that target (owner, 2026-12-22; Q43).
@@ -324,6 +324,6 @@ For the game's author. Each has a recommendation, or the owner's decision once t
 | Q41 | The luck roll of the proofs (*Roll Luck*). | It does not exist | **Decided 2026-12-22**, a new rule: one die, 1 to 3 negative, 4 to 6 positive, for events that come purely from chance (§2). Implemented. |
 | Q42 | May a unit use the supportive style on itself? | Not checked | **Decided 2026-12-22:** no. It is refused and nothing is spent. Any token of the same linked unit counts as itself. Implemented. |
 | Q43 | A player changes the damage type of a strike in the dialog. Do the others learn it? | Not shown | **Decided 2026-12-22:** yes, on the card. Implemented. |
-| Q44 | Does the card of a hidden enemy give its name? | Yes | **Decided 2026-12-22:** no, players read "Unknown" (§4). Implemented for every hidden unit but characters, hidden allies included (lead's reading). |
+| Q44 | Does the card of a hidden enemy give its name? | Yes | **Decided 2026-12-22:** no, players read "Unknown" (§4). Implemented for every hidden unit but characters, hidden allies included (confirmed by the owner, same day). |
 | Q45 | A roll at a hostile goal shows its progress dice one by one, while the goal itself shows a percentage. | Shown | **Decided 2026-12-22:** they stay visible. |
 | Q46 | May players see an enemy's power scale, and how strong *shielded* or *unguarded* is on it? | Not settled | **Decided 2026-12-22:** no, neither. For the sheets, the tracker and the dialogs (visual-identity G38). |
