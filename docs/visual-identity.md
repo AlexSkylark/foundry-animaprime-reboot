@@ -310,8 +310,8 @@ Sizes are those of the compact sheet, 1024 x 736, page 1. "Drawn" and "proposed"
 
 - **Enemies: no player sees a number of a hostile unit**, on any surface, tooltips and spoken names included: not its defense, wounds, threat, strike or charge dice, edge, guard, counter, the strength of a condition (*shielded* and
   *unguarded* too) or its power scale. Players get the words of G24 and the names of conditions; the GM sees everything. What is hidden is not sent to the template, not just made invisible. It goes by the side (rules-spec §4, §8).
-  The strike card is the exception and stays as WP-015 builds it: every die rolled, and that power scale changed a result. Not decided: that card also tells everyone the threat an enemy gains and how many dice its guard or
-  resistance removed, and the card of a condition tells the threat it gives (G38).
+  The strike card is the exception and stays as WP-015 builds it: every die rolled, and that power scale changed a result. Decided by the owner (2026-12-22): that card also goes on telling everyone the threat an enemy gains and how many dice its guard or
+  resistance removed, and the card of a condition goes on telling the threat it gives: they happened in the roll, in view of the table.
 - **Cut corners:** cut the layer that paints (a pseudo-element or an inner element), not the control itself; `clip-path` on a control also cuts off its `outline`,
   and with it the focus ring. The line is a second layer 1 px larger, not `border`, which does not follow the cut.
 - **Text grows.** No fixed height on anything with text; sizes in this section are minimums. Portuguese is up to 40% longer; widths given for Portuguese texts are measured with the shipped fonts, which reproduce the widths drawn in the proofs. Names wrap and are never shortened.
@@ -481,7 +481,7 @@ Signs in this table: ▲ strike, ◆ focus, ⬢ charge, ▼ threat. The most imp
 | G35 | Foundry's own sidebar, chat log and windows. The proof draws the whole chat log | Restyling them breaks with other modules and with each Foundry update | Style only what is ours: our windows (with the title bar as drawn, its buttons being Foundry's), our dialogs and our chat cards. Sidebar, message box and other windows stay Foundry's | ours |
 | G36 | Movement | Too much tires, none feels dead | Only short changes of colour, 120 ms, and a wound circle that fills in 200 ms. Nothing moves that must be read or waited for. With "reduce motion" on in the computer: none at all | ours |
 | G37 | More than two tabs | Notes, or a third group of cards, may come | They share the width; from the fourth on, or when a word does not fit, the diamonds go and the text is 18 px | ours |
-| G38 | Power scale | It doubles or halves strikes, and no proof shows it | "SCALE +1" as a label in the name header before the padlock, only when it is not 0. For enemies only the GM sees it, on sheet, tracker and dialog. The strike card goes on saying, to everyone, that scale changed a result (WP-015). Question: may players see an enemy's power scale, and how strong *shielded* or *unguarded* is on it? And may the chat go on telling the threat an enemy gains and the dice its guard or resistance removes? | ours |
+| G38 | Power scale | It doubles or halves strikes, and no proof shows it | "SCALE +1" as a label in the name header before the padlock, only when it is not 0. For enemies only the GM sees it, on sheet, tracker and dialog. The strike card goes on saying, to everyone, that scale changed a result (WP-015). Question: may players see an enemy's power scale, and how strong *shielded* or *unguarded* is on it? The chat cards go on telling the threat an enemy gains and the dice its guard or resistance removed (owner, 2026-12-22). | ours |
 
 ---
 
