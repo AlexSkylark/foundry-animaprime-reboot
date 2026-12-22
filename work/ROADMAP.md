@@ -95,8 +95,6 @@ unparsable `actionDiceMax`. Test with the anonymised shapes on Foundry's own `co
 `additionalEffect`, no `originalValues`/`system.img`/empty flags), keeping `_id`/`_key`. Add effective-defense and
 other derived getters the engine needs. Decide, with the owner if visible, the fate of `enableEdit` (UI state on the actor).
 
-Legacy *shielded* effects carry their own +2 defense change (`AnimaPrime.js:561-571`): strip it, or `effectiveDefense` counts it twice.
-
 **Accept:** unit tests for each `migrateData` on the surveyed shapes; compendia compile and open in v14; a legacy
 actor and item load with no validation errors (qa-tester).
 
@@ -113,11 +111,20 @@ queue and the validation helpers; no `game.socket` use.
 ### WP-014 · Action pipeline with reroll and commit
 **Lead** lead-engine → foundry-engineer, rules-engineer · **Depends** WP-010, 011, 013, 015 · **Spec** rules-spec §3–5, §7, §9; architecture §2
 
-`Item#use()` implementing steps 1–9 of architecture §2 for all seven action types and skill checks; gates (turn,
+The action pipeline, implementing steps 1–9 of architecture §2 for all seven action types and skill checks; gates (turn,
 boost, charge); reroll (spend through a query, replace faces on the pending message); commit query that recomputes and
 applies. The options step takes an injected `chooseOptions(context)` so the UI (WP-037) plugs in later; until then a
-minimal DialogV2. Read "For WP-014" in the WP-010 result first: wounds can be `Infinity` against defense 0, and the
+minimal DialogV2.
+
+`documents` may not import `net`, so the entry point lives in `src/net` (for example `net/use-action.mjs`), not on the Item
+class. Read `src/net/README.md` first: one request id per user intent, the message created with that id in the same
+`applyChanges` call as the updates, and no waiting for people or animations inside a handler. Read "For WP-014" in the WP-010 result first: wounds can be `Infinity` against defense 0, and the
 player may change the modifier and damage type per target.
+
+New rule from the owner (rules-spec §3): only *the* basic maneuver may use a style other than regular. It is marked by a field of its own on
+the maneuver model, set on one card in each basic pack; not by name, nor by `system.basic`. No sheet offers the field for editing,
+it is listed in `gmOnlyFields`, copies of the card keep it, and the card shows it to the reader. The rule goes in `src/rules/maneuver.mjs`,
+tested, and is enforced on the GM side: a style sent for any other maneuver is refused. Vehicles stay regular (Q28).
 
 **Accept:** from the console/placeholder UI, as GM and as a player, each action type resolves and applies exactly the
 legacy outcomes for a set of fixed faces; a player cannot alter a posted message (ADR-0008), a repeated commit changes nothing;
@@ -136,14 +143,17 @@ Note: a strike's `dice[]` lists every resisted die, where the legacy card showed
 ### WP-016 · Combat and Combatant documents
 **Lead** lead-engine → foundry-engineer · **Depends** WP-011, 013 · **Spec** rules-spec §6, §8
 
-Combat data model, registered for `base` too (turn state and acted order by combatant id, round; boost and reroll
+Combat data model, registered for `base` too (the `TurnState` record of `turn-order.mjs`, stored whole; round; boost and reroll
 bookkeeping; ADR-0008). `CONFIG.ActiveEffect.expiryAction = "delete"`. Combat class exposing the
-WP-011 transitions through queries; `_sortCombatants`; combat start/end pool resets; start-of-turn conditions (doomed,
+WP-011 transitions, with the queries that reach them in `src/net` (a player may act for a combatant whose actor they own,
+never for the Combat itself); `_sortCombatants`; combat start/end pool resets; start-of-turn conditions (doomed,
 DoT rolls with their own small chat card); looming goals on round end; joins and disposition changes; effect clean-up
 at combat end (expiry events, observed in V3).
 
-Read "For WP-016" and items F–G in the WP-011 result first (goals stay out of the list; `changeFaction` only on a real change).
-Define what happens when a combatant is deleted, above all during its own turn (Q21).
+Read "For WP-016" in the WP-020 result and F3 of its gate first: call `settle` after a combatant is hidden, deleted or changes side; read the
+acting unit through `actingId`; joining, falling, revival and reveal need no call. Goals stay out of the units.
+Check that the fight has begun before any transition: the module takes an empty record for a running round, and throws on null. Give `side`
+its two choices and "friendly" as initial value. A combatant deleted and added again gets a new id and could act twice: match by token.
 
 **Accept:** a scripted two-faction round runs in Foundry with correct state on every client; no initiative-range
 encoding anywhere; lifecycle work happens once with two GMs connected.
@@ -157,16 +167,15 @@ what v14 does natively (check first).
 
 **Accept:** creating each actor type yields the legacy defaults; no duplicate grants when two GMs are connected.
 
-### WP-018 · Action scripts v2
-**Lead** lead-engine → rules-engineer, foundry-engineer · **Depends** WP-002 (O5), WP-003, WP-014 · **ADR** 0005
+### WP-018 · Script blocks: format, interpreter, converter
+**Lead** lead-engine → rules-engineer · **Depends** WP-003 · **ADR** 0005
 
-Per the accepted form of ADR-0005: interpreter in `src/scripting` (pure, tested), integration at the validate /
-before / after points of the pipeline, converter for legacy scripts with a report of what it could not convert, the
-three shipped scripts converted in `packs-src`. WP-003 §4 catalogues the nine patterns to recognise; note that legacy never
-ran `before` for anything but strikes and achievements, so converting pattern S9 literally would double its effect.
+In `src/scripting`, pure: the block registry, validation of a stored script, the interpreter that turns a script and a context into
+intended changes, and the converter for legacy scripts with a report of what it could not convert. WP-003 §4 catalogues the nine
+patterns; legacy never ran `before` for anything but strikes and achievements, so converting pattern S9 literally would double its effect.
 
-**Accept:** Focus Mind, Tactical Assist and Power Strike behave as in the legacy system; no `Function`/`eval` unless
-the owner chose the JS alternative, in which case only GM-authored code runs and the lint exception is confined to one file.
+**Accept:** the nine surveyed patterns convert and give the legacy result; every block and limit tested; malformed scripts refused
+with a reason the editor can show; no `Function` or `eval`.
 
 ### WP-019 · Boosts and condition effects in the pipeline
 **Lead** lead-engine → rules-engineer, foundry-engineer · **Depends** WP-014, 016 · **Spec** rules-spec §6, §7, Q6
@@ -206,6 +215,14 @@ the WP-010 gate closed.
 The owner confirmed the general form on 2026-12-22. Weakened, faces 5, 5, 1 at equal scale: one success,
 and 1 threat (2 in the legacy system, which the owner calls a bug).
 
+### WP-022 · Scripts in the action pipeline
+**Lead** lead-engine → foundry-engineer · **Depends** WP-014, 018 · **ADR** 0005, 0008
+
+Script fields on the action models and in `gmOnlyFields`; the three slots wired into the pipeline; the three shipped cards converted in `packs-src`.
+
+**Accept:** Focus Mind, Tactical Assist and Power Strike behave as in the legacy system in Foundry; observed: a player cannot
+write a script field by update, creation or import, not even on an item they own.
+
 ---
 
 ## Phase 3 — Interface
@@ -232,6 +249,9 @@ condition chip, readout indicator. A dev-only gallery sheet to view them all.
 All content of the legacy sheet (legacy-analysis §8); parts split so a pool change re-renders only its counter; edit
 lock; item drag/drop and sort; generic roll.
 
+The lock (`enableEdit`), owner 2026-12-22: only the GM edits a character sheet, unless the GM releases it to the player.
+Locked is the default. Keep it as the GM's padlock on the actor, for characters and vehicles.
+
 ### WP-033 · Adversity, ally and vehicle sheets
 **Depends** WP-031 · Observer (compact) vs owner (full) views by prepared context, not by resizing the window.
 
@@ -239,8 +259,8 @@ lock; item drag/drop and sort; generic roll.
 **Depends** WP-031 · GM controls; players see percentage only for hostile goals (never the numbers in the DOM).
 
 ### WP-035 · Item sheets
-**Depends** WP-031 (WP-018 for the script editor) · Action sheet driven by the model's fields (`formGroup`), gain-table
-editor, skill/resistance sheets, `<code-mirror>` script editing in place.
+**Depends** WP-031 · Action sheet driven by the model's fields (`formGroup`), gain-table
+editor, skill/resistance sheets. Scripts are edited in the block editor of WP-042.
 
 ### WP-036 · Combat tracker
 **Depends** WP-016 · Subclass of the core tracker: queue, friendly (allies last) and hostile sections, take/cancel/end
@@ -253,7 +273,8 @@ players (Q24). So: no initiative value, roll or reset control anywhere in the
 tracker or its menus, and the two teams must be recognisable at a glance (not by colour alone).
 
 ### WP-037 · Roll dialogs
-**Depends** WP-014 · Skill difficulty; maneuver style with target hint; strike/achievement allocation as **one**
+**Depends** WP-014 · Skill difficulty; maneuver style with target hint (the marked basic maneuver only; any other maneuver rolls without
+asking); strike/achievement allocation as **one**
 dialog for all targets with a shared strike/focus budget (replaces the per-target windows and polling, D5).
 
 ### WP-038 · Chat cards
@@ -271,6 +292,32 @@ cost/SDL/targets as an explicit, visible, self-expiring state (D9) — design to
 ### WP-041 · Settings and localization completion
 **Depends** most of Phase 3 · Accent colour setting if the identity keeps one; sweep for unlocalized strings;
 pt-BR review pass by the owner.
+
+### WP-042 · Visual script editor
+**Lead** lead-interface → ui-engineer · **Depends** WP-018, 022, 031 · **ADR** 0005
+
+GM-only editor for script blocks: a palette and a nested list per slot, blocks added, moved, copied and removed by mouse and keyboard, fields drawn
+from the registry, errors shown on the block that has them, and a plain-language summary of the script ("Before the roll: for each target,
+add 2 bonus dice").
+
+**Accept:** the owner builds the Power Strike script without help; every surveyed pattern can be built; players find no way to open it; within budget.
+
+### WP-043 · Multi-language support
+**Lead** lead-interface → ui-engineer, chore-runner · **Depends** WP-015, WP-041; script summaries after WP-042
+
+Asked for by the owner on 2026-12-22. English and Brazilian Portuguese interface strings are already mandatory in every package. This package
+covers what that rule does not:
+
+- **Not card content.** Names and texts of cards, shipped ones included, stay as written (owner, 2026-12-22). Only the interface around them is
+  translated: labels, field names, action types, buttons.
+- **One table, several languages.** Each person sees the interface of chat cards, conditions and script summaries in their own language. Known gap: an applied condition stores its name in
+  the language of whoever applied it (V2).
+- **Adding a language** means adding one file and one manifest entry: `check:i18n` covers every file in `lang/`, reports what is
+  missing, and a short guide explains it to translators. Untranslated strings fall back to English.
+- Plurals, word order and longer texts: no sentence assembled from fragments; layouts hold with text about 40% longer.
+
+**Accept:** a GM in Portuguese and a player in English at the same table each see the whole interface in their language; a trial third
+language is added following only the guide.
 
 ---
 
@@ -294,6 +341,15 @@ The package id changed, so a legacy world no longer opens in the new system by i
 Settle the method with a small experiment first. WP-003 §6–7 also lists duplicated basic cards, images hosted on The
 Forge, and chat flags to drop. Then convert a copy of the owner's world end to end and document the
 steps for GMs.
+
+Converter rule for *shielded* (WP-012): on effects whose `statuses` include it, in actors and token deltas, remove changes to
+`system.defense` and keep the effect. The surveyed world has none, so use a made-up fixture. Once 14.371 has loaded
+such an effect, the change shows in both `changes` and `system.changes`: cover the form being read. The converter also reports every
+value it could not read, from the raw text, before Foundry loads the document: a boost whose `actionTypes` names no known type
+(it then allows nothing), words in `range`, and `targets` such as "3 targets" (unlimited in the legacy). Decided in WP-012: the
+schema has no way to say "allows nothing", and no surveyed card needs one.
+
+Legacy copies of the two basic maneuver cards must receive the marker that allows styles (rules-spec §3).
 
 **Accept:** the original world is never written to; the converted copy opens in v14 with every actor and item valid;
 what is not carried over is reported; the GM guide was followed literally by qa-tester.

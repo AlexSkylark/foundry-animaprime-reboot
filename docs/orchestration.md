@@ -17,6 +17,7 @@ The owner (AlexionStar, the game's author; Brazilian; address them in Brazilian 
 3. A **new visual identity**, based on proofs the owner will provide *after the project starts* → visual-identity.md.
 4. A **robust and efficient development structure**: a manager-of-managers model with agents on models suited to
    each task → §2.
+   Added 2026-12-22: **multi-language support** as a planned improvement → WP-043.
 5. This repository as the home of the new version, handed over with everything needed for the agents to continue.
 
 What "done" means for the project: every feature F1–F16 of legacy-analysis.md §2 exists in the reboot on Foundry v14,
@@ -112,8 +113,9 @@ Foundry behaviour asserted by an agent that cannot run Foundry.
 | Decision | Who |
 |---|---|
 | A game rule, or any item in rules-spec.md §10 | **Owner.** Bring the question with the legacy behaviour and a recommendation. |
+| A plain bug of the legacy system: a crash, a lock-up, a lost turn, a result that depends on an accident of the code | **Fix it**, with a test, and tell the owner (their standing instruction, 2026-12-22). If two reasonable rules are possible, it is a rule: ask. |
 | Visual identity; anything the proofs do not cover | **Owner**, via `lead-interface`'s gap list |
-| Script language (ADR-0005) | **Owner** — still `proposed`. The package id (ADR-0002) is decided: `animaprime-reboot` |
+| Package id (ADR-0002) and action scripts (ADR-0005) | **Owner** — both decided on 2026-12-22 |
 | Publishing: pushing, creating a remote or release, anything public | **Owner**, each time |
 | Dropping or changing a legacy feature | **Owner** |
 | Architecture, an ADR, raising a budget, adding a dependency | **You**, recorded as an ADR; tell the owner if it affects what they will see |
@@ -191,8 +193,8 @@ Raise these early; each unblocks packages. Ask in Portuguese, one topic per mess
 | O2 | **A copy of a legacy world** (the folder under `Data/worlds/`). | WP-003, WP-012, WP-053 | — |
 | O3 | **The visual proofs.** The owner said they come after the project starts. Ask for image files in a folder of the repo (suggest `docs/proofs/`), and what each one represents. | WP-030 and all styling | UI structure with provisional tokens |
 | O4 | ~~Package id.~~ Answered 2026-12-22: clean break, `animaprime-reboot` (ADR-0002). | — | — |
-| O5 | **Action scripts**: replace free-form JavaScript with the declarative format of ADR-0005 (recommended: closes a real privilege escalation), or keep JavaScript for GM-authored items only? | WP-018 | Scripted actions show text, do not auto-apply |
-| O6 | **Rule questions Q1–Q25** in rules-spec.md §10. Not urgent as a block; needed before the corresponding rule is considered final. Bring them in small groups with the legacy behaviour described in play terms. | Final form of WP-010, 014 | Port legacy behaviour, pinned by tests |
+| O5 | ~~Action scripts.~~ Answered 2026-12-22: visual blocks with control flow, GM only (ADR-0005). | — | — |
+| O6 | **Rule questions Q1–Q28** in rules-spec.md §10. Not urgent as a block; needed before the corresponding rule is considered final. Bring them in small groups with the legacy behaviour described in play terms. | Final form of WP-010, 014 | Port legacy behaviour, pinned by tests |
 | O7 | **Icon licence.** The 18 condition icons carried over look like game-icons.net (CC BY 3.0, attribution required). Confirm the source so the credit can be added to the README. | Release | — |
 | O8 | **Hosting**: a new GitHub repository for the reboot, or continue in the existing `foundryvtt-animaprime` one? Determines manifest and download URLs. | WP-052 | — |
 | O9 | **Permission to commit** accepted packages without asking each time (§7). | Your own efficiency | Ask each time |

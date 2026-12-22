@@ -64,12 +64,12 @@ One pipeline for every action type, replacing the legacy split between roller, c
 
 ## 3. Turn engine
 
-`rules/turn-order.mjs` is a pure state machine over
-`{ id, faction, isAlly, defeated, hidden, state: "idle" | "waiting" | "acted", actedOrder }[]` with transitions
-`start`, `takeTurn(id)`, `endTurn`, `cancelTurn`, `join(newcomer)`, `changeFaction(id, faction)`, `nextRound`, each returning the new list, the
-side-effects to perform (`startOfTurn(id)`, `roundEnded`) and, when the transition is not allowed, a `rejected` code. The Combat document persists that state in
-`combat.system`, keyed by combatant id, because players can write their own `combatant.system` (ADR-0008), and exposes
-the transitions; players reach them through queries; the tracker only renders it.
+`rules/turn-order.mjs` is a pure state machine. The record of the round, `{ side, acting, acted[], started[] }`, is stored whole
+in `combat.system`, which players cannot write (ADR-0008). Facts about the units, `{ id, faction, isAlly, defeated, hidden }[]`,
+are read from the documents at every call. The transitions `start`, `takeTurn`, `endTurn`, `cancelTurn`, `nextRound` and `settle` each
+return the new record, the effects to carry out (`startOfTurn`, `roundEnded`) and, when not allowed, a `rejected` code.
+Whose turn it is and who may go is always worked out from both, so nothing the GM does to a combatant can lock the fight.
+The Combat document exposes the transitions, players reach them through queries, and the tracker only renders.
 
 Start-of-turn conditions and looming goals hang off the Combat lifecycle callbacks, which Foundry runs once on one GM.
 
@@ -77,6 +77,7 @@ Start-of-turn conditions and looming goals hang off the Combat lifecycle callbac
 
 - Stored data is declared only in `src/data/*.mjs`. Field names are kept from the legacy system (ADR-0002) and old
   shapes are repaired in `migrateData`.
+- Repairs of old shapes are pure functions in `src/data/migrations.mjs`; the models only call them.
 - Derived values are getters on the model (`isDefeated`, `progressPercent`, `gainTable`), never stored.
 - Combat-time state lives in `Combat.system`, not in flags or initiative. Core creates combats and combatants without a
   type (`base`): register our models for `base` too.
@@ -121,6 +122,7 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 |---|---|---|
 | Unit | `src/rules/**` — every rule, every edge in rules-spec.md | Vitest, in `tests/rules/`. Required with every rules change. |
 | Unit | Script interpreter, data `migrateData` (pure parts) | Vitest |
+| Unit | `src/net/logic.mjs`: queue, repeat guard, grouping of updates | Vitest |
 | Smoke | System boots; one action of each type resolves; a full round of combat; migration of a legacy world | In a real Foundry v14, driven through the browser by `qa-tester` following `work/smoke-checklist.md` |
 | Review | Every work package | `code-reviewer`, against the package's acceptance criteria |
 

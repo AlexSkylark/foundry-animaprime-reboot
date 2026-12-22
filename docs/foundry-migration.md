@@ -136,6 +136,14 @@ user's client and resolves with its JSON-serialisable return value. `game.users.
   awaited normally.
 - A user may query themself, so a GM can use the same path as a player.
 - The sender needs the `QUERY_USER` permission; the Player role has it by default and the GM can take it away.
+- The query goes to **every window** the asked user has open; each runs the handler and the first answer wins.
+  `src/net/window.mjs` picks one window.
+- Always pass `timeout`. Without one, an asked user who disconnects leaves the asker waiting for ever (read in the server
+  code). If the asker's own connection drops, neither answer nor timeout arrives; `askGM` keeps its own deadline.
+- Queries that arrive while a client loads are held and delivered just before `ready` (read in the client source).
+- `foundry.documents.modifyBatch` writes several operations in one request, and the server checks all before writing any.
+  It does not reject when the server refuses (it returns fewer results), and it skips an invalid update but writes the
+  rest (read). `create` with `keepId: true` fails if the `_id` exists.
 
 This replaces the socket protocol, the `turnTakable` lock, the "Updating…" curtain and the `createChatMessage`
 appliers (D1, D5): the player awaits one call, the GM client validates and applies, the promise resolves when it is done.
@@ -209,8 +217,9 @@ text editor.
 The package id is `animaprime-reboot`, so a legacy world (bound to `animaprime`) does not open in this system by itself:
 it needs a conversion, always on a copy ([ADR-0002](adr/0002-system-id.md), WP-003, WP-053).
 
-- Actor/item data: `migrateData` in each model normalises old shapes on load (covered for every field found in the
-  extracted compendia; real world data may hold more — WP-012).
+- Actor/item data: `src/data/migrations.mjs` repairs every shape found in the extracted compendia and in a real world
+  (WP-003, WP-012). Migrations also run on partial updates, whose values may be update operators: convert only text and null.
+  One value is dropped on purpose: the older `dice.actionDiceMax`, until the owner says which maximum is right.
 - Read with 14.371's own `common` library (WP-003): cleaning casts numeric strings, clamps to `min` and replaces null in
   non-nullable fields without `migrateData`. `ActorDelta#system` is a raw `ObjectField`; the type model runs only on the
   merged actor. Flag values must be objects: any other value is cleaned to `{}`.

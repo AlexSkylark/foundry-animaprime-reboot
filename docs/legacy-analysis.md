@@ -78,8 +78,8 @@ Declared but unused, dropped in the reboot: `skills[]`, `resistances[]` (both ar
 Common action fields: `description`, `additionalEffect`, `cost` (charge dice), `basic`, `scriptValidations`,
 `scriptBeforeResolve`, `scriptAfterResolve`, `originalValues` (see D9).
 
-Data-quality problems the reboot's models normalise on load (`src/data/item-models.mjs`):
-numbers stored as strings (`"sdl": "3"`), `targets: "All"` for unlimited (found in a real world, not handled yet: WP-012), `cost: null`, the misspelt `aditionalEffect` coexisting with
+Data-quality problems the reboot's models normalise on load (`src/data/migrations.mjs`):
+numbers stored as strings (`"sdl": "3"`), `targets: "All"` for unlimited (found in a real world), `cost: null`, the misspelt `aditionalEffect` coexisting with
 `additionalEffect`, gain values stored as `"fail"`, `"-"` used as an empty placeholder, a stray `system.img`.
 
 ### 3.3 Compendia

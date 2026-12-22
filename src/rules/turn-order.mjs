@@ -1,216 +1,181 @@
 /**
- * The alternating-sides turn order, as a state machine over a plain list of combatants.
+ * The alternating-sides turn order, as a state machine.
  *
- * No transition mutates its input or throws. A transition that is not allowed now returns the list it was given and a
- * `rejected` code. `defeated` and `hidden` are facts the caller sets on the list between transitions. Conflict goals
- * are not units and must not be in the list.
+ * Two inputs are kept apart. The `TurnState` is the record of the round: plain JSON, changed only by the transitions
+ * here and stored whole. The `units` are facts the caller reads from its documents each time: who is in the fight, on
+ * which side, fallen or hidden. Whose turn it is and who may go is always worked out from both, so a unit that joins,
+ * leaves, falls, hides or changes side needs no transition of its own and cannot lock the fight.
  *
- * Lines marked "legacy" keep behaviour under which a unit can miss its turn, or nobody can act; each is pinned in
- * tests/rules/turn-order.test.mjs.
+ * No transition mutates its input or throws. One that is not allowed now returns the state it was given and a
+ * `rejected` code. Conflict goals are not units and must not be among them.
  *
  * @typedef {"friendly"|"hostile"} Faction
  *
- * @typedef {object} TurnCombatant
+ * @typedef {object} TurnUnit
  * @property {string} id
  * @property {Faction} faction
  * @property {boolean} isAlly
  * @property {boolean} defeated
  * @property {boolean} hidden
- * @property {"idle"|"waiting"|"acted"} state   waiting: may take the turn now. acted: has taken it this round.
- * @property {number|null} actedOrder   Position among the units that acted this round, null for the others. Only the
- *   order is meaningful, and values are spaced by TURN_SPACING.
+ *
+ * @typedef {object} TurnState
+ * @property {Faction} side        Whose go it is: the side of the acting unit, or the side that is choosing.
+ * @property {string|null} acting  The unit whose turn it is. Read it through `actingId`.
+ * @property {string[]} acted      Units that took a turn this round, in order, the acting one included.
+ * @property {string[]} started    Units whose start of turn was announced this round.
  *
  * @typedef {{ type: "startOfTurn", id: string } | { type: "roundEnded" }} TurnEffect
  *
  * @typedef {object} TurnResult
- * @property {TurnCombatant[]} combatants
- * @property {TurnEffect[]} effects   What the caller must carry out, in order.
- * @property {string|null} rejected   Why nothing changed, or null when the transition happened.
+ * @property {TurnState} turn        The state to store; the very object given when nothing changed.
+ * @property {TurnEffect[]} effects  What the caller must carry out, in order.
+ * @property {string|null} rejected  Why nothing changed, or null when the transition happened.
  */
 
-export const TURN_STATE = /** @type {const} */ ({ IDLE: "idle", WAITING: "waiting", ACTED: "acted" });
+const accept = (turn, ...effects) => ({ turn, effects, rejected: null });
+const reject = (turn, rejected) => ({ turn, effects: [], rejected });
 
-/** Gap between two turns in `actedOrder`, so that `changeFaction` can place a unit behind one that already acted. */
-const TURN_SPACING = 10;
+const opposite = (faction) => (faction === "friendly" ? "hostile" : "friendly");
+const canStillAct = (turn, unit) => !unit.hidden && !unit.defeated && !turn.acted.includes(unit.id);
 
-const accept = (combatants, ...effects) => ({ combatants, effects, rejected: null });
-const reject = (combatants, rejected) => ({ combatants, effects: [], rejected });
+/** The preferred side if it has a unit left to act, else the other if that has one, else null. */
+function sideToGo(turn, units, preferred) {
+  const able = units.filter((unit) => canStillAct(turn, unit));
+  return [preferred, opposite(preferred)].find((side) => able.some((unit) => unit.faction === side)) ?? null;
+}
 
-const idle = (unit) => ({ ...unit, state: TURN_STATE.IDLE, actedOrder: null });
-const waiting = (unit) => ({ ...unit, state: TURN_STATE.WAITING, actedOrder: null });
-const acted = (unit, actedOrder) => ({ ...unit, state: TURN_STATE.ACTED, actedOrder });
+const withGoTo = (turn, units, side) => ({ ...turn, acting: null, side: sideToGo(turn, units, side) ?? side });
 
-const isWaiting = (unit) => !unit.hidden && unit.state === TURN_STATE.WAITING;
-const hasActed = (unit) => !unit.hidden && unit.state === TURN_STATE.ACTED;
-const isPending = (unit) => !unit.hidden && unit.state !== TURN_STATE.ACTED;
-const canStillAct = (unit) => isPending(unit) && !unit.defeated;
+const openRound = (units) => withGoTo({ acted: [], started: [] }, units, "friendly");
 
-/** The unit that took the most recent turn. Equal orders need a hidden unit to reappear; the greater id then wins. */
-function lastToAct(combatants) {
-  let last = null;
-  for (const unit of combatants) {
-    if (!hasActed(unit)) continue;
-    const difference = last ? unit.actedOrder - last.actedOrder : 1;
-    if (difference > 0 || (difference === 0 && unit.id > last.id)) last = unit;
-  }
-  return last;
+/** The state with the turn of a unit that was hidden or left the fight ended, and `side` following the acting unit. */
+function settled(turn, units) {
+  if (turn.acting === null) return turn;
+  const unit = units.find((u) => u.id === turn.acting);
+  const side = unit?.faction ?? turn.side;
+  if (!unit || unit.hidden) return withGoTo(turn, units, opposite(side));
+  return side === turn.side ? turn : { ...turn, side };
 }
 
 /**
- * Friendlies may go, hostiles may not.
- * Legacy: defeated units are offered the turn too, and hidden units keep the state they had.
+ * @param {TurnState} turn
+ * @param {TurnUnit[]} units
+ * @returns {string|null} the unit whose turn it is, or null when there is none
  */
-function openRound(combatants) {
-  return combatants.map((unit) => {
-    if (unit.hidden) return unit;
-    return unit.faction === "friendly" ? waiting(unit) : idle(unit);
-  });
+export function actingId(turn, units) {
+  return settled(turn, units).acting;
 }
 
 /**
- * @param {TurnCombatant[]} combatants
- * @returns {string|null} id of the unit whose turn it is, or null while a side is choosing who goes
+ * @param {TurnState} turn
+ * @param {TurnUnit[]} units
+ * @returns {Faction|null} the side that has to choose who goes. Null during a turn, and also when nobody is left to
+ *   act: then `endTurn` closes the round.
  */
-export function actingId(combatants) {
-  return combatants.some(isWaiting) ? null : (lastToAct(combatants)?.id ?? null);
+export function choosingSide(turn, units) {
+  const now = settled(turn, units);
+  return now.acting === null ? sideToGo(now, units, now.side) : null;
 }
 
 /**
- * @param {TurnCombatant[]} combatants
+ * @param {TurnState} turn
+ * @param {TurnUnit[]} units
  * @param {string} id
- * @returns {null | "unknownCombatant" | "hidden" | "defeated" | "alreadyActed" | "turnInProgress" | "noSideChoosing" |
- *   "wrongSide" | "notOffered" | "allyTooEarly"} why the unit may not take the turn now, or null when it may.
- *   notOffered: its side is choosing, but it was not eligible when the side's go began.
+ * @returns {null | "unknownCombatant" | "hidden" | "defeated" | "alreadyActed" | "turnInProgress" | "wrongSide" |
+ *   "allyTooEarly"} why the unit may not take the turn now, or null when it may
  */
-export function takeTurnBlocker(combatants, id) {
-  const unit = combatants.find((c) => c.id === id);
+export function takeTurnBlocker(turn, units, id) {
+  const unit = units.find((u) => u.id === id);
   if (!unit) return "unknownCombatant";
   if (unit.hidden) return "hidden";
   if (unit.defeated) return "defeated";
-  if (unit.state === TURN_STATE.ACTED) return "alreadyActed";
-
-  const choosing = combatants.filter(isWaiting);
-  if (unit.state !== TURN_STATE.WAITING) {
-    if (!choosing.length) return lastToAct(combatants) ? "turnInProgress" : "noSideChoosing";
-    return choosing.some((c) => c.faction === unit.faction) ? "notOffered" : "wrongSide";
-  }
-  // Legacy: a defeated unit that is waiting holds the allies back too.
-  if (unit.isAlly && choosing.some((c) => c.faction === "friendly" && !c.isAlly)) return "allyTooEarly";
-  return null;
+  if (turn.acted.includes(id)) return "alreadyActed";
+  if (actingId(turn, units) !== null) return "turnInProgress";
+  if (unit.faction !== choosingSide(turn, units)) return "wrongSide";
+  const goesBeforeAllies = (u) => !u.isAlly && u.faction === unit.faction && canStillAct(turn, u);
+  return unit.isAlly && units.some(goesBeforeAllies) ? "allyTooEarly" : null;
 }
 
 /**
- * Begins the first round. Every combatant must be idle.
- * @param {TurnCombatant[]} combatants
+ * Begins the first round. The friendly side opens, or the hostile side when no friendly can act.
+ * @param {TurnUnit[]} units
  * @returns {TurnResult}
  */
-export function start(combatants) {
-  return accept(openRound(combatants));
+export function start(units) {
+  return accept(openRound(units));
 }
 
 /**
  * Ends the round, whoever has or has not acted, and begins the next.
- * @param {TurnCombatant[]} combatants
+ * @param {TurnUnit[]} units
  * @returns {TurnResult}
  */
-export function nextRound(combatants) {
-  return accept(openRound(combatants), { type: "roundEnded" });
+export function nextRound(units) {
+  return accept(openRound(units), { type: "roundEnded" });
 }
 
 /**
- * @param {TurnCombatant[]} combatants
+ * Records that the acting unit was hidden or deleted, or changed side. Call it after such a change and store the
+ * result if it is a new object. Missing the call locks nothing, but a unit hidden during its turn and revealed again
+ * would get that turn back.
+ * @param {TurnState} turn
+ * @param {TurnUnit[]} units   As they are after the change.
+ * @returns {TurnResult}
+ */
+export function settle(turn, units) {
+  return accept(settled(turn, units));
+}
+
+/**
+ * The start of a unit's turn is announced once per round, however often the turn is taken and cancelled.
+ * @param {TurnState} turn
+ * @param {TurnUnit[]} units
  * @param {string} id
  * @returns {TurnResult} rejected with a `takeTurnBlocker()` code
  */
-export function takeTurn(combatants, id) {
-  const blocker = takeTurnBlocker(combatants, id);
-  if (blocker) return reject(combatants, blocker);
+export function takeTurn(turn, units, id) {
+  const blocker = takeTurnBlocker(turn, units, id);
+  if (blocker) return reject(turn, blocker);
 
-  const last = lastToAct(combatants);
-  const order = last ? last.actedOrder + TURN_SPACING : 0;
-  return accept(
-    combatants.map((unit) => (unit.id === id ? acted(unit, order) : isPending(unit) ? idle(unit) : unit)),
-    { type: "startOfTurn", id },
-  );
+  const { faction } = units.find((u) => u.id === id);
+  const taken = { ...turn, side: faction, acting: id, acted: [...turn.acted, id] };
+  if (turn.started.includes(id)) return accept(taken);
+  return accept({ ...taken, started: [...turn.started, id] }, { type: "startOfTurn", id });
 }
 
 /**
  * Ends the current turn: the other side goes if it has a unit left to act, otherwise the same side goes again. When no
  * unit is left to act, the round ends and the next one begins.
- * @param {TurnCombatant[]} combatants
- * @returns {TurnResult} rejected with "sideStillChoosing" or "noTurnToEnd"
+ * @param {TurnState} turn
+ * @param {TurnUnit[]} units
+ * @returns {TurnResult} rejected with "sideStillChoosing"
  */
-export function endTurn(combatants) {
-  if (combatants.some(isWaiting)) return reject(combatants, "sideStillChoosing");
-  const remaining = combatants.filter(canStillAct);
-  if (!remaining.length) return nextRound(combatants);
-  const last = lastToAct(combatants);
-  if (!last) return reject(combatants, "noTurnToEnd");
-
-  const others = remaining.filter((unit) => unit.faction !== last.faction);
-  const next = new Set(others.length ? others : remaining);
-  return accept(combatants.map((unit) => (next.has(unit) ? waiting(unit) : unit)));
+export function endTurn(turn, units) {
+  const now = settled(turn, units);
+  if (sideToGo(now, units, now.side) === null) return nextRound(units);
+  if (now.acting === null) return reject(turn, "sideStillChoosing");
+  return accept(withGoTo(now, units, opposite(now.side)));
 }
 
 /**
  * Takes back one step of the round. During a turn, the unit has not acted after all and its side chooses again. While
- * a side is choosing, the turn that ended last is resumed; that is not a new start of turn. A new round cannot be taken
- * back. The caller disarms any active boost.
- * @param {TurnCombatant[]} combatants
+ * a side is choosing, the turn that ended last is resumed, hidden units aside. A new round cannot be taken back. The
+ * caller disarms any active boost.
+ * @param {TurnState} turn
+ * @param {TurnUnit[]} units
  * @returns {TurnResult} rejected with "noTurnToCancel"
  */
-export function cancelTurn(combatants) {
-  const last = lastToAct(combatants);
-  if (!last) return reject(combatants, "noTurnToCancel");
-  if (combatants.some(isWaiting)) return accept(combatants.map((unit) => (isPending(unit) ? idle(unit) : unit)));
+export function cancelTurn(turn, units) {
+  const now = settled(turn, units);
+  if (now.acting !== null) {
+    const acted = now.acted.filter((id) => id !== now.acting);
+    return accept(withGoTo({ ...now, acted }, units, now.side));
+  }
 
-  // Legacy: units that `changeFaction` placed right before this one go back to waiting with it.
-  const wasPlacedJustBefore = (unit) =>
-    hasActed(unit) &&
-    unit.actedOrder % TURN_SPACING !== 0 &&
-    unit.actedOrder < last.actedOrder &&
-    unit.actedOrder > last.actedOrder - TURN_SPACING;
-  return accept(
-    combatants.map((unit) => {
-      const choosesAgain = canStillAct(unit) && unit.faction === last.faction;
-      return unit === last || choosesAgain || wasPlacedJustBefore(unit) ? waiting(unit) : unit;
-    }),
-  );
-}
-
-/**
- * Adds a unit during the round. It may go at once if its side is choosing, otherwise when its side's next go comes.
- * @param {TurnCombatant[]} combatants
- * @param {Omit<TurnCombatant, "state"|"actedOrder">} newcomer
- * @returns {TurnResult} rejected with "alreadyInCombat"
- */
-export function join(combatants, newcomer) {
-  if (combatants.some((unit) => unit.id === newcomer.id)) return reject(combatants, "alreadyInCombat");
-  const sideIsChoosing = combatants.some((unit) => isWaiting(unit) && unit.faction === newcomer.faction);
-  return accept([...combatants, sideIsChoosing ? waiting(newcomer) : idle(newcomer)]);
-}
-
-/**
- * Moves a unit to a side. One that has acted stays that way; any other takes the state of its new side. Call it once
- * per actual change of side: the unit is placed anew even if `faction` is the side it is already on.
- * @param {TurnCombatant[]} combatants
- * @param {string} id
- * @param {Faction} faction
- * @returns {TurnResult} rejected with "unknownCombatant"
- */
-export function changeFaction(combatants, id, faction) {
-  const unit = combatants.find((c) => c.id === id);
-  if (!unit) return reject(combatants, "unknownCombatant");
-  const moved = { ...unit, faction };
-  const settle = (result) => accept(combatants.map((c) => (c === unit ? result : c)));
-  if (unit.state === TURN_STATE.ACTED) return settle(moved);
-
-  const side = combatants.filter((c) => c !== unit && !c.hidden && c.faction === faction);
-  const pending = side.filter(isPending);
-  if (pending.length) return settle(pending.every(isWaiting) ? waiting(moved) : idle(moved));
-
-  // Legacy: when the new side has nobody left to act, the unit counts as having acted, right behind that side's last
-  // turn. If that was the turn in progress, it is now this unit's.
-  const orders = side.map((c) => c.actedOrder);
-  return settle(acted(moved, Math.max(unit.hidden ? 0 : 1, ...orders) + 1));
+  const inFight = (id) => units.find((unit) => unit.id === id && !unit.hidden);
+  const acting = now.acted.findLast(inFight);
+  if (!acting) return reject(turn, "noTurnToCancel");
+  // Moved to the end, past hidden units, so that `acted` stays in the order in which turns ended.
+  const acted = [...now.acted.filter((id) => id !== acting), acting];
+  return accept({ ...now, side: inFight(acting).faction, acting, acted });
 }

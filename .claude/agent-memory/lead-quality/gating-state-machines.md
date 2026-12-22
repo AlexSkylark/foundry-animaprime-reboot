@@ -14,3 +14,7 @@ skipped every dead end without asserting its cause and never deleted a combatant
 **How to apply:** read a generated test's skip conditions as claims, loosen them in a scratch copy and count what they
 hide; check that every everyday GM action (delete, hide, defeat, change side) is among the operations. See also
 [[gating-pure-rules]].
+
+Write the spec's text as a machine that keeps its own history, even if the code derives everything from current facts:
+in WP-020 that was the only check that found a difference (who chooses after a side loses and regains its last unit).
+Keep an own ledger of who acted, taken from the reported results, never from the module's state.

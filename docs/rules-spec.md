@@ -36,6 +36,10 @@ Goals have `progressDice` against `difficulty` in the role threat plays against 
 - Notation `"<N>d"`. Pool = N, **+2** reckless style, **+1** quickened, **+1** supported.
 - Each die is looked up in the action's gain table (`r1`…`r6` → fail / strike / charge). There is no 3+ rule here.
 - Owner gains the tallied strike and charge dice. Cost is paid when the maneuver is rolled.
+- **Only the basic maneuver has styles** (owner, 2026-12-22; a rule the legacy never implemented). Specialized maneuver cards are
+  always *regular*: the choice of style is what keeps the basic maneuver worth using next to them. The system marks that card
+  specifically: one maneuver in each basic pack (*Basic Maneuver*, *Offensive Maneuvers*) carries its own marker. Neither the
+  card's name nor the general `system.basic` flag decides it. ⬜ WP-014. Vehicles do not choose styles, not even with their marked card (Q28).
 - **Styles** (characters only; everyone else always uses *regular*):
 
 | Style | Effect | Target required |
@@ -149,24 +153,29 @@ All temporary effects are removed when combat ends.
 
 ## 8. Turn structure ✅ `turn-order.mjs` and readouts ✅ `readouts.mjs`
 
-The state machine is described in [legacy-analysis.md §4](legacy-analysis.md#4-turn-order-f3). As rules:
+The legacy version is described in [legacy-analysis.md §4](legacy-analysis.md#4-turn-order-f3); the owner's decisions
+Q18–Q22 replace parts of it. A unit **can still act** if it has not taken a turn this round and is neither defeated nor hidden.
 
-1. The friendly side opens each round (Q19).
-2. When a side's go begins, its units that have not acted this round and are not defeated may take the turn; one of
-   them does. An **ally** may only once no other friendly is waiting. When a round opens, defeated friendlies count as
-   waiting too (Q18).
-3. After a turn the other side goes if it has a unit left to act; otherwise the same side goes again.
-4. When no unit is left to act, the round ends. Looming goals lose one turn; at 0 they expire.
-5. Hidden combatants do not take part and keep the state they had when hidden (Q21).
-6. **Cancel** during a turn: the unit has not acted and its side chooses again. If units changed to a finished side since
-   that turn was taken, they are offered the turn too, so both sides can be choosing (Q20). Cancel while a side is choosing: the
-   turn that ended last resumes. The opening of a round cannot be taken back. Start-of-turn effects stay (Q22).
-7. A unit **joining** may go at once if its side is choosing, otherwise at its side's next go.
-8. A unit **changing side** keeps "has acted". Otherwise it may go at once if every unit of its new side that has not
-   acted is waiting, and at that side's next go if one is not; fallen units count here. If all of the new side has
-   acted, the unit counts as having acted too (Q20).
-9. When a combatant is **removed**, or the acting unit is hidden, the turn belongs to whoever acted before it; if nobody
-   did, no one can act until the next round (Q21).
+1. The friendly side opens each round. If no friendly can act, the hostile side does (Q19).
+2. When a side chooses, any of its units that can still act may take the turn; one of them does. An **ally** may only
+   once no other friendly can still act (Q18, Q24).
+3. After a turn the other side goes if it has a unit that can still act; otherwise the same side goes again. A side with
+   only fallen units is passed over (Q18).
+4. When no unit can still act, ending the turn ends the round. Looming goals lose one turn; at 0 they expire.
+5. Joining, falling, being revived, hidden, revealed or removed, and changing side take effect at once, without
+   interrupting another unit's turn. A unit that comes to the choosing side and can still act may go right away; on the other side
+   it waits for that side's next go. If nobody on the choosing side can act any more, the other side stands in and
+   chooses, until the first side has somebody who can act again. If nobody at all can, the round is ended by hand with End
+   Turn (Q27).
+6. A unit that **changes side** before acting still acts this round, on its new side; one that has acted does not act
+   again (Q20). If it changes side during its own turn, the side opposite its new one goes next.
+7. **Hiding or removing the acting unit** ends its turn, and rule 3 follows. Revealing it does not give the turn back. A
+   unit hidden after acting acts again from the next round on, like any other (Q21). A unit that falls during its own
+   turn keeps the turn until it is ended.
+8. **Cancel** during a turn: the unit has not acted and its side chooses again. Cancel while a side is choosing: the
+   turn that ended last resumes, hidden units aside. The opening of a round cannot be taken back.
+9. Start-of-turn conditions (doomed, poisoned, burning, bleeding) apply once per unit and round, however often its turn
+   is taken and cancelled (Q22).
 
 What players see of **hostile** units is a coarse readout, not numbers:
 
@@ -205,11 +214,14 @@ For the game's author. Each has a recommendation, or the owner's decision once t
 | Q15 | Resistance on a target of higher power scale. | The strike fails with an error | **Decided 2026-12-22:** remove the resisted dice, then scale. Implemented. |
 | Q16 | Should the threat cap shrink when a higher-scale target takes ability successes away? | Yes | **Decided 2026-12-22:** the cap does not shrink; it counts the ability dice rolled. Implemented. |
 | Q17 | Should a minus in the roll notation ("3d-1") cost a success? | The minus is ignored | Keep ignoring it; no known card uses one. |
-| Q18 | May an ally act when every character is down? Is a side with only fallen units passed over? | Nobody can act; the fight locks | Yes to both. |
-| Q19 | Who opens a round when no friendly is in the fight? | Nobody; the fight never starts, and a friendly who joins it cannot act before the next round | The hostile side. |
-| Q20 | A vehicle changes side before acting, and its new side has already finished. Does it still act this round? | It loses its turn, or takes over the turn in progress | It acts, on its new side. |
-| Q21 | Does a unit hidden after acting and revealed in the next round act in it? Does hiding or deleting the acting unit end its turn? | It misses that round. The previous unit gets the turn back, and if there is none the fight locks until the next round; deleting the only unit still to go does the same. A unit hidden while waiting and revealed during a turn stops that turn | Yes to both. |
-| Q22 | Taking a turn, cancelling and retaking it applies doomed, poisoned, burning and bleeding twice. | As stated | Apply them once per round. |
+| Q18 | May an ally act when every character is down? Is a side with only fallen units passed over? | Nobody can act; the fight locks | **Decided 2026-12-22:** yes to both. Implemented. |
+| Q19 | Who opens a round when no friendly is in the fight? | Nobody; the fight never starts, and a friendly who joins it cannot act before the next round | **Decided 2026-12-22:** the hostile side opens. Implemented. |
+| Q20 | A vehicle changes side before acting, and its new side has already finished. Does it still act this round? | It loses its turn, or takes over the turn in progress | **Decided 2026-12-22:** it still acts this round, on its new side. Implemented. |
+| Q21 | Does a unit hidden after acting and revealed in the next round act in it? Does hiding or deleting the acting unit end its turn? | It misses that round. The previous unit gets the turn back, and if there is none the fight locks until the next round; deleting the only unit still to go does the same. A unit hidden while waiting and revealed during a turn stops that turn | **Decided 2026-12-22:** yes to both: a revealed unit acts normally, and hiding or deleting the acting unit ends its turn; the fight goes on. Implemented. |
+| Q22 | Taking a turn, cancelling and retaking it applies doomed, poisoned, burning and bleeding twice. | As stated | **Decided 2026-12-22:** once per round. Implemented. |
 | Q23 | Should a goal be able to resist achievements with a resistance item, as units resist strikes? | A resistance whose name occurs in "physical" removes dice; no goal sheet shows such an item | No (implemented, provisional). |
 | Q24 | Must an ally wait until every character of its team has acted? The owner describes the order within a team as free. | Yes: an ally gets the turn only when no other friendly is waiting | **Decided 2026-12-22:** yes; allies and helping NPCs act only after the human players. Implemented. |
 | Q25 | On a target of much higher power scale, may a strike that keeps a success cause no threat? Two steps below, the cap can round down to 0: 2 ability and 2 strike dice, all successes, no hit. | Yes, 0 threat | Ask; stays as is. |
+| Q26 | A unit changes side during its own turn. Which side goes next? And if that turn is cancelled, which side chooses again? | The side opposite its *new* one; on cancel, its new side | Told to the owner 2026-12-22, who left it as is. |
+| Q27 | The last unit able to act falls, is hidden or removed while its side chooses. Does the round end by itself? | The fight locked | It ends when someone presses End Turn, so a wrong click can be undone (implemented). |
+| Q28 | The vehicles' basic maneuver is marked too. May a vehicle choose a style with it? | No: only characters choose styles | **Decided 2026-12-22:** no, characters only. |

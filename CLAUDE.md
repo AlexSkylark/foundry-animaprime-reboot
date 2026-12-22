@@ -48,7 +48,8 @@ Windows machine; Git Bash and PowerShell are both available. Node 24.
    v10–v12: check `docs/foundry-migration.md` or the v14 API docs before writing an API call.
 2. **Rules live in `src/rules`**, pure and tested. Nowhere else computes a game outcome.
 3. **Port legacy behaviour faithfully.** Do not fix a rule that looks wrong: pin it with a test and raise it
-   (`docs/rules-spec.md` §10). Only the owner decides rules.
+   (`docs/rules-spec.md` §10). Only the owner decides rules. Plain bugs are
+   different: the owner wants every one found fixed (2026-12-22). See `docs/orchestration.md` §5 for telling them apart.
 4. **Game results are applied on the GM client through a query that recomputes them** (ADR-0004). Never from a chat or render hook.
 5. **Chat messages and flags hold ids and outcomes, never document snapshots.**
 6. **Every user-visible string is localized** in both `lang/en.json` and `lang/pt-BR.json`.
