@@ -1,0 +1,65 @@
+/** What an action or a turn did to units, as what `applyChanges` writes. GM's client only. */
+import { SYSTEM_ID } from "../config/constants.mjs";
+import { fightsOf, unitOfCombatant } from "../documents/units.mjs";
+import { POOL_PATHS } from "./pools.mjs";
+
+/**
+ * @param {import("./ledger.mjs").BeingChange[]} changes
+ * @param {import("../documents/units.mjs").Unit[]} units  All those of the action.
+ * @returns {{ changes: { document: Document, update: object }[], others: object[] }}  For `applyChanges`.
+ */
+export function writesFor(changes, units) {
+  const byId = new Map(units.map((unit) => [unit.id, unit]));
+  const writes = { changes: [], others: [] };
+  for (const { id, pools, ended, given = [], raised } of changes) {
+    const unit = byId.get(id);
+    const { actor } = unit;
+    const update = Object.fromEntries(
+      Object.entries(pools).map(([pool, value]) => [`system.${POOL_PATHS[pool]}`, value]),
+    );
+    if (Object.keys(update).length) writes.changes.push({ document: actor, update });
+    endConditions(actor, raised ? [...ended, CONFIG.specialStatusEffects.DEFEATED] : ended, writes);
+    if (raised) unmark(unit, writes);
+    if (given.length) {
+      const data = given.map(effectOf);
+      writes.others.push({ action: "create", documentName: "ActiveEffect", parent: actor, data });
+    }
+  }
+  return writes;
+}
+
+/** The GM's defeat mark goes from every combatant of a unit that a card brings back. */
+function unmark(unit, writes) {
+  for (const { combatants } of fightsOf(unit))
+    for (const combatant of combatants)
+      if (combatant.defeated && unitOfCombatant(combatant)?.id === unit.id)
+        writes.changes.push({ document: combatant, update: { defeated: false } });
+}
+
+/**
+ * An effect as Foundry makes it for a click in its menu (`ActiveEffect.fromStatusEffect`, which has to be waited for). It
+ * lasts until something ends it.
+ */
+function effectOf({ id, strength }) {
+  const { name, img } = CONFIG.statusEffects[id];
+  return {
+    ...{ name: game.i18n.localize(name), img, statuses: [id] },
+    showIcon: CONST.ACTIVE_EFFECT_SHOW_ICON.ALWAYS,
+    ...(strength && { flags: { [SYSTEM_ID]: { strength } } }),
+  };
+}
+
+/**
+ * An effect ends with the last condition it gives. One that comes with an item is part of that item and stays, as do
+ * effects that are switched off.
+ */
+function endConditions(actor, ended, writes) {
+  const ids = [];
+  for (const effect of actor.effects) {
+    if (!effect.active || !ended.some((id) => effect.statuses.has(id))) continue;
+    const statuses = [...effect.statuses].filter((id) => !ended.includes(id));
+    if (statuses.length) writes.changes.push({ document: effect, update: { statuses } });
+    else ids.push(effect.id);
+  }
+  if (ids.length) writes.others.push({ action: "delete", documentName: "ActiveEffect", parent: actor, ids });
+}

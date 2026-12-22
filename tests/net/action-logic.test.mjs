@@ -569,6 +569,7 @@ describe("commit", () => {
     const { roll } = prepareSkillCheck({ owner: hero, skill: null, difficulty: 3 });
     expect(commitCard(waiting(roll.finish([[1, 1]]), hero, []))).toEqual({
       system: { state: "committed" },
+      forGM: [],
       changes: [],
       notices: [],
     });

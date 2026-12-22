@@ -1,0 +1,485 @@
+/*
+ * The back office: the windows in which the Gamemaster makes things (docs/visual-identity.md, G31). Quieter than the sheets,
+ * of the same family: flat paper, white fields with straight lines, the colour of a type only as a thin band.
+ * `.office` is for the window and what stands in it, for the script editor too; `.item-` is for the windows of items.
+ */
+@layer system.animaprime.apps {
+  .animaprime.office {
+    --office-line: var(--ap-line-width) solid var(--ap-line-on-paper);
+    --office-side: 20px;
+
+    border: var(--ap-line-width) solid var(--ap-surface-base);
+
+    > .window-content {
+      container-type: inline-size;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      overflow: hidden;
+    }
+
+    :where(h2, h3, p, ul, li, dl, dt, dd, fieldset, legend, label):where(:not(.ap-card *)) {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      color: inherit;
+      font: inherit;
+      text-shadow: none;
+      list-style: none;
+    }
+
+    /* Head, tabs, what scrolls, and the foot. */
+    .office__head {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: var(--ap-space-3);
+      padding: 14px var(--office-side) var(--ap-space-gap);
+      border-block-start: var(--ap-space-1) solid;
+      /* The template sets --band. Traits and resistances have no colour of their own. */
+      border-image: var(--band, var(--ap-fill-header)) 1;
+    }
+
+    .office__icon {
+      --cut: var(--ap-cut-button);
+
+      flex: none;
+      inline-size: var(--ap-box-icon-chat);
+      block-size: var(--ap-box-icon-chat);
+
+      > .ap-frame {
+        inline-size: 100%;
+        block-size: 100%;
+      }
+
+      &:hover > .ap-frame {
+        background: var(--ap-label);
+      }
+    }
+
+    .office__name {
+      font-family: var(--ap-font-display);
+      font-size: var(--ap-size-passion);
+      font-weight: 700;
+      line-height: 1.15;
+      overflow-wrap: anywhere;
+    }
+
+    .office__type {
+      color: var(--ap-muted);
+    }
+
+    .ap-tabs {
+      flex: none;
+      gap: var(--office-side);
+      padding-inline: var(--office-side);
+      border-color: var(--ap-line-on-paper);
+    }
+
+    .ap-tab {
+      flex: none;
+      padding: 0 0 var(--ap-space-1);
+      border-block-end: var(--ap-box-scrollbar) solid transparent;
+      font-family: var(--ap-font-body);
+      font-size: var(--ap-size-value);
+
+      &.active {
+        border-color: var(--ap-line);
+        color: var(--ap-text-on-paper);
+
+        &::before,
+        &::after {
+          content: none;
+        }
+      }
+    }
+
+    .office__middle {
+      flex: 1;
+      min-block-size: 0;
+      padding: var(--ap-space-4) 4px var(--ap-space-4) var(--office-side);
+      overflow-wrap: break-word;
+    }
+
+    .office__foot {
+      flex: none;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--ap-space-gap);
+      padding: var(--ap-space-3) var(--office-side);
+      border-block-start: var(--office-line);
+
+      > p {
+        flex: 1 1 120px;
+        color: var(--ap-muted);
+      }
+
+      &:not(:has(button)):has(> p:empty) {
+        display: none;
+      }
+    }
+
+    .ap-button {
+      min-inline-size: 90px;
+    }
+
+    .ap-button--plain {
+      --line: var(--ap-field-line);
+      --inner: transparent;
+      --fill: var(--ap-field-fill);
+
+      color: var(--ap-text-on-paper);
+
+      &:hover:not(:disabled) {
+        --fill: var(--ap-hover);
+      }
+    }
+
+    /* Fields: the label above, what is wrong below. */
+    .office__row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ap-space-3);
+    }
+
+    .office__row--ends {
+      justify-content: space-between;
+    }
+
+    .office__field {
+      display: block;
+      flex: 1 1 110px;
+      min-inline-size: 0;
+    }
+
+    .office__field--wide {
+      flex: 2 1 190px;
+    }
+
+    .office__label {
+      display: block;
+      margin-block-end: var(--ap-space-1);
+      color: var(--ap-muted);
+      font-size: var(--ap-size-control);
+      font-weight: 700;
+    }
+
+    .office__box {
+      display: block;
+      box-sizing: border-box;
+      inline-size: 100%;
+      block-size: auto;
+      min-block-size: 32px;
+      padding: 6px var(--ap-space-2);
+      border: var(--ap-line-width) solid var(--ap-field-line);
+      border-radius: 3px;
+      outline: 0;
+      background-color: var(--ap-field-fill);
+      box-shadow: none;
+      color: var(--ap-text-on-paper);
+      font-family: var(--ap-font-body);
+      font-size: var(--ap-size-value);
+      line-height: 18px;
+
+      &::placeholder {
+        color: var(--ap-muted);
+      }
+
+      &[aria-invalid="true"] {
+        border-color: var(--ap-wound);
+        box-shadow: 0 0 0 var(--ap-line-width) var(--ap-wound);
+      }
+
+      &:focus-visible {
+        border-color: var(--ap-ring);
+        box-shadow: 0 0 0 var(--ap-line-width) var(--ap-ring);
+      }
+
+      &:disabled {
+        background-color: transparent;
+      }
+    }
+
+    /* As high as its text, where the browser can. */
+    textarea.office__box {
+      resize: vertical;
+      field-sizing: content;
+      max-block-size: 240px;
+    }
+
+    select.office__box > option {
+      background: var(--ap-field-fill);
+      color: var(--ap-text-on-paper);
+    }
+
+    .office__tick {
+      display: flex;
+      align-items: baseline;
+      gap: var(--ap-space-2);
+      font-size: var(--ap-size-value);
+
+      > input {
+        flex: none;
+        inline-size: var(--ap-space-4);
+        block-size: var(--ap-space-4);
+        margin: 0;
+        translate: 0 3px;
+        appearance: auto;
+        accent-color: var(--ap-selection);
+
+        &::before,
+        &::after {
+          content: none;
+        }
+
+        &:focus-visible {
+          outline: var(--ap-line-width-glyph) solid var(--ap-ring);
+          outline-offset: var(--ap-line-width);
+        }
+      }
+    }
+
+    .office__ticks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ap-space-2) var(--ap-space-4);
+    }
+
+    .office__hint,
+    .office__tick small {
+      margin-block-start: var(--ap-space-1);
+      color: var(--ap-muted);
+      font-size: var(--ap-size-note);
+    }
+
+    :is(.office__problem, .office__theirs):not([hidden]) {
+      display: block;
+      margin-block-start: var(--ap-space-1);
+      color: var(--ap-outcome-failure);
+      font-weight: 700;
+    }
+
+    .office__link {
+      display: inline;
+      color: var(--ap-selection);
+      font-weight: 700;
+      text-decoration: underline;
+
+      &:hover {
+        color: var(--ap-label);
+      }
+    }
+
+    .office__title {
+      font-family: var(--ap-font-display);
+      font-size: var(--ap-size-speaker);
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .office__panel,
+    .item-sheet__face {
+      padding: var(--ap-space-gap) var(--ap-space-3);
+      border: var(--office-line);
+      border-radius: 3px;
+      background: var(--ap-field-fill);
+    }
+
+    /* Something worth knowing, which nobody can change here. */
+    .office__mark {
+      padding-inline-start: var(--ap-space-2);
+      border-inline-start: var(--ap-box-scrollbar) solid var(--ap-line);
+    }
+
+    /* The window of a card. */
+    .item-sheet__card {
+      display: flex;
+      align-items: flex-start;
+      gap: 24px;
+    }
+
+    .item-sheet__fields {
+      flex: 1;
+      min-inline-size: 0;
+    }
+
+    .item-sheet__beside {
+      flex: none;
+      inline-size: 300px;
+    }
+
+    :is(.item-sheet__fields, .item-sheet__preview, .item-sheet__script, .item-cost, .item-cost__told) {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ap-space-3);
+    }
+
+    .item-sheet__preview {
+      margin-block-end: var(--ap-space-3);
+    }
+
+    @container (width < 640px) {
+      .item-sheet__card {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .item-sheet__beside {
+        inline-size: auto;
+      }
+    }
+
+    &.item-sheet--read .item-sheet__card {
+      flex-direction: column;
+      align-items: stretch;
+
+      > .item-sheet__beside {
+        order: -1;
+        inline-size: min(100%, 420px);
+      }
+    }
+
+    .item-sheet__facts > div {
+      display: flex;
+      gap: var(--ap-space-2);
+    }
+
+    .item-sheet__faces {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+      gap: var(--ap-space-2);
+    }
+
+    .item-sheet__face {
+      flex-direction: column;
+      gap: var(--ap-space-1);
+      padding: var(--ap-space-2) 5px;
+
+      &:hover {
+        border-color: var(--ap-label);
+      }
+
+      > b {
+        font-size: var(--ap-size-background);
+        line-height: 1.2;
+      }
+    }
+
+    .item-sheet__gain {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--ap-space-1);
+      inline-size: 100%;
+      min-block-size: 22px;
+      background: var(--ap-surface-rating);
+      font-size: var(--ap-size-note);
+      font-weight: 700;
+
+      [data-gain="nothing"] > & > .ap-sign {
+        display: none;
+      }
+
+      [data-gain="strike"] > & {
+        background: var(--ap-card-strike);
+      }
+
+      [data-gain="charge"] > & {
+        background: var(--ap-die-charge);
+      }
+
+      :not([data-gain="nothing"]) > & {
+        color: var(--ap-text-on-dark);
+      }
+    }
+
+    /* The recommended cost, beside the card and in its tab. */
+    .item-sheet__total {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--ap-space-1) var(--ap-space-2);
+
+      > h3 {
+        flex: 1;
+      }
+
+      > .ap-sign {
+        color: var(--ap-die-charge);
+      }
+
+      > b {
+        font-size: var(--ap-size-counter);
+        line-height: 1.2;
+      }
+    }
+
+    .item-sheet__guess,
+    .item-cost strong {
+      color: var(--ap-outcome-partial);
+      font-weight: 700;
+    }
+
+    .item-cost {
+      max-inline-size: 640px;
+    }
+
+    .item-cost__lines > li,
+    .item-cost__sum {
+      padding-block: 7px;
+      border-block-start: var(--office-line);
+    }
+
+    .item-cost__lines {
+      margin-block-start: var(--ap-space-2);
+
+      .office__row {
+        margin-block: var(--ap-space-2) var(--ap-space-1);
+      }
+    }
+
+    .item-cost__line {
+      display: flex;
+      gap: var(--ap-space-3);
+      font-size: var(--ap-size-value);
+
+      > :first-child {
+        flex: 1;
+        min-inline-size: 0;
+        overflow-wrap: anywhere;
+      }
+
+      > b {
+        font-weight: 700;
+      }
+    }
+
+    .item-cost__text::first-letter {
+      text-transform: uppercase;
+    }
+
+    .item-cost__sum {
+      border-color: var(--ap-field-line);
+      font-weight: 700;
+    }
+
+    .item-cost__more {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--ap-space-3);
+      color: var(--ap-muted);
+    }
+
+    :is(.item-cost__advice, .item-cost__added) {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ap-space-2);
+    }
+
+    .item-cost__told > .ap-button,
+    .office__panel > .ap-button {
+      align-self: start;
+    }
+  }
+}

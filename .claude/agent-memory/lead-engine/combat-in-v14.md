@@ -9,7 +9,7 @@ metadata:
 - With `turn: null` between turns, Foundry reports no turn end and no start for the first turn of a round. Refresh `ActiveEffect.registry` yourself.
 - `create/update/deleteActiveEffect` hooks run before the token has its new side. Look one microtask later.
 - An effect with a status but no duration is no longer `isTemporary` (it was in v11).
-- Players may delete and create combatants of units they own, clear `defeated`, and write `actorLink` and `actorId` of their own tokens, which makes the token another being with fresh pools. So who takes part is a record that only a GM's doing changes (`combat.system.members`); hooks tell who did it by `userId`.
+- Players may delete and create combatants of units they own, clear `defeated`, and write `actorLink` and `actorId` of their own tokens, which makes the token another being with fresh pools. So who takes part is a record (`src/rules/roster.mjs`): anybody may join, but a token becomes another being only by a GM's doing; hooks tell who did it by `userId`. When a token's being is swapped, take the former one out of the record, or its player can switch between two members.
 - `setupTurns` sorts unbound, and only when `combatants` changed.
 
 **Why:** each of these passed unit tests with plain fakes; the hook timing showed only with the real client classes, see [[imitated-server-for-writes]]. **How to apply:** for WP-019, 022, 027 and 036, and before trusting a fake of Combat. Details in `docs/foundry-migration.md` §3.2; check there whether WP-016's Foundry run confirmed or corrected them.

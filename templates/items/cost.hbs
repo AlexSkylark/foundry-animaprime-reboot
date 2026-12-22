@@ -1,0 +1,89 @@
+<div class="item-cost" data-costing>
+  {{#if isMissing}}
+  <h3 class="office__title">{{localize "ANIMAPRIME.Item.Cost.Title"}}</h3>
+  {{#if hasFailed}}
+  <p>{{localize "ANIMAPRIME.Window.NotLoaded"}}</p>
+  {{> ap-button action="loadCost" name="loadCost" label=(localize "ANIMAPRIME.Item.Cost.Again")}}
+  {{else}}
+  <p>…</p>
+  {{/if}}
+  {{else}}
+  <section class="office__panel">
+    <div class="item-sheet__total">
+      <h3 class="office__title">{{localize "ANIMAPRIME.Item.Cost.Title"}}</h3>
+      {{> ap-sign sign="charge"}}<b>{{cost}}</b>
+    </div>
+    {{#if before}}<p>{{before}}</p>{{/if}}
+    {{#each warnings}}<p class="item-sheet__guess">{{this}}</p>{{/each}}
+    <ul class="item-cost__lines">
+      {{#each lines}}
+      <li{{#if isGuess}} class="office__mark" data-guess{{/if}}>
+        <div class="item-cost__line">
+          <span class="item-cost__text">{{text}}</span>
+          <b>{{points}}</b>
+        </div>
+        <div class="item-cost__more">
+          {{#each details}}<span>{{this}}</span>{{/each}}
+          {{#if total}}<span>{{total}}</span>{{/if}}
+          {{#each notes}}<span>{{this}}</span>{{/each}}
+          {{#if isGuess}}<strong>{{localize "ANIMAPRIME.Item.Cost.Guess"}}</strong>{{/if}}
+          {{#if canCorrect}}<button type="button" class="ap-bare office__link" data-action="correctLine" data-line="{{id}}" name="correctLine.{{id}}" aria-expanded="{{#if isOpen}}true{{else}}false{{/if}}" aria-label="{{localize "ANIMAPRIME.Item.Cost.CorrectLine" line=text}}">{{localize "ANIMAPRIME.Item.Cost.Correct"}}</button>{{/if}}
+        </div>
+        {{#if isOpen}}
+        <div class="office__row">
+          {{#if amount}}
+          <label class="office__field"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.Amount"}}</span><input class="office__box" type="text" name="{{amount.name}}" value="{{amount.value}}" placeholder="{{localize "ANIMAPRIME.Item.Cost.AsRead"}}" autocomplete="off"{{#if amount.problem}} aria-invalid="true"{{/if}}>{{#if amount.problem}}<span class="office__problem" role="alert">{{amount.problem}}</span>{{/if}}</label>
+          {{/if}}
+          {{#if as}}
+          <label class="office__field"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.Side"}}</span><select class="office__box" name="{{as.name}}">{{#each as.options}}<option value="{{value}}"{{#if isChosen}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+          {{/if}}
+          <label class="office__field"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.Often"}}</span><select class="office__box" name="{{often.name}}">{{#each often.options}}<option value="{{value}}"{{#if isChosen}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+        </div>
+        {{/if}}
+      </li>
+      {{/each}}
+    </ul>
+    <div class="item-cost__line item-cost__sum"><span>{{localize "ANIMAPRIME.Item.Cost.Total"}}</span><b>{{points}}</b></div>
+    {{#if use}}<button type="button" class="ap-button ap-button--plain ap-cut" data-action="useCost" data-cost="{{cost}}" name="useCost"><span class="ap-button__face ap-cut">{{use}}</span></button>{{/if}}
+  </section>
+  {{#if advice}}
+  <ul class="item-cost__advice" aria-label="{{localize "ANIMAPRIME.Item.Cost.Advice"}}">
+    {{#each advice}}<li class="office__mark">{{text}}{{#if remove}} <button type="button" class="ap-bare office__link" data-action="removeLine" data-line="{{remove}}" name="removeLine.{{remove}}">{{localize "ANIMAPRIME.Item.Cost.RemoveCorrection"}}</button>{{/if}}</li>{{/each}}
+  </ul>
+  {{/if}}
+  <section class="item-cost__told">
+    <h3 class="office__title">{{localize "ANIMAPRIME.Item.Cost.Unseen"}}</h3>
+    {{#if isNotKept}}<p class="office__mark">{{localize "ANIMAPRIME.Item.Cost.NotKept"}}</p>{{/if}}
+    {{#if moment}}
+    <label class="office__field"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.Moment"}}</span><select class="office__box" name="moment">{{#each moment}}<option value="{{value}}"{{#if isChosen}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+    {{/if}}
+    {{#if targets}}
+    <label class="office__field"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.Targets"}}</span><input class="office__box" type="text" inputmode="numeric" name="targets" value="{{targets.value}}" placeholder="{{localize "ANIMAPRIME.Component.Card.All"}}" autocomplete="off"{{#if targets.problem}} aria-invalid="true"{{/if}}>{{#if targets.problem}}<span class="office__problem" role="alert">{{targets.problem}}</span>{{/if}}</label>
+    {{/if}}
+    <div class="office__ticks">
+      {{#each ticks}}<label class="office__tick"><input type="checkbox" name="{{name}}"{{#if isOn}} checked{{/if}}><span>{{label}} <small>{{factor}}</small></span></label>{{/each}}
+    </div>
+    {{#each added}}
+    <fieldset class="office__panel item-cost__added">
+      <legend class="office__label">{{localize "ANIMAPRIME.Item.Cost.Added" number=number}}</legend>
+      <div class="office__row">
+        <label class="office__field office__field--wide"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.What"}}</span><select class="office__box" name="{{name}}|effect">{{#each effect}}<option value="{{value}}"{{#if isChosen}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+        <label class="office__field"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.Amount"}}</span><input class="office__box" type="text" name="{{amount.name}}" value="{{amount.value}}" autocomplete="off"{{#if amount.problem}} aria-invalid="true"{{/if}}>{{#if amount.problem}}<span class="office__problem" role="alert">{{amount.problem}}</span>{{/if}}</label>
+      </div>
+      <div class="office__row">
+        <label class="office__field"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.For"}}</span><select class="office__box" name="{{name}}|who">{{#each who}}<option value="{{value}}"{{#if isChosen}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+        <label class="office__field"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.Side"}}</span><select class="office__box" name="{{name}}|as">{{#each as}}<option value="{{value}}"{{#if isChosen}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+        <label class="office__field"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.Often"}}</span><select class="office__box" name="{{name}}|often">{{#each often}}<option value="{{value}}"{{#if isChosen}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      </div>
+      <label class="office__field"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.Note"}}</span><input class="office__box" type="text" name="{{name}}|note" value="{{note}}" autocomplete="off"></label>
+      <div class="office__row office__row--ends">
+        <label class="office__tick"><input type="checkbox" name="{{name}}|everyTarget"{{#if everyTarget}} checked{{/if}}><span>{{localize "ANIMAPRIME.Item.Cost.EveryTarget"}}</span></label>
+        {{#if ../canEdit}}<button type="button" class="ap-bare office__link" data-action="removeLine" data-line="{{name}}" name="removeLine.{{name}}">{{localize "ANIMAPRIME.Item.Cost.Remove"}}</button>{{/if}}
+      </div>
+    </fieldset>
+    {{/each}}
+    {{#if canEdit}}<button type="button" class="ap-button ap-button--plain ap-cut" data-action="addLine" name="addLine"><span class="ap-button__face ap-cut">{{localize "ANIMAPRIME.Item.Cost.Add"}}</span></button>{{/if}}
+  </section>
+  <p class="office__hint">{{localize "ANIMAPRIME.Item.OnlyGM"}}</p>
+  {{/if}}
+</div>

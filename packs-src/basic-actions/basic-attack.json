@@ -3,7 +3,7 @@
   "_key": "!items!6JRPJexMAdJcAUpZ",
   "name": "Basic Attack",
   "type": "strike",
-  "img": "icons/weapons/swords/sword-simple-white.webp",
+  "img": "systems/animaprime-reboot/assets/actions/basic-attack.webp",
   "system": {
     "description": "Basic physical attack. This action is available to all characters.",
     "additionalEffect": "",

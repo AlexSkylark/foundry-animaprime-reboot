@@ -221,7 +221,64 @@ describe("what else a card tells", () => {
   });
 });
 
+describe("what scripts add to a card", () => {
+  const given = { dice: [2], strikeDice: [0] };
+  const aimed = [target, { unit: "Scene.a.Token.c", name: "" }];
+  // Like `localize` of Foundry: what is no key is left as it is.
+  const tolerant = (key, values) => (key.startsWith("ANIMAPRIME.") ? sayIn("en")(key, values) : key);
+  const showNotes = (type, system) => cardContext(type, system, null, { say: tolerant, isGM: false, nameOf });
+
+  it("a card that was opened tells whom it is aimed at and what is awaited, and no roll", () => {
+    for (const type of ["strike", "achievement", "maneuver"]) {
+      const system = { ...card, state: "choosing", charge: 2, given, aimed, notes: [], scriptDice: [], targets: [] };
+      const view = showNotes(type, { ...system, target: null, outcomes: [] });
+      expect(view).toMatchObject({ rolls: [], targets: ["Drone", "Unknown"], stateId: "choosing" });
+      expect(view.state).toContain("2");
+    }
+  });
+
+  it("notes and dice in a part of their own below the roll, each note with the being it is about", () => {
+    const notes = [
+      { text: "Mind {the} <b>gap</b>", target: null },
+      { text: "Down it goes", target: 0 },
+    ];
+    const scriptDice = [
+      { sides: 8, faces: [7, 1] },
+      { sides: 6, faces: [2] },
+    ];
+    const strike = { ...strikeCard({ defense: 1 }), notes, scriptDice, aimed: [] };
+    const view = showNotes("strike", strike);
+    expect(view.rolls).toHaveLength(2);
+    expect(view.rolls[1].results).toEqual(["Mind {the} <b>gap</b>", "Drone: Down it goes"]);
+    expect(view.rolls[1].dice.map(({ face, kind }) => [kind, face])).toEqual([
+      ["script", "7"],
+      ["script", "1"],
+      ["script", "2"],
+    ]);
+    // Before the roll they are about those the card is aimed at.
+    const opened = { ...card, state: "choosing", charge: 0, given, aimed, notes, scriptDice: [], targets: [] };
+    expect(showNotes("strike", opened).rolls[0].results[1]).toBe("Drone: Down it goes");
+  });
+
+  it("nothing on a card without them", () => {
+    const strike = strikeCard({ defense: 1 });
+    expect(show("strike", { ...strike, notes: [], scriptDice: [], aimed: [] })).toEqual(show("strike", strike));
+  });
+
+  it("has a word for a die of a script in both languages", () => {
+    for (const language of Object.keys(languages))
+      expect(sayIn(language)("ANIMAPRIME.Card.ScriptDie", { sides: 8, face: 7 })).toMatch(/8.*7|7.*8/);
+  });
+});
+
 describe("the buttons of a card that waits", () => {
+  it("is one for the choice while a card is open, for whoever owns the unit, and for nobody without it", () => {
+    const owner = { type: "adversity", reroll: 0 };
+    const actions = (isOwner, isGM, by = owner) => cardActions({ state: "choosing", owner: by, isOwner, isGM });
+    expect(actions(true, false)).toEqual(["choose"]);
+    expect([actions(false, false), actions(false, true, null)]).toEqual([[], []]);
+  });
+
   const owner = { type: "character", reroll: 1 };
   const waiting = { state: "pending", owner, isOwner: true, isGM: false };
 
@@ -244,8 +301,9 @@ describe("the buttons of a card that waits", () => {
 describe.each(["en", "pt-BR"])("in %s", (language) => {
   it("has a name for every button", () => {
     const reader = { say: sayIn(language), isGM: false, nameOf };
-    const { actions } = cardContext("maneuver", maneuverCard({}), null, reader, ["reroll", "commit"]);
-    expect(actions.map(({ id }) => id)).toEqual(["reroll", "commit"]);
+    const { actions } = cardContext("maneuver", maneuverCard({}), null, reader, ["choose", "reroll", "commit"]);
+    expect(actions.map(({ id }) => id)).toEqual(["choose", "reroll", "commit"]);
+    expect(sayIn(language)("ANIMAPRIME.Card.State.choosing", { charge: 2 })).toMatch(/2/);
   });
 
   it("has a text for everything each card can say", () => {

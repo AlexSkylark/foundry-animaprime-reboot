@@ -6,6 +6,7 @@
  */
 import { SYSTEM_ID } from "../config/constants.mjs";
 import { mayLackMark, needsSettling } from "./basic-actions.mjs";
+import { watchNumbers } from "./number-notice.mjs";
 import { askGM } from "./queries.mjs";
 
 /**
@@ -62,6 +63,7 @@ function watchNames() {
 /** Call once `src/gm.mjs` is loaded. */
 export function watchActors() {
   watchNames();
+  watchNumbers();
   Hooks.on("createActor", (actor) => {
     if (!actor.pack && needsSettling(actor)) settle(actor);
   });

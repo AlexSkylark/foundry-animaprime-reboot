@@ -1,0 +1,35 @@
+/** Asking the GM's client for something on behalf of the user, and telling the user what it says. */
+import { QueryError, askGM } from "../net/queries.mjs";
+
+/** @typedef {import("../net/use-action.mjs").ActionAnswer} ActionAnswer */
+
+const say = ({ key, data }) => game.i18n.localize(key, data);
+
+/**
+ * Asks the GM's client and shows why not, if not. Without an answer the request may have gone through, so asking again is
+ * offered under the same id, which cannot do it twice.
+ * @param {string} name  Of the query.
+ * @param {object} data
+ * @returns {Promise<ActionAnswer|null>}
+ */
+export async function request(name, data) {
+  const id = foundry.utils.randomID();
+  for (;;) {
+    try {
+      const answer = await askGM(name, data, { id });
+      for (const notice of answer?.notices ?? []) ui.notifications.info(say(notice), { console: false });
+      return answer;
+    } catch (error) {
+      if (!(error instanceof QueryError)) throw error;
+      if (error.code !== "noAnswer") {
+        ui.notifications.warn(error.message, { console: false });
+        return null;
+      }
+      const isAgain = await foundry.applications.api.DialogV2.confirm({
+        window: { title: "ANIMAPRIME.Action.NoAnswerTitle" },
+        content: `<p>${game.i18n.localize("ANIMAPRIME.Action.AskAgain")}</p>`,
+      });
+      if (!isAgain) return null;
+    }
+  }
+}

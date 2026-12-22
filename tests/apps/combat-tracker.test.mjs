@@ -1,0 +1,557 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { sayIn } from "./language.mjs";
+
+// The tracker without a page: whom it shows to whom, what is drawn again, and what its buttons ask for. The Combat and
+// Combatant documents are ours; Foundry's classes below them, and its tracker, are the little they do for that.
+
+class FakeElement {
+  children = [];
+  dataset = {};
+  parent = null;
+  constructor(html = "") {
+    this.html = html;
+  }
+  get ownerDocument() {
+    return { activeElement: null };
+  }
+  contains = (other) => other === this;
+  querySelector = (selector) => this.children.find(({ dataset }) => selector === `[data-list="${dataset.list}"]`);
+  remove() {
+    this.parent.children = this.parent.children.filter((one) => one !== this);
+    this.parent = null;
+  }
+  insertBefore(element, next) {
+    moves.push(element);
+    element.parent?.children.splice(element.parent.children.indexOf(element), 1);
+    this.children.splice(next ? this.children.indexOf(next) : this.children.length, 0, element);
+    element.parent = this;
+  }
+  replaceWith(element) {
+    if (!this.parent) return;
+    this.parent.children[this.parent.children.indexOf(this)] = element;
+    Object.assign(element, { parent: this.parent });
+    this.parent = null;
+  }
+}
+/** What was put into a list since the last look. */
+let moves = [];
+const page = new FakeElement();
+page.children = ["friendly", "hostile", "goals"].map((list) =>
+  Object.assign(new FakeElement(), { dataset: { list }, parent: page }),
+);
+
+class FakeTracker {
+  options = this.constructor.DEFAULT_OPTIONS;
+  isPopout = false;
+  viewed = null;
+  isDrawn = false;
+  /** The names of the parts and rows drawn since the last look, and all that went into the page. */
+  drawn = [];
+  async render() {
+    const options = { parts: Object.keys(this.constructor.PARTS), isFirstRender: !this.isDrawn };
+    const context = await this._prepareContext(options);
+    if (options.isFirstRender) await this._preFirstRender(context, options);
+    await this._preRender(context, options);
+    const result = await this._renderHTML(context, options);
+    this._replaceHTML(result, page, options);
+    if (options.isFirstRender) await this._onFirstRender(context, options);
+    this.isDrawn = true;
+    return this;
+  }
+  get combats() {
+    return globalThis.game.combats.contents;
+  }
+  async _prepareContext() {
+    return {};
+  }
+  async _preFirstRender() {}
+  async _preRender() {}
+  async _onFirstRender() {}
+  async _renderHTML(context, options) {
+    for (const part of options.parts) {
+      const content = await this._preparePartContext(part, context, options);
+      pageText += JSON.stringify(content);
+      drawn.push(part);
+    }
+  }
+  _replaceHTML() {}
+  async _getCombatantThumbnail() {}
+  _getEntryContextOptions() {
+    return ["Update", "Clear", "Reroll", "Remove"].map((name) => ({ label: `COMBATANT.ACTIONS.${name}` }));
+  }
+  _getCombatContextOptions() {
+    return [{ label: "COMBAT.ACTIONS.EditName" }, { label: "COMBAT.InitiativeReset" }];
+  }
+  _onCombatantMouseDown() {
+    mouseDown();
+  }
+  _onPanToCombatant(combatant) {
+    pan(combatant);
+  }
+  hoverCombatant(combatant, isOver) {
+    hover(combatant, isOver);
+  }
+}
+const [hover, pan, mouseDown] = [vi.fn(), vi.fn(), vi.fn()];
+let drawn = [];
+let pageText = "";
+const look = () => {
+  const seen = { drawn, moves: moves.length };
+  drawn = [];
+  moves = [];
+  return seen;
+};
+
+const hooks = {};
+const run = (event, ...data) => (hooks[event] ?? []).map((fn) => fn(...data));
+vi.stubGlobal("Hooks", { on: (event, fn) => (hooks[event] ??= []).push(fn) });
+vi.stubGlobal("CONST", { DEFAULT_TOKEN: "token.svg" });
+vi.stubGlobal("CONFIG", { specialStatusEffects: { DEFEATED: "dead" }, ui: {} });
+class Combat {
+  prepareDerivedData() {}
+}
+class Combatant {
+  get isDefeated() {
+    return this.defeated || this.actor.statuses.has("dead");
+  }
+  get visible() {
+    return this.isOwner || !this.hidden;
+  }
+}
+const documents = new Map();
+vi.stubGlobal("foundry", {
+  abstract: { TypeDataModel: class {} },
+  data: { fields: new Proxy({}, { get: () => class {} }) },
+  documents: { Combat, Combatant },
+  applications: {
+    sidebar: { tabs: { CombatTracker: FakeTracker } },
+    handlebars: {
+      loadTemplates: async () => {},
+      async renderTemplate(_path, row) {
+        drawn.push(row.name ?? row.divider);
+        return JSON.stringify(row);
+      },
+    },
+  },
+  utils: {
+    fromUuidSync: (uuid) => documents.get(uuid) ?? null,
+    parseHTML(html) {
+      pageText += html;
+      return new FakeElement(html);
+    },
+  },
+});
+const [openWindow, loadWindow] = [vi.fn(), vi.fn(async () => {})];
+vi.doMock("../../src/apps/windows.mjs", () => ({ loadWindow, openWindow }));
+const module = await import("../../src/apps/combat-tracker.mjs");
+const { connectTracker } = await import("../../src/apps/tracker.mjs");
+const { AnimaPrimeCombat } = await import("../../src/documents/combat.mjs");
+const { AnimaPrimeCombatant } = await import("../../src/documents/combatant.mjs");
+
+const GM = { id: "gm", isGM: true, hasPermission: () => true };
+const PLAYER = { id: "player", isGM: false, hasPermission: () => true };
+const ask = vi.fn(async () => null);
+AnimaPrimeCombat.ask = ask;
+
+const scene = { id: "s", tokens: [], isView: true };
+function addActor(name, type, { disposition = -1, isOwned = false, statuses = [], ...system } = {}) {
+  const goal = { progressDice: 1, difficulty: 4, progressPercent: 25, completions: 0, loomingTurns: 0 };
+  const fighter = { health: { value: 1, max: 3 }, threatDice: 77, powerScale: 88, effectiveDefense: 99 };
+  const data = { ...(type === "goal" ? goal : fighter), ...system };
+  const actor = {
+    ...{ name, type, uuid: `Actor.${name}`, isToken: false, prototypeToken: { disposition } },
+    ...{ system: { ...data, _source: data }, statuses: new Set(statuses), toggleStatusEffect: vi.fn() },
+    appliedEffects: statuses.map((status) => ({ statuses: new Set([status]), flags: {} })),
+    getDependentTokens: ({ scenes } = {}) =>
+      scene.tokens.filter((one) => one.actor === actor && (!scenes || one.parent === scenes)),
+    get isOwner() {
+      return globalThis.game.user.isGM || isOwned;
+    },
+  };
+  return actor;
+}
+function addToken(actor, { name = actor.name, ...more } = {}) {
+  const id = `t${scene.tokens.length}`;
+  const { disposition } = actor.prototypeToken;
+  const token = { id, uuid: `Scene.s.Token.${id}`, name, actor, baseActor: actor, disposition, hidden: false };
+  Object.assign(token, { documentName: "Token", parent: scene, ...more });
+  scene.tokens.push(token);
+  documents.set(token.uuid, token);
+  return token;
+}
+let count = 0;
+function addCombatant(fight, token, more) {
+  const id = `c${(count += 1)}`;
+  const { actor } = token;
+  const combatant = Object.assign(new AnimaPrimeCombatant(), {
+    ...{ id, uuid: `Combat.${fight.id}.Combatant.${id}`, tokenId: token.id, token, actor, parent: fight },
+    ...{ img: `${actor.name}.webp`, hidden: false, defeated: false, ...more },
+  });
+  Object.defineProperty(combatant, "isOwner", { get: () => actor.isOwner });
+  fight.combatants.push(combatant);
+  return combatant;
+}
+function addFight(id, tokens = []) {
+  const combatants = [];
+  Object.defineProperty(combatants, "contents", { get: () => [...combatants] });
+  combatants.get = (one) => combatants.find((combatant) => combatant.id === one);
+  const turn = { side: "friendly", acting: null, acted: [], started: [], joined: [] };
+  const system = {
+    ...{ round: 0, turn, members: [], step: "now" },
+    get hasBegun() {
+      return this.round > 0;
+    },
+  };
+  const fight = Object.assign(new AnimaPrimeCombat(), {
+    ...{ id, uuid: `Combat.${id}`, name: "", combatants, system },
+    ...{ updateEmbeddedDocuments: vi.fn(), deleteEmbeddedDocuments: vi.fn() },
+  });
+  globalThis.game.combats.contents.push(fight);
+  for (const token of tokens) addCombatant(fight, token);
+  return fight;
+}
+function begin(fight, turn = {}) {
+  fight.system.round = 1;
+  fight.system.members = [...new Set(fight.combatants.map(({ actor }) => actor.uuid))];
+  Object.assign(fight.system.turn, turn);
+}
+
+let hero;
+let foe;
+let fight;
+let tracker;
+const { AnimaPrimeCombatTracker } = module;
+async function open(viewed = fight, user = PLAYER) {
+  globalThis.game.user = user;
+  pageText = "";
+  tracker = new AnimaPrimeCombatTracker();
+  tracker.viewed = viewed;
+  globalThis.ui.combat = tracker;
+  await tracker.render();
+  return tracker;
+}
+const rows = (list) => page.querySelector(`[data-list="${list}"]`).children.map(({ html }) => JSON.parse(html));
+const names = (list) => rows(list).map(({ name, divider }) => name ?? divider);
+const press = (action, combatant) => {
+  const row = { dataset: { combatantId: combatant?.id } };
+  const target = { dataset: { action }, closest: () => row };
+  return AnimaPrimeCombatTracker.DEFAULT_OPTIONS.actions[action].call(tracker, {}, target);
+};
+
+beforeEach(() => {
+  documents.clear();
+  scene.tokens = [];
+  for (const event of Object.keys(hooks)) delete hooks[event];
+  for (const list of page.children) list.children = [];
+  for (const mock of [ask, hover, pan, mouseDown, openWindow]) mock.mockClear();
+  vi.stubGlobal("ui", {});
+  vi.stubGlobal("game", { user: GM, combats: { contents: [] }, i18n: { localize: sayIn("en") } });
+  hero = addToken(addActor("Hero", "character", { isOwned: true }));
+  foe = addToken(addActor("Foe", "adversity"));
+  fight = addFight("f", [hero, foe]);
+  look();
+});
+afterAll(() => {
+  vi.doUnmock("../../src/apps/windows.mjs");
+  vi.unstubAllGlobals();
+});
+
+describe("what a player's page gets", () => {
+  it("has no number of an enemy and not its power scale", async () => {
+    begin(fight);
+    await open();
+    expect(names("hostile")).toEqual(["Foe"]);
+    expect(JSON.stringify(rows("hostile"))).not.toMatch(/77|88|99/);
+    expect(JSON.stringify(rows("friendly"))).toMatch(/77/);
+    await open(fight, GM);
+    expect(JSON.stringify(rows("hostile"))).toMatch(/77.*88/);
+  });
+
+  it("has nothing of a hidden unit: by its combatant or its token, before the fight, waiting, acting and acted", async () => {
+    const unseen = addToken(addActor("Lurker", "adversity"), { hidden: true });
+    const covered = addToken(addActor("Shade", "adversity"));
+    const goal = addToken(addActor("Trap", "goal"), { hidden: true });
+    const [one, two] = [addCombatant(fight, unseen), addCombatant(fight, covered, { hidden: true })];
+    const ids = [one.id, two.id, goal.uuid, unseen.uuid];
+    const states = [{}, { acted: [hero.actor.uuid], side: "hostile" }, { acting: unseen.actor.uuid, side: "hostile" }];
+    const check = () => {
+      expect(pageText).not.toMatch(/Lurker|Shade|Trap/);
+      for (const id of ids) expect(pageText).not.toContain(`"${id}"`);
+    };
+    await open();
+    check();
+    for (const turn of states) {
+      begin(fight, turn);
+      await open();
+      check();
+    }
+    expect(pageText).toContain("Waiting for the Gamemaster");
+    await open(fight, GM);
+    expect(names("hostile")).toEqual(["Foe", "Lurker", "Shade"]);
+    expect(rows("hostile").map(({ states: words }) => words)).toEqual([
+      [],
+      ["acting", "hidden on the map"],
+      ["hidden"],
+    ]);
+    expect(names("goals")).toEqual(["Trap"]);
+  });
+
+  it("reads the same whether an unseen unit has the turn or nobody can act", async () => {
+    const unseen = addToken(addActor("Lurker", "adversity"), { hidden: true });
+    addCombatant(fight, unseen);
+    const done = [hero.actor.uuid, foe.actor.uuid];
+    const texts = [];
+    for (const turn of [
+      { acted: done, acting: null, side: "hostile" },
+      { acted: [...done, unseen.actor.uuid], acting: unseen.actor.uuid, side: "hostile" },
+      { acted: [...done, unseen.actor.uuid], acting: null, side: "hostile" },
+    ]) {
+      begin(fight, turn);
+      await open();
+      texts.push(pageText);
+    }
+    expect(new Set(texts).size).toBe(1);
+  });
+
+  it("names a unit with a hidden and an open token by the open one", async () => {
+    const other = addToken(foe.actor, { name: "Mask", hidden: false });
+    foe.hidden = true;
+    foe.name = "True name";
+    addCombatant(fight, other);
+    await open();
+    expect(names("hostile")).toEqual(["Mask"]);
+    expect(pageText).not.toContain("True name");
+  });
+
+  it("knows a goal by the one of its tokens that is not hidden", async () => {
+    const gate = addActor("Gate", "goal", { loomingTurns: 2 });
+    addToken(gate, { name: "Secret gate", hidden: true });
+    addToken(gate);
+    await open();
+    expect(names("goals")).toEqual(["Gate"]);
+    expect(rows("goals")[0]).toMatchObject({ countdown: "Rounds left: 2", progress: "Progress: 25%" });
+  });
+});
+
+describe("the rows", () => {
+  it("are units: one with two tokens has one, and lights up for both", async () => {
+    const second = addCombatant(fight, addToken(hero.actor, { name: "Hero 2" }));
+    await open();
+    expect(names("friendly")).toEqual(["Hero"]);
+    tracker.hoverCombatant(second, true);
+    expect(hover).toHaveBeenCalledWith(fight.combatants[0], true);
+  });
+
+  it("stand for all combatants of the unit when the GM hides, marks or removes it", async () => {
+    const second = addCombatant(fight, addToken(hero.actor));
+    await open(fight, GM);
+    const [first] = fight.combatants;
+    const ids = [first.id, second.id];
+    await tracker._onToggleHidden(first);
+    expect(fight.updateEmbeddedDocuments).toHaveBeenLastCalledWith(
+      "Combatant",
+      ids.map((_id) => ({ _id, hidden: true })),
+    );
+    second.defeated = true;
+    await tracker._onToggleDefeatedStatus(first);
+    expect(fight.updateEmbeddedDocuments).toHaveBeenLastCalledWith(
+      "Combatant",
+      ids.map((_id) => ({ _id, defeated: false })),
+    );
+    expect(hero.actor.toggleStatusEffect).toHaveBeenCalledWith("dead", { overlay: true, active: false });
+    const remove = tracker._getEntryContextOptions().at(-1);
+    remove.onClick({}, { closest: () => ({ dataset: { combatantId: first.id } }) });
+    expect(fight.deleteEmbeddedDocuments).toHaveBeenCalledWith("Combatant", ids);
+  });
+
+  it("say where each unit stands", async () => {
+    const out = addToken(addActor("Late", "ally", { disposition: 1 }));
+    const joined = addToken(addActor("Newcomer", "ally", { disposition: 1 }));
+    const fallen = addToken(addActor("Fallen", "character", { isDefeated: true }));
+    for (const token of [joined, fallen]) addCombatant(fight, token);
+    begin(fight, { acted: [], joined: [joined.actor.uuid] });
+    addCombatant(fight, out);
+    await open();
+    const words = Object.fromEntries(rows("friendly").map(({ name, states }) => [name, states]));
+    expect(words).toMatchObject({ Hero: [], Fallen: ["knocked out"], Late: ["takes no part"] });
+    expect(words.Newcomer).toEqual(["acts from the next round on"]);
+    expect(rows("friendly")[0].take).not.toBeNull();
+    begin(fight, { acted: [hero.actor.uuid], acting: null, side: "hostile" });
+    await open();
+    expect(rows("friendly")[0].states).toEqual(["has acted"]);
+    expect(rows("hostile")[0].states).toEqual(["may act"]);
+  });
+
+  it("are there without a fight, and without one that has begun", async () => {
+    await open(null, GM);
+    expect(["friendly", "hostile", "goals"].flatMap(names)).toEqual([]);
+    expect(pageText).toContain("There is no fight.");
+    await open(fight, GM);
+    expect(pageText).toContain("startCombat");
+    expect(rows("friendly")[0]).toMatchObject({ states: [], take: null });
+  });
+});
+
+describe("drawing again", () => {
+  it("draws nothing when nothing shown has changed, and one row for a change of one unit", async () => {
+    for (let i = 0; i < 28; i++) addCombatant(fight, addToken(addActor(`Extra ${i}`, "adversity")));
+    begin(fight);
+    await open();
+    expect(rows("hostile")).toHaveLength(29);
+    const before = [...page.children[1].children];
+    look();
+
+    foe.actor.system.strikeDice = 4;
+    await tracker.render();
+    // Of an enemy, a player reads the same words for these two numbers.
+    foe.actor.system._source.threatDice = 78;
+    await tracker.render();
+    expect(look()).toEqual({ drawn: [], moves: 0 });
+
+    scene.tokens[10].name = "Renamed";
+    await tracker.render();
+    expect(look()).toEqual({ drawn: ["Renamed"], moves: 0 });
+    const after = page.children[1].children;
+    expect(after.filter((element, i) => element !== before[i])).toHaveLength(1);
+  });
+
+  it("moves only the unit that joins, leaves or changes side, and draws it again when it is back", async () => {
+    begin(fight);
+    await open(fight, GM);
+    look();
+    const third = addToken(addActor("Third", "adversity"));
+    const combatant = addCombatant(fight, third);
+    await tracker.render();
+    expect(look()).toEqual({ drawn: ["Third"], moves: 1 });
+    third.disposition = 1;
+    await tracker.render();
+    expect(names("friendly")).toEqual(["Hero", "after the players", "Third"]);
+    expect(names("hostile")).toEqual(["Foe"]);
+    look();
+    fight.combatants.splice(fight.combatants.indexOf(combatant), 1);
+    await tracker.render();
+    expect(names("friendly")).toEqual(["Hero"]);
+    expect(look()).toEqual({ drawn: [], moves: 0 });
+    fight.combatants.push(combatant);
+    await tracker.render();
+    expect(names("friendly")).toEqual(["Hero", "after the players", "Third"]);
+  });
+
+  it("follows what Foundry does not tell its tracker, once for many changes, and not a token that walks", async () => {
+    await open();
+    const render = vi.spyOn(tracker, "render").mockResolvedValue(tracker);
+    run("updateToken", foe, { x: 100, y: 200 });
+    run("updateActor", hero.actor, {});
+    await Promise.resolve();
+    expect(render).not.toHaveBeenCalled();
+    run("updateToken", foe, { hidden: true });
+    run("updateToken", hero, { name: "New" });
+    run("updateActor", addActor("Gate", "goal"), {});
+    await Promise.resolve();
+    expect(render).toHaveBeenCalledOnce();
+  });
+
+  it("shows the other of two fights when that one is looked at", async () => {
+    const other = addFight("g", [addToken(addActor("Stranger", "adversity"))]);
+    await open(fight, GM);
+    tracker.viewed = other;
+    await tracker.render();
+    expect(names("hostile")).toEqual(["Stranger"]);
+    expect(names("friendly")).toEqual([]);
+  });
+});
+
+describe("the buttons", () => {
+  it("ask for the steps by the methods of the fight, and for a turn by the combatant", async () => {
+    begin(fight);
+    await open();
+    await press("takeTurn", fight.combatants[0]);
+    expect(ask).toHaveBeenLastCalledWith("takeTurn", { combatant: fight.combatants[0].uuid });
+    const at = { combat: "Combat.f", step: "now" };
+    for (const [action, query] of Object.entries({
+      nextTurn: "endTurn",
+      previousTurn: "cancelTurn",
+      nextRound: "nextRound",
+    })) {
+      await press(action);
+      expect(ask).toHaveBeenLastCalledWith(query, at);
+    }
+  });
+
+  it("ask once for a double click, and again after a failure", async () => {
+    begin(fight);
+    await open();
+    let fail;
+    ask.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+    const first = press("nextTurn");
+    await press("nextTurn");
+    expect(ask).toHaveBeenCalledOnce();
+    fail(new Error("no"));
+    await expect(first).rejects.toThrow("no");
+    await press("nextTurn");
+    expect(ask).toHaveBeenCalledTimes(2);
+  });
+
+  it("select a unit from its row and its name, and find a goal by its token", async () => {
+    const gate = addToken(addActor("Gate", "goal"));
+    await open();
+    const event = (button) => ({ type: "click", target: { closest: () => button } });
+    const row = (dataset) => ({ dataset, closest: () => row(dataset) });
+    tracker._onCombatantMouseDown(event(null), row({ combatantId: "c1" }));
+    expect(mouseDown).toHaveBeenCalledOnce();
+    tracker._onCombatantMouseDown(event({}), row({ combatantId: "c1" }));
+    expect(mouseDown).toHaveBeenCalledOnce();
+    tracker._onCombatantMouseDown(event(null), row({ combatantId: "", token: gate.uuid }));
+    expect(pan).toHaveBeenCalledWith({ token: gate, sceneId: "s" });
+  });
+});
+
+it("has nothing about initiative: menus, templates, and Foundry's windows", async () => {
+  await open(fight, GM);
+  const labels = (entries) => entries.map(({ label }) => label);
+  expect(labels(tracker._getEntryContextOptions())).toEqual(["COMBATANT.ACTIONS.Update", "COMBATANT.ACTIONS.Remove"]);
+  expect(labels(tracker._getCombatContextOptions())).toEqual(["COMBAT.ACTIONS.EditName"]);
+  const folder = new URL("../../templates/combat/", import.meta.url);
+  for (const file of readdirSync(folder))
+    expect(readFileSync(new URL(file, folder), "utf8")).not.toMatch(/initiative|roll/i);
+
+  const remove = vi.fn();
+  const element = { querySelector: vi.fn(() => ({ closest: () => ({ remove }) })) };
+  run("renderCombatantConfig", {}, element);
+  run("renderCombatTrackerConfig", {}, element);
+  const asked = element.querySelector.mock.calls.map(([selector]) => selector);
+  const setting = (name) => `[name="core.combatTrackerConfig.${name}"]`;
+  expect(asked).toEqual(['[name="initiative"]', setting("resource"), setting("skipDefeated")]);
+  expect(remove).toHaveBeenCalledTimes(3);
+});
+
+describe("the stand-in", () => {
+  const standIn = () => {
+    connectTracker();
+    globalThis.ui.combat = new globalThis.CONFIG.ui.combat();
+    return globalThis.ui.combat;
+  };
+
+  it("lets the real tracker take its place, once, with the fight that is looked at", async () => {
+    openWindow.mockResolvedValue(module);
+    const first = standIn();
+    first.viewed = fight;
+    first.hoverCombatant(fight.combatants[0], true);
+    expect(hover).not.toHaveBeenCalled();
+    const [one, two] = await Promise.all([first.render({ force: true }), first.render({})]);
+    expect(one).toBeInstanceOf(AnimaPrimeCombatTracker);
+    expect(two).toBe(one);
+    expect(globalThis.ui.combat).toBe(one);
+    expect(one.viewed).toBe(fight);
+  });
+
+  it("stays when the file cannot be loaded, and tries again", async () => {
+    loadWindow.mockRejectedValueOnce(new Error("too slow"));
+    openWindow.mockResolvedValueOnce(null).mockResolvedValue(module);
+    const first = standIn();
+    expect(await first.render({ force: true })).toBe(first);
+    first._onActivate();
+    await vi.waitFor(() => expect(globalThis.ui.combat).toBeInstanceOf(AnimaPrimeCombatTracker));
+  });
+});

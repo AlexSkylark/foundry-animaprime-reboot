@@ -54,8 +54,9 @@ The script and exact steps are in `work/packages/WP-016-combat-documents.md`.
 | C9 | End the fight with Foundry's button | It asks; then pools 0, conditions gone, an effect without a duration stays, the fight is gone, in one request | WP-016 |
 | C10 | A unit with all wounds: its own cards, cards aimed at it, one with `raisesFallen`, a roll that waits while it falls, in both languages | Refused before the dialog, with the reason; the one card goes through; the roll says that the unit took nothing more | WP-016, 022 |
 | C11 | A player takes the own unit out of the fight (`wp016.leave()`) and uses cards; then a GM does | For the player nothing changes: out of turn is refused, limits count. After the GM the unit is out: no card at all | WP-016 |
-| C12 | A player unlinks the own token in a running fight (`actorLink: false`), takes its combatant out and adds it again, links it again; the same with another actor of theirs. Then the GM lets a late unit in | No second turn, no card, no "Take turn", with the reason; the GM reads who takes no part. Linked again it is who it was. Whom the GM adds takes part at once | WP-016 |
-| C13 | A player adds the own unit to a second running fight and takes it out | Nothing changes in the first fight, where it can go on using cards | WP-016 |
+| C12 | A player unlinks the own token in a running fight (`actorLink: false`), takes its combatant out and adds it again, links it again; the same with another actor of theirs. Then the GM takes it out and adds it | No second turn, no card, no "Take turn", with the reason; the GM reads who takes no part. Linked again it is who it was. Whom the GM adds acts from the next round on | WP-016 |
+| C13 | A player adds the own unit to a second running fight and takes it out | Nothing changes in the first fight, where it can go on using cards. The GM reads that it takes no part in the second | WP-016 |
+| C14 | A player adds an own unit to a running fight, in the middle of a round; in both languages | Without a GM's doing it takes part: it can be aimed at, but takes no turn and uses no card, reactions included, with the reason. From the next round on it is like the others. A unit new to the fight has the dice of a beginning at once; taken out and added again, by a player or a GM, it gets none | WP-016 |
 
 ## D. Conditions (WP-016, 019)
 
@@ -64,6 +65,22 @@ For each of the 14: apply, observe the mechanical effect of rules-spec §6 in pl
 ## E. Sheets and HUDs (WP-031 … 040)
 
 Every surface of legacy-analysis §8: opens, edits persist, edit lock respected, drag/drop and sorting, popped-out window, both themes, both languages, narrow width. Screenshots attached.
+
+The character sheet (WP-032). Later sheets repeat these steps. Details in `work/packages/WP-032-character-sheet.md`.
+
+| # | Step | Expect | Run by |
+| --- | --- | --- | --- |
+| E1 ✔ | Open the sheet as owner with the padlock closed and open, as observer, with "limited", without any right | Cards and rolls; also −/+ and fields; tabs only; refused with a text, twice | WP-032 |
+| E2 ✔ | As a player: drop an item, sort, and send a form with an added field, on a locked and on an observed sheet | Nothing changes | WP-032 |
+| E3 | As a player, padlock closed: open an item by a shortcut of the hotbar or by script and change it | Read-only. Failed on 2026-12-22 | WP-035, 039 |
+| E4 ✔ | As a player, from the console: `enableEdit` of an actor | Refused. An unlinked token accepts it (known) | WP-032 |
+| E5 ✔ | Connection slowed down: many quick clicks on − and +; the GM closes the padlock meanwhile | Every click counts, none past a limit; the rest is dropped | WP-032 |
+| E6 ✔ | Take the sheet's code or styles away, reload, open two sheets; put it back, open again; styles more than 10 s late | A message; then it opens, one window for each actor | WP-032 |
+| E7 ✔ | Pop out and dock again while a number changes; use −/+, a field and the tabs in both places | Right everywhere, one window | WP-032 |
+| E8 ✔ | By keyboard: a button at its limit and Tab; through the whole sheet; a trait, then Escape | The focus stays in the sheet and returns to the trait; no token selected, no pause | WP-032 |
+| E9 ✔ | Watch the page while one pool, a wound, a condition, experience and the prototype token change | One part each; nothing for the last two | WP-032 |
+| E10 ✔ | 720 × 560, 1024 × 736 and 1560 wide, both languages, locked and editing | No text leaves its box, nothing scrolls sideways | WP-032 |
+| E11 | The production build: open the sheet, use a card, pop out | As the development build | WP-051 |
 
 ## F. Information asymmetry (WP-033, 034, 036, 038)
 
@@ -156,8 +173,9 @@ The script, the exact steps and the expected output are in `work/packages/WP-017
 | L3 | The same with a second GM, and a GM with two windows | 7 cards, not 14 | WP-017 |
 | L4 | A player creates an actor while no GM is connected, then a GM joins; the player drags the basic maneuver in | The cards come with the GM; the maneuver gets its mark | WP-017 |
 | L5 | Delete all cards of an actor, reload | It stays without | WP-017 |
-| L6 | Rename actors and unlinked copies, on several scenes and in a fight | Tokens, combatants and prototype follow, on every page; a name of its own stays | WP-017 |
+| L6 | Rename actors and unlinked copies, on several scenes and in a fight | What is linked takes the new name whole, on every page: tokens, their combatants, the prototype. Unlinked ones follow too, except those with a name of their own | WP-017 |
 | L7 | `restoreBasics` as GM and as a player, on a locked and an open sheet, and twice with the same ids | Done; refused while locked; the repeat reads that the actions have changed | WP-017, 032 |
+| L8 | A player changes numbers on a sheet released to them, several clicks at once; uses a card; a GM changes a number | Every GM sees one notice with the player, the unit, and the last value of each number; nothing for the card and the GM; nothing in the chat or for players | WP-017, 032 |
 
 ## M. Hotbar (WP-039 now)
 
@@ -175,3 +193,37 @@ As GM and as a player, in both languages. What to measure is in `work/packages/W
 | M8 | Spend charge below the cost of a basic card; hover and click it | Grey, the reason on hover and on the click | WP-039 |
 | M9 | Tab into the row, use a card, close its dialog | Ring, name and text; focus comes back; after a click with the mouse the number keys still work | WP-039 |
 | M10 | Change pages of the bar and drop a macro while the row is there; change other actors | The row stays; it is not drawn again | WP-039 |
+
+## N. Scripts (WP-022 now; then WP-019, 027, 042)
+
+The script, the exact steps and the expected output are in `work/packages/WP-022-scripts-in-the-pipeline.md`.
+
+| # | Step | Expect | From |
+| --- | --- | --- | --- |
+| N1 | `wp022.run()` and `wp022.raise()` as GM, with fixed dice | The package's table, line by line; every page shows the same cards | WP-022 |
+| N2 | As a player, through the interface: use "before", close the dialog, press the button of the card, choose, use | A card that waits and says so; the charge taken once; one roll with two more dice | WP-022 |
+| N3 | As N2, but reload the player's page before choosing; then reload the GM's page before choosing | The card still waits, its button works, nothing is taken twice | WP-022 |
+| N4 | As N2 with two pages of the GM and two of the player; press the button on both of the player's | One roll. The second page is told nothing wrong and shows the same dice | WP-022 |
+| N5 | Cut the player's connection while the first request is on its way (offline in the browser), reconnect | Either nothing happened, or the card waits in the chat; never a charge without a card | WP-022 |
+| N6 | `wp022.rights()` as a player, on their own unit | No script by any way; the player reads why where Foundry refuses | WP-022 |
+| N7 | As a player: use "broken", "all", and "before" with the chat set to blind | The GM reads the reason and the player only that it has a mistake; no page of a player names the hidden unit; the player may choose for the blind card but not see it | WP-022 |
+| N8 | Which page loads `scripted-action.mjs`, `gm-fights.mjs`, `gm-actors.mjs`, `windows/playing.mjs`; take the first away, reload the GM, use a card with a script and one without | The first three on the GM's page only, the first one with the first script; refused with nothing spent; the other card works | WP-022 |
+| N9 | The cards in both languages, at the width of the sidebar: one that waits for a choice, one with ten notes, one with 40 dice of a script | Readable, nothing cut; the notes show `<b>` as text | WP-022, 038 |
+
+## O. Sheets of the other actors (WP-033 and WP-034 now)
+
+One adversity, ally, vehicle and goal on each side, one with two linked tokens on different sides, one unlinked copy of each. As GM, as an owner, an observer and with "limited", in Portuguese. E1 to E10 hold for these sheets too.
+
+| # | Step | Expect | From |
+| --- | --- | --- | --- |
+| O1 | Open every actor from the sidebar and from its token, with each right and on each side | The full window: GM; for characters observers; for the others their owner while friendly. Everybody else the reduced one. Nothing without "limited" | WP-033 |
+| O2 | As a player, search the page of a hostile and of an undecided unit and goal for its numbers, tooltips and `aria-label` included | None; of a goal the percentage. The title is the name of the token | WP-033, 034 |
+| O3 | With a player's full window open, the GM changes the side, then back, then takes the ownership away, then every right | The window turns into the reduced one and back in the same place; the last time it closes. No old number stays | WP-033 |
+| O4 | The GM changes the side by the header: a linked actor with tokens on two scenes, a copy, one held by an active effect | All its tokens; the copy alone; a text says that not all have changed | WP-033 |
+| O5 | Popped out: O3 and O4 again | The same, without errors. Where the new window opens is to be noted | WP-033 |
+| O6 | Drop a trait and a resistance on a vehicle | A text; the resistance is there | WP-033 |
+| O7 | "Restore basic actions" on an adversity and on a vehicle | The cards of its kind | WP-033 |
+| O8 | A goal: every −/+, both ticks of "more than once", side, completed, reopen, name and picture | Each at once on the player's page; one part drawn again; `Enter` and Space on the tick work | WP-034 |
+| O9 | A round ends with a goal at 2 rounds, and at 1; an achievement completes one, and a repeatable one | "1 round left", then none; "Completed", and no more a target; the count rises | WP-034 |
+| O10 | 720 × 560, 1024 × 736 and 1560 wide; the small windows at 320 and 420; words of 48 letters in name, race, background, personality, counter | No text leaves its box, nothing scrolls sideways | WP-033, 034 |
+| O11 | Take `templates/sheets/brief-line.hbs` away and open a reduced window for the first time; put it back and click again | The text that it could not be loaded; then it opens | WP-033 |

@@ -16,7 +16,7 @@ import {
 } from "./migrations.mjs";
 
 const { TypeDataModel } = foundry.abstract;
-const { BooleanField, NumberField, SchemaField, SetField, StringField } = foundry.data.fields;
+const { AnyField, ArrayField, BooleanField, NumberField, SchemaField, SetField, StringField } = foundry.data.fields;
 
 const count = (initial = 0, options = {}) =>
   new NumberField({ required: true, nullable: false, integer: true, min: 0, initial, ...options });
@@ -50,6 +50,9 @@ export class ResistanceModel extends TypeDataModel {
 /*  Actions                                     */
 /* -------------------------------------------- */
 
+/** Blocks as they are, damaged ones too: src/scripting/validate.mjs refuses what cannot run, and nothing repairs it silently. */
+const blocks = () => new ArrayField(new AnyField());
+
 /** Fields every action card has. */
 function actionSchema() {
   return {
@@ -79,9 +82,16 @@ function actionSchema() {
      */
     raisesFallen: new BooleanField({ initial: false }),
     /**
-     * Action scripts, stored verbatim from the legacy system. Their format and
-     * execution model are being redesigned: docs/adr/0005-action-scripts.md.
+     * What the card does by itself (ADR-0005), in the format of src/scripting. An update replaces a slot as a whole. Only a
+     * GM can write it: see system.json. Read `_source`, which is exactly what is stored.
      */
+    script: new SchemaField({
+      version: new NumberField({ required: true, nullable: false, integer: true, initial: 1 }),
+      requirements: blocks(),
+      before: blocks(),
+      after: blocks(),
+    }),
+    /** Scripts of the legacy system, as they were. They do nothing; WP-053 turns them into `script`. */
     scriptValidations: text(),
     scriptBeforeResolve: text(),
     scriptAfterResolve: text(),
@@ -98,7 +108,8 @@ class ActionModel extends TypeDataModel {
   }
 
   get hasScripts() {
-    return Boolean(this.scriptValidations || this.scriptBeforeResolve || this.scriptAfterResolve);
+    const { requirements, before, after } = this.script;
+    return requirements.length + before.length + after.length > 0;
   }
 }
 

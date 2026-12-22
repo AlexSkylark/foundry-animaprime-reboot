@@ -12,11 +12,14 @@ const useIn = ({ system }, acting, item) => ({ item: item.uuid, round: system.ro
 /** @returns {import("./action-checks.mjs").Notice|null} */
 function refusalIn(fight, unit, item, isInSeveral) {
   const acting = fight.actingUnit;
-  // No text names the acting unit: it may be hidden from the one who reads it.
-  if (!acting || (item.type !== "reaction" && acting.id !== unit.id)) {
-    // It may be the turn of this very unit in the fight that the player looks at.
-    if (isInSeveral) return { key: `${TURN}SeveralFights` };
-    return { key: TURN + (acting ? "SomebodyElse" : "NobodyActs") };
+  if (acting?.id !== unit.id) {
+    const isNew = fight.system.turn.joined.includes(unit.id);
+    if (!acting || isNew || item.type !== "reaction") {
+      // It may be the turn of this very unit in the fight that the player looks at.
+      if (isInSeveral) return { key: `${TURN}SeveralFights` };
+      // No text names the acting unit: it may be hidden from the one who reads it.
+      return { key: TURN + (isNew ? "Blocked.joined" : acting ? "SomebodyElse" : "NobodyActs") };
+    }
   }
   const { useLimit } = item.system;
   if (!isUsedUp(useLimit, fight.system.uses, useIn(fight, acting, item))) return null;

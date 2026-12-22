@@ -291,6 +291,12 @@ export function samples(say, changes, open) {
     strip("four", ["CharacterActions", "BasicActions", "Reactions", "Notes"]),
     strip("long", ["LongTab", "Notes"]),
   ];
+  const choice = {
+    ...{ action: "sample", label: say("ANIMAPRIME.Sheet.Side.Label") },
+    options: ["friendly", "hostile"].map((value, i) => ({
+      ...{ value, label: say(`ANIMAPRIME.Sheet.Side.${value}`), isPressed: !i },
+    })),
+  };
   const surfaces = ["paper", "plain"].map((id) => ({
     id,
     title: word(id === "paper" ? "Paper" : "Plain"),
@@ -308,7 +314,7 @@ export function samples(say, changes, open) {
     titles: Object.fromEntries(titles.map((key) => [key, word(key)])),
     ...{ pools, rerolls, tracks, portraits, enemies, chips, hostileChips },
     ...{ cards, compare, narrowCard: action("narrow", "strike", true, { system: five }) },
-    ...{ diceRows, chats, buttons, strips, surfaces },
+    ...{ diceRows, chats, buttons, strips, choice, surfaces },
     pair: [button("LongLabel"), button("Gold", { isMain: true })],
   };
 }
