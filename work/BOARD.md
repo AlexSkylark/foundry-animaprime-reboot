@@ -58,7 +58,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 
 | WP | Title | Lead | State | Notes |
 |---|---|---|---|---|
-| 030 | Design system from proofs | interface | in progress | [WP-030](packages/WP-030-design-system.md); proofs received 2026-12-22 |
+| 030 | Design system from proofs | interface | done | [WP-030](packages/WP-030-design-system.md); gap proposals pre-approved; not yet seen on a screen |
 | 031 | Shared components | interface | ready | Structure with provisional tokens |
 | 032 | Character sheet | interface | blocked: 031, 014 | |
 | 033 | Adversity, ally, vehicle sheets | interface | blocked: 031 | |

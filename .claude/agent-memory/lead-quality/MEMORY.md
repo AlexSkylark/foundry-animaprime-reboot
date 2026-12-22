@@ -4,3 +4,4 @@
 - [Gating networked code](gating-networked-code.md) — many users at once, drops, hand-over, partial batches; what found defects in WP-013
 - [Gating interpreters and formats](gating-interpreters.md) — second interpreter, vm oracle, extend the registry, assemble the texts
 - [Foundry client classes in Node](foundry-client-in-node.md) — run real v14 documents and modifyBatch without opening Foundry; its limits
+- [Gating visual specs](gating-visual-specs.md) — read PDF drawings and woff2 with the standard library; defects are in the words, not the numbers

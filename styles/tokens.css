@@ -1,20 +1,199 @@
 /*
- * Design tokens. PROVISIONAL values: they will be replaced when the new visual
- * identity is defined. Add tokens here; never introduce raw values elsewhere.
+ * Design tokens, read from the owner's proofs (docs/visual-identity.md, which names each use), and the fonts.
+ * "Stated": written in the guide, page 2. "Drawn": read from the vector drawing, page 1 unless noted.
+ * "Ours" with a G number: a proposal of the document, section 4, not in the proofs.
+ * The identity has its own surfaces, the same in both Foundry themes. Never put raw values elsewhere.
  */
+/* URLs are relative to the built stylesheet, dist/animaprime.css. Licences: assets/fonts/. */
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("assets/fonts/cormorant-garamond.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: italic;
+  font-display: swap;
+  src: url("assets/fonts/cormorant-garamond-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: Inter;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("assets/fonts/inter.woff2") format("woff2");
+}
+
 @layer animaprime.tokens {
   :root {
+    /* Surfaces. Stated: base, panel, paper, selection. */
+    --ap-surface-base: #102331;
+    --ap-surface-panel: #172f40;
+    --ap-surface-paper: #f3eddf;
+    --ap-surface-cells: #e9dfc9;
+    --ap-surface-rating: #e8ddc5;
+    --ap-selection: #134c50;
+    --ap-accent: #e6c689;
+
+    /* Text. Stated: on-paper; on-dark uses accent for labels. */
+    --ap-text-on-paper: #172d37;
+    --ap-text-on-paper-muted: #526168;
+    --ap-text-on-dark: #f7f1e1;
+    --ap-text-on-dark-muted: #c2d0d4;
+    --ap-label-on-dark: var(--ap-accent);
+    --ap-label-on-paper: #876537;
+    --ap-disabled: #658094;
+
+    /* Lines. Drawn. */
+    --ap-line: #b79b67;
+    --ap-line-soft: #837656;
+    --ap-line-on-paper: #c9ba9d;
+    --ap-line-on-dark: #48606a;
+    --ap-line-width: 1px;
+    --ap-line-width-frame: 1.5px;
+    --ap-line-width-glyph: 2px;
+
+    /* Fills. Drawn. */
+    --ap-fill-paper: linear-gradient(90deg, #e9dfca, #fbf6eb 25%, #f3ecdd 50%, #f6f0e5 75%, #e8deca);
+    --ap-fill-header: linear-gradient(90deg, #1e5052, #173e4b 50%, #152d3e);
+    --ap-fill-chat-title: linear-gradient(90deg, #234956, #143341);
+    --ap-fill-selection: linear-gradient(90deg, var(--ap-selection), #266a6b);
+    --ap-fill-button: linear-gradient(#346069, #123c44);
+    --ap-fill-button-gold: linear-gradient(#f5dca5, #d9b472);
+
+    /* Title band of a card, by type. Drawn; achievement, boost, reaction and unusable are ours (G5, G10). */
+    --ap-card-strike: linear-gradient(90deg, #732b39, #984143);
+    --ap-card-maneuver: linear-gradient(90deg, #224476, #305c88);
+    --ap-card-power: linear-gradient(90deg, #513967, #695186);
+    --ap-card-extra: linear-gradient(90deg, #285253, #386b68);
+    --ap-card-achievement: linear-gradient(90deg, var(--ap-outcome-partial), var(--ap-pool-charge-top));
+    --ap-card-boost: var(--ap-fill-button-gold);
+    --ap-card-reaction: linear-gradient(90deg, var(--ap-surface-base), var(--ap-wound-empty));
+    --ap-card-unusable: var(--ap-wound-empty);
+
+    /* Pools: the bright line, then the fill from top to middle; all end in pool-end. Drawn, pages 1 and 3. */
+    --ap-pool-focus: #dac2ff;
+    --ap-pool-focus-top: #573e80;
+    --ap-pool-focus-mid: #2f244c;
+    --ap-pool-strike: #ffb4a4;
+    --ap-pool-strike-top: #803f45;
+    --ap-pool-strike-mid: #452831;
+    --ap-pool-charge: #ffda86;
+    --ap-pool-charge-top: #795827;
+    --ap-pool-charge-mid: #423423;
+    --ap-pool-threat: #98dfff;
+    --ap-pool-threat-top: #225e80;
+    --ap-pool-threat-mid: #17364c;
+    --ap-pool-end: #121f30;
+
+    /* Wounds. Drawn, pages 1 and 4. */
+    --ap-wound: #cf4f4d;
+    --ap-wound-line: #ffbc97;
+    --ap-wound-empty: #243b48;
+
+    /* Result bar of a chat card. Drawn; critical is ours (G4). */
+    --ap-outcome-failure: #642e39;
+    --ap-outcome-failure-text: #ffbcb3;
+    --ap-outcome-partial: #674920;
+    --ap-outcome-partial-text: #fad899;
+    --ap-outcome-success: #174f4c;
+    --ap-outcome-success-text: #a6ead6;
+    --ap-outcome-critical: var(--ap-pool-threat-top);
+    --ap-outcome-critical-text: var(--ap-text-on-dark);
+
+    /* Dice: faces by result, drawn. The ring of a success and the marks by kind are ours (G2). */
+    --ap-die-face: #fffcf1;
+    --ap-die-face-success: #aee5d4;
+    --ap-die-face-six: #afd9ed;
+    --ap-die-line: #978a71;
+    --ap-die-ledge: #a89d85;
+    --ap-die-ring: var(--ap-outcome-success);
+    --ap-die-strike: var(--ap-pool-strike-top);
+    --ap-die-charge: var(--ap-pool-charge-top);
+    --ap-die-focus: var(--ap-pool-focus-top);
+    --ap-die-threat: var(--ap-pool-threat-top);
+    --ap-die-progress: var(--ap-outcome-success);
+    --ap-die-other: var(--ap-text-on-paper);
+
+    /* Under the mouse, keyboard focus, motion. Ours (G22, G36). */
+    --ap-hover-on-dark: var(--ap-wound-empty);
+    --ap-hover-on-paper: var(--ap-surface-rating);
+    --ap-fill-button-hover: linear-gradient(#346069, #266a6b);
+    --ap-fill-button-gold-hover: linear-gradient(#f5dca5, var(--ap-accent));
+    --ap-focus-on-dark: var(--ap-accent);
+    --ap-focus-on-paper: var(--ap-selection);
+    --ap-motion: 120ms;
+    --ap-motion-wound: 200ms;
+
+    /* Type. Families stated; sizes stated (name, title, passion, background, body) or drawn;
+       labels and meta are 12px by our rule of nothing smaller (G21; drawn 11, 10.5 and 11.5). */
+    --ap-font-display: "Cormorant Garamond", "Palatino Linotype", Palatino, Georgia, serif;
+    --ap-font-body: Inter, system-ui, "Segoe UI", Roboto, sans-serif;
+    --ap-font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --ap-size-name: 36px;
+    --ap-size-passion: 25px;
+    --ap-size-section: 22px;
+    --ap-size-background: 21px;
+    --ap-size-title: 20px;
+    --ap-size-speaker: 19px;
+    --ap-size-window: 18px;
+    --ap-size-pool: 33px;
+    --ap-size-counter: 23px;
+    --ap-size-defense: 20px;
+    --ap-size-die: 19px;
+    --ap-size-limit: 17px;
+    --ap-size-value: 14px;
+    --ap-size-lead: 13.5px;
+    --ap-size-body: 13px;
+    --ap-size-control: 12.5px;
+    --ap-size-note: 12px;
+    --ap-size-meta: 12px;
+    --ap-size-label-strong: 12px;
+    --ap-size-label: 12px;
+    --ap-leading-body: 17px;
+    --ap-tracking-label: 1px;
+    --ap-tracking-tight: 0.8px;
+
+    /* Space. 1 to 4 are ours; gap and inset are drawn. */
     --ap-space-1: 4px;
     --ap-space-2: 8px;
+    --ap-space-gap: 10px;
+    --ap-space-inset: 11px;
     --ap-space-3: 12px;
     --ap-space-4: 16px;
-    --ap-radius: 6px;
-    --ap-font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
 
-    /* Dice-kind colours, carried over from the legacy sheet until redesigned. */
-    --ap-die-strike: #b23a3a;
-    --ap-die-charge: #3a6fb2;
-    --ap-die-focus: #c99f04;
-    --ap-die-threat: #7a3ab2;
+    /* Cut corners, and the one round corner (dice). Drawn. */
+    --ap-cut-step: 5px;
+    --ap-cut-box: 6px;
+    --ap-cut-button: 7px;
+    --ap-cut-card: 8px;
+    --ap-cut-icon: 9px;
+    --ap-cut-pool: 11px;
+    --ap-cut-portrait: 28px;
+    --ap-radius: 6px;
+
+    /* Boxes. Die stated; the rest drawn. */
+    --ap-box-column: 296px;
+    --ap-box-bar: 34px;
+    --ap-box-pool: 86px;
+    --ap-box-defense: 54px;
+    --ap-box-icon-chat: 46px;
+    --ap-box-button: 37px;
+    --ap-box-icon-card: 33px;
+    --ap-box-die: 32px;
+    --ap-box-band: 31.5px;
+    --ap-box-cells: 29px;
+    --ap-box-step: 26px;
+    --ap-box-rating: 25px;
+    --ap-box-wound: 16px;
+    --ap-box-mark: 6px;
+    --ap-box-scrollbar: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --ap-motion: 0ms;
+      --ap-motion-wound: 0ms;
+    }
   }
 }

@@ -1,0 +1,2 @@
+- [Proofs are vector](proofs-are-vector.md) — decode the PDF for exact values; measure text widths with Pillow
+- [Proposals pre-approved](proposals-preapproved.md) — design gaps: build ours, mark as ours, owner adjusts after seeing
