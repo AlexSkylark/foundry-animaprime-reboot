@@ -152,6 +152,7 @@
 | `--ap-font-body` | Inter | everything else | stated p2 |
 | `--ap-font-mono` | system monospace | scripts, developer views | ours |
 | `--ap-size-name` | 36 px, display bold | name of the unit | stated p2 |
+| `--ap-size-name-small` | 26 px, display bold | the same in a window of 420 px (G26, G27) | ours |
 | `--ap-size-passion` | 25 px, display italic | passion | stated p2 |
 | `--ap-size-section` | 22 px, display bold | "Traits and Abilities" | drawn p1 |
 | `--ap-size-background` | 21 px, display italic | background; also the action name in chat, bold | stated p2, chat drawn p1 |
@@ -487,6 +488,11 @@ Sizes are those of the compact sheet, 1024 x 736, page 1. "Drawn" and "proposed"
 | G42 | Cards outside a fight | They keep their colours, though no card can be used then (rules-spec Q48): with all of them grey one could not tell them apart. A click says why. In a fight, G10 holds |
 | G43 | Grip, pencil and bin of an item | In a row at the right, below a card or at the end of a line. The grip is what one drags to sort |
 | G44 | The GM gives and takes conditions | The + of G15 opens the strip into all conditions, those that hold in full colour and the others pale; a click changes one |
+| G45 | One of a few, all in view (the side; later the difficulties of a trait check) | Component `choice`: buttons side by side, cut 5, line `--ap-line-on-dark` on base. The pressed one is filled with `--ap-selection`, lined in accent, bold, with the diamond of a tab before its text |
+| G46 | The side of an adversity, ally, vehicle or goal | In the header, where a character has its race: the kind of the actor, then "Friendly side" or "Hostile side"; for the GM the choice of G45. On a goal it stands among the GM's controls, and its label says "Goal of the party" or "Goal of the enemies". While its tokens are on different sides neither is pressed, and a line says so |
+| G47 | Rerolls of a vehicle | A fourth counter beside the three pools, without their colours. The info band, where a character has them, is not there |
+| G48 | The GM's controls of a goal | Always in view, as it has no padlock. Name and picture are edited after the pencil of G40, and so is the number of completions |
+| G49 | The state of a goal | "Completed" with a diamond at both sides on `--ap-outcome-success`; the rounds left on `--ap-outcome-failure`; what it says of repeating as plain text below. A completed goal keeps a full bar, though its progress is 0 again |
 
 ---
 

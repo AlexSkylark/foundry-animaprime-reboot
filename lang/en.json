@@ -30,9 +30,26 @@
   },
   "ANIMAPRIME": {
     "Sheet": {
-      "Placeholder": "Placeholder sheet",
-      "PlaceholderNotice": "Temporary sheet. The real one is not built yet.",
-      "Character": "Anima Prime character sheet",
+      "Of": {
+        "character": "Anima Prime character sheet",
+        "adversity": "Anima Prime adversity sheet",
+        "ally": "Anima Prime ally sheet",
+        "vehicle": "Anima Prime vehicle sheet",
+        "goal": "Anima Prime goal sheet"
+      },
+      "Side": {
+        "Label": "Side",
+        "friendly": "Friendly",
+        "hostile": "Hostile",
+        "Undecided": "Its tokens are on different sides. Choose one.",
+        "Held": "An active effect keeps a token on its side, so not all of them have changed.",
+        "Of": {
+          "friendly": "Friendly side",
+          "hostile": "Hostile side"
+        }
+      },
+      "State": "Conditions",
+      "NoTraits": "A vehicle has no traits or abilities.",
       "Name": "Name",
       "Race": "Race",
       "Profession": "Profession",
@@ -48,6 +65,7 @@
       "Scale": "Scale {scale}",
       "Tab": {
         "own": "Character Actions",
+        "main": "Main Actions",
         "basic": "Basic Actions"
       },
       "Empty": {
@@ -87,6 +105,31 @@
       },
       "CardSheet": "Card window",
       "TraitSheet": "Window of traits and resistances"
+    },
+    "Goal": {
+      "Of": {
+        "friendly": "Goal of the party",
+        "hostile": "Goal of the enemies"
+      },
+      "Progress": "Progress",
+      "Completed": "Completed",
+      "MayRepeat": "Can be completed more than once",
+      "Completions": {
+        "one": "Completed once so far, and can be completed again",
+        "other": "Completed {count} times so far, and can be completed again"
+      },
+      "RoundsLeft": {
+        "one": "1 round left",
+        "other": "{count} rounds left"
+      },
+      "Count": {
+        "progress": "Progress",
+        "difficulty": "Difficulty",
+        "rounds": "Rounds until it ends",
+        "completions": "Times completed"
+      },
+      "Reopen": "Reopen",
+      "Complete": "Mark as completed"
     },
     "Window": {
       "NotLoaded": "The window could not be loaded. Check the connection and open it again."

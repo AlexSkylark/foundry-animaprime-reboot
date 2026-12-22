@@ -38,8 +38,11 @@ const PACKS = !args.has("--no-packs");
  */
 const WINDOWS = {
   play: {
-    code: ["character-sheet", "combat-tracker", "hotbar-row", "placeholder-sheet", "playing"],
-    styles: ["unit-sheet", "combat-tracker", "hotbar-row", "options-dialog", "placeholder-sheet"],
+    code: [
+      ...["character-sheet", "adversity-sheet", "ally-sheet", "vehicle-sheet", "goal-sheet", "brief-sheet"],
+      ...["combat-tracker", "hotbar-row", "playing"],
+    ],
+    styles: ["unit-sheet", "small-sheet", "combat-tracker", "hotbar-row", "options-dialog"],
   },
   office: { code: ["gallery", "item-sheet", "card-cost"], styles: ["gallery", "office"] },
 };

@@ -30,9 +30,26 @@
   },
   "ANIMAPRIME": {
     "Sheet": {
-      "Placeholder": "Ficha provisória",
-      "PlaceholderNotice": "Ficha temporária. A definitiva ainda não foi construída.",
-      "Character": "Ficha de personagem do Anima Prime",
+      "Of": {
+        "character": "Ficha de personagem do Anima Prime",
+        "adversity": "Ficha de adversidade do Anima Prime",
+        "ally": "Ficha de aliado do Anima Prime",
+        "vehicle": "Ficha de veículo do Anima Prime",
+        "goal": "Ficha de objetivo do Anima Prime"
+      },
+      "Side": {
+        "Label": "Lado",
+        "friendly": "Do grupo",
+        "hostile": "Dos inimigos",
+        "Undecided": "Há tokens dos dois lados. Escolha um.",
+        "Held": "Um efeito ativo prende um token ao lado em que está, então nem todos mudaram.",
+        "Of": {
+          "friendly": "Lado do grupo",
+          "hostile": "Lado inimigo"
+        }
+      },
+      "State": "Condições",
+      "NoTraits": "Veículos não têm traços nem habilidades.",
       "Name": "Nome",
       "Race": "Raça",
       "Profession": "Profissão",
@@ -48,6 +65,7 @@
       "Scale": "Escala {scale}",
       "Tab": {
         "own": "Ações do Personagem",
+        "main": "Ações Principais",
         "basic": "Ações Básicas"
       },
       "Empty": {
@@ -87,6 +105,31 @@
       },
       "CardSheet": "Janela de carta",
       "TraitSheet": "Janela de traços e resistências"
+    },
+    "Goal": {
+      "Of": {
+        "friendly": "Objetivo do grupo",
+        "hostile": "Objetivo dos inimigos"
+      },
+      "Progress": "Progresso",
+      "Completed": "Concluído",
+      "MayRepeat": "Pode ser concluído mais de uma vez",
+      "Completions": {
+        "one": "Já foi concluído uma vez e pode ser concluído de novo",
+        "other": "Já foi concluído {count} vezes e pode ser concluído de novo"
+      },
+      "RoundsLeft": {
+        "one": "Falta 1 rodada",
+        "other": "Faltam {count} rodadas"
+      },
+      "Count": {
+        "progress": "Progresso",
+        "difficulty": "Dificuldade",
+        "rounds": "Rodadas até acabar",
+        "completions": "Vezes concluído"
+      },
+      "Reopen": "Reabrir",
+      "Complete": "Marcar como concluído"
     },
     "Window": {
       "NotLoaded": "Não foi possível carregar a janela. Verifique a conexão e abra de novo."

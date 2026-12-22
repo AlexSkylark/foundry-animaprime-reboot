@@ -1,0 +1,5 @@
+<div class="goal-sheet__state">
+  {{#if completed}}<p class="goal-sheet__banner ap-cut" data-tone="success"><i class="ap-diamond" data-full aria-hidden="true"></i><b>{{completed}}</b><i class="ap-diamond" data-full aria-hidden="true"></i></p>{{/if}}
+  {{#if looming}}<p class="goal-sheet__banner ap-cut" data-tone="failure"><b>{{looming}}</b></p>{{/if}}
+  {{#if note}}<p>{{note}}</p>{{/if}}
+</div>

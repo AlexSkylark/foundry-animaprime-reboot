@@ -10,7 +10,15 @@
     {{/if}}
     {{else}}
     <h2 class="unit-sheet__name">{{name}}</h2>
-    <p class="unit-sheet__origin">{{#if race}}<span class="unit-sheet__label">{{race}}</span>{{/if}}{{#if profession}}<span>{{profession}}</span>{{/if}}</p>
+    {{#if hasOrigin}}<p class="unit-sheet__origin">{{#if race}}<span class="unit-sheet__label">{{race}}</span>{{/if}}{{#if profession}}<span>{{profession}}</span>{{/if}}</p>{{/if}}
+    {{/if}}
+    {{#if kind}}
+    <div class="unit-sheet__origin">
+      <span class="unit-sheet__label">{{kind}}</span>
+      {{#if side.text}}<span>{{side.text}}</span>{{/if}}
+      {{#if side.choice}}<div>{{> ap-choice side.choice}}</div>{{/if}}
+      {{#if side.hint}}<span>{{side.hint}}</span>{{/if}}
+    </div>
     {{/if}}
   </div>
   {{#if scale}}<span class="unit-sheet__label">{{scale}}</span>{{/if}}
