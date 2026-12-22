@@ -3,6 +3,7 @@
  * Wires the layers together; holds no game logic of its own.
  */
 import { cardRenderers } from "./apps/chat-cards.mjs";
+import { connectHotbar } from "./apps/hotbar.mjs";
 import { createPlay, request } from "./apps/play.mjs";
 import { addTurnControls } from "./apps/turn-controls.mjs";
 import { loadWindow, openWindow, sheetOnDemand } from "./apps/windows.mjs";
@@ -69,6 +70,7 @@ Hooks.once("init", () => {
   placeCards();
   AnimaPrimeCombat.ask = request;
   addTurnControls(request);
+  connectHotbar();
 
   registerStatusEffects();
   registerQueries({ changeSide, ...onGM.handlers });

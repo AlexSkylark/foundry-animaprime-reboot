@@ -158,3 +158,20 @@ The script, the exact steps and the expected output are in `work/packages/WP-017
 | L5 | Delete all cards of an actor, reload | It stays without | WP-017 |
 | L6 | Rename actors and unlinked copies, on several scenes and in a fight | Tokens, combatants and prototype follow, on every page; a name of its own stays | WP-017 |
 | L7 | `restoreBasics` as GM and as a player, on a locked and an open sheet, and twice with the same ids | Done; refused while locked; the repeat reads that the actions have changed | WP-017, 032 |
+
+## M. Hotbar (WP-039 now)
+
+As GM and as a player, in both languages. What to measure is in `work/packages/WP-039-hotbar-actions.md`.
+
+| # | Step | Expect | From |
+| --- | --- | --- | --- |
+| M1 | Drag a card and a trait from a locked and from an open sheet onto slots; click them, press the number keys, the same on page 2 of the bar | Picture and name of the card; the same dialog, checks and refusals as on the sheet; no message with the command in the chat | WP-039 |
+| M2 | Drop the same card twice; on a locked bar; a resistance; an item of the sidebar, of a compendium | One macro in two slots; Foundry's own refusal; "nothing to use"; Foundry's macro that opens the sheet | WP-039 |
+| M3 | Rename the card and use the shortcut; drop it again; delete the card and click; take the actor away from the player and click | Works, with the old name; the new name; two different texts that say why | WP-039 |
+| M4 | Take the permission for script macros away from players, then M1 as a player | The same as before | WP-039 |
+| M5 | A character, an adversity and a vehicle take, end and cancel turns, with the pages of its owner, another player and the GM open; the owner logs out during the turn | The row on the owner's page only, or the GM's when no owner is connected; gone at once | WP-039 |
+| M6 | Reload during and after a turn; cut the connection, let the turn end, reconnect | The row as the turn is now | WP-039 |
+| M7 | The row at each width class of the bar, with the sidebar open and closed, at interface scale 0.8 and 1.5, in both themes | Slots exactly above slots; fades and moves with the bar | WP-039 |
+| M8 | Spend charge below the cost of a basic card; hover and click it | Grey, the reason on hover and on the click | WP-039 |
+| M9 | Tab into the row, use a card, close its dialog | Ring, name and text; focus comes back; after a click with the mouse the number keys still work | WP-039 |
+| M10 | Change pages of the bar and drop a macro while the row is there; change other actors | The row stays; it is not drawn again | WP-039 |

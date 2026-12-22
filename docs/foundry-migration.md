@@ -223,6 +223,18 @@ Read in the installed 14.371 client, and seen with its client classes in Node ag
 - `createItem` is not called for the items an actor is created with; `updateActor` is called for a copy when its delta changes, `createActor` never.
 - `gmOnlyFields`: on creation by a player the value is dropped (read in the server code), so a player's duplicate of an actor loses them.
 
+### 3.9 The hotbar and its macros (WP-039)
+
+Read in the installed 14.371 client; not yet seen in a running Foundry:
+
+- `hotbarDrop(hotbar, data, slot)` is called after the bar was found unlocked, and `slot` is text. Only the answer `false`, given at once and not as a promise, keeps Foundry from making its own macro.
+- A script macro needs the permission `MACRO_SCRIPT` to be created (default: players, but a table may take it away) and, when somebody else wrote it, an approval. A chat macro needs neither. It runs `ui.chat.processMessage(command)`.
+- `CONFIG.ui.chat.CHAT_COMMANDS.<name> = { rgx, fn }` adds a chat command. When `fn` answers `false`, no message is made. What it throws is shown as a mistake in the syntax.
+- `Hotbar` has one root part: every drawing replaces all children of `#hotbar`. What is to stay in it is put back in `renderHotbar`.
+- Its classes for the width (`sm`, `md`, `lg`, `min`) and `offset` change without a hook, so what must follow them has to stand inside it.
+- `document.apps` gets `render` for every change of that document and what is embedded in it, also for an unlinked copy, and `close` when it is deleted.
+- `data-keyboard-focus` on a control tells Foundry that it wants the keys itself, like a button in a form.
+
 ## 4. Rules for new code
 
 1. `foundry.*` namespaces only; no global class aliases, no jQuery, no ApplicationV1. Lint fails otherwise.

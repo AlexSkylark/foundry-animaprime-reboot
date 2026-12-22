@@ -54,3 +54,65 @@ This replaces the column of buttons on the map (roadmap WP-039 as it was, visual
 - The row belongs to Foundry's bar in looks, so it follows **Foundry's** colours and sizes there, by reading its variables rather than copying values. The colour of the card's type may appear only if it does not break that unity.
 - Do not replace the Hotbar class if a hook is enough: other modules use it too.
 - Foundry, the browser and `dist/` have one user at a time. Ask the orchestrator first.
+
+## Plan
+
+Built by the lead alone: one small surface, whose parts depend on each other.
+
+| Task | Files | Done when |
+| --- | --- | --- |
+| Shortcuts: drop, chat command, refusals | `src/apps/hotbar.mjs` (every client), `src/apps/hotbar-row.mjs` (on demand) | tests: what becomes a shortcut, one macro for each card and user, gone and not yours |
+| The row: whose turn, which cards, drawn only for what is new | `src/apps/hotbar-row.mjs`, `templates/hotbar/row.hbs` | tests: owner, GM, turn passes on, other actors |
+| Looks | `styles/windows/hotbar-row.css` | measured in Foundry in each width class |
+| Registration, texts, docs | `src/animaprime.mjs`, `tools/build.mjs`, `lang/`, checklist M | full check, sizes |
+
+**How it is built**
+
+- **A shortcut is a chat macro** with `/card <uuid>`, a command of ours, and not a script. Players may write scripts by default, but a table can forbid it, and then a script macro can be neither made nor run by them. A chat macro works for everybody who may use the card, and the command does no more than a click on the sheet.
+- **A renamed card or a new picture:** the shortcut goes on working, because it knows the card by its uuid. Name and picture on the bar stay as they were, like those of any macro of Foundry, so a name the user gave the macro is not overwritten behind their back. Dropping the card on the bar again renews both.
+- **The row stands inside Foundry's list of slots** (`#action-bar`), as one more entry, placed above it. So width classes, offset, scale, fading and theme need no code. Foundry replaces everything in the bar when it draws it, and the row is put back in `renderHotbar`. The Hotbar class is untouched.
+- **It is always there and empty** while no unit of this user acts, instead of being opened and closed, so that a turn that ends while it is being drawn cannot leave it behind.
+- **It hears** of the acting units through `actor.apps`, and of the turn through the hooks of combats and combatants. What is drawn is compared first (`DrawsChanges`).
+- **Two fights at once:** the row is for the one shown in the tracker, when this user has the turn in both.
+- Foundry has no variable for the gap (8 px), the line (2 px) and the corner (10 px) of a slot. They are written once, at the top of the stylesheet.
+
+## Result
+
+Built and tested without Foundry. **Not seen in Foundry yet**: nothing about looks, dragging or the keyboard is proven.
+
+| Check | Result |
+| --- | --- |
+| `npm run check` on a copy of HEAD with only this package's files | pass, 2256 tests, 16 of them new |
+| Production build of that copy | for everyone 59,531 (this package: 523), player's windows 25,246 and 11,589, `animaprime.css` unchanged at 37,985 |
+| Template with Foundry's Handlebars | valid, texts escaped |
+
+**To measure in Foundry (M7).** With the row shown, in the console; every number must be 0 or a multiple of the pitch:
+
+```js
+const box = (el) => el.getBoundingClientRect();
+const slots = [...document.querySelectorAll("#action-bar > .slot")].map(box);
+const ours = [...document.querySelectorAll(".hotbar-row__slot")].map(box);
+const pitch = slots[1].x - slots[0].x;
+console.table(
+  ours.map((one, i) => ({
+    column: (one.x - slots[0].x) / pitch,
+    row: (slots[0].y - one.y) / pitch,
+    width: one.width - slots[0].width,
+    height: one.height - slots[0].height,
+  })),
+);
+```
+
+**Readings, for the owner to correct**
+
+- Clicking a grey card says why, as on the sheet. It stays clickable for that.
+- The row shows all basic cards, reactions too.
+- The GM gets the row of a unit whose owner is not connected, also of a player's character.
+- The row begins at the first slot and is not centred.
+
+**Limits**
+
+- While a page has lost its connection it cannot know that the turn has ended. The row is right again after the reload that follows; a card used before that is refused.
+- A shortcut from the sheet of an unlinked token is for that token only.
+
+**Outside the file list:** `docs/foundry-migration.md` §3.9, `docs/visual-identity.md` G29, `work/smoke-checklist.md` section M, one name in `tests/apps/windows.test.mjs`.

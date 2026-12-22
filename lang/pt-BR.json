@@ -88,6 +88,12 @@
     "Window": {
       "NotLoaded": "Não foi possível carregar a janela. Verifique a conexão e abra de novo."
     },
+    "Hotbar": {
+      "Row": "Ações básicas de {name}",
+      "NotYours": "Você não pode mais usar \"{name}\".",
+      "Resistance": "\"{name}\" é uma resistência. Ela vale por si só, então não há o que usar.",
+      "Gone": "O cartão deste atalho não existe mais. Clique com o botão direito no espaço da barra para tirar o atalho."
+    },
     "Connection": {
       "Silent": "O servidor não está respondendo. Aguardando…",
       "Lost": "A conexão com o servidor caiu. Reconectando…",

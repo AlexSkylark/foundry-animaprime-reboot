@@ -1,0 +1,5 @@
+<ul class="hotbar-row__list"{{#if cards}} aria-label="{{label}}" data-tooltip-class="hotbar-row__tip"{{else}} hidden{{/if}}>
+  {{#each cards}}
+  <li data-item-id="{{id}}"><button type="button" class="hotbar-row__slot" data-action="useCard" data-keyboard-focus aria-label="{{label}}" data-tooltip-html="{{tip}}"{{#unless isUsable}} aria-disabled="true"{{/unless}}><img src="{{img}}" alt=""></button></li>
+  {{/each}}
+</ul>

@@ -88,6 +88,12 @@
     "Window": {
       "NotLoaded": "The window could not be loaded. Check the connection and open it again."
     },
+    "Hotbar": {
+      "Row": "Basic actions of {name}",
+      "NotYours": "You can no longer use \"{name}\".",
+      "Resistance": "\"{name}\" is a resistance. It counts by itself, so there is nothing to use.",
+      "Gone": "The card of this shortcut no longer exists. Right-click the slot to remove it."
+    },
     "Connection": {
       "Silent": "The server is not answering. Waiting…",
       "Lost": "The connection to the server was lost. Reconnecting…",

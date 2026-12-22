@@ -1,0 +1,99 @@
+/*
+ * The basic actions of the acting unit, as a second row of Foundry's hotbar. It looks like a part of that bar (G29), so it
+ * takes Foundry's variables, not ours. It is a child of the list of slots: size, place, fading and theme are the bar's.
+ */
+@layer system.animaprime.apps {
+  #action-bar:has(> .hotbar-row) {
+    position: relative;
+  }
+
+  /* Somebody who comes here by keyboard sees the bar as under the mouse. */
+  #hotbar:has(.hotbar-row :focus-visible) {
+    opacity: 1;
+  }
+
+  .hotbar-row {
+    /* Foundry writes these three into its rules for #action-bar, without a variable. */
+    --gap: 8px;
+    --line: 2px;
+    --corner: 10px;
+
+    position: absolute;
+    inset-block-end: 100%;
+    inset-inline-start: 0;
+    max-inline-size: 100%;
+    margin: 0;
+    pointer-events: none;
+  }
+
+  .hotbar-row__list:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gap);
+    margin: 0;
+    /* Inside, so that the bar does not fade between its rows. */
+    padding: 0 0 var(--gap);
+    list-style: none;
+    pointer-events: all;
+
+    > li {
+      flex: none;
+      margin: 0;
+    }
+  }
+
+  .hotbar-row__slot {
+    display: block;
+    inline-size: var(--hotbar-size);
+    block-size: var(--hotbar-size);
+    min-block-size: 0;
+    margin: 0;
+    padding: 0;
+    border: var(--line) solid transparent;
+    border-radius: var(--corner);
+    background: var(--slot-color, var(--color-cool-5-90));
+    box-shadow: none;
+    cursor: var(--cursor-pointer);
+    transition: none;
+
+    &:hover {
+      border-color: var(--color-warm-1);
+    }
+
+    &:focus-visible {
+      outline: var(--line) solid var(--color-warm-2);
+      outline-offset: 0;
+    }
+
+    img {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      border: none;
+      border-radius: var(--corner);
+      pointer-events: none;
+    }
+
+    &[aria-disabled="true"] img {
+      filter: grayscale(1);
+      opacity: 0.4;
+    }
+  }
+
+  .hotbar-row__tip {
+    text-align: start;
+
+    h4,
+    p {
+      margin: 0;
+    }
+
+    h4 {
+      font-weight: bold;
+    }
+
+    p + p {
+      margin-block-start: 0.5em;
+    }
+  }
+}
