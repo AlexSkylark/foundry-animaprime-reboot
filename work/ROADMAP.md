@@ -143,6 +143,7 @@ DoT rolls with their own small chat card); looming goals on round end; joins and
 at combat end (expiry events, observed in V3).
 
 Read "For WP-016" and items F–G in the WP-011 result first (goals stay out of the list; `changeFaction` only on a real change).
+Define what happens when a combatant is deleted, above all during its own turn (Q21).
 
 **Accept:** a scripted two-faction round runs in Foundry with correct state on every client; no initiative-range
 encoding anywhere; lifecycle work happens once with two GMs connected.
@@ -180,8 +181,11 @@ Arming, restricting, combining and disarming boosts; consumption of *supported*;
 
 Replace the legacy lock-ups pinned by WP-011 with the behaviour the owner chooses, and update rules-spec §8.
 
+Also close findings F3 and F4 of the WP-011 gate: narrower exclusions, removal and unrestricted hiding in the random
+walk, and a test for re-placing a unit on its own side.
+
 **Accept:** the once-per-round property test runs without exclusions for every question answered; no reachable state
-leaves nobody able to act while a unit can.
+leaves nobody able to act while a unit can, with combatants removed and hidden at any moment.
 
 ### WP-021 · Apply the owner's strike decisions
 **Lead** lead-engine → rules-engineer · **Depends** WP-010 accepted · **Blocks** WP-014

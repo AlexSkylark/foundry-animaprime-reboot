@@ -35,12 +35,12 @@ _Last updated: 2026-12-22 — first orchestrator session: WP-001, 003, 010 and 0
 | WP | Title | Lead | State | Notes |
 |---|---|---|---|---|
 | 010 | Strike and achievement rules | engine | done | [WP-010](packages/WP-010-strike-and-achievement-rules.md) |
-| 011 | Turn-order state machine | engine | in gate | [WP-011](packages/WP-011-turn-order.md) |
-| 012 | Data hardening, compendium normalisation | engine | in progress | [WP-012](packages/WP-012-data-hardening.md) |
+| 011 | Turn-order state machine | engine | done | [WP-011](packages/WP-011-turn-order.md) |
+| 012 | Data hardening, compendium normalisation | engine | in gate | [WP-012](packages/WP-012-data-hardening.md) |
 | 013 | Query layer | engine | in progress | [WP-013](packages/WP-013-query-layer.md) |
-| 014 | Action pipeline, reroll, commit | engine | blocked: 011, 013, 015 | |
+| 014 | Action pipeline, reroll, commit | engine | blocked: 013, 015 | |
 | 015 | Chat message sub-types | engine | ready | |
-| 016 | Combat and Combatant documents | engine | blocked: 011, 013 | |
+| 016 | Combat and Combatant documents | engine | blocked: 013 | |
 | 017 | Actor and token lifecycle | engine | blocked: 012 | |
 | 018 | Action scripts v2 | engine | blocked: O5, 014 | |
 | 019 | Boosts and condition effects | engine | blocked: 014, 016 | |
@@ -95,3 +95,7 @@ _Add here anything a gate or a lead reports that is not yet a package._
 - Owner to know: hidden enemy numbers can be kept out of the page, not out of the browser console (ADR-0008).
 - Markdown, JSON and Handlebars files are not covered by Prettier (`format` only targets `.mjs` and `.css`).
 - `.github/workflows/*.yml` are drafts that have never run (no remote exists yet) — WP-052.
+- `npm run test` failed or passed depending on how the shell spelled the drive letter; fixed by `tools/test.mjs`. Calling
+  `npx vitest` directly from `e:\` still fails.
+- Before any public push (O8): the compendium sources in the first commits carry user ids and a world name of the owner.
+- Question for the owner (WP-032): the GM padlock on character sheets (`enableEdit`): keep, or may players always edit?

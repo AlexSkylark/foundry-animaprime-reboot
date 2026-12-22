@@ -1,2 +1,3 @@
 - [Gating pure rules](gating-pure-rules.md) — oracle, mutations and a spec-only implementation; watch for N = 2 test inputs
 - [Driving Foundry v14](driving-foundry-v14.md) — rescan packages without a restart, second user, traps that fake a pass or a failure
+- [Gating state machines](gating-state-machines.md) — run unmodified legacy classes, exhaustive search, probe what test exclusions hide

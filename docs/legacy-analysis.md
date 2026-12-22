@@ -121,9 +121,11 @@ token disposition.
 - **End turn**: if every non-defeated unit has acted → next round. Otherwise the *other* faction's remaining units
   become waiting; if it has none left, the same faction goes again.
 - **Next round**: queue cleared, friendlies waiting again; looming goals count down and warn.
-- **Cancel turn**: undoes the last *Take Turn* and clears any active boost.
+- **Cancel turn**: during a turn, undoes the *Take Turn*; while a side is choosing, resumes the turn that ended last.
+  Clears any active boost.
 - **End combat**: all dice pools zeroed, temporary effects deleted, flags cleared.
-- Units joining mid-combat or changing disposition are slotted into the right list.
+- Units joining mid-combat or changing disposition are slotted into the right list, except that a unit whose new side has
+  finished loses its turn (rules-spec Q20).
 
 Players cannot write combat documents, so their clicks are sent over the system socket
 (`takeTurn`, `endTurn`, `cancelTurn`, `turnTakable`) and executed by the GM client, guarded by a `turnTakable` boolean

@@ -158,11 +158,15 @@ The state machine is described in [legacy-analysis.md §4](legacy-analysis.md#4-
 3. After a turn the other side goes if it has a unit left to act; otherwise the same side goes again.
 4. When no unit is left to act, the round ends. Looming goals lose one turn; at 0 they expire.
 5. Hidden combatants do not take part and keep the state they had when hidden (Q21).
-6. **Cancel** during a turn: the unit has not acted and its side chooses again. Cancel while a side is choosing: the
+6. **Cancel** during a turn: the unit has not acted and its side chooses again. If units changed to a finished side since
+   that turn was taken, they are offered the turn too, so both sides can be choosing (Q20). Cancel while a side is choosing: the
    turn that ended last resumes. The opening of a round cannot be taken back. Start-of-turn effects stay (Q22).
 7. A unit **joining** may go at once if its side is choosing, otherwise at its side's next go.
-8. A unit **changing side** keeps "has acted"; otherwise it takes the state of its new side, and counts as having
-   acted if nobody there is left to act (Q20).
+8. A unit **changing side** keeps "has acted". Otherwise it may go at once if every unit of its new side that has not
+   acted is waiting, and at that side's next go if one is not; fallen units count here. If all of the new side has
+   acted, the unit counts as having acted too (Q20).
+9. When a combatant is **removed**, or the acting unit is hidden, the turn belongs to whoever acted before it; if nobody
+   did, no one can act until the next round (Q21).
 
 What players see of **hostile** units is a coarse readout, not numbers:
 
@@ -202,9 +206,9 @@ For the game's author. Each has a recommendation, or the owner's decision once t
 | Q16 | Should the threat cap shrink when a higher-scale target takes ability successes away? | Yes | **Decided 2026-12-22:** the cap does not shrink; it counts the ability dice rolled. Implemented. |
 | Q17 | Should a minus in the roll notation ("3d-1") cost a success? | The minus is ignored | Keep ignoring it; no known card uses one. |
 | Q18 | May an ally act when every character is down? Is a side with only fallen units passed over? | Nobody can act; the fight locks | Yes to both. |
-| Q19 | Who opens a round when no friendly is in the fight? | Nobody; the fight never starts | The hostile side. |
+| Q19 | Who opens a round when no friendly is in the fight? | Nobody; the fight never starts, and a friendly who joins it cannot act before the next round | The hostile side. |
 | Q20 | A vehicle changes side before acting, and its new side has already finished. Does it still act this round? | It loses its turn, or takes over the turn in progress | It acts, on its new side. |
-| Q21 | Does a unit hidden after acting and revealed in the next round act in it? Does hiding the acting unit end its turn? | It misses that round; the previous unit gets the turn back | Yes to both. |
+| Q21 | Does a unit hidden after acting and revealed in the next round act in it? Does hiding or deleting the acting unit end its turn? | It misses that round. The previous unit gets the turn back, and if there is none the fight locks until the next round; deleting the only unit still to go does the same. A unit hidden while waiting and revealed during a turn stops that turn | Yes to both. |
 | Q22 | Taking a turn, cancelling and retaking it applies doomed, poisoned, burning and bleeding twice. | As stated | Apply them once per round. |
 | Q23 | Should a goal be able to resist achievements with a resistance item, as units resist strikes? | A resistance whose name occurs in "physical" removes dice; no goal sheet shows such an item | No (implemented, provisional). |
 | Q24 | Must an ally wait until every character of its team has acted? The owner describes the order within a team as free. | Yes: an ally gets the turn only when no other friendly is waiting | **Decided 2026-12-22:** yes; allies and helping NPCs act only after the human players. Implemented. |
