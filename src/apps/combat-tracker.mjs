@@ -1,0 +1,405 @@
+/**
+ * The combat tracker: two teams, who may go, and the steps of a fight (docs/visual-identity.md, G23, G24). Foundry's own
+ * tracker with other parts: choosing among fights, menus, hovering and the popped-out tab are still its. A row is a unit,
+ * whatever number of combatants it has, and stands for them all.
+ *
+ * Rows are no parts of Foundry's, which are fixed: they are drawn one by one here, and a row that stays the same is not
+ * touched.
+ */
+import { assetPath, templatePath } from "../config/constants.mjs";
+import { conditionsOf } from "../data/actor-models.mjs";
+import { goalsInFight, nameOf, turnUnits, unitOfCombatant, unitOfToken } from "../documents/units.mjs";
+import { CONDITIONS } from "../rules/conditions.mjs";
+import { cancelTurn } from "../rules/turn-order.mjs";
+import { loadComponents } from "./components.mjs";
+import { DrawsChanges, selectorOf } from "./draw-changes.mjs";
+import { bandPart, footerPart, headerPart, lists, nowPart } from "./tracker-parts.mjs";
+
+const { CombatTracker } = foundry.applications.sidebar.tabs;
+
+const say = (key, data) => game.i18n.localize(key, data);
+const template = (name) => templatePath(`combat/${name}.hbs`);
+
+/** The steps of a fight that have a button: methods of the Combat document, which ask the GM's client. */
+const STEPS = ["startCombat", "nextTurn", "previousTurn", "nextRound", "endCombat"];
+
+/** What Foundry's menus have for initiative. */
+const INITIATIVE_ENTRIES = ["COMBATANT.ACTIONS.Clear", "COMBATANT.ACTIONS.Reroll", "COMBAT.InitiativeReset"];
+const withoutInitiative = (entries) => entries.filter(({ label }) => !INITIATIVE_ENTRIES.includes(label));
+
+/* -------------------------------------------- */
+/*  Reading the fight                           */
+/* -------------------------------------------- */
+
+/**
+ * Where the units stand in the round. Nothing else in the tracker asks the record of the fight about a unit.
+ * @param {Combat} fight
+ * @returns {(id: string) => string[]}  For a unit, keys of `ANIMAPRIME.Tracker.State`.
+ */
+function standingsIn(fight) {
+  const { hasBegun, turn } = fight.system;
+  const known = new Map(turnUnits(fight).map((unit) => [unit.id, unit]));
+  const acting = fight.actingUnit?.id;
+  const free = new Set(fight.unitsToGo);
+  return (id) => {
+    const unit = known.get(id);
+    if (!unit) return ["out"];
+    const states = [unit.hidden && "hidden", unit.defeated && "fallen"];
+    if (hasBegun) {
+      if (id === acting) states.push("acting");
+      else if (turn.acted.includes(id)) states.push("acted");
+      // Rules-spec Q51.
+      else if (turn.joined?.includes(id)) states.push("joined");
+      else if (free.has(id)) states.push("free");
+    }
+    return states.filter(Boolean);
+  };
+}
+
+/** Whether players see a combatant: the same as `visible` of the Combatant, which is about the current user. */
+const isShownToAll = ({ hidden, token, actor }) => !hidden && (actor?.type === "character" || !token?.hidden);
+
+/** @returns {Map<string, { unit: import("../documents/units.mjs").Unit, combatants: Combatant[] }>} by the unit's id */
+function beingsIn(fight) {
+  const beings = new Map();
+  for (const combatant of fight.combatants) {
+    const unit = unitOfCombatant(combatant);
+    if (!unit) continue;
+    if (!beings.has(unit.id)) beings.set(unit.id, { combatants: [] });
+    beings.get(unit.id).combatants.push(combatant);
+  }
+  return beings;
+}
+
+const isOnScene = ({ token }) => Boolean(token?.parent.isView);
+
+/**
+ * The units this user may know of, each with the combatant that stands for it: one that the user sees, on the scene that is
+ * looked at if there is one.
+ * @returns {import("./tracker-parts.mjs").UnitEntry[]}
+ */
+function unitsIn(fight) {
+  const standingOf = standingsIn(fight);
+  const entries = [];
+  for (const [id, { combatants }] of beingsIn(fight)) {
+    const seen = combatants.filter(({ visible }) => visible);
+    const combatant = seen.find(isOnScene) ?? seen[0];
+    if (!combatant) continue;
+    const { actor, side, role, token } = unitOfCombatant(combatant);
+    if (role === "goal") continue;
+    const { system, statuses } = actor;
+    const stored = system._source;
+    const states = standingOf(id);
+    const isHidden = combatants.every(({ hidden }) => hidden);
+    if (game.user.isGM && !isHidden && !combatants.some(isShownToAll)) states.push("unseen");
+    const conditions = conditionsOf(actor);
+    entries.push({
+      ...{ id: combatant.id, name: nameOf({ token, actor }), side, states, isHidden },
+      // Foundry makes a picture of a token that is a video, see `_prepareContext`.
+      img: combatant.img ?? combatant._thumb ?? CONST.DEFAULT_TOKEN,
+      isAlly: role === "ally",
+      isOwner: actor.isOwner,
+      isOnScene: isOnScene(combatant),
+      isMarked: combatants.some(({ defeated }) => defeated) || statuses.has(CONFIG.specialStatusEffects.DEFEATED),
+      ...{ wounds: stored.health.value, maxWounds: system.health.max, threat: stored.threatDice },
+      ...{ defense: system.effectiveDefense, scale: system.powerScale },
+      conditions: CONDITIONS.filter((one) => one.id in conditions).map((one) => ({
+        id: one.id,
+        icon: assetPath(`icons/${one.icon}`),
+      })),
+    });
+  }
+  return entries;
+}
+
+/** The goals this user may know of. One with several tokens is known as soon as one of them is. */
+function goalsOf(fight) {
+  const beings = beingsIn(fight);
+  const isKnown = (token) => game.user.isGM || !token.hidden;
+  return goalsInFight(fight).flatMap(({ id, actor, token }) => {
+    const { combatants } = beings.get(id) ?? { combatants: [] };
+    if (combatants.length && !combatants.some(({ visible }) => visible)) return [];
+    const tokens = actor.isToken ? [token] : actor.getDependentTokens({ scenes: token.parent, linked: true });
+    const seen = [token, ...tokens].find(isKnown);
+    if (!seen) return [];
+    const unit = unitOfToken(seen);
+    return [{ id: seen.uuid, name: nameOf(unit), side: unit.side, system: actor.system }];
+  });
+}
+
+/** @returns {import("./tracker-parts.mjs").FightView} */
+function viewOf(fight) {
+  const { round, turn } = fight.system;
+  const canResume = round > 0 && !cancelTurn(turn, turnUnits(fight)).rejected;
+  return { name: fight.name, round, canResume };
+}
+
+/* -------------------------------------------- */
+/*  Keeping up                                  */
+/* -------------------------------------------- */
+
+/** Foundry draws its tracker after changes of combatants, and of actors and effects of their tokens. This is the rest. */
+function watch(redraw) {
+  let isAsked = false;
+  const redrawSoon = () => {
+    if (isAsked) return;
+    isAsked = true;
+    queueMicrotask(() => {
+      isAsked = false;
+      redraw();
+    });
+  };
+  const fields = ["name", "disposition", "hidden", "texture", "actorId", "actorLink"];
+  Hooks.on("updateToken", (_token, changed) => fields.some((field) => field in changed) && redrawSoon());
+  for (const event of ["createToken", "deleteToken", "deleteActor"]) Hooks.on(event, redrawSoon);
+  // The goals, and who fights without a token.
+  const isAlone = (actor) => actor && (actor.type === "goal" || !actor.getDependentTokens().length);
+  Hooks.on("updateActor", (actor) => isAlone(actor) && redrawSoon());
+  for (const event of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"])
+    Hooks.on(event, ({ target }) => isAlone(target) && redrawSoon());
+}
+
+/** Fields that mean nothing here: initiative, and what Foundry's own rows and turns would do. */
+function dropFields(element, ...names) {
+  for (const name of names) element.querySelector(`[name="${name}"]`)?.closest(".form-group").remove();
+}
+
+function trimSettings() {
+  Hooks.on("renderCombatantConfig", (_app, element) => dropFields(element, "initiative"));
+  const setting = (name) => `core.combatTrackerConfig.${name}`;
+  Hooks.on("renderCombatTrackerConfig", (_app, element) =>
+    dropFields(element, setting("resource"), setting("skipDefeated")),
+  );
+}
+
+/** Brings a list to these rows and moves only what is not in its place. */
+function arrange(list, elements) {
+  const wanted = new Set(elements);
+  for (const child of [...list.children]) if (!wanted.has(child)) child.remove();
+  elements.forEach((element, i) => {
+    if (list.children[i] !== element) list.insertBefore(element, list.children[i] ?? null);
+  });
+}
+
+/* -------------------------------------------- */
+/*  The tracker                                 */
+/* -------------------------------------------- */
+
+export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
+  /** The build may rename classes, and Foundry makes the names of hooks from this. */
+  static name = "AnimaPrimeCombatTracker";
+
+  static DEFAULT_OPTIONS = {
+    classes: ["animaprime"],
+    actions: {
+      ...Object.fromEntries(STEPS.map((step) => [step, AnimaPrimeCombatTracker.#takeStep])),
+      takeTurn: AnimaPrimeCombatTracker.#takeTurn,
+    },
+  };
+
+  /** `tracker` holds the places of the bands, so it comes before them. It never changes. */
+  static PARTS = {
+    header: { template: template("header") },
+    now: { template: template("now") },
+    tracker: { template: template("tracker") },
+    friendly: { template: template("band") },
+    hostile: { template: template("band") },
+    footer: { template: template("footer") },
+  };
+
+  /** What each row was last drawn from, and its element, by its key. */
+  #rows = new Map();
+
+  /** The keys of the rows of each list. */
+  #lists = {};
+
+  /** While something is being asked, so that a second click does not ask twice. */
+  #isAsking = false;
+
+  /* -------------------------------------------- */
+  /*  Drawing                                     */
+  /* -------------------------------------------- */
+
+  /** @inheritDoc */
+  async _preFirstRender(context, options) {
+    await Promise.all([super._preFirstRender(context, options), loadComponents()]);
+  }
+
+  /** @inheritDoc */
+  async _prepareContext(options) {
+    const combatants = this.viewed?.combatants.contents ?? [];
+    await Promise.all(combatants.map((one) => this._getCombatantThumbnail(one)));
+    return super._prepareContext(options);
+  }
+
+  /** @inheritDoc */
+  _describeParts() {
+    const { viewed: fight, combats } = this;
+    const reader = { isGM: game.user.isGM, canPing: game.user.hasPermission("PING_CANVAS") };
+    const units = fight ? unitsIn(fight) : [];
+    const view = fight && viewOf(fight);
+    const fights = combats.map(({ id, name }, i) => ({ id, name, label: i + 1, isActive: id === fight?.id }));
+    return {
+      header: headerPart(view, fights, reader, say),
+      now: nowPart(view, units, reader, say),
+      friendly: bandPart("friendly", units, say),
+      hostile: bandPart("hostile", units, say),
+      footer: footerPart(view, units, reader, say),
+      // No part of its own: see `_renderHTML`.
+      lists: lists(units, fight ? goalsOf(fight) : [], reader, say),
+    };
+  }
+
+  /** @inheritDoc */
+  async _renderHTML(context, options) {
+    const { renderTemplate } = foundry.applications.handlebars;
+    const known = options.isFirstRender ? new Map() : this.#rows;
+    const draw = async (row) => {
+      const content = JSON.stringify(row);
+      const before = known.get(row.key);
+      if (before?.content === content) return [row.key, before];
+      const element = foundry.utils.parseHTML(await renderTemplate(template("row"), row));
+      return [row.key, { content, element, replaces: before?.element }];
+    };
+    const lists = Object.entries(context.described.lists);
+    this.#rows = new Map(await Promise.all(lists.flatMap(([, rows]) => rows.map(draw))));
+    this.#lists = Object.fromEntries(lists.map(([name, rows]) => [name, rows.map(({ key }) => key)]));
+    return super._renderHTML(context, options);
+  }
+
+  /** @inheritDoc */
+  _replaceHTML(result, content, options) {
+    const page = content.ownerDocument;
+    const focused = content.contains(page.activeElement) ? page.activeElement : null;
+    super._replaceHTML(result, content, options);
+
+    for (const row of this.#rows.values()) {
+      row.replaces?.replaceWith(row.element);
+      delete row.replaces;
+    }
+    for (const [name, keys] of Object.entries(this.#lists)) {
+      const elements = keys.map((key) => this.#rows.get(key).element);
+      arrange(content.querySelector(`[data-list="${name}"]`), elements);
+    }
+
+    if (!focused || content.contains(page.activeElement)) return;
+    // The step may be done and its button gone. Whoever uses the keyboard goes on from what happens now.
+    const again = selectorOf(focused) && content.querySelector(selectorOf(focused));
+    (again || content.querySelector('[data-application-part="now"]')).focus();
+  }
+
+  /** @inheritDoc */
+  async _onFirstRender(context, options) {
+    await super._onFirstRender(context, options);
+    if (this.isPopout) return;
+    watch(() => this.render());
+    trimSettings();
+  }
+
+  /** @inheritDoc */
+  _attachFrameListeners() {
+    super._attachFrameListeners();
+    // With the focus in here after a click, the keys that move a token would do nothing.
+    this.element.addEventListener("mousedown", (event) => {
+      if (event.target.closest("button")) event.preventDefault();
+    });
+  }
+
+  /* -------------------------------------------- */
+  /*  Steps                                       */
+  /* -------------------------------------------- */
+
+  /** The button stays on, or it would lose the keyboard focus. */
+  async #ask(button, work) {
+    if (this.#isAsking) return;
+    this.#isAsking = true;
+    button.ariaBusy = "true";
+    try {
+      await work();
+    } finally {
+      this.#isAsking = false;
+      button.ariaBusy = null;
+    }
+  }
+
+  static #takeStep(_event, target) {
+    return this.#ask(target, () => this.viewed?.[target.dataset.action]());
+  }
+
+  static #takeTurn(_event, target) {
+    const combatant = this.#combatantOf(target);
+    return this.#ask(target, () => combatant?.parent.constructor.ask("takeTurn", { combatant: combatant.uuid }));
+  }
+
+  /* -------------------------------------------- */
+  /*  Rows                                        */
+  /* -------------------------------------------- */
+
+  /** The combatant that stands for the unit of a row. */
+  #combatantOf(element) {
+    return this.viewed?.combatants.get(element.closest("[data-combatant-id]")?.dataset.combatantId);
+  }
+
+  /** All combatants of the same unit. */
+  #allOf(combatant) {
+    const unit = unitOfCombatant(combatant);
+    return combatant.parent.combatants.filter((one) => unit && unitOfCombatant(one)?.id === unit.id);
+  }
+
+  #updateAll(combatant, change) {
+    const updates = this.#allOf(combatant).map(({ id }) => ({ _id: id, ...change }));
+    return combatant.parent.updateEmbeddedDocuments("Combatant", updates);
+  }
+
+  /** A unit is hidden when all its combatants are. @override */
+  _onToggleHidden(combatant) {
+    return this.#updateAll(combatant, { hidden: !this.#allOf(combatant).every(({ hidden }) => hidden) });
+  }
+
+  /** Sets or takes away the mark. Whose wounds are all taken stays knocked out without it. @override */
+  async _onToggleDefeatedStatus(combatant) {
+    const { actor } = combatant;
+    const { DEFEATED } = CONFIG.specialStatusEffects;
+    const isMarked = actor.statuses.has(DEFEATED) || this.#allOf(combatant).some(({ defeated }) => defeated);
+    await this.#updateAll(combatant, { defeated: !isMarked });
+    await actor.toggleStatusEffect(DEFEATED, { overlay: true, active: !isMarked });
+  }
+
+  /**
+   * Of a unit as Foundry does it, from its name too, which is a button for the keyboard. A goal is found by its token.
+   * @override
+   */
+  _onCombatantMouseDown(event, target) {
+    if (event.target.closest("button:not([data-action='activateCombatant'])")) return;
+    const row = target.closest("[data-combatant-id]");
+    const { token: uuid } = row.dataset;
+    if (!uuid) return super._onCombatantMouseDown({ type: event.type, target: row }, row);
+    const token = foundry.utils.fromUuidSync(uuid);
+    if (event.type !== "dblclick") return token && this._onPanToCombatant({ token, sceneId: token.parent.id });
+    if (token?.actor?.testUserPermission(game.user, "OBSERVER")) token.actor.sheet.render({ force: true });
+  }
+
+  /** The row of a unit lights up for each of its tokens. @override */
+  hoverCombatant(combatant, isHovered) {
+    const rows = this.#allOf(combatant);
+    super.hoverCombatant(rows.find(({ id }) => this.#rows.has(id)) ?? combatant, isHovered);
+  }
+
+  /** @inheritDoc */
+  _getEntryContextOptions() {
+    return withoutInitiative(super._getEntryContextOptions()).map((entry) => {
+      if (entry.label !== "COMBATANT.ACTIONS.Remove") return entry;
+      const onClick = (_event, row) => {
+        const combatant = this.#combatantOf(row);
+        const ids = combatant ? this.#allOf(combatant).map(({ id }) => id) : [];
+        return combatant?.parent.deleteEmbeddedDocuments("Combatant", ids);
+      };
+      return { ...entry, onClick };
+    });
+  }
+
+  /** @inheritDoc */
+  _getCombatContextOptions() {
+    return withoutInitiative(super._getCombatContextOptions());
+  }
+}

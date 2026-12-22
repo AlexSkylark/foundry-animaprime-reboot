@@ -172,6 +172,63 @@
       "Looming": "The goal {name} is looming. Rounds left: {count}.",
       "Expired": "The looming goal {name} has expired."
     },
+    "Tracker": {
+      "Round": "Round {round}",
+      "Menu": "More for this fight",
+      "Now": {
+        "NoFight": "There is no fight.",
+        "NotBegun": "The fight has not begun yet.",
+        "Acting": "{name} is acting",
+        "Choosing": {
+          "friendly": "The blue team chooses who acts",
+          "hostile": "The red team chooses who acts"
+        },
+        "Over": "Nobody is left to act in this round.",
+        "Waiting": "Waiting for the Gamemaster"
+      },
+      "Step": {
+        "startCombat": "Begin fight",
+        "nextTurn": "End turn",
+        "previousTurn": "Cancel turn",
+        "Resume": "Resume last turn",
+        "nextRound": "Next round",
+        "endCombat": "End fight"
+      },
+      "Team": {
+        "friendly": "Blue team",
+        "hostile": "Red team"
+      },
+      "Chooses": "chooses who acts",
+      "AfterPlayers": "after the players",
+      "Goals": "Goals",
+      "State": {
+        "free": "may act",
+        "acting": "acting",
+        "acted": "has acted",
+        "joined": "acts from the next round on",
+        "out": "takes no part",
+        "fallen": "knocked out",
+        "hidden": "hidden",
+        "unseen": "hidden on the map"
+      },
+      "Threat": "Threat Dice: {count}",
+      "TakeAs": "Take turn: {name}",
+      "Control": {
+        "Hide": "Hide in the fight",
+        "Show": "Show in the fight",
+        "Mark": "Mark as knocked out",
+        "Unmark": "Remove the knocked-out mark",
+        "Ping": "Ping on the map",
+        "PanTo": "Go to the token"
+      },
+      "Goal": {
+        "Progress": "Progress: {progress}",
+        "RoundsLeft": "Rounds left: {count}",
+        "Looming": "looming",
+        "Completed": "completed",
+        "Times": "Times completed: {count}"
+      }
+    },
     "Refusal": {
       "Charge": "Not enough charge dice: this costs {cost}, and the unit has {held}.",
       "Budget": "More dice than allowed: at most {strikeDice} strike and {focusDice} focus dice, all targets together.",

@@ -172,6 +172,63 @@
       "Looming": "O objetivo {name} é iminente. Rodadas restantes: {count}.",
       "Expired": "O prazo do objetivo iminente {name} se esgotou."
     },
+    "Tracker": {
+      "Round": "Rodada {round}",
+      "Menu": "Mais opções deste combate",
+      "Now": {
+        "NoFight": "Não há nenhum combate.",
+        "NotBegun": "O combate ainda não começou.",
+        "Acting": "{name} está agindo",
+        "Choosing": {
+          "friendly": "O time azul escolhe quem age",
+          "hostile": "O time vermelho escolhe quem age"
+        },
+        "Over": "Ninguém mais pode agir nesta rodada.",
+        "Waiting": "Aguardando o Mestre"
+      },
+      "Step": {
+        "startCombat": "Começar combate",
+        "nextTurn": "Encerrar turno",
+        "previousTurn": "Cancelar turno",
+        "Resume": "Retomar último turno",
+        "nextRound": "Próxima rodada",
+        "endCombat": "Encerrar combate"
+      },
+      "Team": {
+        "friendly": "Time azul",
+        "hostile": "Time vermelho"
+      },
+      "Chooses": "escolhe quem age",
+      "AfterPlayers": "depois dos jogadores",
+      "Goals": "Objetivos",
+      "State": {
+        "free": "pode agir",
+        "acting": "agindo",
+        "acted": "já agiu",
+        "joined": "age a partir da próxima rodada",
+        "out": "não participa",
+        "fallen": "a nocaute",
+        "hidden": "invisível no combate",
+        "unseen": "invisível no mapa"
+      },
+      "Threat": "Dados de Ameaça: {count}",
+      "TakeAs": "Assumir turno: {name}",
+      "Control": {
+        "Hide": "Ocultar no combate",
+        "Show": "Mostrar no combate",
+        "Mark": "Marcar como a nocaute",
+        "Unmark": "Tirar a marca de nocaute",
+        "Ping": "Sinalizar no mapa",
+        "PanTo": "Ir até o token"
+      },
+      "Goal": {
+        "Progress": "Progresso: {progress}",
+        "RoundsLeft": "Rodadas restantes: {count}",
+        "Looming": "iminente",
+        "Completed": "concluído",
+        "Times": "Vezes concluído: {count}"
+      }
+    },
     "Refusal": {
       "Charge": "Faltam dados de carga: custa {cost}, e a unidade tem {held}.",
       "Budget": "Mais dados do que o permitido: no máximo {strikeDice} de golpe e {focusDice} de foco, somando todos os alvos.",

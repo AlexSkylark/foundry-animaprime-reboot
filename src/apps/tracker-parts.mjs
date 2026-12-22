@@ -1,0 +1,203 @@
+/**
+ * What the combat tracker shows, as plain data: a function for each part and each kind of row. No Foundry and no DOM in
+ * here; words come through `say(key, data)`.
+ *
+ * What a player must not know ends here at the latest. Hidden units and goals are not among the entries at all, and the row
+ * of an enemy holds words instead of its numbers (rules-spec §8).
+ *
+ * @typedef {(key: string, data?: object) => string} Say
+ *
+ * @typedef {object} UnitEntry  A unit of the fight that the reader may know of.
+ * @property {string} id          Of the combatant that stands for the unit.
+ * @property {string} name        Of its token.
+ * @property {string} img
+ * @property {import("../rules/sides.mjs").Side} side
+ * @property {boolean} isAlly
+ * @property {boolean} isOwner    The reader may take, end and cancel its turn.
+ * @property {boolean} isOnScene  Its token is on the scene that is looked at.
+ * @property {string[]} states    Keys of `ANIMAPRIME.Tracker.State`.
+ * @property {boolean} isHidden   It takes no turn. Only the GM and its owner know.
+ * @property {boolean} isMarked   A GM has marked it as knocked out, whatever its wounds.
+ * @property {number} wounds      Taken.
+ * @property {number} maxWounds
+ * @property {number} threat
+ * @property {number} defense     With conditions.
+ * @property {number} scale       Power scale.
+ * @property {{ id: string, icon: string }[]} conditions  Icons as paths.
+ *
+ * @typedef {object} GoalEntry
+ * @property {string} id          Uuid of its token.
+ * @property {string} name
+ * @property {import("../rules/sides.mjs").Side} side
+ * @property {object} system      Of the goal (src/data/actor-models.mjs).
+ *
+ * @typedef {object} Reader
+ * @property {boolean} isGM
+ * @property {boolean} canPing
+ *
+ * @typedef {object} FightView
+ * @property {string} name
+ * @property {number} round       0 until it begins.
+ * @property {boolean} canResume  The turn that ended last can be taken up again.
+ */
+import { hasSecretDefense } from "../rules/sides.mjs";
+import { readouts, woundTrack } from "./components.mjs";
+
+const KEY = "ANIMAPRIME.Tracker.";
+
+/** By name and sign, not by colour alone. */
+const SIGNS = { friendly: "shield", hostile: "sword" };
+
+const isSecretTo = ({ isGM }, { side }) => hasSecretDefense(side) && !isGM;
+
+/** @param {string} action  A method of the fight. */
+const stepButton = (say, action, { isMain = false, label = action } = {}) => ({
+  action,
+  name: action,
+  isMain,
+  label: say(`${KEY}Step.${label}`),
+});
+
+/** The side of which the reader sees somebody who may go. */
+const sideToGo = (units) => units.find(({ states }) => states.includes("free"))?.side ?? null;
+
+/** Choosing among fights is the GM's, and so is what is done with a fight as a whole. */
+export function headerPart(fight, fights, { isGM }, say) {
+  return {
+    name: fight?.name ?? "",
+    round: fight?.round ? say(`${KEY}Round`, { round: fight.round }) : "",
+    fights: isGM ? fights : [],
+    isGM,
+    hasMenu: isGM && fight !== null,
+  };
+}
+
+/**
+ * Who acts now, or who has to do something for the fight to go on.
+ *
+ * A player reads the same words when a unit acts that they do not see, when only such units may go, and when nobody can act
+ * any more: which of these it is would tell that there is somebody.
+ */
+export function nowPart(fight, units, { isGM }, say) {
+  const now = (text, buttons = [], sign = "") => ({ text, buttons, sign });
+  if (!fight) return now(say(`${KEY}Now.NoFight`));
+  if (!fight.round)
+    return now(say(`${KEY}Now.NotBegun`), isGM ? [stepButton(say, "startCombat", { isMain: true })] : []);
+
+  const acting = units.find(({ states }) => states.includes("acting"));
+  if (acting) {
+    const buttons = acting.isOwner
+      ? [stepButton(say, "nextTurn", { isMain: true }), stepButton(say, "previousTurn")]
+      : [];
+    return now(say(`${KEY}Now.Acting`, { name: acting.name }), buttons, SIGNS[acting.side]);
+  }
+  const resume = isGM && fight.canResume ? [stepButton(say, "previousTurn", { label: "Resume" })] : [];
+  const side = sideToGo(units);
+  if (side) return now(say(`${KEY}Now.Choosing.${side}`), resume, SIGNS[side]);
+  if (!isGM) return now(say(`${KEY}Now.Waiting`));
+  return now(say(`${KEY}Now.Over`), [stepButton(say, "nextRound", { isMain: true }), ...resume]);
+}
+
+/** The band above the units of a team. */
+export function bandPart(side, units, say) {
+  const isChoosing = sideToGo(units) === side;
+  return { sign: SIGNS[side], name: say(`${KEY}Team.${side}`), note: isChoosing ? say(`${KEY}Chooses`) : "" };
+}
+
+/** The GM's steps that are not about one turn. */
+export function footerPart(fight, units, { isGM }, say) {
+  if (!isGM || !fight?.round) return { buttons: [] };
+  // When everybody has acted, the button for it stands at the top.
+  const isOver = !units.some(({ states }) => states.includes("free") || states.includes("acting"));
+  return { buttons: [stepButton(say, "endCombat"), ...(isOver ? [] : [stepButton(say, "nextRound")])] };
+}
+
+/** What Foundry's tracker has for one combatant. */
+function controlsOf({ id, isHidden, isMarked, isOnScene }, { isGM, canPing }, say) {
+  const control = (action, icon, word, isPressed = null) => {
+    return { action, icon, isPressed, name: `${action}.${id}`, label: say(`${KEY}Control.${word}`) };
+  };
+  return [
+    isGM && control("toggleHidden", "eye-slash", isHidden ? "Show" : "Hide", isHidden),
+    isGM && control("toggleDefeated", "skull", isMarked ? "Unmark" : "Mark", isMarked),
+    isOnScene && canPing && control("pingCombatant", "bullseye-arrow", "Ping"),
+    // The GM gets there by a click on the row, which does nothing for who may not control the token.
+    isOnScene && !isGM && control("panToCombatant", "arrows-to-eye", "PanTo"),
+  ].filter(Boolean);
+}
+
+/**
+ * @param {UnitEntry} unit
+ * @param {Reader} reader
+ * @param {Say} say
+ */
+export function unitRow(unit, reader, say) {
+  const { id, name, img, isOwner, states, scale, conditions } = unit;
+  const { wounds, maxWounds, threat, defense } = unit;
+  const isSecret = isSecretTo(reader, unit);
+  const isFallen = states.includes("fallen");
+  const canTake = isOwner && states.includes("free");
+  const signed = scale > 0 ? `+${scale}` : `−${-scale}`;
+  return {
+    ...{ id, name, img, isFallen },
+    isActing: states.includes("acting"),
+    hasActed: states.includes("acted"),
+    numbers: isSecret
+      ? null
+      : {
+          wounds: woundTrack({ wounds, max: maxWounds }, say),
+          threat: { value: String(threat), label: say(`${KEY}Threat`, { count: threat }) },
+        },
+    // "Knocked out" is said already.
+    readouts: isSecret && !isFallen ? readouts({ threat, defense, wounds, maxWounds }, say) : null,
+    scale: scale && !isSecret ? say("ANIMAPRIME.Sheet.Scale", { scale: signed }) : "",
+    // The button says that it may act.
+    states: states.filter((state) => state !== "free" || !canTake).map((state) => say(`${KEY}State.${state}`)),
+    conditions: conditions.map((one) => ({ icon: one.icon, name: say(`ANIMAPRIME.Condition.${one.id}`) })),
+    controls: controlsOf(unit, reader, say),
+    take: canTake ? { label: say("ANIMAPRIME.Turn.Take"), spoken: say(`${KEY}TakeAs`, { name }) } : null,
+  };
+}
+
+/**
+ * @param {GoalEntry} goal
+ * @param {Reader} reader
+ * @param {Say} say
+ */
+export function goalRow(goal, reader, say) {
+  const { id, name, side, system } = goal;
+  const { progressDice, difficulty, progressPercent, completed, completions, looming, loomingTurns } = system;
+  const progress = isSecretTo(reader, goal) ? `${progressPercent}%` : `${progressDice} / ${difficulty}`;
+  const isCounting = !completed && loomingTurns > 0;
+  return {
+    ...{ id, name, isGoal: true, hasActed: completed },
+    sign: SIGNS[side],
+    team: say(`${KEY}Team.${side}`),
+    progress: completed ? "" : say(`${KEY}Goal.Progress`, { progress }),
+    countdown: isCounting ? say(`${KEY}Goal.RoundsLeft`, { count: loomingTurns }) : "",
+    states: [
+      completed && say(`${KEY}Goal.Completed`),
+      looming && !completed && !isCounting && say(`${KEY}Goal.Looming`),
+      completions > 0 && say(`${KEY}Goal.Times`, { count: completions }),
+    ].filter(Boolean),
+  };
+}
+
+/**
+ * The rows of each list, in their order, each with a `key` that stays the same.
+ * @param {UnitEntry[]} units
+ * @param {GoalEntry[]} goals
+ * @param {Reader} reader
+ * @param {Say} say
+ */
+export function lists(units, goals, reader, say) {
+  const rowsOf = (chosen) => chosen.map((unit) => ({ key: unit.id, ...unitRow(unit, reader, say) }));
+  const friends = units.filter(({ side }) => side === "friendly");
+  const allies = friends.filter(({ isAlly }) => isAlly);
+  const divider = allies.length ? [{ key: "allies", divider: say(`${KEY}AfterPlayers`) }] : [];
+  return {
+    friendly: [...rowsOf(friends.filter(({ isAlly }) => !isAlly)), ...divider, ...rowsOf(allies)],
+    hostile: rowsOf(units.filter(({ side }) => side === "hostile")),
+    goals: goals.map((goal) => ({ key: goal.id, ...goalRow(goal, reader, say) })),
+  };
+}

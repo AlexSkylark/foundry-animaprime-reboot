@@ -5,7 +5,7 @@
 import { cardRenderers } from "./apps/chat-cards.mjs";
 import { connectHotbar } from "./apps/hotbar.mjs";
 import { createPlay, request } from "./apps/play.mjs";
-import { addTurnControls } from "./apps/turn-controls.mjs";
+import { connectTracker } from "./apps/tracker.mjs";
 import { loadWindow, openWindow, sheetOnDemand } from "./apps/windows.mjs";
 import { SYSTEM_ID } from "./config/constants.mjs";
 import { registerStatusEffects } from "./config/status-effects.mjs";
@@ -69,7 +69,7 @@ Hooks.once("init", () => {
   AnimaPrimeChatMessage.cardRenderers = cardRenderers;
   placeCards();
   AnimaPrimeCombat.ask = request;
-  addTurnControls(request);
+  connectTracker();
   connectHotbar();
 
   registerStatusEffects();
