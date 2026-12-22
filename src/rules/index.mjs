@@ -4,6 +4,7 @@ export * from "./goals.mjs";
 export * from "./maneuver.mjs";
 export * from "./payment.mjs";
 export * from "./readouts.mjs";
+export * from "./rerolls.mjs";
 export * from "./sides.mjs";
 export * from "./skill.mjs";
 export * from "./strike.mjs";

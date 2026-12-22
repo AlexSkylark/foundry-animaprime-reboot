@@ -9,6 +9,7 @@
     "additionalEffect": "",
     "cost": 0,
     "basic": true,
+    "basicManeuver": true,
     "scriptValidations": "",
     "scriptBeforeResolve": "",
     "scriptAfterResolve": "",

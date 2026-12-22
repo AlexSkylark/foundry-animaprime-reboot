@@ -1,0 +1,187 @@
+import { readFileSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// What this client asks for, and what it tells the user. Foundry and the channel are replaced.
+
+vi.stubGlobal("foundry", {
+  abstract: { TypeDataModel: class {} },
+  data: { fields: new Proxy({}, { get: () => class {} }) },
+});
+vi.mock("../../src/net/queries.mjs", () => ({
+  askGM: vi.fn(),
+  QueryError: class extends Error {
+    constructor(code, message) {
+      super(message);
+      this.code = code;
+    }
+  },
+}));
+const { QueryError, askGM } = await import("../../src/net/queries.mjs");
+const { createPlay, request } = await import("../../src/apps/play.mjs");
+
+const ANSWER = { message: "ChatMessage.a", state: "committed", notices: [] };
+
+let told;
+let isAgain;
+let setTargets;
+let chooseOptions;
+let play;
+
+function actorOf(id, type) {
+  const system = { strikeDice: 5, actionDice: 2, chargeDice: 1, health: { value: 0, max: 2 }, defense: 99 };
+  const actor = {
+    ...{ id, uuid: `Actor.${id}`, documentName: "Actor", name: id, type, isToken: false, pack: null },
+    ...{ prototypeToken: { disposition: 1, actorLink: true }, items: [], appliedEffects: [] },
+    ...{ system, _source: { system }, getDependentTokens: () => [] },
+  };
+  return actor;
+}
+const tokenOf = (actor) => ({
+  ...{ documentName: "Token", uuid: `Token.${actor.id}`, name: actor.name, disposition: -1, actor, baseActor: actor },
+});
+const itemOf = (actor, type, system = {}) => ({
+  ...{ uuid: `${actor.uuid}.Item.${type}`, name: type, img: "", type, actor, parent: actor },
+  ...{ isAction: type !== "skill" && type !== "resistance" },
+  system: { cost: 0, roll: "2d", parsedRoll: { dice: 2, modifier: 0 }, sdl: 3, targets: 1, damage: "", ...system },
+});
+
+let hero;
+let foe;
+beforeEach(() => {
+  told = [];
+  isAgain = false;
+  setTargets = vi.fn();
+  hero = actorOf("hero", "character");
+  foe = tokenOf(actorOf("foe", "adversity"));
+  const tell = (text) => told.push(text);
+  let ids = 0;
+  vi.stubGlobal("foundry", {
+    applications: { api: { DialogV2: { confirm: async () => isAgain } } },
+    utils: {
+      randomID: () => `id${(ids += 1)}`,
+      fromUuidSync: (uuid) => (uuid === hero.uuid ? hero : null),
+      getProperty: (object, path) => path.split(".").reduce((value, key) => value?.[key], object),
+    },
+  });
+  vi.stubGlobal("ui", { notifications: { warn: tell, info: tell } });
+  vi.stubGlobal("canvas", { tokens: { setTargets } });
+  vi.stubGlobal("game", {
+    user: { targets: new Set([{ document: foe }]) },
+    combats: { contents: [] },
+    i18n: { localize: (key) => key },
+  });
+  askGM.mockReset().mockResolvedValue(ANSWER);
+  chooseOptions = vi.fn(async () => ({ targets: [{ strikeDice: 1 }] }));
+  play = createPlay(chooseOptions);
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe("useItem", () => {
+  it("asks the user, then the GM's client, and lets go of the targets", async () => {
+    const strike = itemOf(hero, "strike");
+    expect(await play.useItem(strike)).toBe(ANSWER);
+    expect(chooseOptions).toHaveBeenCalledOnce();
+    expect(JSON.stringify(chooseOptions.mock.calls)).not.toContain("99");
+    const data = { unit: hero.uuid, item: strike.uuid, style: undefined, targets: [{ unit: foe.uuid, strikeDice: 1 }] };
+    expect(askGM).toHaveBeenCalledExactlyOnceWith("useAction", data, { id: "id1" });
+    expect(setTargets).toHaveBeenCalledExactlyOnceWith([]);
+  });
+
+  it("acts with the token it is told, or the one that is in a fight", async () => {
+    const [one, two] = ["a", "b"].map((id) => ({ ...tokenOf(hero), uuid: `Token.${id}` }));
+    hero.getDependentTokens = () => [one, two];
+    const unitAsked = () => askGM.mock.lastCall[1].unit;
+    await play.useItem(itemOf(hero, "strike"));
+    expect(unitAsked()).toBe("Token.a");
+    await play.useItem(itemOf(hero, "strike"), { token: two });
+    expect(unitAsked()).toBe("Token.b");
+    globalThis.game.combats.contents.push({ combatants: [{ token: two }] });
+    await play.useItem(itemOf(hero, "strike"));
+    expect(unitAsked()).toBe("Token.b");
+  });
+
+  it("asks nobody when the dialog is closed, and keeps the targets", async () => {
+    chooseOptions.mockResolvedValue(null);
+    expect(await play.useItem(itemOf(hero, "strike"))).toBeNull();
+    expect(askGM).not.toHaveBeenCalled();
+    expect(setTargets).not.toHaveBeenCalled();
+    expect(told).toEqual([]);
+  });
+
+  it("says at once what cannot be, without a dialog", async () => {
+    globalThis.game.user.targets.clear();
+    expect(await play.useItem(itemOf(hero, "strike"))).toBeNull();
+    expect(await play.useItem(itemOf(hero, "power", { cost: 9 }))).toBeNull();
+    expect(await play.useItem(itemOf(hero, "resistance"))).toBeNull();
+    expect(await play.useItem({ ...itemOf(hero, "strike"), actor: null })).toBeNull();
+    expect(told).toEqual([
+      ...["ANIMAPRIME.Target.none", "ANIMAPRIME.Refusal.Charge"],
+      ...["ANIMAPRIME.Refusal.NoAction", "ANIMAPRIME.Refusal.NoUnit"],
+    ]);
+    expect([chooseOptions, askGM].map(({ mock }) => mock.calls.length)).toEqual([0, 0]);
+  });
+
+  it("takes targets and choices from a macro instead, and leaves the user's targets alone", async () => {
+    const choices = { targets: [{ focusDice: 2 }] };
+    await play.useItem(itemOf(hero, "strike"), { targets: [foe], choices });
+    expect(chooseOptions).not.toHaveBeenCalled();
+    expect(askGM.mock.lastCall[1].targets).toEqual([{ unit: foe.uuid, focusDice: 2 }]);
+    expect(setTargets).not.toHaveBeenCalled();
+  });
+
+  it("with a trait makes a skill check, and checkSkill does without one", async () => {
+    chooseOptions.mockResolvedValue({ difficulty: 4, help: true });
+    const skill = itemOf(hero, "skill");
+    await play.useItem(skill);
+    expect(askGM.mock.lastCall.slice(0, 2)).toEqual([
+      "checkSkill",
+      { unit: hero.uuid, item: skill.uuid, difficulty: 4, help: true },
+    ]);
+    await play.checkSkill(hero);
+    expect(askGM.mock.lastCall[1].item).toBeNull();
+    expect(setTargets).not.toHaveBeenCalled();
+  });
+});
+
+describe("request", () => {
+  it("offers to ask again under the same id when nobody answered", async () => {
+    askGM.mockRejectedValueOnce(new QueryError("noAnswer", "Silence")).mockResolvedValueOnce(ANSWER);
+    isAgain = true;
+    expect(await request("commitCard", {})).toBe(ANSWER);
+    expect(askGM.mock.calls.map(([, , { id }]) => id)).toEqual(["id1", "id1"]);
+    askGM.mockRejectedValueOnce(new QueryError("noAnswer", "Silence"));
+    isAgain = false;
+    expect(await request("commitCard", {})).toBeNull();
+    expect(askGM).toHaveBeenCalledTimes(3);
+  });
+
+  it("shows why not, and what the answer adds", async () => {
+    askGM.mockRejectedValueOnce(new QueryError("refused", "No reroll left"));
+    expect(await request("rerollCard", {})).toBeNull();
+    askGM.mockResolvedValueOnce({ ...ANSWER, notices: [{ key: "Gone", data: { name: "foe" } }] });
+    await request("commitCard", {});
+    expect(told).toEqual(["No reroll left", "Gone"]);
+  });
+
+  it("does not hide a mistake in the code", async () => {
+    askGM.mockRejectedValueOnce(new TypeError("Oops"));
+    await expect(request("commitCard", {})).rejects.toThrow("Oops");
+  });
+});
+
+it("has a text in both languages for every reason and notice", () => {
+  const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
+  const source = ["net/action-checks.mjs", "net/action-logic.mjs", "net/use-action.mjs", "apps/play.mjs"].map((path) =>
+    read(`src/${path}`),
+  );
+  const named = [...source.join("").matchAll(/refusal\("(\w+)"/g)].map(([, key]) => `Refusal.${key}`);
+  const reasons = ["none", "wrongType", "mixedSides", "tooMany", "completed"].map((reason) => `Target.${reason}`);
+  expect(named.length).toBeGreaterThan(5);
+  for (const language of ["en", "pt-BR"]) {
+    const texts = JSON.parse(read(`lang/${language}.json`)).ANIMAPRIME;
+    for (const key of [...named, ...reasons]) {
+      const [group, name] = key.split(".");
+      expect(texts[group][name], `${language} ${key}`).toBeTruthy();
+    }
+  }
+});

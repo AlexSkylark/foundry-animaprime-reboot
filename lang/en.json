@@ -64,7 +64,44 @@
       "fight": "Fight"
     },
     "Target": {
-      "completed": "This goal is already completed. The Gamemaster can reopen it."
+      "completed": "This goal is already completed. The Gamemaster can reopen it.",
+      "none": "This action needs a target. Mark one first.",
+      "wrongType": "This action cannot be aimed at that target.",
+      "mixedSides": "All targets must be on the same side.",
+      "tooMany": "Too many targets: at most {most}."
+    },
+    "Refusal": {
+      "Charge": "Not enough charge dice: this costs {cost}, and the unit has {held}.",
+      "Budget": "More dice than allowed: at most {strikeDice} strike and {focusDice} focus dice, all targets together.",
+      "BadChoice": "The choices sent for this action are not valid.",
+      "BadRoll": "The roll written on \"{name}\" cannot be read. It should look like 2d+1.",
+      "Style": "Only a character using the basic maneuver may choose a style.",
+      "GoalsDoNotAct": "A goal cannot act.",
+      "NotItsCard": "This card does not belong to the unit that is acting.",
+      "NoReroll": "This unit has no reroll left.",
+      "NotPending": "This roll is no longer waiting.",
+      "RolledAgain": "This was rolled again in the meantime. Look at the new roll first.",
+      "OwnerGone": "The unit that rolled this is gone, so it cannot be rolled again.",
+      "NoUnit": "There is no unit in play that could do this. Open the sheet from its token.",
+      "NoAction": "This is not an action."
+    },
+    "Action": {
+      "Use": "Use",
+      "Cost": "Costs {cost} charge dice.",
+      "Budget": "To share among all targets: up to {strike} strike dice and {focus} focus dice.",
+      "StrikeDice": "Strike dice",
+      "FocusDice": "Focus dice",
+      "BonusDice": "Bonus dice",
+      "Modifier": "Extra successes",
+      "Damage": "Damage type",
+      "Weakness": "The target is weak to it",
+      "Style": "Style",
+      "Difficulty": "Difficulty",
+      "NoAnswerTitle": "No answer",
+      "AskAgain": "The Gamemaster's client did not answer. Ask again? It will not be done twice.",
+      "UnitGone": "{name} is no longer there and takes nothing from this roll.",
+      "GoalCompleted": "{name} was completed in the meantime, so this roll changes nothing for it.",
+      "DiceCut": "{name}: {count} dice were left out, because no roll has more than 200 at one target."
     },
     "Card": {
       "NotByGM": "Not shown: only a GM can make a card.",
@@ -75,6 +112,10 @@
       "State": {
         "pending": "Waiting: nothing has been applied yet.",
         "cancelled": "Cancelled"
+      },
+      "Action": {
+        "reroll": "Roll again",
+        "commit": "Accept"
       },
       "Difficulty": "Difficulty: {difficulty}",
       "SkillDifficulty": {
@@ -95,6 +136,7 @@
       "ScaleBonus": "Of these, from power scale: {scaleBonus}",
       "Style": "Style: {style}",
       "StyleName": {
+        "regular": "regular",
         "aggressive": "aggressive",
         "cunning": "cunning",
         "defensive": "defensive",

@@ -41,29 +41,33 @@ One pipeline for every action type, replacing the legacy split between roller, c
 (legacy-analysis D1–D6).
 
 ```
-  player client                                   active GM client
-  ─────────────                                   ────────────────
-  1 gate        can this unit act now? has it the charge? script validations
-  2 options     dialog: style / dice to add / per-target allocation
-  3 ask ──── query "animaprime-reboot.useAction" { token, item, choices } ──▶ 4 verify   sender owns the unit; turn, resources, budget
-                                                                         5 roll     one Roll per target
-                                                                         6 resolve  rules/*: faces + context → outcome (pure)
-                                                                         7 post     ChatMessage by the GM: ids, choices, faces,
-                                                                                    outcome, state "pending" | "committed"
-  8 reroll or commit, if the unit has rerolls ──── query { message } ──▶ 9 apply    one batched update per document
+  player client (src/apps/play.mjs)                active GM client (src/net/use-action.mjs)
+  ─────────────────────────────────                ─────────────────────────────────────────
+  1 check       what speaks against it before
+                anything is chosen (action-checks)
+  2 options     chooseOptions: style, dice for
+                each target
+  3 ask ──────── query "useAction" { unit, item, style, targets } ──▶ 4 look     the message of this request, if there is one
+                                                                      5 verify   owner, card of the unit, turn; then as in 1
+                                                                      6 decide   action-logic.mjs: numbers + choices → dice to roll
+                                                                      7 roll     all targets at once
+                                                                      8 decide   faces → card record + changes for each being (pure)
+                                                                      9 write    message, actors and effects in one request
+  10 reroll or commit, if it waits ── query { message, rerolls } ───▶ 11 the same, from what the card holds
 ```
 
 - The player's client sends choices only. Dice, outcome and message are made on the GM client, because a player can edit
   any message they author (ADR-0008).
 - The acting token and every target are named by token uuid from the first step to the last. A linked actor's item does not say which of its
   tokens acts, and an unlinked copy shares its `actor.id` with all the others (WP-025).
-- A unit without rerolls goes from 7 straight to 9 in the same query.
+- A unit without rerolls has the result applied in step 9. With rerolls the card waits, and only what the roll cost is written.
 - A GM using an action takes the same path, on their own client.
 - A reroll (rules-spec §9) replaces the pending message's faces after spending the reroll. No result was applied yet, so
   there is none to restore (D18 disappears).
 - The order of payment, scripts, roll and results is in rules-spec §4: the charge is paid and `before` runs ahead of the player's choice, the dice are
-  paid when the roll is made, and a commit resolves from what the roll fixed, never from current numbers. The diagram above is older than that
-  decision; WP-014 redraws it when it has settled how the first two steps reach the GM's client.
+  paid when the roll is made, and a commit resolves from what the roll fixed, never from current numbers. Without scripts there is nothing to do before
+  the choice, so the charge is paid with the roll and closing the dialog costs nothing. A card with a `before` gets a request of its own ahead of step 2 (WP-022).
+- A roll is named by its message and by how often it was rolled again. So a reroll or commit asked twice is recognised, and nobody commits a roll they have not seen.
 - Handlers run one at a time and tolerate repeats: a query that timed out may still have been applied.
 - If no GM is connected, step 3 fails with a clear message and nothing changes.
 

@@ -3,7 +3,9 @@
  * Wires the layers together; holds no game logic of its own.
  */
 import { cardRenderers } from "./apps/chat-cards.mjs";
+import { chooseOptions } from "./apps/options-dialog.mjs";
 import { PlaceholderActorSheet, PlaceholderItemSheet } from "./apps/placeholder-sheet.mjs";
+import { createPlay } from "./apps/play.mjs";
 import { SYSTEM_ID } from "./config/constants.mjs";
 import { registerStatusEffects } from "./config/status-effects.mjs";
 import { actorModels, trackableAttributes } from "./data/actor-models.mjs";
@@ -15,11 +17,12 @@ import { AnimaPrimeItem } from "./documents/item.mjs";
 import { explainReload, watchConnection } from "./net/connection.mjs";
 import { registerQueries, startAnswering } from "./net/queries.mjs";
 import { changeSide } from "./net/sides.mjs";
+import { actionQueries } from "./net/use-action.mjs";
 import * as rules from "./rules/index.mjs";
 
 Hooks.once("init", () => {
   // Public surface for macros, modules and the browser console.
-  game[SYSTEM_ID] = { rules };
+  game[SYSTEM_ID] = { rules, ...createPlay(chooseOptions) };
 
   CONFIG.Actor.documentClass = AnimaPrimeActor;
   CONFIG.Item.documentClass = AnimaPrimeItem;
@@ -33,7 +36,7 @@ Hooks.once("init", () => {
   placeCards();
 
   registerStatusEffects();
-  registerQueries({ changeSide });
+  registerQueries({ changeSide, ...actionQueries() });
   watchConnection();
 
   const { Actors, Items } = foundry.documents.collections;

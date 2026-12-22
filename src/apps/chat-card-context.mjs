@@ -17,6 +17,7 @@
  * @property {string[]} facts
  * @property {string[]} results
  */
+import { mayReroll } from "../rules/rerolls.mjs";
 import { resolveSkillCheck } from "../rules/skill.mjs";
 
 const KEY = "ANIMAPRIME.Card.";
@@ -126,13 +127,28 @@ function die({ kind, face, success, voidedBy = null, count }, say) {
 }
 
 /**
+ * What this user may do with a card. Buttons only: the GM's client checks it again.
+ * @param {object} card
+ * @param {string} card.state
+ * @param {{ type: string, reroll: number }|null} card.owner  The unit that acted, null when it is gone.
+ * @param {boolean} card.isOwner  The user owns it, as every GM does.
+ * @param {boolean} card.isGM
+ * @returns {("reroll"|"commit")[]}
+ */
+export function cardActions({ state, owner, isOwner, isGM }) {
+  if (state !== "pending" || !(owner ? isOwner : isGM)) return [];
+  return owner && mayReroll(owner) ? ["reroll", "commit"] : ["commit"];
+}
+
+/**
  * @param {string} type    Of the message.
  * @param {object} system  Its data model.
  * @param {{ description?: string, effect?: string, additionalEffect?: string }|null} texts  Of the card played, if it is
  *   still there.
  * @param {Reader} reader
+ * @param {string[]} [actions]  From `cardActions`.
  */
-export function cardContext(type, system, texts, reader) {
+export function cardContext(type, system, texts, reader, actions = []) {
   const { say } = reader;
   const { description, effect, additionalEffect } = texts ?? {};
   return {
@@ -147,6 +163,7 @@ export function cardContext(type, system, texts, reader) {
     // Committed is the usual end and needs no word.
     state: system.state === "committed" ? "" : say(`${KEY}State.${system.state}`),
     stateId: system.state,
+    actions: actions.map((id) => ({ id, label: say(`${KEY}Action.${id}`) })),
     ...VIEWS[type](system, reader),
   };
 }

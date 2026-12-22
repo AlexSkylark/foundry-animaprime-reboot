@@ -21,6 +21,17 @@ export const STYLE_TARGETS = /** @type {const} */ ({
   supportive: ["character", "ally", "vehicle"],
 });
 
+/**
+ * The styles a unit may choose for a maneuver. Only the basic maneuver has any besides regular, and only characters
+ * choose one, not vehicles with the basic maneuver of theirs (rules-spec Q28).
+ * @param {{ ownerType: string, isBasicManeuver: boolean }} maneuver  `isBasicManeuver` is the mark on that one card, not
+ *   whether the card is a basic action.
+ * @returns {readonly string[]}
+ */
+export function availableStyles({ ownerType, isBasicManeuver }) {
+  return ownerType === "character" && isBasicManeuver ? MANEUVER_STYLES : ["regular"];
+}
+
 /** Where a die of a maneuver comes from, in roll order. */
 export const MANEUVER_DICE = /** @type {const} */ (["base", "reckless", "quickened", "supported", "bonus", "edge"]);
 
@@ -107,6 +118,43 @@ export function resolveManeuver({ pool, faces, gain, style = "regular", dazed = 
             ? "strike+1"
             : null,
   };
+}
+
+/**
+ * The owner's pools once its maneuver is applied.
+ * @template {{ strikeDice: number, chargeDice: number, threatDice: number }} T
+ * @param {T} pools
+ * @param {{ strike: number, charge: number, ownerThreatDelta: number }} outcome  From `resolveManeuver`.
+ * @returns {T}  A copy.
+ */
+export function ownerAfterManeuver(pools, { strike, charge, ownerThreatDelta }) {
+  return {
+    ...pools,
+    strikeDice: pools.strikeDice + strike,
+    chargeDice: pools.chargeDice + charge,
+    threatDice: Math.max(0, pools.threatDice + ownerThreatDelta),
+  };
+}
+
+/**
+ * The pools of a style's target once the maneuver is applied. Progress alone never completes a goal.
+ * @template {object} T
+ * @param {T} pools
+ * @param {ReturnType<typeof resolveManeuver>["targetEffect"]} targetEffect
+ * @param {boolean} [hampering]  The target is a goal of the other side.
+ * @returns {T}  A copy.
+ */
+export function targetAfterManeuver(pools, targetEffect, hampering = false) {
+  switch (targetEffect) {
+    case "threat+1":
+      return { ...pools, threatDice: pools.threatDice + 1 };
+    case "strike+1":
+      return { ...pools, strikeDice: pools.strikeDice + 1 };
+    case "progress±1":
+      return { ...pools, progressDice: Math.max(0, pools.progressDice + (hampering ? -1 : 1)) };
+    default:
+      return { ...pools };
+  }
 }
 
 /**

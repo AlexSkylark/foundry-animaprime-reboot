@@ -28,7 +28,7 @@ Terminology: *unit* = character, adversity, ally or vehicle. *Owner* = the unit 
 **A wound takes all momentum** (Q37), whatever causes it, a strike or a card, and whatever the type of the unit: threat and strike dice go
 to 0, every condition ends (Q3), and the counter, edge dice and guard dice go to 0 too. Charge, focus and
 rerolls stay. The strike that wounds first uses up the victim's guard dice, as any strike does. What a card gives after the wound, in the same
-action, stays. The unit that wounds loses nothing by it. ✅ `wounds.mjs`, and applied by the scripts of cards; ⬜ by strikes in WP-014.
+action, stays. The unit that wounds loses nothing by it. ✅ `wounds.mjs`, applied by strikes and by the scripts of cards.
 
 **Edge and guard dice** (Q40) exist only through cards: units start without any and no action of the basic packs but *Attack Support* gives some. Neither is
 chosen by the player: the next roll that takes them takes them all, wanted or not. Skill checks do not take edge dice, and a hampering achievement
@@ -53,7 +53,7 @@ Goals have `progressDice` against `difficulty` in the role threat plays against 
 - **Only the basic maneuver has styles** (owner, 2026-12-22; a rule the legacy never implemented). Specialized maneuver cards are
   always *regular*: the choice of style is what keeps the basic maneuver worth using next to them. The system marks that card
   specifically: one maneuver in each basic pack (*Basic Maneuver*, *Offensive Maneuvers*) carries its own marker. Neither the
-  card's name nor the general `system.basic` flag decides it. ⬜ WP-014. Vehicles do not choose styles, not even with their marked card (Q28).
+  card's name nor the general `system.basic` flag decides it. ✅ `availableStyles`, field `basicManeuver`. Vehicles do not choose styles, not even with their marked card (Q28).
 - **Styles** (characters only; everyone else always uses *regular*):
 
 | Style | Effect | Target required |
@@ -138,7 +138,7 @@ gains 1 threat.
 
 **Costs:** the strike, focus and edge dice used, and `cost` charge (+1 if hexed). All are paid by the time the roll is made, not when it is applied (Q9).
 
-**Order of an action** (decided by the orchestrator, 2026-12-22; Q9, Q37). Every step works on what the one before it left. ⬜ WP-014.
+**Order of an action** (decided by the orchestrator, 2026-12-22; Q9, Q37). Every step works on what the one before it left. ✅ `src/net/action-logic.mjs`; steps 2 and 6 with WP-022.
 
 1. The owner pays the card's charge. Whether it is hexed is read here.
 2. What happens *before* the roll: the boost's part first, then the action's. The player chooses dice from the pools as this leaves them, so a
@@ -161,7 +161,8 @@ keeps what it gains afterwards. Open for WP-014, with cases, in the [result of W
 hit it: not in dialogs, chat cards, tooltips, the tracker or a sheet, and it is not stored in the chat message. The GM may see both.
 It goes by the side alone (Q34): an adversity that turned friendly shows its defense, an ally or vehicle that turned hostile hides it. While a
 defense is secret, health and threat stay coarse readouts too: exact threat next to a coarse readout would give it away.
-One exception (owner, 2026-12-22): a strike card shows every die rolled, the target's threat dice among them, though they can be counted.
+One exception (owner, 2026-12-22): a strike card shows every die rolled, the target's threat dice among them, though they can be counted. Chat
+cards also go on telling the threat a unit gains, from a strike or a condition, and the dice its guard or resistance removed, for enemies too.
 Known limit: a player's browser still receives the number, and the console can show it (ADR-0008).
 
 ## 5. Achievements ✅ `strike.mjs`, `targets.mjs`, `goals.mjs`
@@ -183,7 +184,7 @@ Differences:
   a target of any action, the methodical style included, until the GM reopens it. Completing a repeatable goal leaves it open and counts
   the completion.
 
-## 6. Conditions ✅ data + DoT/cost in `conditions.mjs` · strike and achievement effects in `strike.mjs` · ⬜ the rest applied in WP-014/016
+## 6. Conditions ✅ data + DoT/cost in `conditions.mjs` · strike and achievement effects in `strike.mjs` · maneuver effects in `maneuver.mjs` · ⬜ the start of the turn in WP-016
 
 | Condition | Effect at the rules' own strength | Own strength |
 |---|---|---|
@@ -206,9 +207,9 @@ replaces the number in the last column, nothing else: the die that ends a burn a
 condition, they do not add up: the strongest counts. Shielded and unguarded are two conditions, and both count at once. Effective
 defense is never below 0. ✅ `conditionStrength`, `heldConditions`
 
-A wound removes every condition of the unit, good and bad (Q3, Q37). ⬜ WP-014. All temporary effects are removed when combat ends.
+A wound removes every condition of the unit, good and bad (Q3, Q37); one that comes with an item stays as long as the item does. ✅ All temporary effects are removed when combat ends.
 
-## 7. Powers, boosts, reactions, extras ⬜ (WP-014)
+## 7. Powers, boosts, reactions, extras ✅ paid and posted · ⬜ turn (WP-016), armed boost (WP-019), effects (WP-022)
 
 - No roll. The owner confirms, pays `cost` (+1 if hexed), and the card is posted. Effects are text unless scripted.
 - **Reactions** may be used on someone else's turn. Everything else requires it to be the owner's turn.
@@ -216,7 +217,7 @@ A wound removes every condition of the unit, good and bad (Q3, Q37). ⬜ WP-014.
   `actionTypes` may be used; the boost's before-resolve effect is combined with that action's. Cancelling the turn, or
   retracting the boost, disarms it (Q6: the charge is refunded).
 - **Use limit.** The GM may limit how often a unit can use a card: so many times per turn, per round or per fight (`useLimit`). Without a number there is no limit, and no
-  shipped card has one. It is a tool, not a rule of balance (Q35). ⬜ Counted in WP-014 and WP-016; until then the field does nothing. Lead's reading, to be
+  shipped card has one. It is a tool, not a rule of balance (Q35). ⬜ Counted from WP-016 on; until then the field does nothing. Lead's reading, to be
   confirmed there: the turn is the one in progress, whoever takes it; uses count for each unit and card; outside a fight nothing is counted.
 
 ## 8. Turn structure ✅ `turn-order.mjs` and readouts ✅ `readouts.mjs`
@@ -253,12 +254,13 @@ What players see of **hostile** units is a coarse readout, not numbers:
   units with only 2 or 3 wounds.
 - Hostile goals show progress as a percentage of difficulty only.
 
-## 9. Rerolls ⬜ (WP-014)
+## 9. Rerolls ✅ `rerolls.mjs`, `src/net/action-logic.mjs`
 
 - A character or vehicle with `reroll > 0` resolves rolls in two steps: the roll is shown, then the player either
   **commits** it or spends a reroll to roll again with the same choices. No result is applied before the commit; what the roll cost is paid already (§4).
 - A reroll rolls the same pool again, as it was fixed at the first roll, against the defense or difficulty of now (§4, step 4). The dice in it stay paid and are not paid again (§4, Q9).
-- Units without rerolls commit immediately.
+- Units without rerolls commit immediately. So does a roll whose reroll was the last one.
+- A reroll is refused, and spends nothing, when a target is gone or its goal was completed meanwhile. The roll can still be committed.
 
 ## 10. Open questions
 
@@ -268,13 +270,13 @@ For the game's author. Each has a recommendation, or the owner's decision once t
 |---|---|---|---|
 | Q1 | Skill critical: README says "4+ successes"; the chat card says 3+ **sixes**. | 3+ sixes | **Decided 2026-12-22:** three or more sixes. Implemented. |
 | Q2 | Should dazed/defensive be able to void a bonus die (reckless, quickened, supported)? | Base dice only; if none succeeded, nothing is voided even when a bonus die did | **Decided 2026-12-22:** yes, they may void bonus dice too; the legacy limit was a bug. Implemented. |
-| Q3 | Does a wound clear the target's conditions? | Code *tries* to (`effects.clear()`) but it has no lasting effect | **Decided 2026-12-22:** yes: a wound removes every condition of the target, good and bad. WP-014. |
+| Q3 | Does a wound clear the target's conditions? | Code *tries* to (`effects.clear()`) but it has no lasting effect | **Decided 2026-12-22:** yes: a wound removes every condition of the target, good and bad. Implemented. |
 | Q4 | Strike hits on `total > defense`, goal completes on `total >= difficulty`. Intentional asymmetry? | As stated | **Decided 2026-12-22:** intentional, keep it. A strike must beat the defense, an achievement must reach the difficulty; the interface shows the total needed where the reader may know it (§4). Implemented. |
 | Q5 | On completing a goal, progress resets to 0 and nothing else marks it complete. | As stated | **Decided 2026-12-22:** some goals can be completed once, others repeatedly; a field on the goal says which (§5). Implemented. |
 | Q6 | A cancelled or retracted boost keeps the charge it cost. | No refund | **Decided 2026-12-22:** refund the charge on cancel or retract. WP-019. |
 | Q7 | The shift-click "difficult" flag on skill rolls is accepted and ignored. | No effect | Drop it. |
 | Q8 | Vehicles get rerolls; adversities and allies never do. | As stated | Confirm. |
-| Q9 | Maneuver cost is paid at roll time, strike cost at commit time. | As stated | **Decided 2026-12-22** (orchestrator, told to the owner): every action is paid at the roll, not when its result is applied (§4). WP-014. |
+| Q9 | Maneuver cost is paid at roll time, strike cost at commit time. | As stated | **Decided 2026-12-22** (orchestrator, told to the owner): every action is paid at the roll, not when its result is applied (§4). Implemented. |
 | Q10 | The EXP economy in the README (costs, fragments → rerolls) has data fields but no automation. | Manual | **Decided 2026-12-22:** EXP is outside the system in this first version. |
 | Q11 | `range` is stored and shown but never used. Zones are not modelled. | Display only | **Decided 2026-12-22:** range becomes *short* (the owner's own zone) or *long* (adjacent zones and beyond). The fight uses zones, not squares; the system still does not model them, so range informs the players and blocks nothing. Implemented: 0 became short, 1 or more long. |
 | Q12 | Resistance is matched by substring of the item **name** against free-text damage type. | As stated | **Decided 2026-12-22:** keep. Damage types and resistances are free text and may be anything; they are matched as text. |
@@ -294,7 +296,7 @@ For the game's author. Each has a recommendation, or the owner's decision once t
 | Q26 | A unit changes side during its own turn. Which side goes next? And if that turn is cancelled, which side chooses again? | The side opposite its *new* one; on cancel, its new side | Told to the owner 2026-12-22, who left it as is. |
 | Q27 | The last unit able to act falls, is hidden or removed while its side chooses. Does the round end by itself? | The fight locked | It ends when someone presses End Turn, so a wrong click can be undone (implemented). |
 | Q28 | The vehicles' basic maneuver is marked too. May a vehicle choose a style with it? | No: only characters choose styles | **Decided 2026-12-22:** no, characters only. |
-| Q29 | An action that needs a target is used without one. | Not refused consistently | **Decided 2026-12-22:** refuse it with a warning; nothing is spent. WP-014. |
+| Q29 | An action that needs a target is used without one. | Not refused consistently | **Decided 2026-12-22:** refuse it with a warning; nothing is spent. Implemented. |
 | Q30 | May a card raise Focus above its maximum? | Yes, never checked | **Decided 2026-12-22:** yes. Golden rule: a card may do anything and break the rules of the system, unless that is unreasonable. The engine stops only what makes no sense (a pool below 0, an endless script). |
 | Q31 | A boost and the boosted action both give bonus dice. | The action's own are lost | **Decided 2026-12-22:** they add up. WP-022. |
 | Q32 | A card says "the target" and several are targeted. | Only the first one is changed | **Decided 2026-12-22:** keep; "for each target" is a block of its own. |
@@ -302,7 +304,7 @@ For the game's author. Each has a recommendation, or the owner's decision once t
 | Q34 | Who may change sides during a fight? | No: its type decides in the tracker, its token for achievements | **Decided 2026-12-22:** adversities, allies, vehicles and goals, by the disposition of their token. Characters never. A friendly adversity counts as an ally wherever sides matter (goals, targets, acting after the human players), and a hostile ally as an adversity (orchestrator's reading). A defense is secret while its unit is hostile and may be shown while it is friendly, whatever the type; allies are controlled by the GM only. WP-025. |
 | Q35 | Should the system enforce balance limits on cards (uses per turn, highest amounts, no lost turns)? | None | **Decided 2026-12-22:** no. Nothing is blocked; a guide for the GM teaches balance, and every number in an effect is variable. Limits exist only as tools the GM may set on a card. WP-024, WP-027. |
 | Q36 | Is one step of power scale meant to be as strong as it is, and does it count in the recommended cost? | Doubles or halves successes | **Decided 2026-12-22:** it is meant so: a step is an order of magnitude of power. Fights are balanced at equal scale and unbalanced on purpose when scales differ. It has no influence on the recommended cost. Used in play twice: a party at 0 with one ally at 1 against a colossus at 1, and several corvettes at 1 against a battleship at 2. Only the difference between striker and target counts, so units of different scales may share a side. |
-| Q37 | What does a wound take besides threat and conditions? | Nothing | **Decided 2026-12-22**, a new rule: the wounded unit loses all momentum, so also all its strike dice, and its counter goes to 0; for every type of unit, wounded by a strike or by a card. Edge and guard dice go to 0 as well (Fable's recommendation, which the owner asked to follow, same day). Charge, focus and rerolls stay, and so does what a card gives after the wound in the same action. Implemented in `wounds.mjs` and for wounds from cards; WP-014 applies it to strikes. |
+| Q37 | What does a wound take besides threat and conditions? | Nothing | **Decided 2026-12-22**, a new rule: the wounded unit loses all momentum, so also all its strike dice, and its counter goes to 0; for every type of unit, wounded by a strike or by a card. Edge and guard dice go to 0 as well (Fable's recommendation, which the owner asked to follow, same day). Charge, focus and rerolls stay, and so does what a card gives after the wound in the same action. Implemented, for strikes and for cards. |
 | Q38 | Do bonus dice count when hampering a goal? | No | **Decided 2026-12-22:** no, as it is. Edge dice do not count either and are not spent there. Implemented. |
 | Q39 | *Ramming* was stronger than *Basic Attack* at the same cost of 0. | 2d+1, dice limit 4, 2 threat on the rammer | **Decided 2026-12-22:** 2d, limit 3, 1 threat on the rammer. The owner's principle: basic actions must cost nothing and be balanced. Implemented in the shipped card; its threat is still text (WP-022). Three shipped cards marked basic keep their cost (*Power Strike* 2, *Supercharge Engine* 2, *Attack Support* 1; owner, same day): the principle is about basic actions that take the turn. |
 | Q40 | New with the effect catalogue: edge dice, guard dice, *unguarded* and the strength of conditions. | None of them exists | **Decided 2026-12-22** by the orchestrator, following the owner's wish that every number be variable: edge goes into the next roll with a pool, maneuvers included, and counts for each target of a strike, as bonus dice do; guard takes dice from the end of the next strike's pool; *unguarded* is −2 defense and adds up with *shielded*; all three pools end with the fight. Implemented in the rules. **To confirm:** skill checks do not take edge dice, and of several effects with the same condition the strongest counts. |

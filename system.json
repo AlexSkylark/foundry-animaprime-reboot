@@ -41,7 +41,9 @@
     "Item": {
       "skill": {},
       "resistance": {},
-      "maneuver": {},
+      "maneuver": {
+        "gmOnlyFields": ["basicManeuver"]
+      },
       "strike": {},
       "achievement": {},
       "power": {},

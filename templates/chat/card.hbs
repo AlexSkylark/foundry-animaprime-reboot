@@ -38,4 +38,9 @@
   {{/each}}
   {{#if rerolled}}<p class="chat-card__rerolled">{{rerolled}}</p>{{/if}}
   {{#if state}}<p class="chat-card__state">{{state}}</p>{{/if}}
+  {{#if actions}}
+  <footer class="chat-card__actions">
+    {{#each actions}}<button type="button" data-card-action="{{id}}">{{label}}</button>{{/each}}
+  </footer>
+  {{/if}}
 </article>

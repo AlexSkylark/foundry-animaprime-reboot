@@ -33,7 +33,7 @@ export function unitOfToken(token) {
 }
 
 /**
- * The unit an action names, by the uuid it carries from the click to the commit.
+ * What an action names by the uuid of its token.
  * @param {string} tokenUuid  May come from a player's request, so it may be anything.
  * @returns {Unit|null} null unless it is the uuid of a token that is still there and has an actor
  */
@@ -46,6 +46,43 @@ export function findUnit(tokenUuid) {
   }
   return found?.documentName === "Token" ? unitOfToken(found) : null;
 }
+
+/**
+ * The unit that acts, by the uuid it carries from the click to the commit: that of its token, or of its actor when it has
+ * none in play. An actor whose tokens are copies does not act itself, because its numbers are not theirs; a character
+ * always may, to roll before there is any scene.
+ * @param {string} uuid  May come from a player's request, so it may be anything.
+ * @returns {Unit|null}
+ */
+export function findActingUnit(uuid) {
+  const unit = findUnit(uuid);
+  if (unit) return unit;
+  let found = null;
+  try {
+    if (typeof uuid === "string") found = foundry.utils.fromUuidSync(uuid);
+  } catch {
+    // Not a uuid, or one of a compendium.
+  }
+  if (found?.documentName !== "Actor" || found.pack || found.isToken) return null;
+  return found.type === "character" || found.prototypeToken.actorLink ? makeUnit(found, null) : null;
+}
+
+/**
+ * The unit an actor's sheet or card stands for when nobody says which token is meant. All tokens of a linked actor are the
+ * same being, so this only decides the name and side it acts with: those of its token in a fight, else of any token.
+ * @param {Actor} actor
+ * @returns {Unit|null}
+ */
+export function actingUnitOf(actor) {
+  if (actor.isToken) return unitOfToken(actor.token);
+  const tokens = tokensOf(actor);
+  const fighting = new Set(game.combats.contents.flatMap(({ combatants }) => combatants.map(({ token }) => token)));
+  const token = tokens.find((one) => fighting.has(one)) ?? tokens[0];
+  return token ? unitOfToken(token) : findActingUnit(actor.uuid);
+}
+
+/** The uuid that `findActingUnit` finds this unit by. */
+export const uuidOfUnit = ({ token, actor }) => (token ?? actor).uuid;
 
 /**
  * @param {Combatant} combatant

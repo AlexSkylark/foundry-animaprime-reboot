@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cardContext } from "../../src/apps/chat-card-context.mjs";
+import { cardActions, cardContext } from "../../src/apps/chat-card-context.mjs";
 import { ACTION_TYPES } from "../../src/config/constants.mjs";
 import {
   readAchievement,
@@ -153,7 +153,33 @@ cards.push(
   ],
 );
 
+describe("the buttons of a card that waits", () => {
+  const owner = { type: "character", reroll: 1 };
+  const waiting = { state: "pending", owner, isOwner: true, isGM: false };
+
+  it("are for its owner, who may roll again while rerolls are left", () => {
+    expect(cardActions(waiting)).toEqual(["reroll", "commit"]);
+    expect(cardActions({ ...waiting, owner: { ...owner, reroll: 0 } })).toEqual(["commit"]);
+    expect(cardActions({ ...waiting, isOwner: false })).toEqual([]);
+  });
+
+  it("are for the GM alone when the unit is gone", () => {
+    expect(cardActions({ ...waiting, owner: null, isOwner: false })).toEqual([]);
+    expect(cardActions({ ...waiting, owner: null, isOwner: false, isGM: true })).toEqual(["commit"]);
+  });
+
+  it("are gone once it no longer waits", () => {
+    for (const state of ["committed", "cancelled"]) expect(cardActions({ ...waiting, state })).toEqual([]);
+  });
+});
+
 describe.each(["en", "pt-BR"])("in %s", (language) => {
+  it("has a name for every button", () => {
+    const reader = { say: sayIn(language), isGM: false };
+    const { actions } = cardContext("maneuver", maneuverCard({}), null, reader, ["reroll", "commit"]);
+    expect(actions.map(({ id }) => id)).toEqual(["reroll", "commit"]);
+  });
+
   it("has a text for everything each card can say", () => {
     for (const [type, system] of cards) expect(() => show(type, system, { language, isGM: true })).not.toThrow();
     for (const [type, system] of cards) expect(() => show(type, system, { language })).not.toThrow();

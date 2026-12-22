@@ -64,7 +64,44 @@
       "fight": "Luta"
     },
     "Target": {
-      "completed": "Este objetivo já foi concluído. O Mestre pode reabri-lo."
+      "completed": "Este objetivo já foi concluído. O Mestre pode reabri-lo.",
+      "none": "Esta ação precisa de um alvo. Marque um antes.",
+      "wrongType": "Esta ação não pode ser usada nesse alvo.",
+      "mixedSides": "Todos os alvos precisam estar do mesmo lado.",
+      "tooMany": "Alvos demais: no máximo {most}."
+    },
+    "Refusal": {
+      "Charge": "Faltam dados de carga: custa {cost}, e a unidade tem {held}.",
+      "Budget": "Mais dados do que o permitido: no máximo {strikeDice} de golpe e {focusDice} de foco, somando todos os alvos.",
+      "BadChoice": "As escolhas enviadas para esta ação não são válidas.",
+      "BadRoll": "Não dá para ler a rolagem escrita em \"{name}\". Ela deve ser como 2d+1.",
+      "Style": "Só um personagem usando a manobra básica pode escolher um estilo.",
+      "GoalsDoNotAct": "Um objetivo não pode agir.",
+      "NotItsCard": "Este cartão não é da unidade que está agindo.",
+      "NoReroll": "Esta unidade não tem mais rerrolagens.",
+      "NotPending": "Esta rolagem não está mais em espera.",
+      "RolledAgain": "Os dados foram rolados de novo nesse meio-tempo. Veja antes a nova rolagem.",
+      "OwnerGone": "A unidade que fez esta rolagem não existe mais, então não dá para rolar de novo.",
+      "NoUnit": "Não há unidade em jogo que possa fazer isso. Abra a ficha pelo token dela.",
+      "NoAction": "Isto não é uma ação."
+    },
+    "Action": {
+      "Use": "Usar",
+      "Cost": "Custa {cost} de carga.",
+      "Budget": "Para dividir entre todos os alvos: até {strike} dados de golpe e {focus} de foco.",
+      "StrikeDice": "Dados de golpe",
+      "FocusDice": "Dados de foco",
+      "BonusDice": "Dados bônus",
+      "Modifier": "Sucessos extras",
+      "Damage": "Tipo de dano",
+      "Weakness": "O alvo é fraco contra ele",
+      "Style": "Estilo",
+      "Difficulty": "Dificuldade",
+      "NoAnswerTitle": "Sem resposta",
+      "AskAgain": "O cliente do Mestre não respondeu. Pedir de novo? Nada será feito duas vezes.",
+      "UnitGone": "{name} não está mais em jogo e não recebe nada desta rolagem.",
+      "GoalCompleted": "{name} foi concluído nesse meio-tempo, então esta rolagem não muda nada nele.",
+      "DiceCut": "{name}: {count} dados ficaram de fora, porque nenhuma rolagem passa de 200 contra um alvo."
     },
     "Card": {
       "NotByGM": "Não exibido: só um Mestre pode criar um cartão destes.",
@@ -75,6 +112,10 @@
       "State": {
         "pending": "Em espera: nada foi aplicado ainda.",
         "cancelled": "Cancelado"
+      },
+      "Action": {
+        "reroll": "Rolar de novo",
+        "commit": "Aceitar"
       },
       "Difficulty": "Dificuldade: {difficulty}",
       "SkillDifficulty": {
@@ -95,6 +136,7 @@
       "ScaleBonus": "Destes, pela escala de poder: {scaleBonus}",
       "Style": "Estilo: {style}",
       "StyleName": {
+        "regular": "normal",
         "aggressive": "agressivo",
         "cunning": "astuto",
         "defensive": "defensivo",

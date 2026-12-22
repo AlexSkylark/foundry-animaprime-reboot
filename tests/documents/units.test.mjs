@@ -1,13 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  actingUnitOf,
   sideChanges,
   distinctUnits,
+  findActingUnit,
   findUnit,
   goalsInFight,
   sideOnSheet,
   turnUnits,
   unitOfCombatant,
   unitOfToken,
+  uuidOfUnit,
 } from "../../src/documents/units.mjs";
 
 // Plain objects with the few properties the module reads, shaped after the source of Foundry 14.371: a linked token's
@@ -343,5 +346,64 @@ describe("sideChanges", () => {
     // The world may hold another actor with the same id.
     const shelved = { ...addActor("goblin", "adversity"), pack: "world.shelf" };
     expect(() => sideChanges(shelved, "friendly")).toThrow("compendium");
+  });
+});
+
+describe("the unit that acts", () => {
+  const lookup = (...documents) => stubLookup((uuid) => documents.find((one) => one.uuid === uuid) ?? null);
+  const asActor = (actor, actorLink) => {
+    Object.assign(actor, { documentName: "Actor" });
+    actor.prototypeToken.actorLink = actorLink;
+    return actor;
+  };
+
+  it("is found by its token, or by its actor when it acts without one", () => {
+    const hero = asActor(addActor("hero", "character", 1), true);
+    const token = addToken(addScene("s"), "a", hero, linked(1));
+    lookup(hero, token);
+    expect(findActingUnit(token.uuid)).toMatchObject({ id: hero.uuid, token });
+    expect(findActingUnit(hero.uuid)).toMatchObject({ id: hero.uuid, token: null, side: "friendly" });
+    for (const uuid of [token.uuid, hero.uuid]) expect(uuidOfUnit(findActingUnit(uuid))).toBe(uuid);
+  });
+
+  it("is never an actor whose tokens are copies, but a character may roll without any", () => {
+    const [goblin, hero] = [addActor("goblin", "adversity"), addActor("hero", "character", 1)];
+    for (const actor of [goblin, hero]) asActor(actor, false);
+    lookup(goblin, hero);
+    expect(findActingUnit(goblin.uuid)).toBeNull();
+    expect(findActingUnit(hero.uuid)).not.toBeNull();
+  });
+
+  it("is not a copy's actor, one in a compendium, or anything else", () => {
+    const goblin = asActor(addActor("goblin", "adversity"), true);
+    const copy = addToken(addScene("s"), "a", goblin).actor;
+    const shelved = { ...goblin, uuid: "Compendium.x.y.Actor.goblin", pack: "x.y" };
+    lookup(copy, shelved, { uuid: "Item.a", documentName: "Item", prototypeToken: { actorLink: true } });
+    for (const uuid of [copy.uuid, shelved.uuid, "Item.a", "Actor.nobody", "", null, 5]) {
+      expect(findActingUnit(uuid)).toBeNull();
+    }
+    vi.stubGlobal("foundry", {
+      utils: {
+        fromUuidSync() {
+          throw new Error("Not a uuid");
+        },
+      },
+    });
+    expect(findActingUnit("Compendium.a")).toBeNull();
+  });
+
+  it("from a sheet is the copy itself, else the token in a fight, else any token, else the actor", () => {
+    const combats = { contents: [] };
+    vi.stubGlobal("game", { combats });
+    const hero = asActor(addActor("hero", "character", 1), true);
+    lookup(hero);
+    expect(actingUnitOf(hero)).toMatchObject({ id: hero.uuid, token: null });
+    const [one, two] = ["a", "b"].map((id) => addToken(addScene(id), id, hero, linked(1)));
+    expect(actingUnitOf(hero).token).toBe(one);
+    combats.contents.push({ combatants: [{ token: null }, combatantOf(two)] });
+    expect(actingUnitOf(hero).token).toBe(two);
+    const copy = addToken(addScene("c"), "c", addActor("goblin", "adversity"));
+    copy.actor.token = copy;
+    expect(actingUnitOf(copy.actor).token).toBe(copy);
   });
 });

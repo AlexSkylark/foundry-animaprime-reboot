@@ -36,7 +36,7 @@ const COMMON_FIELDS = [
   "scriptAfterResolve",
 ];
 const FIELDS = {
-  maneuver: ["roll", "gain"],
+  maneuver: ["basicManeuver", "roll", "gain"],
   strike: ["roll", "sdl", "targets", "range", "damage"],
   achievement: ["effect", "roll", "sdl"],
   power: ["effect", "key"],
@@ -45,6 +45,11 @@ const FIELDS = {
   extra: ["effect"],
 };
 const NUMBERS = ["cost", "sdl", "targets"];
+
+it("lets only a GM mark a card as the basic maneuver", () => {
+  const manifest = JSON.parse(fs.readFileSync(new URL("../../system.json", import.meta.url), "utf8"));
+  expect(manifest.documentTypes.Item.maneuver.gmOnlyFields).toEqual(["basicManeuver"]);
+});
 
 it("finds the shipped cards", () => {
   expect(cards).toHaveLength(13);
@@ -68,6 +73,10 @@ describe.each(cards)("$path", ({ card }) => {
 
   it("has a roll the rules can read, if it rolls", () => {
     if ("roll" in card.system) expect(parseRollNotation(card.system.roll).dice).toBeGreaterThan(0);
+  });
+
+  it("is marked if it is the basic maneuver, the one card with styles", () => {
+    expect(card.system.basicManeuver === true).toBe(["Basic Maneuver", "Offensive Maneuvers"].includes(card.name));
   });
 
   it("costs nothing if it takes the turn (Q39)", () => {

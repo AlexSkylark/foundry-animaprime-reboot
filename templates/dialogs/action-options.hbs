@@ -1,0 +1,50 @@
+<div class="animaprime action-options">
+  {{#if costLabel}}<p>{{costLabel}}</p>{{/if}}
+  {{#if isSkill}}
+  <label>{{localize "ANIMAPRIME.Action.Difficulty"}}
+    <select name="difficulty" data-dtype="Number">
+      {{#each difficulties}}<option value="{{value}}">{{label}}</option>{{/each}}
+    </select>
+  </label>
+  <label><input type="checkbox" name="help"> {{localize "ANIMAPRIME.Card.Help"}}</label>
+  {{/if}}
+  {{#if styles}}
+  <label>{{localize "ANIMAPRIME.Action.Style"}}
+    <select name="style">
+      {{#each styles}}<option value="{{id}}" title="{{hint}}" {{#if disabled}}disabled{{/if}}>{{label}}</option>{{/each}}
+    </select>
+  </label>
+  {{/if}}
+  {{#if budget}}
+  <p>{{localize "ANIMAPRIME.Action.Budget" strike=budget.strikeDice focus=budget.focusDice}}</p>
+  {{/if}}
+  {{#each targets}}
+  <fieldset>
+    <legend>{{name}}</legend>
+    {{#if ../budget}}
+    <label>{{localize "ANIMAPRIME.Action.StrikeDice"}}
+      <input type="number" name="strikeDice.{{@index}}" value="0" min="0" max="{{../budget.strikeDice}}" step="1">
+    </label>
+    {{#if ../budget.focusDice}}
+    <label>{{localize "ANIMAPRIME.Action.FocusDice"}}
+      <input type="number" name="focusDice.{{@index}}" value="0" min="0" max="{{../budget.focusDice}}" step="1">
+    </label>
+    {{/if}}
+    {{#if bonusCounts}}
+    <label>{{localize "ANIMAPRIME.Action.BonusDice"}}
+      <input type="number" name="bonusDice.{{@index}}" value="0" min="0" max="99" step="1">
+    </label>
+    {{/if}}
+    <label>{{localize "ANIMAPRIME.Action.Modifier"}}
+      <input type="number" name="modifier.{{@index}}" value="{{modifier}}" min="0" step="1">
+    </label>
+    {{#if ../isStrike}}
+    <label>{{localize "ANIMAPRIME.Action.Damage"}}
+      <input type="text" name="damage.{{@index}}" value="{{damage}}">
+    </label>
+    <label><input type="checkbox" name="weakness.{{@index}}"> {{localize "ANIMAPRIME.Action.Weakness"}}</label>
+    {{/if}}
+    {{/if}}
+  </fieldset>
+  {{/each}}
+</div>

@@ -114,6 +114,11 @@ export class ManeuverModel extends RolledActionModel {
       new NumberField({ required: true, nullable: false, integer: true, choices: Object.values(GAIN), initial });
     return {
       ...actionSchema(),
+      /**
+       * This card is the basic maneuver, the only one with styles (rules-spec §3). `basic` does not say so, nor the name.
+       * Set on one card of each basic pack, and copied with it. Only a GM can write it: see system.json.
+       */
+      basicManeuver: new BooleanField({ initial: false }),
       /** Roll notation, e.g. "6d". Parsed by rules/dice.mjs#parseRollNotation. */
       roll: text("4d"),
       gain: new SchemaField({

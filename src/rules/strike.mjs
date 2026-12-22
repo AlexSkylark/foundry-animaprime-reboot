@@ -171,12 +171,16 @@ export function powerScaleFactor(ownerPowerScale, targetPowerScale) {
 }
 
 /**
- * Defense with what conditions add and take. Never below 0.
- * @param {number} defense
+ * What conditions add to a defense, or take from it.
  * @param {{ shielded?: Held, unguarded?: Held }} [conditions]
  */
-export function effectiveDefense(defense, { shielded, unguarded } = {}) {
-  return Math.max(0, defense + conditionStrength("shielded", shielded) - conditionStrength("unguarded", unguarded));
+export function defenseChange({ shielded, unguarded } = {}) {
+  return conditionStrength("shielded", shielded) - conditionStrength("unguarded", unguarded);
+}
+
+/** Defense with what conditions add and take. Never below 0. */
+export function effectiveDefense(defense, conditions) {
+  return Math.max(0, defense + defenseChange(conditions));
 }
 
 /**

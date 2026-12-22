@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { resolveStrike, strikePool } from "../../src/rules/strike.mjs";
-import { poolsAfterStrike, poolsAfterWound } from "../../src/rules/wounds.mjs";
+import { addWounds, poolsAfterStrike, poolsAfterWound } from "../../src/rules/wounds.mjs";
 
 const UNIT = {
   threatDice: 4,
@@ -78,5 +78,17 @@ describe("a unit wounded within its own action (Q37)", () => {
   it("loses what it gained before the wound and keeps what it gains after", () => {
     expect(poolsAfterWound(gain(spend(UNIT, 2), 3)).strikeDice).toBe(0);
     expect(gain(poolsAfterWound(spend(UNIT, 2)), 3).strikeDice).toBe(3);
+  });
+});
+
+describe("wounds stop at the unit's maximum", () => {
+  it.each([
+    [0, 2, 1, 1],
+    [1, 2, 5, 2],
+    [0, 3, Infinity, 3],
+    [2, 2, 1, 2],
+    [5, 2, 1, 5],
+  ])("%i of %i, %d more: %i", (wounds, maxWounds, taken, after) => {
+    expect(addWounds({ wounds, maxWounds }, taken)).toBe(after);
   });
 });

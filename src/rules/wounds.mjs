@@ -33,3 +33,12 @@ export function poolsAfterWound(pools) {
 export function poolsAfterStrike(pools, { hit, threatGain }) {
   return hit ? poolsAfterWound(pools) : { ...pools, threatDice: pools.threatDice + threatGain };
 }
+
+/**
+ * The wounds a unit has after taking more. They stop at its maximum; what is above it already stays.
+ * @param {{ wounds: number, maxWounds: number }} unit
+ * @param {number} taken  May be `Infinity`, see `resolveStrike`.
+ */
+export function addWounds({ wounds, maxWounds }, taken) {
+  return Math.max(wounds, Math.min(maxWounds, wounds + taken));
+}

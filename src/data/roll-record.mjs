@@ -14,6 +14,9 @@ import { DIE_KINDS, resolveAchievement, resolveStrike } from "../rules/strike.mj
 export const STRIKE_DICE = DIE_KINDS.filter((kind) => kind !== "progress");
 export const ACHIEVEMENT_DICE = DIE_KINDS.filter((kind) => !["threat", "condition"].includes(kind));
 
+/** Most targets a card records. A limit against damaged or malicious requests, far above anything in play. */
+export const MOST_TARGETS = 100;
+
 /** Against a defense of 0 the rules answer infinitely many wounds, which JSON cannot hold. */
 export const MOST_WOUNDS = 999;
 

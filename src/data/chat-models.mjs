@@ -13,7 +13,14 @@ import { CONDITIONS } from "../rules/conditions.mjs";
 import { MAX_LISTED_DICE, MAX_POOL_DICE } from "../rules/dice.mjs";
 import { GAIN, MANEUVER_DICE, MANEUVER_STYLES } from "../rules/maneuver.mjs";
 import { SKILL_DIFFICULTIES } from "../rules/skill.mjs";
-import { ACHIEVEMENT_DICE, STRIKE_DICE, readAchievement, readManeuver, readStrike } from "./roll-record.mjs";
+import {
+  ACHIEVEMENT_DICE,
+  MOST_TARGETS,
+  STRIKE_DICE,
+  readAchievement,
+  readManeuver,
+  readStrike,
+} from "./roll-record.mjs";
 
 const { TypeDataModel } = foundry.abstract;
 const {
@@ -29,7 +36,6 @@ const {
 } = foundry.data.fields;
 
 /** Limits against damaged or malicious messages, all far above anything in play. What exceeds them is refused. */
-export const MOST_TARGETS = 100;
 const MOST_AMOUNT = 10_000_000;
 
 // Not `max`: Foundry would lower the number or shorten the list without a word, and the record would no longer be true.

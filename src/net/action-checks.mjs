@@ -1,0 +1,96 @@
+/**
+ * What can be said against an action before the player has chosen anything, and what there is to choose from. The player's
+ * client asks before it shows a dialog, the GM's client before it rolls (action-logic.mjs).
+ *
+ * Pure.
+ *
+ * @typedef {object} Being      A unit or goal as plain values. src/net/beings.mjs makes them.
+ * @property {string} id        One for each being: two tokens of a linked actor have the same.
+ * @property {string} unit      The uuid it is named by in the card.
+ * @property {string} name
+ * @property {string} type      Actor type: what the being has.
+ * @property {"friendly"|"hostile"} side
+ * @property {string} role      What it counts as, see `roleOf`.
+ * @property {Record<string, any>} pools  Every number an action may change, by field name, as stored: `strikeDice`,
+ *   `chargeDice`, `actionDice`, `wounds`, `counter`, `progressDice`, `completed`… Only those the being has.
+ * @property {Record<string, true|number>} conditions  From `conditionsOf`.
+ * @property {number} [maxWounds]
+ * @property {number} [defense]     Its own, without conditions.
+ * @property {number} [powerScale]
+ * @property {{ name: string, rating: number }[]} [resistances]
+ * @property {number} [difficulty]  Of a goal.
+ * @property {boolean} [repeatable]
+ *
+ * @typedef {object} Card       An action card as plain values.
+ * @property {string} uuid
+ * @property {string} name
+ * @property {string} img
+ * @property {string} type
+ * @property {number} cost
+ * @property {{ dice: number, modifier: number }|null} [roll]  null when the text on the card is no roll.
+ * @property {number} [strikeDiceLimit]
+ * @property {number} [maxTargets]
+ * @property {string} [damage]
+ * @property {Record<number, number>} [gain]
+ * @property {boolean} [isBasicManeuver]
+ *
+ * @typedef {{ key: string, data?: Record<string, string|number> }} Notice  A text to show, not localized.
+ */
+import { MOST_TARGETS } from "../data/roll-record.mjs";
+import { chargeCost } from "../rules/conditions.mjs";
+import { availableStyles } from "../rules/maneuver.mjs";
+import { diceBudget } from "../rules/strike.mjs";
+import {
+  hasCompletedGoal,
+  validateAchievementTargets,
+  validateStrikeTargets,
+  validateStyleTargets,
+} from "../rules/targets.mjs";
+
+const REFUSAL = "ANIMAPRIME.Refusal.";
+const TARGET = "ANIMAPRIME.Target.";
+/** @returns {Notice} */
+export const refusal = (key, data) => ({ key: REFUSAL + key, data });
+
+/** A being as the target rules take it. */
+export const asTarget = ({ role, pools }) => ({ role, completed: pools.completed });
+
+/** @returns {Notice|null} */
+function targetRefusal({ valid, reason }, most) {
+  return valid ? null : { key: TARGET + reason, data: { most } };
+}
+
+/** Whether a unit may choose this style with these targets. @returns {Notice|null} */
+export function checkStyle({ card, owner, targets }, style) {
+  if (!availableStyles({ ownerType: owner.type, isBasicManeuver: card.isBasicManeuver }).includes(style)) {
+    return refusal("Style");
+  }
+  return targetRefusal(validateStyleTargets(targets.map(asTarget), style), 1);
+}
+
+/**
+ * All that can be said before the player chooses. The player's client asks it ahead of the dialog, to spare a pointless
+ * one; the GM's client asks it again.
+ * @param {{ card: Card, owner: Being, targets: Being[] }} action  Each target once.
+ * @returns {Notice|null} why not
+ */
+export function checkAction({ card, owner, targets }) {
+  if (owner.type === "goal") return refusal("GoalsDoNotAct");
+  const cost = chargeCost(card.cost, owner.conditions);
+  if (cost > owner.pools.chargeDice) return refusal("Charge", { cost, held: owner.pools.chargeDice });
+  if (card.roll === null) return refusal("BadRoll", { name: card.name });
+
+  const aimed = targets.map(asTarget);
+  if (card.type === "strike") {
+    const most = Math.min(card.maxTargets, MOST_TARGETS);
+    return targetRefusal(validateStrikeTargets(aimed, most), most);
+  }
+  if (card.type === "achievement") return targetRefusal(validateAchievementTargets(aimed), 1);
+  if (card.type === "maneuver") return null;
+  if (hasCompletedGoal(aimed)) return { key: `${TARGET}completed` };
+  return targets.length > MOST_TARGETS ? { key: `${TARGET}tooMany`, data: { most: MOST_TARGETS } } : null;
+}
+
+/** What the owner may add from its pools to a strike or achievement. */
+export const budgetOf = (card, { type, pools }) =>
+  diceBudget({ type, strikeDice: pools.strikeDice, focusDice: pools.actionDice }, card.strikeDiceLimit);

@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { MAX_POOL_DICE } from "../../src/rules/dice.mjs";
-import { MANEUVER_DICE, describeGainTable, maneuverPool, resolveManeuver } from "../../src/rules/maneuver.mjs";
+import {
+  MANEUVER_DICE,
+  MANEUVER_STYLES,
+  availableStyles,
+  describeGainTable,
+  maneuverPool,
+  ownerAfterManeuver,
+  resolveManeuver,
+  targetAfterManeuver,
+} from "../../src/rules/maneuver.mjs";
 
 /** The Basic Maneuver table: 1-2 fail, 3-5 strike, 6 charge. */
 const BASIC = { 1: 0, 2: 0, 3: 1, 4: 1, 5: 1, 6: 2 };
@@ -154,5 +163,42 @@ describe("describeGainTable", () => {
   it("summarises contiguous ranges", () => {
     expect(describeGainTable(BASIC)).toBe("1-2 fail, 3-5 strike, 6 charge");
     expect(describeGainTable({ 1: 0, 2: 0, 3: 1, 4: 1, 5: 1, 6: 1 })).toBe("1-2 fail, 3-6 strike");
+  });
+});
+
+describe("availableStyles", () => {
+  const styles = (ownerType, isBasicManeuver) => availableStyles({ ownerType, isBasicManeuver });
+
+  it("gives a character all styles with the basic maneuver", () => {
+    expect(styles("character", true)).toEqual(MANEUVER_STYLES);
+  });
+
+  it("gives any other maneuver, and anybody else, regular only (Q28)", () => {
+    expect(styles("character", false)).toEqual(["regular"]);
+    for (const type of ["vehicle", "adversity", "ally"]) expect(styles(type, true)).toEqual(["regular"]);
+  });
+});
+
+describe("what a maneuver leaves", () => {
+  const OWNER = { strikeDice: 1, chargeDice: 2, threatDice: 0, edgeDice: 3 };
+
+  it("adds the gains to the owner, and its threat never goes below 0", () => {
+    const outcome = { strike: 3, charge: 1, ownerThreatDelta: -1 };
+    expect(ownerAfterManeuver(OWNER, outcome)).toEqual({ ...OWNER, strikeDice: 4, chargeDice: 3 });
+    expect(ownerAfterManeuver(OWNER, { ...outcome, ownerThreatDelta: 1 }).threatDice).toBe(1);
+  });
+
+  it.each([
+    ["cunning", { threatDice: 3 }, false, { threatDice: 4 }],
+    ["supportive", { strikeDice: 0 }, false, { strikeDice: 1 }],
+    ["methodical", { progressDice: 2 }, false, { progressDice: 3 }],
+    ["methodical", { progressDice: 2 }, true, { progressDice: 1 }],
+    ["methodical", { progressDice: 0 }, true, { progressDice: 0 }],
+    ["reckless", { threatDice: 3 }, false, { threatDice: 3 }],
+  ])("%s on %j, hampering %s: %j", (style, pools, hampering, after) => {
+    const pool = maneuverPool(1, { style });
+    const faces = pool.rolled.map(() => 1);
+    const { targetEffect } = resolveManeuver({ pool, faces, gain: BASIC, style });
+    expect(targetAfterManeuver(pools, targetEffect, hampering)).toEqual(after);
   });
 });
