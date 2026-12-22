@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeFoundry } from "./fake-window.mjs";
 import { languages } from "./language.mjs";
 
 // A card that is paid and waits for its choice: whatever happens here, it is not lost. Units, dialog and channel are
@@ -41,7 +42,7 @@ beforeEach(() => {
   told = [];
   const tell = (text) => told.push(text.replace("ANIMAPRIME.", ""));
   vi.stubGlobal("ui", { notifications: { warn: tell, info: tell } });
-  vi.stubGlobal("game", { i18n: { localize: (key) => key } });
+  vi.stubGlobal("game", { user: { isGM: false }, i18n: { localize: (key) => key } });
   vi.stubGlobal("foundry", { utils: { fromUuidSync: (uuid) => (uuid === message?.uuid ? message : item) } });
 });
 
@@ -114,6 +115,7 @@ describe("rollOpened", () => {
 });
 
 it("is what playing.mjs offers, with the dialog", async () => {
+  vi.stubGlobal("foundry", fakeFoundry());
   const playing = await import("../../src/apps/playing.mjs");
   expect(Object.keys(playing).sort()).toEqual(["checkSkill", "finishCard", "rollLuck", "useItem"]);
 });

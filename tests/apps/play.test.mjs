@@ -79,7 +79,7 @@ beforeEach(() => {
   vi.stubGlobal("CONFIG", { specialStatusEffects: { DEFEATED: "dead" } });
   const fight = { system: { hasBegun: true, uses: [], members: [hero.uuid] }, actingUnit: { id: hero.uuid } };
   vi.stubGlobal("game", {
-    user: { targets: new Set([{ document: foe }]) },
+    user: { isGM: false, targets: new Set([{ document: foe }]) },
     settings: { get: (scope, key) => `${scope}.${key}` },
     combats: { contents: [{ ...fight, combatants: [{ tokenId: null, actor: hero }] }] },
     i18n: { localize: (key) => key },
@@ -108,6 +108,26 @@ describe("useItem", () => {
     const [, check] = chooseOptions.mock.calls[0];
     expect(check({ targets: [{ strikeDice: 0 }] })).toBeNull();
     expect(check({ targets: [{ strikeDice: 98 }] }).key).toBe("ANIMAPRIME.Refusal.Budget");
+  });
+
+  it("looks again at the pools and the turn when the choice is made, for the dialog may be open for long", async () => {
+    await play.useItem(itemOf(hero, "strike", { cost: 1 }));
+    const [, check] = chooseOptions.mock.calls[0];
+    const chosen = { targets: [{ strikeDice: 2 }] };
+    expect(check(chosen)).toBeNull();
+    hero.system.strikeDice = 1;
+    expect(check(chosen).key).toBe("ANIMAPRIME.Refusal.Budget");
+    hero.system.chargeDice = 0;
+    expect(check(chosen).key).toBe("ANIMAPRIME.Refusal.Charge");
+    const [fight] = globalThis.game.combats.contents;
+    Object.assign(fight, { actingUnit: null }).system.turn = { joined: [] };
+    expect(check(chosen).key).toMatch(/^ANIMAPRIME\.Turn\./);
+  });
+
+  it("rolls a maneuver without styles at once", async () => {
+    await play.useItem(itemOf(hero, "maneuver", { basicManeuver: false, gainTable: {} }));
+    expect(chooseOptions).not.toHaveBeenCalled();
+    expect(askGM).toHaveBeenCalledOnce();
   });
 
   it("acts with the token it is told, or the one that is in a fight", async () => {

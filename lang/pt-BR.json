@@ -195,13 +195,6 @@
       "CardGone": "O cartão de onde isto veio não existe mais."
     },
     "Action": {
-      "Use": "Usar",
-      "Cost": "Custa {cost} de carga.",
-      "Budget": "Para dividir entre todos os alvos: até {strike} dados de golpe e {focus} de foco.",
-      "StrikeDice": "Dados de golpe",
-      "FocusDice": "Dados de foco",
-      "BonusDice": "Dados bônus",
-      "Modifier": "Sucessos extras",
       "Damage": "Tipo de dano",
       "Weakness": "O alvo é fraco contra ele",
       "Style": "Estilo",
@@ -221,6 +214,118 @@
       "ScriptStopped": "O script de {name} não foi executado: {reason} (Em: {path})",
       "ScriptSkipped": "O script de {name} tinha algo para {unit} que não se aplica, e isso ficou de fora.",
       "NotesCut": "{count} notas de um script ficaram de fora, porque o cartão no chat está cheio."
+    },
+    "Dialog": {
+      "Title": {
+        "action": "Usar ação",
+        "skill": "Teste"
+      },
+      "Cancel": "Cancelar",
+      "Free": "Sem custo",
+      "Paid": "Carga já paga",
+      "Cost": "Custa {cost} de carga",
+      "Rolls": "rola {dice}d",
+      "RollsEach": "rola {dice}d por alvo",
+      "Dice": {
+        "one": "{count} dado",
+        "many": "{count} dados"
+      },
+      "Roll": {
+        "strike": "Rolar golpe",
+        "achievement": "Rolar proeza",
+        "maneuver": "Rolar manobra",
+        "other": "Usar",
+        "dice": {
+          "one": "Rolar {count} dado",
+          "many": "Rolar {count} dados"
+        }
+      },
+      "Left": {
+        "strikeDice": "de {most} dados de golpe livres",
+        "focusDice": "de {most} de foco livres"
+      },
+      "Counter": {
+        "strikeDice": "Golpe",
+        "focusDice": "Foco",
+        "bonusDice": "Bônus",
+        "modifier": "Sucessos extras"
+      },
+      "Of": "{name}, {target}",
+      "Count": "{name}: {count}",
+      "Wounds": "Ferimentos {wounds} / {max}",
+      "Threat": "Ameaça {count}",
+      "Defense": "Defesa {defense}",
+      "Goal": {
+        "friendly": "Objetivo do grupo",
+        "hostile": "Objetivo dos inimigos"
+      },
+      "Hampering": "Você atrapalha: ele perde progresso",
+      "ToHit": {
+        "one": "Acerta com {count} sucesso",
+        "many": "Acerta com {count} sucessos"
+      },
+      "ToComplete": {
+        "one": "Conclui com {count} sucesso",
+        "many": "Conclui com {count} sucessos"
+      },
+      "Scale": {
+        "more": "(cada um conta ×{factor})",
+        "less": "(cada um conta ÷{factor})"
+      },
+      "Added": "Entram sozinhos: {list}.",
+      "Adds": {
+        "threat": {
+          "one": "a ameaça do alvo",
+          "many": "a ameaça de cada alvo"
+        },
+        "progress": "o progresso do objetivo",
+        "edge": {
+          "one": "{count} dado de vantagem",
+          "many": "{count} dados de vantagem"
+        },
+        "condition": {
+          "one": "{count} dado de Fortalecido",
+          "many": "{count} dados de Fortalecido"
+        },
+        "bonus": {
+          "one": "{count} dado de Apoiado",
+          "many": "{count} dados de Apoiado"
+        }
+      },
+      "Aimed": "Marcado: {names}",
+      "Mark": {
+        "cunning": "Marque um inimigo",
+        "methodical": "Marque um objetivo",
+        "supportive": "Marque um aliado"
+      },
+      "Style": {
+        "regular": "Sem efeito a mais.",
+        "aggressive": "Ganha 1 dado de golpe a mais.",
+        "cunning": "O alvo ganha 1 de ameaça.",
+        "defensive": "Perde 1 de ameaça, e um dado de golpe ganho não conta.",
+        "methodical": "Um objetivo avança 1, ou recua 1 se for dos inimigos.",
+        "reckless": "Rola 2 dados a mais e ganha 1 de ameaça.",
+        "supportive": "Um aliado ganha 1 dado de golpe."
+      },
+      "Difficulty": {
+        "3": "Normal",
+        "4": "Difícil",
+        "5": "Muito difícil",
+        "6": "Quase impossível"
+      }
+    },
+    "Delete": {
+      "Title": {
+        "card": "Excluir carta",
+        "skill": "Excluir traço",
+        "resistance": "Excluir resistência"
+      },
+      "Question": "Excluir {name}?",
+      "Text": {
+        "card": "A carta sai da ficha de {name}. Isso não pode ser desfeito.",
+        "skill": "O traço sai da ficha de {name}. Isso não pode ser desfeito.",
+        "resistance": "A resistência sai da ficha de {name}. Isso não pode ser desfeito."
+      }
     },
     "Card": {
       "NotByGM": "Não exibido: só um Mestre pode criar um cartão destes.",

@@ -50,6 +50,16 @@ Using a card looks like the proofs from the first click to the result in chat.
 - Foundry and the browser are shared, one team at a time. Build and test without them, write the steps for Foundry into the Result, and say when you are ready to look.
 - A rule that is not settled: build the plainest way, pin it with a test, and list it in the Result with a recommendation. Only the owner decides rules.
 
+## Plan
+
+1. **What the dialog is given** (`action-options.mjs`): dice, picture, what the reader may know of each target; `hasSecretDefense` decides before anything is copied. Outcome: a player's options hold no number of a hostile being.
+2. **Dialog** (`question.mjs` the window, `options-dialog.mjs` the choices, `options-view.mjs` its content as plain values, `templates/dialogs/`, `styles/windows/options-dialog.css`). Outcome: only the body scrolls, refusal between body and buttons, whole way by keyboard.
+3. **Playing** (`play.mjs`, `opened-card.mjs`): the choice is checked against the pools as they are when it is sent; a maneuver without styles rolls at once.
+4. **Deleting** (`confirm-delete.mjs`, one line in `unit-sheet.mjs`).
+5. **Chat cards** (`chat-card-context.mjs`, `chat-cards.mjs`, `templates/components/chat-frame.hbs`): moved out of the entry, loaded with the first card. Each kind, several targets, scripts, waiting, cancelled, old messages.
+6. **D4 and the dice sound**: hooks of the chat, in `src/apps`.
+7. Gallery, tests as a player, texts in both languages, sizes, steps for Foundry.
+
 ## Result
 
 _To be filled in by the lead._

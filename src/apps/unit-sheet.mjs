@@ -14,6 +14,7 @@ import { isOff, loadComponents } from "./components.mjs";
 import { DrawsChanges, selectorOf } from "./draw-changes.mjs";
 import { request } from "./request.mjs";
 import { COUNTS, PART_CONTENT, POOLS, listOf, read, stepped } from "./unit-parts.mjs";
+import { openWindow } from "./windows.mjs";
 
 const { DialogV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -346,7 +347,8 @@ export class UnitSheet extends DrawsChanges(HandlebarsApplicationMixin(foundry.a
 
   static async #deleteItem(_event, target) {
     if (!this.isEditable) return;
-    await this.#itemOf(target)?.deleteDialog();
+    const item = this.#itemOf(target);
+    await (item && (await openWindow("confirm-delete", "options-dialog"))?.confirmDelete(item));
     this.#focusAgain(target);
   }
 

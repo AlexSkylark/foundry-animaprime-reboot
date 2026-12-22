@@ -195,13 +195,6 @@
       "CardGone": "The card this was made with no longer exists."
     },
     "Action": {
-      "Use": "Use",
-      "Cost": "Costs {cost} charge dice.",
-      "Budget": "To share among all targets: up to {strike} strike dice and {focus} focus dice.",
-      "StrikeDice": "Strike dice",
-      "FocusDice": "Focus dice",
-      "BonusDice": "Bonus dice",
-      "Modifier": "Extra successes",
       "Damage": "Damage type",
       "Weakness": "The target is weak to it",
       "Style": "Style",
@@ -221,6 +214,118 @@
       "ScriptStopped": "The script of {name} was not run: {reason} (At: {path})",
       "ScriptSkipped": "The script of {name} had something for {unit} that does not apply to it, and left that out.",
       "NotesCut": "{count} notes of a script were left out, because the card in the chat is full."
+    },
+    "Dialog": {
+      "Title": {
+        "action": "Use an action",
+        "skill": "Check"
+      },
+      "Cancel": "Cancel",
+      "Free": "No cost",
+      "Paid": "Charge already paid",
+      "Cost": "Costs {cost} charge",
+      "Rolls": "rolls {dice}d",
+      "RollsEach": "rolls {dice}d at each target",
+      "Dice": {
+        "one": "{count} die",
+        "many": "{count} dice"
+      },
+      "Roll": {
+        "strike": "Roll the strike",
+        "achievement": "Roll the achievement",
+        "maneuver": "Roll the maneuver",
+        "other": "Use",
+        "dice": {
+          "one": "Roll {count} die",
+          "many": "Roll {count} dice"
+        }
+      },
+      "Left": {
+        "strikeDice": "of {most} strike dice left",
+        "focusDice": "of {most} focus left"
+      },
+      "Counter": {
+        "strikeDice": "Strike",
+        "focusDice": "Focus",
+        "bonusDice": "Bonus",
+        "modifier": "Extra successes"
+      },
+      "Of": "{name}, {target}",
+      "Count": "{name}: {count}",
+      "Wounds": "Wounds {wounds} / {max}",
+      "Threat": "Threat {count}",
+      "Defense": "Defense {defense}",
+      "Goal": {
+        "friendly": "Goal of the group",
+        "hostile": "Goal of the enemies"
+      },
+      "Hampering": "You hamper it: it loses progress",
+      "ToHit": {
+        "one": "Hits with {count} success",
+        "many": "Hits with {count} successes"
+      },
+      "ToComplete": {
+        "one": "Completed with {count} success",
+        "many": "Completed with {count} successes"
+      },
+      "Scale": {
+        "more": "(each counts ×{factor})",
+        "less": "(each counts ÷{factor})"
+      },
+      "Added": "Added by themselves: {list}.",
+      "Adds": {
+        "threat": {
+          "one": "the target's threat",
+          "many": "the threat of each target"
+        },
+        "progress": "the progress of the goal",
+        "edge": {
+          "one": "{count} edge die",
+          "many": "{count} edge dice"
+        },
+        "condition": {
+          "one": "{count} die from Empowered",
+          "many": "{count} dice from Empowered"
+        },
+        "bonus": {
+          "one": "{count} die from Supported",
+          "many": "{count} dice from Supported"
+        }
+      },
+      "Aimed": "Marked: {names}",
+      "Mark": {
+        "cunning": "Mark one enemy",
+        "methodical": "Mark one goal",
+        "supportive": "Mark one ally"
+      },
+      "Style": {
+        "regular": "No further effect.",
+        "aggressive": "Gains 1 strike die more.",
+        "cunning": "The target gains 1 threat.",
+        "defensive": "Loses 1 threat, and one strike die gained does not count.",
+        "methodical": "A goal advances by 1, or loses 1 if it is the enemies'.",
+        "reckless": "Rolls 2 dice more and gains 1 threat.",
+        "supportive": "An ally gains 1 strike die."
+      },
+      "Difficulty": {
+        "3": "Regular",
+        "4": "Hard",
+        "5": "Very hard",
+        "6": "Near impossible"
+      }
+    },
+    "Delete": {
+      "Title": {
+        "card": "Delete card",
+        "skill": "Delete trait",
+        "resistance": "Delete resistance"
+      },
+      "Question": "Delete {name}?",
+      "Text": {
+        "card": "The card leaves the sheet of {name}. This cannot be undone.",
+        "skill": "The trait leaves the sheet of {name}. This cannot be undone.",
+        "resistance": "The resistance leaves the sheet of {name}. This cannot be undone."
+      }
     },
     "Card": {
       "NotByGM": "Not shown: only a GM can make a card.",

@@ -48,7 +48,7 @@ export const isOff = (target) => target.getAttribute("aria-disabled") === "true"
  */
 
 /** @returns {{ less: StepView, more: StepView }} */
-function stepper(say, { action, of, id, isLeast, isMost, ...data }) {
+export function stepper(say, { action, of, id, isLeast, isMost, ...data }) {
   const one = (by, key, isDisabled) => {
     const label = say(`${KEY}Step.${key}`, { name: of });
     return { action, by, label, name: `${action}.${id}.${by}`, isDisabled, ...data };

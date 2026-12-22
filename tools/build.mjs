@@ -38,7 +38,7 @@ const PACKS = !args.has("--no-packs");
  */
 const WINDOWS = {
   play: {
-    code: ["character-sheet", "hotbar-row", "placeholder-sheet", "playing"],
+    code: ["character-sheet", "confirm-delete", "hotbar-row", "placeholder-sheet", "playing"],
     styles: ["unit-sheet", "hotbar-row", "options-dialog", "placeholder-sheet"],
   },
   office: { code: ["gallery"], styles: ["gallery"] },

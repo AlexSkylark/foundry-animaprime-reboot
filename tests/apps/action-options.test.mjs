@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { optionsOf, readOptions, skillOptions } from "../../src/apps/action-options.mjs";
+import { imageOf, isToAsk, optionsOf, readOptions, skillOptions } from "../../src/apps/action-options.mjs";
 import { prepareAction } from "../../src/net/action-logic.mjs";
 import { achievementCard, goal, maneuverCard, otherCard, strikeCard, unit } from "../net/action-helpers.mjs";
 
@@ -10,21 +10,21 @@ describe("optionsOf", () => {
   it("shares a budget among the targets of a strike and starts from what the card says", () => {
     const card = strikeCard({ cost: 1, roll: { dice: 2, modifier: 1 }, damage: "fire", maxTargets: 2 });
     const owner = unit("hero", { conditions: { hexed: true } });
-    expect(optionsOf({ card, owner, targets: [foe, unit("b", { type: "adversity" })] })).toEqual({
-      ...{ name: "The strike", type: "strike", cost: 2, styles: [] },
+    const targets = [foe, unit("b", { type: "adversity" })];
+    const options = optionsOf({ card, owner, targets }, { images: ["foe.webp"] });
+    expect(options).toMatchObject({
+      ...{ name: "The strike", img: "card.webp", type: "strike", cost: 2, dice: 2, styles: [] },
       budget: { strikeDice: 3, focusDice: 2 },
-      targets: ["foe", "b"].map((name) => ({ name, bonusCounts: true, modifier: 1, damage: "fire" })),
+      targets: [
+        { name: "foe", image: "foe.webp", bonusCounts: true, modifier: 1, damage: "fire" },
+        { name: "b", image: "", bonusCounts: true, modifier: 1, damage: "fire" },
+      ],
     });
   });
 
-  it("holds no defense, threat or difficulty of a target", () => {
-    const secrets = [
-      optionsOf({ card: strikeCard(), owner: hero, targets: [foe] }),
-      optionsOf({ card: maneuverCard(), owner: hero, targets: [foe] }),
-      optionsOf({ card: achievementCard(), owner: hero, targets: [goal("ritual", { difficulty: 4321 })] }),
-      optionsOf({ card: otherCard("power"), owner: hero, targets: [foe] }),
-    ];
-    expect(JSON.stringify(secrets)).not.toMatch(/4321|1234/);
+  it("takes no charge for a card that is paid", () => {
+    const action = { card: strikeCard({ cost: 3 }), owner: hero, targets: [foe] };
+    expect(optionsOf(action, { isPaid: true })).toMatchObject({ cost: 0, isPaid: true });
   });
 
   it("offers styles with the marked maneuver only, and says which do not go with the targets", () => {
@@ -44,6 +44,106 @@ describe("optionsOf", () => {
       optionsOf({ card: achievementCard(), owner: hero, targets: [goal("g", { side })] }).targets[0].bonusCounts;
     expect([counts("friendly"), counts("hostile")]).toEqual([true, false]);
   });
+});
+
+describe("what the reader may know of a target", () => {
+  const numbers = { defense: 4321, powerScale: 1717, maxWounds: 9191 };
+  const pools = {
+    threatDice: 1234,
+    wounds: 8181,
+    guardDice: 7171,
+    strikeDice: 6161,
+    chargeDice: 5151,
+    progressDice: 3131,
+  };
+  const secret = /4321|4322|1717|9191|1234|8181|7171|6161|5151|3131|2121|2122/;
+  const cards = [strikeCard({ maxTargets: 5 }), achievementCard(), maneuverCard(), otherCard("power")];
+  const enemy = (id) => unit(id, { type: "adversity", ...numbers, pools });
+  const enemyGoal = goal("ritual", { side: "hostile", difficulty: 2121, pools });
+  const seenBy = (isGM, card, target, owner = hero) =>
+    optionsOf({ card, owner, targets: [target] }, { isGM }).targets[0].seen;
+
+  it("is no number of an enemy or its goal for a player, whatever the card and however many they are", () => {
+    for (const card of cards)
+      for (const targets of [
+        [enemy("a")],
+        ["a", "b", "c"].map(enemy),
+        ["a", "b", "c", "d", "e"].map(enemy),
+        [enemyGoal],
+      ])
+        expect(JSON.stringify(optionsOf({ card, owner: hero, targets }))).not.toMatch(secret);
+  });
+
+  it("is the words of the readouts of an enemy, and of its goal whose it is", () => {
+    expect(seenBy(false, strikeCard(), unit("a", { type: "adversity", pools: { wounds: 1, threatDice: 3 } }))).toEqual({
+      ...{ kind: "unit", health: "injured", threat: "exposed" },
+    });
+    expect(seenBy(false, achievementCard(), enemyGoal)).toEqual({ kind: "goal", isHostile: true });
+  });
+
+  it("is the same for a hostile unit that is the reader's own", () => {
+    const own = unit("a", { type: "ally", role: "adversity", side: "hostile", ...numbers, pools });
+    expect(JSON.stringify(seenBy(false, strikeCard(), own))).not.toMatch(secret);
+  });
+
+  it("is everything for the Gamemaster, and for all of a friendly one, with the first total that is enough", () => {
+    const target = { defense: 5, powerScale: -1, conditions: { shielded: true }, pools: { wounds: 1, threatDice: 3 } };
+    const known = { kind: "unit", wounds: 1, maxWounds: 3, threatDice: 3, defense: 7, needed: 8, factor: 2 };
+    expect(seenBy(true, strikeCard(), unit("a", { type: "adversity", ...target }))).toEqual(known);
+    expect(seenBy(false, strikeCard(), unit("a", { type: "ally", ...target }))).toEqual(known);
+    const open = { kind: "goal", isHostile: false, progress: 2, difficulty: 6 };
+    const ritual = goal("g", { pools: { progressDice: 2 } });
+    expect(seenBy(false, achievementCard(), ritual)).toEqual({ ...open, needed: 6 });
+    expect(seenBy(false, otherCard("power"), ritual)).toEqual(open);
+  });
+
+  it("has no total for a goal that is hampered, which cannot be completed that way", () => {
+    const enemyOf = goal("g", { side: "hostile" });
+    expect(seenBy(true, achievementCard(), enemyOf)).toEqual({
+      kind: "goal",
+      isHostile: true,
+      progress: 0,
+      difficulty: 6,
+    });
+  });
+
+  it("is nothing of a unit players do not see, its picture included", () => {
+    const options = optionsOf(
+      { card: strikeCard(), owner: hero, targets: [{ ...foe, isHidden: true }] },
+      { images: ["foe.webp"] },
+    );
+    expect(options.targets[0]).toMatchObject({ seen: null, image: "" });
+  });
+});
+
+describe("dice that are added without being chosen", () => {
+  const owner = unit("hero", { conditions: { empowered: true, supported: 2 }, pools: { edgeDice: 3 } });
+  const added = (card, target) => optionsOf({ card, owner, targets: [target] }).added;
+
+  it("are those of the owner that the rules put into the pool", () => {
+    expect(added(strikeCard(), foe)).toEqual({ edge: 3, condition: 1 });
+    expect(added(achievementCard(), goal("g"))).toEqual({ edge: 3, bonus: 2 });
+    expect(added(achievementCard(), goal("g", { side: "hostile" }))).toEqual({});
+    expect(added(otherCard("power"), foe)).toEqual({});
+  });
+});
+
+it("asks about everything but a maneuver without styles", () => {
+  const options = (card, owner = hero) => optionsOf({ card, owner, targets: [] });
+  expect([strikeCard(), otherCard("power"), maneuverCard()].map((card) => isToAsk(options(card)))).toEqual([
+    ...[true, true, true],
+  ]);
+  expect(isToAsk(options(maneuverCard({ isBasicManeuver: false })))).toBe(false);
+  expect(isToAsk(options(maneuverCard(), unit("car", { type: "vehicle" })))).toBe(false);
+  expect(isToAsk(skillOptions("Stealth"))).toBe(true);
+});
+
+it("shows the picture of the token, not the portrait, and no video", () => {
+  const actor = { img: "portrait.webp" };
+  const token = (src) => ({ actor, token: { texture: { src } } });
+  expect([token("t.webp"), { actor, token: null }, token("t.webm"), null].map(imageOf)).toEqual([
+    ...["t.webp", "portrait.webp", "", ""],
+  ]);
 });
 
 describe("readOptions", () => {
@@ -71,6 +171,14 @@ describe("readOptions", () => {
     const options = optionsOf({ card: maneuverCard(), owner: hero, targets: [] });
     expect(readOptions(options, { style: "reckless" })).toEqual({ style: "reckless" });
     expect(readOptions(optionsOf({ card: otherCard("power"), owner: hero, targets: [foe] }), {})).toEqual({});
+  });
+
+  it("of a skill check rolls the rating, or the dice of the untrained, and one more with help", () => {
+    const dice = (trait) => [skillOptions("Stealth", trait).dice, skillOptions("Stealth", trait).diceWithHelp];
+    expect([dice({ rating: 3 }), dice()]).toEqual([
+      [3, 4],
+      [2, 3],
+    ]);
   });
 
   it("of a skill check gives difficulty and help", () => {
