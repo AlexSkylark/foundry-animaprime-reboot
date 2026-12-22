@@ -508,7 +508,8 @@ cards. I take that as a point for the tool's numbers.
 | Flat modifier | 1.5 a point (2.1) |
 | Enemy categories | A flat discount, −1 / −2 / −3, taken last, with the floor and the rule for several turns of section 4 |
 | Reactions | Priced as a power, without the free 3 points. "Sometimes" × 0.75 and "rarely" × 0.5 stay, as limitations; the tool's × 0.9 is gone (2.7) |
-| Basic actions | They cost nothing and are balanced against each other: they are the zero of this method. *Ramming* was changed to fit (5.1) |
+| Basic actions | Those that take the turn cost nothing and are balanced against each other: they are the zero of this method. *Ramming* was changed to fit (5.1). *Power Strike*, *Supercharge Engine* and *Attack Support* take no turn and keep their cost |
+| "Action dice" in the tool | They are focus dice: the program had kept the old name |
 | Last Breath (*Último Suspiro*) | The new name of the tool's rarest limitation (2.6): usable only while one more wound would defeat the user and its threat is at or above its defense. × 0.2 |
 | "Made into an object" | The effect lives in a token the enemies can destroy; × 0.5 (2.6) |
 | A wound (Q37) | Takes threat, conditions, strike dice, the counter, edge and guard dice. Charge, focus and rerolls stay. A card's wound may keep any of it, or everything (WP-024) |
@@ -518,4 +519,3 @@ cards. I take that as a point for the tool's numbers.
 | # | Question | Recommendation |
 |---|---|---|
 | 1 | **The turn allowance of 3 points for powers.** It is new, and it is what makes *Focus Mind* and *Defensive Maneuvers* come out at their printed 0 | Keep it, for resources to the own side only |
-| 2 | **"Action dice"** in the tool: I read them as focus | Tell me if that is wrong; it is two lines to correct |
