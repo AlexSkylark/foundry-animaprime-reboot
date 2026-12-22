@@ -77,7 +77,7 @@ describe("the tables of the document", () => {
     // These have their effect only as text; all others are used as they are stored.
     const texts = Object.keys(SHIPPED_SCRIPTS);
     for (const { name, system } of shipped.filter((each) => texts.includes(each.name))) {
-      expect(system.scriptBeforeResolve + system.scriptAfterResolve, name).toBe("");
+      expect(system.script, name).toBeUndefined();
     }
   });
   it.each(shipped.map((each) => [each.name, each]))("5.1 %s comes out at its printed cost", (_name, each) => {

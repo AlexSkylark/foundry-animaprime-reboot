@@ -12,7 +12,7 @@ import { CONDITIONS } from "../rules/conditions.mjs";
 import { cardCheck } from "./card-check.mjs";
 import { isOff, loadComponents } from "./components.mjs";
 import { DrawsChanges, selectorOf } from "./draw-changes.mjs";
-import { request } from "./play.mjs";
+import { request } from "./request.mjs";
 import { COUNTS, PART_CONTENT, POOLS, listOf, read, stepped } from "./unit-parts.mjs";
 
 const { DialogV2, HandlebarsApplicationMixin } = foundry.applications.api;

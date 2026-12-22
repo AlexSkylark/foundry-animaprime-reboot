@@ -4,8 +4,8 @@
  */
 import { cardRenderers } from "./apps/chat-cards.mjs";
 import { connectHotbar } from "./apps/hotbar.mjs";
-import { createPlay, request } from "./apps/play.mjs";
-import { addTurnControls } from "./apps/turn-controls.mjs";
+import { request } from "./apps/request.mjs";
+import { connectTracker } from "./apps/tracker.mjs";
 import { loadWindow, openWindow, sheetOnDemand } from "./apps/windows.mjs";
 import { ACTION_TYPES, SYSTEM_ID } from "./config/constants.mjs";
 import { registerStatusEffects } from "./config/status-effects.mjs";
@@ -40,13 +40,19 @@ const onGM = onDemand(
   loadGmQueries,
 );
 
-/** The dialog before an action. When it cannot be loaded, nothing is chosen, as when it is closed. */
-const chooseOptions = async (...asked) => (await openWindow("options-dialog"))?.chooseOptions(...asked) ?? null;
+/**
+ * Playing a card, loaded when somebody does: see playing.mjs. When it cannot be loaded, the user is told and nothing is
+ * spent; a card that is paid already goes on waiting in the chat.
+ */
+const playing = (name) => [
+  name,
+  async (...card) => (await openWindow("playing", "options-dialog"))?.[name](...card) ?? null,
+];
 
 Hooks.once("init", () => {
   // Public surface for macros, modules and the browser console.
   game[SYSTEM_ID] = {
-    ...createPlay(chooseOptions),
+    ...Object.fromEntries(["useItem", "checkSkill", "rollLuck", "finishCard"].map(playing)),
     gallery: async () => {
       const module = await openWindow("gallery");
       return module && new module.Gallery().render({ force: true });
@@ -69,7 +75,7 @@ Hooks.once("init", () => {
   AnimaPrimeChatMessage.cardRenderers = cardRenderers;
   placeCards();
   AnimaPrimeCombat.ask = request;
-  addTurnControls(request);
+  connectTracker();
   connectHotbar();
 
   registerStatusEffects();

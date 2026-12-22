@@ -4,6 +4,7 @@
  *   dist/system.json        manifest (version injected from package.json)
  *   dist/animaprime.mjs     what every client loads, with the chunk it shares with gm.mjs
  *   dist/gm.mjs             what only the GM's client runs, loaded on demand
+ *   dist/gm-*.mjs, dist/scripted-action.mjs   the same, loaded by gm.mjs when it needs them
  *   dist/animaprime.css     the stylesheet every client loads
  *   dist/windows/<name>.mjs|css   a window, loaded when it is first opened (ADR-0009)
  *   dist/chunk-*.mjs        code that several of them use, so that it is there once; esbuild makes it
@@ -37,8 +38,8 @@ const PACKS = !args.has("--no-packs");
  */
 const WINDOWS = {
   play: {
-    code: ["character-sheet", "hotbar-row", "options-dialog", "placeholder-sheet"],
-    styles: ["unit-sheet", "hotbar-row", "options-dialog", "placeholder-sheet"],
+    code: ["character-sheet", "combat-tracker", "hotbar-row", "placeholder-sheet", "playing"],
+    styles: ["unit-sheet", "combat-tracker", "hotbar-row", "options-dialog", "placeholder-sheet"],
   },
   office: { code: ["gallery", "item-sheet", "card-cost"], styles: ["gallery", "office"] },
 };
@@ -89,6 +90,10 @@ function bundleOptions() {
     entryPoints: [
       { in: "src/animaprime.mjs", out: "animaprime" },
       { in: "src/gm.mjs", out: "gm" },
+      // gm.mjs loads these on demand. Named here, so that they keep their names and are measured.
+      { in: "src/gm-actors.mjs", out: "gm-actors" },
+      { in: "src/gm-fights.mjs", out: "gm-fights" },
+      { in: "src/net/scripted-action.mjs", out: "scripted-action" },
       { in: "styles/animaprime.css", out: "animaprime" },
       ...Object.values(WINDOWS).flatMap(({ code, styles }) => [
         ...code.map((name) => ({ in: `src/apps/${name}.mjs`, out: `windows/${name}` })),
@@ -141,9 +146,14 @@ function measure({ outputs }) {
   const inOffice = besides(modules(office), everyone.union(played));
   // Scripting and the recommended cost have limits of their own, but share files with the views that show them.
   const scripting = codeOf("src/scripting/", outputs, inOffice);
+  const onGM = besides(["gm.mjs"], everyone);
+  const later = everyone.union(onGM);
   return {
     everyone: { js: sum(everyone), css: sum([`${rel(DIST)}/animaprime.css`]) },
-    "the GM's queries": { js: sum(besides(["gm.mjs"], everyone)) },
+    "the GM's queries": { js: sum(onGM) },
+    "what looks after fights": { js: sum(besides(["gm-fights.mjs"], later)) },
+    "what looks after actors": { js: sum(besides(["gm-actors.mjs"], later)) },
+    scripting: { js: sum(besides(["scripted-action.mjs"], later)) },
     "the windows of a player": { js: sum(played), css: styles(play) },
     "the back office": { js: sum(inOffice) - scripting, css: styles(office) },
     "the recommended cost": { js: codeOf("src/scripting/cost/", outputs, inOffice) },

@@ -3,8 +3,9 @@
  *
  * Two inputs are kept apart. The `TurnState` is the record of the round: plain JSON, changed only by the transitions
  * here and stored whole. The `units` are facts the caller reads from its documents each time: who is in the fight, on
- * which side, fallen or hidden. Whose turn it is and who may go is always worked out from both, so a unit that joins,
- * leaves, falls, hides or changes side needs no transition of its own and cannot lock the fight.
+ * which side, fallen or hidden. Whose turn it is and who may go is always worked out from both, so a unit that leaves,
+ * falls, hides or changes side needs no transition of its own and cannot lock the fight. One that joins is recorded with
+ * `join`, for it waits for the next round.
  *
  * No transition mutates its input or throws. One that is not allowed now returns the state it was given and a
  * `rejected` code. Conflict goals are not units and must not be among them.
@@ -23,6 +24,7 @@
  * @property {string|null} acting  The unit whose turn it is. Read it through `actingId`.
  * @property {string[]} acted      Units that took a turn this round, in order, the acting one included.
  * @property {string[]} started    Units whose start of turn was announced this round.
+ * @property {string[]} joined     Units that joined the fight this round.
  *
  * @typedef {{ type: "startOfTurn", id: string } | { type: "roundEnded" }} TurnEffect
  *
@@ -36,7 +38,8 @@ const accept = (turn, ...effects) => ({ turn, effects, rejected: null });
 const reject = (turn, rejected) => ({ turn, effects: [], rejected });
 
 const opposite = (faction) => (faction === "friendly" ? "hostile" : "friendly");
-const canStillAct = (turn, unit) => !unit.hidden && !unit.defeated && !turn.acted.includes(unit.id);
+const canStillAct = (turn, { id, hidden, defeated }) =>
+  !hidden && !defeated && !turn.acted.includes(id) && !turn.joined.includes(id);
 
 /** The preferred side if it has a unit left to act, else the other if that has one, else null. */
 function sideToGo(turn, units, preferred) {
@@ -46,7 +49,7 @@ function sideToGo(turn, units, preferred) {
 
 const withGoTo = (turn, units, side) => ({ ...turn, acting: null, side: sideToGo(turn, units, side) ?? side });
 
-const openRound = (units) => withGoTo({ acted: [], started: [] }, units, "friendly");
+const openRound = (units) => withGoTo({ acted: [], started: [], joined: [] }, units, "friendly");
 
 /** The state with the turn of a unit that was hidden or left the fight ended, and `side` following the acting unit. */
 function settled(turn, units) {
@@ -81,8 +84,8 @@ export function choosingSide(turn, units) {
  * @param {TurnState} turn
  * @param {TurnUnit[]} units
  * @param {string} id
- * @returns {null | "unknownCombatant" | "hidden" | "defeated" | "alreadyActed" | "turnInProgress" | "wrongSide" |
- *   "allyTooEarly"} why the unit may not take the turn now, or null when it may
+ * @returns {null | "unknownCombatant" | "hidden" | "defeated" | "alreadyActed" | "joined" | "turnInProgress" |
+ *   "wrongSide" | "allyTooEarly"} why the unit may not take the turn now, or null when it may
  */
 export function takeTurnBlocker(turn, units, id) {
   const unit = units.find((u) => u.id === id);
@@ -90,6 +93,7 @@ export function takeTurnBlocker(turn, units, id) {
   if (unit.hidden) return "hidden";
   if (unit.defeated) return "defeated";
   if (turn.acted.includes(id)) return "alreadyActed";
+  if (turn.joined.includes(id)) return "joined";
   if (actingId(turn, units) !== null) return "turnInProgress";
   if (unit.faction !== choosingSide(turn, units)) return "wrongSide";
   const goesBeforeAllies = (u) => !u.isAlly && u.faction === unit.faction && canStillAct(turn, u);
@@ -127,6 +131,18 @@ export function settle(turn, units) {
 }
 
 /**
+ * Records who has joined the running fight: they can act from the next round on (Q51). Call it when they appear among the
+ * units, and store the result if it is a new object. Somebody who left and came back joins too.
+ * @param {TurnState} turn
+ * @param {string[]} ids
+ * @returns {TurnState}
+ */
+export function join(turn, ids) {
+  const joined = [...new Set([...turn.joined, ...ids])];
+  return joined.length > turn.joined.length ? { ...turn, joined } : turn;
+}
+
+/**
  * The start of a unit's turn is announced once per round, however often the turn is taken and cancelled.
  * @param {TurnState} turn
  * @param {TurnUnit[]} units
@@ -159,8 +175,8 @@ export function endTurn(turn, units) {
 
 /**
  * Takes back one step of the round. During a turn, the unit has not acted after all and its side chooses again. While
- * a side is choosing, the turn that ended last is resumed, hidden units aside. A new round cannot be taken back. The
- * caller disarms any active boost.
+ * a side is choosing, the turn that ended last is resumed, aside from units that are hidden or have joined since. A new
+ * round cannot be taken back. The caller disarms any active boost.
  * @param {TurnState} turn
  * @param {TurnUnit[]} units
  * @returns {TurnResult} rejected with "noTurnToCancel"
@@ -172,10 +188,10 @@ export function cancelTurn(turn, units) {
     return accept(withGoTo({ ...now, acted }, units, now.side));
   }
 
-  const inFight = (id) => units.find((unit) => unit.id === id && !unit.hidden);
+  const inFight = (id) => units.find((unit) => unit.id === id && !unit.hidden && !now.joined.includes(id));
   const acting = now.acted.findLast(inFight);
   if (!acting) return reject(turn, "noTurnToCancel");
-  // Moved to the end, past hidden units, so that `acted` stays in the order in which turns ended.
+  // Moved to the end, past those left out, so that `acted` stays in the order in which turns ended.
   const acted = [...now.acted.filter((id) => id !== acting), acting];
   return accept({ ...now, side: inFight(acting).faction, acting, acted });
 }

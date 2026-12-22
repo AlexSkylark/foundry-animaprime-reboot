@@ -51,7 +51,7 @@ One hand (the lead), in this order. Everything a fight does is one query and one
 
 ### What there is
 
-- **A fight** is `Combat` with `system` = `{ round, turn, members, uses, step }`. For the interface: `actingUnit`, `choosingSide`, `unitsToGo` (ids), `findUnit(id)`; it moves through Foundry's own methods, `startCombat`, `nextTurn` (end), `previousTurn` (cancel), `nextRound`, `endCombat`, and the query `takeTurn` `{ combatant }`. Seven queries in `src/net/fight.mjs`, each with one write.
+- **A fight** is `Combat` with `system` = `{ round, turn, members, tokens, entered, uses, step }`. For the interface: `actingUnit`, `choosingSide`, `unitsToGo` (ids), `findUnit(id)`; it moves through Foundry's own methods, `startCombat`, `nextTurn` (end), `previousTurn` (cancel), `nextRound`, `endCombat`, and the query `takeTurn` `{ combatant }`. Seven queries in `src/net/fight.mjs`, each with one write.
 - **Plain controls:** Foundry's tracker with its own buttons, and "Take turn" where the initiative would stand.
 - **The turn gate:** `mayActNow` before the dialog and again on the GM's client; `recordUse` writes a use together with the card, in the same request.
 - **Knocked out** (Q49): `isFallen(unit)` in `src/documents/units.mjs`; `raisesFallen` on every type of action, for the GM alone (`gmOnlyFields`); the third `skipped`, `"fallen"`.
@@ -63,7 +63,7 @@ One hand (the lead), in this order. Everything a fight does is one query and one
 - **Nothing on Foundry's lifecycle callbacks:** a player can set them off by writing `round`.
 - **A hidden unit's start-of-turn card** goes to the GMs only, for nobody asked for it and it would tell that somebody unseen acts. Refusals never name the acting unit. Countdown notices go to the GM alone.
 - **`game["animaprime-reboot"].rules`** is gone (orchestrator, at acceptance): nothing in the code used it, and it cost 4 kB in the entry, then 2.5 kB in `gm.mjs`.
-- **`members`: who takes part, by `unit.id`, where no player can write.** Everybody there at the start does; afterwards only a GM lets a unit in or takes one out, by adding or deleting its combatant or by changing whom its token stands for. What a player does with combatants and tokens (`actorLink`, `actorId`) changes nothing in it: the token of a new being has a row but neither turn nor cards. In two running fights, each has to allow the card, and a use counts in both.
+- **`members`: who takes part, by `unit.id`, where no player can write.** Everybody there at the start does; afterwards whoever gets a combatant, by a GM or a player, but only a GM takes one out. Who joins acts from the next round on (Q51, `turn.joined`). `tokens` remembers for whom each token has stood in this fight: it becomes another being only by a GM's doing. When a player does that (`actorLink`, `actorId`, also with the combatant taken out and added in between), it has a row but neither turn nor cards. `entered` names all who have ever taken part: only the first time does joining set the pools as a beginning does (Q54), in the request that lets the unit in. The rule is `updateRoster` in `src/rules/roster.mjs`. In two running fights, each has to allow the card, and a use counts in both.
 - **Foundry's turn events only for true numbers:** `_manageTurnEvents` does nothing while Foundry's `round` or `turn` differ from the record, and the way back from a wrong number is no event either.
 - **What is not settled by the text of Q47 to Q50 and was built in the plainest way** is listed under "Readings".
 - **No expiry on the conditions** themselves: outside a fight Foundry would end them when world time moves. `endFight` removes them.
@@ -74,7 +74,16 @@ Production bundle in memory, not in `dist/`, with the work of WP-017 and WP-031 
 
 After the second look (E1 to E5), on top of `42f4740` without the work of others: every client 59,186 bytes (201 more), `gm.mjs` 22,914 (513 more).
 
+Joining from the next round on (Q51), on top of `248d46d` without the work of others: every client 58,906 bytes (345 more), `gm.mjs` 23,827 (830 more). With everybody's work of that moment: 50,394 and 23,226. The dice on joining (Q54) cost every client 19 bytes more; the rest is in `gm-fights.mjs`, 8,084 bytes with everything about fights.
+
 ### Verified
+
+After Q51:
+
+- `npm run lint`, `format:check`, `check:boundaries`, `check:i18n`, `npm test`: see the report.
+- 60 mutations of the new code against a passing control in a scratch copy. Six went unnoticed: one showed code that did nothing, which is gone; four got a test and are caught now; one changes nothing that can be seen (`isElsewhere` is only looked at for who does not take part here).
+- For Q54, 21 more of its code. Three went unnoticed: one showed code that did nothing, which is gone, two got a test. None is missed now.
+- With the client classes of 14.371 in Node: C12 to C14 as the player and as the GM, the dice of a late character, set once and not again after each way of leaving and coming back, and a unit that its player adds, takes out, adds again and unlinks, and that a GM unlinks and links again. The table below is unchanged and equals the output of the script.
 
 After the second look:
 
@@ -90,7 +99,7 @@ Before it:
 
 ### Not verified
 
-- Anything in Foundry: the tracker and its buttons, a second page, a second GM, permissions of the server, Portuguese on screen (C1 to C13).
+- Anything in Foundry: the tracker and its buttons, a second page, a second GM, permissions of the server, Portuguese on screen (C1 to C14).
 - Foundry's hooks `combatStart`, `combatTurn` and `combatRound` are not called, and world time does not move with the rounds, since our queries replace the methods that do it. `combatTurnChange` still is. A module that listens to the first three hears nothing.
 
 ### For other packages
@@ -116,9 +125,16 @@ The owner has answered the four questions (rules-spec Q47 to Q50). What the text
 6. A unit with the GM's mark but wounds left counts as knocked out too, and such a card takes the mark away. Foundry's status "dead" counts as the mark.
 7. A player can take the mark off the own combatant, as they can change the wounds on their own sheet: Foundry allows the owner to.
 8. A unit that is in another running fight keeps its pools and conditions when one ends. Beginning a second fight still sets its pools, as beginning any fight does.
-9. A combatant that a GM adds or takes out while the active GM's page is still loading, or whose request fails, changes nothing in who takes part: do it once more.
-10. A unit that a player adds to a running fight takes no part until a GM takes it out and adds it. The GM's page says so.
-11. A GM who changes whom a token stands for lets the new being in, with a turn of its own. The old one stays in the fight too, without a row if it had only that one.
+9. A combatant that a GM takes out, or a token that a GM makes another being, while the active GM's page is still loading, or whose request fails, changes nothing in who takes part: do it once more. A unit that is added is let in as soon as a GM's page is there; when a new round has begun by then, it waits for the one after.
+10. Decided by the owner (Q51): a unit that joins, whoever adds it, takes part and acts from the next round on. This replaces the reading that a GM has to let it in.
+11. A GM who changes whom a token stands for lets the new being in, from the next round on. The one before is out, unless another of its tokens is in the fight: it has no turn, and its pools are not emptied at the end.
+12. Three cases still need a GM, who is told: a token that a player makes another being; a second token of a member that a player makes a copy; a unit that a player adds while it takes part in another running fight, for otherwise the player could lock it out of its turn there (E2). The last one is let in by itself when the other fight is over.
+13. Who is taken out by a GM and added again also waits for the next round, though it had not acted yet.
+14. Decided by the owner (Q54): joining sets the pools as beginning a fight does, the first time in that fight. What the text leaves open is built like this:
+    - A copy counts as somebody who took part when the actor it was made from did, with whatever token: a new token of that actor cannot be told from one that was unlinked. So a late unlinked goblin gets no new dice if the linked token of the same actor was in the fight. Copies of one actor do not count for each other, and an actor and its copy that join together both get them.
+    - A token that is linked again brings no new dice either.
+    - A unit that a GM lets in while it is in another running fight has had its first time with that, and gets none later. One that a player added there gets them when it is let in, after the other fight.
+    - Beginning a second fight still sets the pools of a unit that is in a running one (reading 8).
 
 ### What became of the gate's findings
 
@@ -126,11 +142,11 @@ The owner has answered the four questions (rules-spec Q47 to Q50). What the text
 
 ### What became of the second look
 
-- **E1:** the fight's record decides who takes part, on every client and also when no GM was there to see the change. Nothing is put back: linked again, the token is who it was, with the turn it had. `actorId` is the same case.
-- **E2:** a player's own joining does not count, so there is nothing to be stuck in. When a GM has put a unit into two running fights, the refusal says so and names both ways out (`Turn.SeveralFights`).
+- **E1:** the fight's record decides who takes part, on every client and also when no GM was there to see the change. Since Q51 it also remembers for whom each token stood. Nothing is put back: linked again, the token is who it was, with the turn it had. `actorId` is the same case.
+- **E2:** a player's own joining does not count while the unit is in another running fight, so there is nothing to be stuck in. When a GM has put a unit into two running fights, the refusal says so and names both ways out (`Turn.SeveralFights`).
 - **E3:** `endFight` goes by the combatants and by `members`. **E5:** only the active GM's page takes notes. **E4:** accepted as it is.
 
-### Steps for Foundry (C1 to C13)
+### Steps for Foundry (C1 to C14)
 
 A world with this system, a GM, one player, and if possible a second GM and a second player, in separate browser profiles. `npm run build`, restart the world, paste the script on every page, again after each reload. English first.
 
@@ -144,12 +160,13 @@ A world with this system, a GM, one player, and if possible a second GM and a se
 8. **C7:** player: `wp016.fight.update({ round: 1e9, turn: 3 })`: no page hangs, `wp016.state()` on every page is as before within a moment, and A1 still has its effect "WP016 lasting". `wp016.fight.update({ "system.round": 9 })`: an error of missing permission.
 9. **C8:** two GMs with the tracker open press _End turn_ as close together as they can, several times: never two turns ended by one pair; the later one reads "The fight has moved on in the meantime".
 10. **C10, knocked out:** GM: `wp016.token("M1").actor.update({ "system.health.value": 3 })`. In H1's turn, player: `wp016.use("H1", "power", "M1")` is refused, `wp016.use("H1", "raise", "M1")` works; `wp016.use("M1", "react")` is refused. The same in Portuguese ("a nocaute").
-11. **C11, leaving a fight:** in a turn of the GM's, player: `rows = await wp016.leave()`. Expect: "power" refused as another unit's turn, "react" works. The GM's `wp016.fight.system.members` still has five entries at the end. Then the GM runs `wp016.leave()`: "power" and "react" are refused, for cards are used in a fight only.
-12. **C12, another being:** in a running fight, after H1 has acted, player: `await wp016.token("H1").update({ actorLink: false })`. The GM reads that H1 takes no part. Player: `wp016.take("H1")`, `wp016.use("H1", "turn")` and `wp016.use("H1", "react")` are refused with that reason, and the tracker has no button at H1. The same after `await wp016.combatant("H1").delete()` and `await wp016.join("H1")`. `await wp016.token("H1").update({ actorLink: true })`: `wp016.take("H1")` says that it has already acted. With a second character of the player's, `update({ actorId })` to it and back: the same. GM: `await wp016.combatant("M1").delete()`, then `await wp016.join("M1")`: M1 is gone from those who may go, then back. No console error.
-13. **C13, a second fight:** GM: a second encounter with A1 in it, begun with the tracker's button. Player: adds H1 to it with the token's own controls, or `game.combats.get("<id>").createEmbeddedDocuments("Combatant", [{ tokenId: wp016.id("H1"), sceneId: wp016.id("scene"), actorId: wp016.id("hero") }])`. In H1's turn in the first fight `wp016.use("H1", "power")` works, before and after the player takes it out of the second.
-14. **C9:** end the fight with Foundry's button: it asks. `wp016.nums("A1")` is all 0, its effect "WP016 rest" is still there, the conditions are not.
-15. Deleted token (I19): GM deletes the token of A2 during its turn. The turn ends, on every page; note whether Foundry removes the combatant by itself.
-16. GM: `await wp016.cleanup()`.
+11. **C11, leaving a fight:** in a turn of the GM's, player: `rows = await wp016.leave()`. Expect: "power" refused as another unit's turn, "react" works. The GM's `wp016.fight.system.members` still has five entries at the end. Then the GM runs `wp016.leave()`: "power" and "react" are refused, for cards are used in a fight only. Added again by the GM, H1 and H2 act from the next round on.
+12. **C12, another being:** in a running fight, after H1 has acted, player: `await wp016.token("H1").update({ actorLink: false })`. The GM reads that H1 takes no part. Player: `wp016.take("H1")`, `wp016.use("H1", "turn")` and `wp016.use("H1", "react")` are refused with that reason, and the tracker has no button at H1. The same after `await wp016.combatant("H1").delete()` and `await wp016.join("H1")`. `await wp016.token("H1").update({ actorLink: true })`: `wp016.take("H1")` says that it has already acted. With a second character of the player's, `update({ actorId })` to it and back: the same. GM: `await wp016.combatant("M1").delete()`, then `await wp016.join("M1")`: M1 is gone from those who may go, and back in the next round. No console error.
+13. **C13, a second fight:** GM: a second encounter with A1 in it, begun with the tracker's button. Player: adds H1 to it with the token's own controls, or `game.combats.get("<id>").createEmbeddedDocuments("Combatant", [{ tokenId: wp016.id("H1"), sceneId: wp016.id("scene"), actorId: wp016.id("hero") }])`. In H1's turn in the first fight `wp016.use("H1", "power")` works, before and after the player takes it out of the second. In the second `game.combats.get("<id>").system.members` has only A1, and the GM reads that H1 takes no part.
+14. **C14, a late unit:** a new `setup()`, with the player's id in both places, so that M1 is the player's, and the GM starts the fight. GM: `await wp016.combatant("M1").delete()`. Player, in H1's turn: `await wp016.join("M1")`. No notice for the GM, whose `wp016.fight.system.turn.joined` names M1. The turn goes on, and H1 can end it. Player: `wp016.take("M1")` between turns and `wp016.use("M1", "react")` in A1's turn are refused, for it acts from the next round on; `wp016.use("H1", "power", "M1")` in H1's turn works. After `nextRound` by the GM, `wp016.take("M1")` works. The refusal once more in Portuguese. Then the dice: a character of the player's that has not been in this fight, with 5 strike dice and no action dice; the player adds its token to the fight. Its action dice are at the maximum and its strike dice at 0, on every page. Spend an action die; the player, then the GM, takes the combatant out and adds it again: nothing comes back.
+15. **C9:** end the fight with Foundry's button: it asks. `wp016.nums("A1")` is all 0, its effect "WP016 rest" is still there, the conditions are not.
+16. Deleted token (I19): GM deletes the token of A2 during its turn. The turn ends, on every page; note whether Foundry removes the combatant by itself.
+17. GM: `await wp016.cleanup()`.
 
 The state reads: round, who acts or which side chooses; who may go; order; Foundry's round, turn and combatant.
 

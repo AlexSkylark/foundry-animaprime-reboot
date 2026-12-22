@@ -62,6 +62,7 @@
       },
       "Setup": {
         "focusMax": "Máximo de foco",
+        "chargeMax": "Máximo de carga",
         "woundsMax": "Máximo de ferimentos",
         "defense": "Defesa",
         "scale": "Escala de poder"
@@ -94,7 +95,7 @@
       "Row": "Ações básicas de {name}",
       "NotYours": "Você não pode mais usar \"{name}\".",
       "Resistance": "\"{name}\" é uma resistência. Ela vale por si só, então não há o que usar.",
-      "Gone": "O cartão deste atalho não existe mais. Clique com o botão direito no espaço da barra para tirar o atalho."
+      "Gone": "A carta deste atalho não existe mais. Clique com o botão direito no espaço da barra para tirar o atalho."
     },
     "Connection": {
       "Silent": "O servidor não está respondendo. Aguardando…",
@@ -124,6 +125,7 @@
       "None": "Este tipo de ator não tem ações básicas.",
       "Changed": "As ações básicas deste ator mudaram nesse meio-tempo, por isso nada foi substituído. Confira de novo."
     },
+    "NumbersChanged": "{player} alterou {unit}: {changes}",
     "Range": {
       "short": "Curto",
       "long": "Longo"
@@ -149,7 +151,7 @@
       "NobodyActs": "Ninguém assumiu o turno ainda. Uma unidade precisa assumi-lo primeiro.",
       "SomebodyElse": "É o turno de outra unidade. Agora só é possível usar reações.",
       "SeveralFights": "Esta unidade participa de mais de um combate em andamento e não pode fazer isso agora em todos eles. Um mestre pode encerrar o outro, ou adicionar a unidade a ele e retirá-la de novo.",
-      "NotLetIn": "{name} não participa do combate: um jogador a adicionou ou mudou quem o token dela representa. Para deixá-la participar, retire-a e adicione-a você mesmo.",
+      "NotLetIn": "{name} não participa do combate: um jogador mudou quem o token dela representa ou a adicionou enquanto ela está em outro combate. Para deixá-la participar, retire-a e adicione-a você mesmo.",
       "UsedUp": {
         "turn": "{name} já foi usada neste turno tantas vezes quanto permitido: {times}.",
         "round": "{name} já foi usada nesta rodada tantas vezes quanto permitido: {times}.",
@@ -160,6 +162,7 @@
         "hidden": "Esta unidade está oculta e por isso não assume turnos.",
         "defeated": "Esta unidade está a nocaute e não pode assumir o turno.",
         "alreadyActed": "Esta unidade já agiu nesta rodada.",
+        "joined": "Esta unidade acabou de entrar no combate. Ela age a partir da próxima rodada.",
         "turnInProgress": "O turno de outra unidade ainda está em andamento.",
         "wrongSide": "Agora é a vez do outro lado.",
         "allyTooEarly": "Aliados agem depois dos personagens dos jogadores."
@@ -174,6 +177,63 @@
       "Looming": "O objetivo {name} é iminente. Rodadas restantes: {count}.",
       "Expired": "O prazo do objetivo iminente {name} se esgotou."
     },
+    "Tracker": {
+      "Round": "Rodada {round}",
+      "Menu": "Mais opções deste combate",
+      "Now": {
+        "NoFight": "Não há nenhum combate.",
+        "NotBegun": "O combate ainda não começou.",
+        "Acting": "{name} está agindo",
+        "Choosing": {
+          "friendly": "O time azul escolhe quem age",
+          "hostile": "O time vermelho escolhe quem age"
+        },
+        "Over": "Ninguém mais pode agir nesta rodada.",
+        "Waiting": "Aguardando o Mestre"
+      },
+      "Step": {
+        "startCombat": "Começar combate",
+        "nextTurn": "Encerrar turno",
+        "previousTurn": "Cancelar turno",
+        "Resume": "Retomar último turno",
+        "nextRound": "Próxima rodada",
+        "endCombat": "Encerrar combate"
+      },
+      "Team": {
+        "friendly": "Time azul",
+        "hostile": "Time vermelho"
+      },
+      "Chooses": "escolhe quem age",
+      "AfterPlayers": "depois dos jogadores",
+      "Goals": "Objetivos",
+      "State": {
+        "free": "pode agir",
+        "acting": "agindo",
+        "acted": "já agiu",
+        "joined": "age a partir da próxima rodada",
+        "out": "não participa",
+        "fallen": "a nocaute",
+        "hidden": "invisível no combate",
+        "unseen": "invisível no mapa"
+      },
+      "Threat": "Dados de Ameaça: {count}",
+      "TakeAs": "Assumir turno: {name}",
+      "Control": {
+        "Hide": "Ocultar no combate",
+        "Show": "Mostrar no combate",
+        "Mark": "Marcar como a nocaute",
+        "Unmark": "Tirar a marca de nocaute",
+        "Ping": "Sinalizar no mapa",
+        "PanTo": "Ir até o token"
+      },
+      "Goal": {
+        "Progress": "Progresso: {progress}",
+        "RoundsLeft": "Rodadas restantes: {count}",
+        "Looming": "iminente",
+        "Completed": "concluído",
+        "Times": "Vezes concluído: {count}"
+      }
+    },
     "Refusal": {
       "Charge": "Faltam dados de carga: custa {cost}, e a unidade tem {held}.",
       "Budget": "Mais dados do que o permitido: no máximo {strikeDice} de golpe e {focusDice} de foco, somando todos os alvos.",
@@ -187,7 +247,11 @@
       "RolledAgain": "Os dados foram rolados de novo nesse meio-tempo. Veja antes a nova rolagem.",
       "OwnerGone": "A unidade que fez esta rolagem não existe mais, então não dá para rolar de novo.",
       "NoUnit": "Não há unidade em jogo que possa fazer isso. Abra a ficha pelo token dela.",
-      "NoAction": "Isto não é uma ação."
+      "NoAction": "Isto não é uma ação.",
+      "ByScript": "{text}",
+      "BrokenScript": "Há um erro no script de {name}, então nada foi feito e nada foi gasto. O Mestre foi avisado.",
+      "CardChanged": "Este cartão mudou nesse meio-tempo, então nada foi feito. Use-o de novo.",
+      "CardGone": "O cartão de onde isto veio não existe mais."
     },
     "Action": {
       "Use": "Usar",
@@ -210,7 +274,12 @@
       "UnitFallen": "{name} foi a nocaute nesse meio-tempo e não recebe nada desta rolagem.",
       "UnknownFallen": "Um alvo que os jogadores não viam foi a nocaute nesse meio-tempo e não recebe nada desta rolagem.",
       "Blind": "Rolagem às cegas: só o Mestre vê o cartão e decide sobre ele.",
-      "DiceCut": "{name}: {count} dados ficaram de fora, porque nenhuma rolagem passa de 200 contra um alvo."
+      "DiceCut": "{name}: {count} dados ficaram de fora, porque nenhuma rolagem passa de 200 contra um alvo.",
+      "Waits": "O cartão está esperando no chat. O que ele custa e faz antes da rolagem já foi feito; escolha os dados por lá para rolar.",
+      "ScriptLeftOut": "O que {name} faz depois da rolagem ficou de fora. O Mestre sabe por quê.",
+      "ScriptStopped": "O script de {name} não foi executado: {reason} (Em: {path})",
+      "ScriptSkipped": "O script de {name} tinha algo para {unit} que não se aplica, e isso ficou de fora.",
+      "NotesCut": "{count} notas de um script ficaram de fora, porque o cartão no chat está cheio."
     },
     "Card": {
       "NotByGM": "Não exibido: só um Mestre pode criar um cartão destes.",
@@ -220,10 +289,12 @@
       "Boosted": "Com {name}",
       "Rerolled": "Rolado de novo: {count}",
       "State": {
+        "choosing": "Esperando a escolha dos dados. Carga paga: {charge}",
         "pending": "Em espera: nada foi aplicado ainda.",
         "cancelled": "Cancelado"
       },
       "Action": {
+        "choose": "Escolher dados e rolar",
         "reroll": "Rolar de novo",
         "commit": "Aceitar"
       },
@@ -324,7 +395,8 @@
         "scale": "sucesso perdido, escala de poder menor",
         "dazed": "perdido, atordoado",
         "defensive": "cedido, estilo defensivo"
-      }
+      },
+      "ScriptDie": "Dado do cartão, d{sides}: {face}"
     },
     "Condition": {
       "burning": "Em Chamas",

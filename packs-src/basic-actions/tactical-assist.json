@@ -9,9 +9,65 @@
     "additionalEffect": "",
     "cost": 0,
     "basic": true,
-    "scriptValidations": "{\n\t\"script\": \"targets.length == 1\",\n\t\"message\": \"This ACTION needs a single target!\"\n},\n{\n\t\"script\": \"self.actionDice > 0\",\n\t\"message\": \"Not enough FOCUS dice to use this ACTION.\"\n}",
+    "script": {
+      "version": 1,
+      "requirements": [
+        {
+          "type": "require",
+          "test": {
+            "type": "compare",
+            "left": {
+              "type": "targetCount"
+            },
+            "operator": "equal",
+            "right": {
+              "type": "number",
+              "number": 1
+            }
+          },
+          "message": "This ACTION needs a single target!"
+        },
+        {
+          "type": "require",
+          "test": {
+            "type": "compare",
+            "left": {
+              "type": "stat",
+              "who": "self",
+              "stat": "focus"
+            },
+            "operator": "more",
+            "right": {
+              "type": "number",
+              "number": 0
+            }
+          },
+          "message": "Not enough FOCUS dice to use this ACTION."
+        }
+      ],
+      "before": [],
+      "after": [
+        {
+          "type": "changePool",
+          "who": "self",
+          "change": "remove",
+          "amount": {
+            "type": "number",
+            "number": 1
+          },
+          "pool": "focus"
+        },
+        {
+          "type": "changeCondition",
+          "who": "target",
+          "change": "add",
+          "condition": "supported"
+        }
+      ]
+    },
+    "scriptValidations": "",
     "scriptBeforeResolve": "",
-    "scriptAfterResolve": "self.actionDice -= 1;\naddCondition(targets[0], \"supported\");",
+    "scriptAfterResolve": "",
     "effect": "Give that ally one of your focus dice as a bonus die for that roll.",
     "trigger": "A character is about to make a maneuver or achievement roll"
   },

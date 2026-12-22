@@ -9,9 +9,46 @@
     "additionalEffect": "",
     "cost": 0,
     "basic": true,
-    "scriptValidations": "{\n\t\"script\": \"self.actionDice < self.actionDiceMax\",\n\t\"message\": \"Your Focus pool is already at full!\"\n}",
+    "script": {
+      "version": 1,
+      "requirements": [
+        {
+          "type": "require",
+          "test": {
+            "type": "compare",
+            "left": {
+              "type": "stat",
+              "who": "self",
+              "stat": "focus"
+            },
+            "operator": "less",
+            "right": {
+              "type": "stat",
+              "who": "self",
+              "stat": "focusMax"
+            }
+          },
+          "message": "Your Focus pool is already at full!"
+        }
+      ],
+      "before": [],
+      "after": [
+        {
+          "type": "changePool",
+          "who": "self",
+          "change": "set",
+          "amount": {
+            "type": "stat",
+            "who": "self",
+            "stat": "focusMax"
+          },
+          "pool": "focus"
+        }
+      ]
+    },
+    "scriptValidations": "",
     "scriptBeforeResolve": "",
-    "scriptAfterResolve": "self.actionDice = self.actionDiceMax;",
+    "scriptAfterResolve": "",
     "effect": "Recharge your focus pool",
     "key": "REFOCUS_MIND"
   },
