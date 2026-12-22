@@ -5,7 +5,7 @@ changes state. Details of each package: [ROADMAP.md](ROADMAP.md); briefs and res
 
 States: `ready` (can start now) · `blocked` (says on what) · `in progress` · `in gate` · `done`
 
-_Last updated: 2026-12-22 — first orchestrator session: WP-001, 003, 010 and 011 opened. WP-001, 003 and 010 done; the system has loaded in Foundry 14.371._
+_Last updated: 2026-12-22 — WP-001, 003, 010, 011, 020 and 021 done; 012 and 013 in the gate, 018 in progress. The system has loaded in Foundry 14.371._
 
 ## Waiting on the owner
 
@@ -16,9 +16,9 @@ _Last updated: 2026-12-22 — first orchestrator session: WP-001, 003, 010 and 0
 | O3 | Visual proofs | yes | 2026-12-22: still to come |
 | O4 | Keep id `animaprime`? (ADR-0002) | yes | 2026-12-22: no. New id `animaprime-reboot`; legacy worlds need a converter (WP-053) |
 | O5 | Script language (ADR-0005) | yes | 2026-12-22: visual blocks with control flow, GM only |
-| O6 | Rule questions Q1–Q28 | yes | 2026-12-22: Q13–Q16, Q18–Q22, Q24, Q28 answered; Q26 and Q27 left as they are. Q1–Q6, Q25 and "no target" brought, no answer yet |
+| O6 | Rule questions Q1–Q28 | yes | 2026-12-22: Q13–Q16, Q18–Q22, Q24, Q28 answered; Q26 and Q27 left as they are. Q1–Q3, Q5, Q6, Q10–Q12, Q25 and Q29 answered; Q4 waits for a design opinion they asked for (Fable). Not brought: Q7, Q9, Q17, Q23 |
 | O7 | Icon source / licence | no | |
-| O8 | Hosting for releases | no | |
+| O8 | Hosting for releases | yes | 2026-12-22: GitHub, `FoundryVTT-AnimaPrimeReboot`; created private and empty. First push and public visibility still to be confirmed |
 | O10 | Six conversion questions from WP-003 (end of its Result) | no | needed by WP-053; question 3 by WP-018 |
 | O9 | Standing permission to commit | yes | 2026-12-22: yes, each accepted package. Pushing is still asked |
 
@@ -38,7 +38,7 @@ _Last updated: 2026-12-22 — first orchestrator session: WP-001, 003, 010 and 0
 | 011 | Turn-order state machine | engine | done | [WP-011](packages/WP-011-turn-order.md) |
 | 012 | Data hardening, compendium normalisation | engine | in progress | [WP-012](packages/WP-012-data-hardening.md); gate passed, follow-ups being fixed before acceptance |
 | 013 | Query layer | engine | in gate | [WP-013](packages/WP-013-query-layer.md) |
-| 014 | Action pipeline, reroll, commit | engine | blocked: 013, 015 | |
+| 014 | Action pipeline, reroll, commit | engine | blocked: 013, 015, 023 | |
 | 015 | Chat message sub-types | engine | ready | |
 | 016 | Combat and Combatant documents | engine | blocked: 013 | |
 | 017 | Actor and token lifecycle | engine | blocked: 012 | |
@@ -47,6 +47,7 @@ _Last updated: 2026-12-22 — first orchestrator session: WP-001, 003, 010 and 0
 | 020 | Apply the owner's turn-order decisions | engine | done | [WP-020](packages/WP-020-owner-turn-order-decisions.md) |
 | 021 | Apply the owner's strike decisions | engine | done | [WP-021](packages/WP-021-owner-strike-decisions.md) |
 | 022 | Scripts in the action pipeline | engine | blocked: 014, 018 | |
+| 023 | Apply the owner's rule decisions, round 3 | engine | blocked: 012 | Range, goals, voided bonus dice, minimum threat |
 
 ## Phase 3 — Interface
 
@@ -100,5 +101,6 @@ _Add here anything a gate or a lead reports that is not yet a package._
 - `.github/workflows/*.yml` are drafts that have never run (no remote exists yet) — WP-052.
 - `npm run test` failed or passed depending on how the shell spelled the drive letter; fixed by `tools/test.mjs`. Calling
   `npx vitest` directly from `e:\` still fails.
-- Before any public push (O8): the compendium sources in the first commits carry user ids and a world name of the owner.
+- Before any public push (O8): the compendium sources in the first commits carry user ids and a world name of the owner. The same
+  data is already in the public legacy repository.
 - Turn order: three small behaviours lack a test (F4 of the WP-020 gate). Add them when WP-016 opens the test file.

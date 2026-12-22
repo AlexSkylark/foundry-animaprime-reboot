@@ -53,7 +53,8 @@ Goals have `progressDice` against `difficulty` in the role threat plays against 
 | supportive | target +1 strike die | exactly one character, ally or vehicle |
 
 - **Dazed** voids one successful die. Dazed and defensive only ever void **base** dice — never the reckless,
-  quickened or supported dice — and each takes the first eligible die in roll order (Q2).
+  quickened or supported dice — and each takes the first eligible die in roll order. This is the legacy behaviour, still
+  in the code; the owner decided that every die is eligible (Q2) ⬜ WP-023.
 - **Supported** is consumed by the roll.
 
 ## 4. Strikes ✅ `strike.mjs`, `targets.mjs`
@@ -121,6 +122,9 @@ Differences:
 - **Supported** adds one bonus die and is consumed. Hampering consumes it without adding a die.
 - **Advancing vs. hampering**, by comparing token dispositions of goal and owner:
   - same → advancing: on completion progress resets to 0 (Q5); otherwise progress += gain.
+  - *Decided, not implemented (Q5)* ⬜ WP-023: a goal is **one-time** or **repeatable**. Completing a one-time goal marks it
+    completed, and it can no longer be a target until the GM reopens it. Completing a repeatable goal resets its progress
+    and counts the completion.
   - different → **hampering**: only natural dice are rolled; the goal can never be completed by this roll;
     progress −= gain, minimum 0.
 
@@ -197,18 +201,18 @@ For the game's author. Each has a recommendation, or the owner's decision once t
 
 | # | Question | Legacy behaviour | Recommendation |
 |---|---|---|---|
-| Q1 | Skill critical: README says "4+ successes"; the chat card says 3+ **sixes**. | 3+ sixes | Confirm which is the rule. |
-| Q2 | Should dazed/defensive be able to void a bonus die (reckless, quickened, supported)? | Base dice only; if none succeeded, nothing is voided even when a bonus die did | Probably an accident of the display code; confirm. |
-| Q3 | Does a wound clear the target's conditions? | Code *tries* to (`effects.clear()`) but it has no lasting effect | Decide; currently players see conditions persist. |
-| Q4 | Strike hits on `total > defense`, goal completes on `total >= difficulty`. Intentional asymmetry? | As stated | Confirm. |
-| Q5 | On completing a goal, progress resets to 0 and nothing else marks it complete. | As stated | Add an explicit "completed" state. |
-| Q6 | A cancelled or retracted boost keeps the charge it cost. | No refund | Refund on cancel. |
+| Q1 | Skill critical: README says "4+ successes"; the chat card says 3+ **sixes**. | 3+ sixes | **Decided 2026-12-22:** three or more sixes. Implemented. |
+| Q2 | Should dazed/defensive be able to void a bonus die (reckless, quickened, supported)? | Base dice only; if none succeeded, nothing is voided even when a bonus die did | **Decided 2026-12-22:** yes, they may void bonus dice too; the legacy limit was a bug. WP-023. |
+| Q3 | Does a wound clear the target's conditions? | Code *tries* to (`effects.clear()`) but it has no lasting effect | **Decided 2026-12-22:** yes: a wound removes every condition of the target, good and bad. WP-014. |
+| Q4 | Strike hits on `total > defense`, goal completes on `total >= difficulty`. Intentional asymmetry? | As stated | The owner says it was intentional and is open to discussing it; stays as is until they decide. |
+| Q5 | On completing a goal, progress resets to 0 and nothing else marks it complete. | As stated | **Decided 2026-12-22:** some goals can be completed once, others repeatedly; a field on the goal says which (§5). WP-023. |
+| Q6 | A cancelled or retracted boost keeps the charge it cost. | No refund | **Decided 2026-12-22:** refund the charge on cancel or retract. WP-019. |
 | Q7 | The shift-click "difficult" flag on skill rolls is accepted and ignored. | No effect | Drop it. |
 | Q8 | Vehicles get rerolls; adversities and allies never do. | As stated | Confirm. |
 | Q9 | Maneuver cost is paid at roll time, strike cost at commit time. | As stated | Pay everything at commit. |
-| Q10 | The EXP economy in the README (costs, fragments → rerolls) has data fields but no automation. | Manual | Out of scope until asked for. |
-| Q11 | `range` is stored and shown but never used. Zones are not modelled. | Display only | Keep as display. |
-| Q12 | Resistance is matched by substring of the item **name** against free-text damage type. | As stated | Keep for now; revisit with typed damage. |
+| Q10 | The EXP economy in the README (costs, fragments → rerolls) has data fields but no automation. | Manual | **Decided 2026-12-22:** EXP is outside the system in this first version. |
+| Q11 | `range` is stored and shown but never used. Zones are not modelled. | Display only | **Decided 2026-12-22:** range becomes *short* (the owner's own zone) or *long* (adjacent zones and beyond). The fight uses zones, not squares; the system still does not model them, so range informs the players and blocks nothing. WP-023. |
+| Q12 | Resistance is matched by substring of the item **name** against free-text damage type. | As stated | **Decided 2026-12-22:** keep. Damage types and resistances are free text and may be anything; they are matched as text. |
 | Q13 | A weakened owner whose only success is voided "misses", but the target still gains threat from that die. | Depends on dice order: the voided die still causes threat only if the next die in the pool is an ability, strike or focus die | **Decided 2026-12-22:** the target gains no threat; the strike is a miss. No voided success causes threat, whatever voided it. Implemented. |
 | Q14 | Resistance larger than the whole pool. | Rolls the difference as dice, which can hit (inferred, not observed) | **Decided 2026-12-22:** no dice are rolled; only the flat modifier can still hit. Implemented. |
 | Q15 | Resistance on a target of higher power scale. | The strike fails with an error | **Decided 2026-12-22:** remove the resisted dice, then scale. Implemented. |
@@ -221,7 +225,8 @@ For the game's author. Each has a recommendation, or the owner's decision once t
 | Q22 | Taking a turn, cancelling and retaking it applies doomed, poisoned, burning and bleeding twice. | As stated | **Decided 2026-12-22:** once per round. Implemented. |
 | Q23 | Should a goal be able to resist achievements with a resistance item, as units resist strikes? | A resistance whose name occurs in "physical" removes dice; no goal sheet shows such an item | No (implemented, provisional). |
 | Q24 | Must an ally wait until every character of its team has acted? The owner describes the order within a team as free. | Yes: an ally gets the turn only when no other friendly is waiting | **Decided 2026-12-22:** yes; allies and helping NPCs act only after the human players. Implemented. |
-| Q25 | On a target of much higher power scale, may a strike that keeps a success cause no threat? Two steps below, the cap can round down to 0: 2 ability and 2 strike dice, all successes, no hit. | Yes, 0 threat | Ask; stays as is. |
+| Q25 | On a target of much higher power scale, may a strike that keeps a success cause no threat? Two steps below, the cap can round down to 0: 2 ability and 2 strike dice, all successes, no hit. | Yes, 0 threat | **Decided 2026-12-22:** at least 1 threat whenever an unvoided success on a natural die remains and the strike does not hit. WP-023. |
 | Q26 | A unit changes side during its own turn. Which side goes next? And if that turn is cancelled, which side chooses again? | The side opposite its *new* one; on cancel, its new side | Told to the owner 2026-12-22, who left it as is. |
 | Q27 | The last unit able to act falls, is hidden or removed while its side chooses. Does the round end by itself? | The fight locked | It ends when someone presses End Turn, so a wrong click can be undone (implemented). |
 | Q28 | The vehicles' basic maneuver is marked too. May a vehicle choose a style with it? | No: only characters choose styles | **Decided 2026-12-22:** no, characters only. |
+| Q29 | An action that needs a target is used without one. | Not refused consistently | **Decided 2026-12-22:** refuse it with a warning; nothing is spent. WP-014. |

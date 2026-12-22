@@ -126,6 +126,9 @@ the maneuver model, set on one card in each basic pack; not by name, nor by `sys
 it is listed in `gmOnlyFields`, copies of the card keep it, and the card shows it to the reader. The rule goes in `src/rules/maneuver.mjs`,
 tested, and is enforced on the GM side: a style sent for any other maneuver is refused. Vehicles stay regular (Q28).
 
+Owner, 2026-12-22: a wound removes every condition of the target, good and bad (Q3); conditions the same action applies come after that,
+so they stay (inferred by the orchestrator). An action that needs a target is refused with a warning when used without one, and spends nothing (Q29).
+
 **Accept:** from the console/placeholder UI, as GM and as a player, each action type resolves and applies exactly the
 legacy outcomes for a set of fixed faces; a player cannot alter a posted message (ADR-0008), a repeated commit changes nothing;
 writes per action within budget.
@@ -181,7 +184,7 @@ with a reason the editor can show; no `Function` or `eval`.
 **Lead** lead-engine → rules-engineer, foundry-engineer · **Depends** WP-014, 016 · **Spec** rules-spec §6, §7, Q6
 
 Arming, restricting, combining and disarming boosts; consumption of *supported*; *shielded* in effective defense;
-*hexed* surcharge everywhere a cost is checked or paid.
+*hexed* surcharge everywhere a cost is checked or paid. Cancelling or retracting a boost refunds its charge (Q6).
 
 **Accept:** tests per condition row of spec §6; boost lifecycle verified in Foundry including cancel-turn.
 
@@ -223,6 +226,17 @@ Script fields on the action models and in `gmOnlyFields`; the three slots wired 
 **Accept:** Focus Mind, Tactical Assist and Power Strike behave as in the legacy system in Foundry; observed: a player cannot
 write a script field by update, creation or import, not even on an item they own.
 
+### WP-023 · Apply the owner's rule decisions, round 3
+**Lead** lead-engine → rules-engineer, foundry-engineer · **Depends** WP-012 accepted · **Blocks** WP-014 · **Spec** Q2, Q5, Q11, Q25
+
+- Dazed and the defensive style may void any successful maneuver die, bonus dice included (first eligible in roll order).
+- A strike that does not hit causes at least 1 threat while an unvoided success on a natural die remains, however low the cap.
+- `range` becomes a choice, `short` or `long`; migrate 0 to `short` and 1 or more to `long`; update the cards in `packs-src` and both languages.
+- Goals: a `repeatable` field and a completed state, as in rules-spec §5. New goals are one-time (orchestrator's default, told to
+  the owner). A completed goal is refused as a target and its looming countdown stops.
+
+**Accept:** a test per decision, legacy pins replaced; old numeric ranges migrate; rules-spec no longer marks these as pending.
+
 ---
 
 ## Phase 3 — Interface
@@ -256,7 +270,7 @@ Locked is the default. Keep it as the GM's padlock on the actor, for characters 
 **Depends** WP-031 · Observer (compact) vs owner (full) views by prepared context, not by resizing the window.
 
 ### WP-034 · Goal sheet
-**Depends** WP-031 · GM controls; players see percentage only for hostile goals (never the numbers in the DOM).
+**Depends** WP-031 · GM controls, including one-time or repeatable, completed, and reopen (Q5); players see percentage only for hostile goals (never the numbers in the DOM).
 
 ### WP-035 · Item sheets
 **Depends** WP-031 · Action sheet driven by the model's fields (`formGroup`), gain-table
