@@ -232,11 +232,29 @@ only when it is needed (3.8 kB) if the budget asks for it.
 write a script field by update, creation or import, not even on an item they own.
 
 ### WP-024 · More script blocks, from the effect catalogue
-**Lead** lead-engine → rules-engineer · **Needs** the owner's choice from `docs/card-effects.md` · **Depends** WP-018 · **ADR** 0005
+**Lead** lead-engine → rules-engineer · **Depends** WP-018; its rules and data half also WP-025 · **ADR** 0005 · **Source** `docs/card-effects.md`
 
-The owner wants cards able to do nearly anything (Q30): a wide range of effects for players and adversaries. Fable writes the catalogue at
-their request; the owner picks; this package adds the blocks, values and triggers. At least wounds, healing and rerolls (Q33). Split it when
-opening: what the present interpreter can host, and what needs triggers, durations or choices in the pipeline and in combat.
+Owner, 2026-12-22, on the catalogue: "write a guide for the GM on how to build balanced abilities, but block nothing in the system. Every
+effect that has fixed numbers, make them variable." So:
+
+- **Nothing is refused for balance.** No caps, no enforced defaults. The recommended limits of the catalogue go to the guide. What stays is
+  technical: a script always ends, pools do not go below 0, damaged scripts are refused.
+- **Every number is the GM's:** amounts, thresholds, ceilings, durations, uses. Each takes a value block, so a formula too.
+- **Conditions that have a number** (shielded +2, supported +1 and so on) get an optional strength on the card that applies them. Without one, the rule's number.
+- **Use limits** are a tool the GM may set on a card (times per turn, round or fight). Empty means unlimited, for every type.
+- **A wound by a card** counts as a full wound by default; the block lets the GM keep threat or conditions.
+
+First half, pure, in `src/scripting`: items 2, 3, 4, 6, 7, 8, 9 and 10 of the catalogue's §3.1. Second half, after WP-025: the fields and rules behind them
+(edge and guard dice, counters, exposed, strength of conditions, use limits).
+
+**Accept:** every effect marked *small* in the catalogue can be built with numbers of the GM's choice; saved scripts still mean the same.
+
+### WP-027 · Cards that fire by themselves, last, ask, or change turns
+**Lead** lead-engine · **Depends** WP-016, 022, 024 · **Source** `docs/card-effects.md` §3.1 items 5, 11, 12, 13
+
+Triggers after an event, conditions with a duration, a choice when the card is used, and turns lost, gained or per round. Turn effects are built too, since
+the owner wants nothing withheld; the guide says why they are dangerous. Not planned, for technical reasons and not for balance: interrupting another player's
+roll, creating tokens, zones on the map.
 
 **Accept:** set when opened.
 
