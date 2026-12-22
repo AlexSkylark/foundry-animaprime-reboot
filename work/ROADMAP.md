@@ -158,7 +158,9 @@ at combat end (expiry events, observed in V3).
 Read "For WP-016" in the WP-020 result and F3 of its gate first: call `settle` after a combatant is hidden, deleted or changes side; read the
 acting unit through `actingId`; joining, falling, revival and reveal need no call. Goals stay out of the units.
 Check that the fight has begun before any transition: the module takes an empty record for a running round, and throws on null. Give `side`
-its two choices and "friendly" as initial value. A combatant deleted and added again gets a new id and could act twice: match by token.
+its two choices and "friendly" as initial value. A combatant deleted and added again gets a new id and could act twice: match by the being, `unit.id` of WP-025, never by combatant or token.
+One unit per being, however many combatants it has: hidden only when all are, defeated when any is marked. In v14 an active effect can change
+`token.disposition` without any `updateToken` hook, so `settle` must follow effect changes too. Read the Result and Gate of WP-025 first.
 
 **Accept:** a scripted two-faction round runs in Foundry with correct state on every client; no initiative-range
 encoding anywhere; lifecycle work happens once with two GMs connected.
