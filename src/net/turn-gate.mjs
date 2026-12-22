@@ -10,28 +10,34 @@ const TURN = "ANIMAPRIME.Turn.";
 const useIn = ({ system }, acting, item) => ({ item: item.uuid, round: system.round, turn: acting.id });
 
 /** @returns {import("./action-checks.mjs").Notice|null} */
-function refusalIn(fight, unit, item) {
+function refusalIn(fight, unit, item, isInSeveral) {
   const acting = fight.actingUnit;
-  // Neither has a name in the text: the acting unit may be hidden from the one who reads it.
-  if (!acting) return { key: `${TURN}NobodyActs` };
-  if (item.type !== "reaction" && acting.id !== unit.id) return { key: `${TURN}SomebodyElse` };
+  // No text names the acting unit: it may be hidden from the one who reads it.
+  if (!acting || (item.type !== "reaction" && acting.id !== unit.id)) {
+    // It may be the turn of this very unit in the fight that the player looks at.
+    if (isInSeveral) return { key: `${TURN}SeveralFights` };
+    return { key: TURN + (acting ? "SomebodyElse" : "NobodyActs") };
+  }
   const { useLimit } = item.system;
   if (!isUsedUp(useLimit, fight.system.uses, useIn(fight, acting, item))) return null;
   return { key: `${TURN}UsedUp.${useLimit.per}`, data: { name: item.name, times: useLimit.times } };
 }
 
 /**
- * Cards are for fights only. In two fights at once, each of them has to let the unit: otherwise a player could join a
- * second one to act out of turn in the first.
+ * Cards are for fights only. In two fights at once, each of them has to let the unit: otherwise the second one would be a
+ * way to act out of turn in the first.
  * @param {import("../documents/units.mjs").Unit} unit
  * @param {Item} item  One of its action cards.
  * @returns {import("./action-checks.mjs").Notice|null} why not
  */
 export function mayActNow(unit, item) {
   const fights = fightsOf(unit);
-  if (!fights.length) return { key: `${TURN}NoFight` };
+  if (!fights.length) {
+    const isWaiting = game.combats.contents.some((fight) => fight.system.hasBegun && fight.findUnit(unit.id));
+    return { key: TURN + (isWaiting ? "Blocked.unknownCombatant" : "NoFight") };
+  }
   if (isFallen(unit)) return { key: `${TURN}KnockedOut` };
-  return fights.map((fight) => refusalIn(fight, unit, item)).find(Boolean) ?? null;
+  return fights.map((fight) => refusalIn(fight, unit, item, fights.length > 1)).find(Boolean) ?? null;
 }
 
 /**

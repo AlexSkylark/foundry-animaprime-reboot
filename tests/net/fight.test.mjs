@@ -127,6 +127,17 @@ function addCombatant(actor, { hidden = false, side } = {}) {
   return combatant;
 }
 
+/** What a player may do to an own token: it stands for a copy now, with pools of its own. Gives back the old state. */
+function unlink({ token }) {
+  const { actor } = token;
+  const uuid = `${token.uuid}.Actor.${actor.id}`;
+  const system = structuredClone(actor.system);
+  token.actor = Object.defineProperties({}, Object.getOwnPropertyDescriptors(actor));
+  Object.assign(token.actor, { uuid, isToken: true, token, system });
+  documents.set(uuid, token.actor);
+  return () => (token.actor = actor);
+}
+
 function addFight(id = "f") {
   const combatants = [];
   Object.defineProperty(combatants, "contents", { get: () => [...combatants] });
@@ -383,7 +394,7 @@ describe("ending a fight", () => {
     hero.effects = [{ id: "burning", active: true, statuses: new Set(["burning"]), flags: {} }];
     await ask("startFight");
     const first = fight;
-    addFight("g");
+    addFight("g").system.members.push(hero.uuid);
     addCombatant(hero);
     fight = first;
     hero.system.strikeDice = 4;
@@ -395,6 +406,23 @@ describe("ending a fight", () => {
     globalThis.game.combats.contents.shift();
     await ask("endFight");
     expect([hero.system.strikeDice, hero.effects.length]).toEqual([0, 0]);
+  });
+
+  it("empties whom its player has taken out of the fight too, but nobody a GM has", async () => {
+    await ask("startFight");
+    hero.effects = [{ id: "burning", active: true, statuses: new Set(["burning"]), flags: {} }];
+    for (const one of [heroIn, mateIn]) fight.combatants.splice(fight.combatants.indexOf(one), 1);
+    await ask("settleFight", GM, { combat: fight.uuid, touched: [mate.uuid] });
+    await ask("endFight");
+    expect([hero.system.chargeDice, hero.effects.length, mate.system.chargeDice]).toEqual([0, 0, 4]);
+  });
+
+  it("does not stumble over a member that is gone", async () => {
+    await ask("startFight");
+    fight.combatants.splice(fight.combatants.indexOf(heroIn), 1);
+    documents.delete(hero.uuid);
+    await ask("endFight");
+    expect(documents.has(fight.uuid)).toBe(false);
   });
 
   it("empties a unit whose other fight has not begun", async () => {
@@ -422,7 +450,7 @@ describe("a change by the GM", () => {
     await take(heroIn);
     written.length = 0;
   });
-  const settle = (left) => ask("settleFight", GM, { combat: fight.uuid, left });
+  const settle = (touched) => ask("settleFight", GM, { combat: fight.uuid, touched });
 
   it("ends the turn of a unit that is hidden, for good", async () => {
     expect(needsSettling(fight)).toBe(false);
@@ -468,28 +496,56 @@ describe("a change by the GM", () => {
     expect([fight.system.turn.side, needsSettling(fight)]).toEqual(["hostile", false]);
   });
 
-  it("knows who is in the fight: who is added is, until a GM takes out its last combatant", async () => {
+  it("lets in who a GM adds, and takes out whose last combatant a GM takes out", async () => {
     const all = [hero, mate, foe].map(({ uuid }) => uuid);
     expect(fight.system.members).toEqual(all);
-    const late = addActor("late", "adversity");
-    addCombatant(addActor("goal", "goal"));
-    expect(needsSettling(fight)).toBe(false);
-    const lateIn = addCombatant(late);
-    expect(needsSettling(fight)).toBe(true);
-    const { step } = fight.system;
+    const [late, goal] = [addActor("late", "adversity"), addActor("goal", "goal")];
+    const [lateIn] = [late, goal].map((actor) => addCombatant(actor));
+    // As long as nobody says that a GM did it, a player did.
+    expect([needsSettling(fight), fight.findUnit(late.uuid)?.id]).toEqual([false, late.uuid]);
     await settle();
+    expect(written).toEqual([]);
+    await ask("endTurn");
+    expect(fight.unitsToGo).toEqual([foe.uuid]);
+    await expect(take(lateIn)).rejects.toMatchObject(refusal("Blocked.unknownCombatant"));
+
+    const { step } = fight.system;
+    await settle([late.uuid, goal.uuid]);
     expect(fight.system.members).toEqual([...all, late.uuid]);
-    expect([fight.system.step, needsSettling(fight)]).toEqual([step, false]);
+    expect([fight.system.step, fight.unitsToGo]).toEqual([step, [foe.uuid, late.uuid]]);
 
     const second = addCombatant(late);
     fight.combatants.splice(fight.combatants.indexOf(lateIn), 1);
     await settle([late.uuid]);
     expect(fight.system.members).toContain(late.uuid);
     fight.combatants.splice(fight.combatants.indexOf(second), 1);
-    // Its player took it out, so nobody says that it has left.
-    expect(needsSettling(fight)).toBe(false);
+    // Its player took it out.
+    await settle();
+    expect(fight.system.members).toContain(late.uuid);
     await settle([late.uuid]);
     expect(fight.system.members).toEqual(all);
+  });
+
+  it("goes on with who a GM has let in, in the same write", async () => {
+    await ask("endTurn");
+    for (const one of [mateIn, foeIn]) one.hidden = true;
+    await settle();
+    expect([fight.choosingSide, fight.system.turn.side]).toEqual([null, "hostile"]);
+    const late = addActor("late", "character");
+    addCombatant(late);
+    written.length = 0;
+    await settle([late.uuid]);
+    expect([written.length, fight.choosingSide, needsSettling(fight)]).toEqual([1, "friendly", false]);
+  });
+
+  it("lets nobody in before the fight has begun, which does so by itself", async () => {
+    addFight("g");
+    addCombatant(hero);
+    written.length = 0;
+    await settle([hero.uuid]);
+    expect(written).toEqual([]);
+    await ask("startFight");
+    expect(fight.system.members).toEqual([hero.uuid]);
   });
 
   it("is not for players to ask for", async () => {
@@ -716,11 +772,14 @@ describe("using a card in a fight", () => {
     const second = addFight("g");
     const heroInSecond = addCombatant(hero);
     await ask("startFight");
-    expect(may(heroIn, card(hero, "reaction"))).toEqual(refusal("NobodyActs"));
+    // The text says why: the player sees a turn in progress.
+    const several = refusal("SeveralFights");
+    expect(may(heroIn, card(hero, "reaction"))).toEqual(several);
     await take(heroInSecond);
-    expect(may(heroIn, limited)).toEqual(refusal("SomebodyElse"));
+    expect(may(heroIn, limited)).toEqual(several);
     globalThis.game.combats.contents.reverse();
-    expect(may(heroIn, limited)).toEqual(refusal("SomebodyElse"));
+    expect(may(heroIn, limited)).toEqual(several);
+    expect(may(mateIn, card(mate))).toBeNull();
 
     fight = first;
     await ask("endTurn");
@@ -749,6 +808,48 @@ describe("using a card in a fight", () => {
     await ask("nextRound");
     await take(again);
     expect(may(again, limited)).toMatchObject({ key: "ANIMAPRIME.Turn.UsedUp.fight" });
+  });
+
+  it("gives no second turn and no fresh limits to a token that its player makes another being", async () => {
+    const limited = card(hero, "power", 1);
+    await ask("startFight");
+    await take(heroIn);
+    use(heroIn, limited);
+    const relink = unlink(heroIn);
+    const out = refusal("Blocked.unknownCombatant");
+    // In the turn it had, which is over with that.
+    expect([may(heroIn, limited), may(heroIn, card(hero, "reaction"))]).toEqual([out, out]);
+    expect(fight.actingUnit).toBeNull();
+    await ask("settleFight", GM, { combat: fight.uuid });
+    await take(foeIn);
+    await ask("endTurn");
+    expect(fight.unitsToGo).toEqual([mate.uuid]);
+    await expect(take(heroIn, PLAYER)).rejects.toMatchObject(out);
+    // Nor when the player takes the combatant out and adds it again.
+    fight.combatants.splice(fight.combatants.indexOf(heroIn), 1);
+    heroIn.id = "again";
+    fight.combatants.push(heroIn);
+    await expect(take(heroIn, PLAYER)).rejects.toMatchObject(out);
+    expect(may(heroIn, limited)).toEqual(out);
+    relink();
+    await expect(take(heroIn, PLAYER)).rejects.toMatchObject(refusal("Blocked.alreadyActed"));
+  });
+
+  it("does not mind that a player joins another running fight and leaves it", async () => {
+    await ask("startFight");
+    await take(heroIn);
+    const first = fight;
+    addFight("g");
+    addCombatant(foe);
+    await ask("startFight");
+    const joined = addCombatant(hero);
+    expect(may(heroIn, card(hero))).toBeNull();
+    await expect(take(joined, PLAYER)).rejects.toMatchObject(refusal("Blocked.unknownCombatant"));
+    fight.combatants.pop();
+    expect(may(heroIn, card(hero))).toBeNull();
+    fight = first;
+    await ask("endTurn");
+    expect(may(heroIn, card(hero))).toEqual(refusal("NobodyActs"));
   });
 
   it("writes nothing down for a card without a limit", async () => {

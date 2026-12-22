@@ -24,8 +24,8 @@ export class FightModel extends TypeDataModel {
         started: new ArrayField(id()),
       }),
       /**
-       * The units in the fight, also one whose player has taken it out: only a GM does that, or it would be free to use
-       * its cards out of turn.
+       * The units that take part. Only a GM lets one in or takes one out. A player can add and delete the combatants of
+       * their own units, and make a token stand for another being: none of that gives a second turn or frees from the first.
        */
       members: new ArrayField(id()),
       /** Each use of a card with a limit, see `CardUse` in rules/use-limits.mjs. */

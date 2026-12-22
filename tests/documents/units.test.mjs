@@ -4,10 +4,12 @@ import {
   sideChanges,
   distinctUnits,
   findActingUnit,
+  fightsOf,
   findUnit,
   goalsInFight,
   sideOnSheet,
   turnUnits,
+  unitById,
   unitOfCard,
   unitOfCombatant,
   unitOfToken,
@@ -59,6 +61,7 @@ function addToken(scene, id, baseActor, { actorLink = false, disposition = -1 } 
         ...baseActor,
         uuid: `Scene.${scene.id}.Token.${id}.Actor.${baseActor.id}`,
         isToken: true,
+        token,
         getDependentTokens: () => [token],
       };
   scene.tokens.push(token);
@@ -218,7 +221,9 @@ describe("turnUnits", () => {
     ];
     const gone = { tokenId: "gone", token: null, actor: goblin, hidden: false, isDefeated: false };
     const able = { hidden: false, defeated: false };
-    expect(turnUnits({ combatants: [...tokens.map((token) => combatantOf(token)), gone] })).toEqual([
+    expect(
+      turnUnits({ system: { hasBegun: false }, combatants: [...tokens.map((token) => combatantOf(token)), gone] }),
+    ).toEqual([
       { id: "Actor.hero", faction: "friendly", isAlly: false, ...able },
       { id: "Actor.friend", faction: "friendly", isAlly: true, ...able },
       { id: "Scene.s.Token.deserter.Actor.friend", faction: "hostile", isAlly: false, ...able },
@@ -236,7 +241,7 @@ describe("turnUnits", () => {
     const combatants = states.map((state, i) =>
       combatantOf(addToken(scene, `h${i}`, hero, linked(1)), { hidden: state }),
     );
-    expect(turnUnits({ combatants })).toMatchObject([{ hidden }]);
+    expect(turnUnits({ system: { hasBegun: false }, combatants })).toMatchObject([{ hidden }]);
   });
 
   it.each([
@@ -248,7 +253,43 @@ describe("turnUnits", () => {
     const combatants = states.map((state, i) =>
       combatantOf(addToken(scene, `h${i}`, hero, linked(1)), { isDefeated: state }),
     );
-    expect(turnUnits({ combatants })).toMatchObject([{ defeated }]);
+    expect(turnUnits({ system: { hasBegun: false }, combatants })).toMatchObject([{ defeated }]);
+  });
+});
+
+describe("who takes part in a running fight", () => {
+  it("is who a GM has let in, by being and not by combatant", () => {
+    const [hero, pal] = ["hero", "pal"].map((id) => addActor(id, "character", 1));
+    const scene = addScene("s");
+    const combatants = [hero, pal].map((actor) => combatantOf(addToken(scene, actor.id, actor, linked(1))));
+    // The player has made one token more a being of its own.
+    combatants.push(combatantOf(addToken(scene, "copy", hero, { disposition: 1 })));
+    const fight = { system: { hasBegun: true, members: ["Actor.hero"] }, combatants };
+    expect(turnUnits(fight).map(({ id }) => id)).toEqual(["Actor.hero"]);
+    vi.stubGlobal("game", { combats: { contents: [fight] } });
+    const isIn = (combatant) => fightsOf(unitOfCombatant(combatant)).length;
+    expect(combatants.map(isIn)).toEqual([1, 0, 0]);
+    fight.combatants = [];
+    expect(isIn(combatants[0])).toBe(1);
+    fight.system.hasBegun = false;
+    expect(isIn(combatants[0])).toBe(0);
+  });
+});
+
+describe("unitById", () => {
+  it("finds a being by its id, with one of its tokens, and nobody when it is gone", () => {
+    const hero = addActor("hero", "character", 1);
+    const goblin = addActor("goblin", "adversity");
+    const scene = addScene("s");
+    const copy = addToken(scene, "g", goblin);
+    const actors = Object.fromEntries([hero, copy.actor].map((actor) => [actor.uuid, actor]));
+    vi.stubGlobal("foundry", { utils: { fromUuidSync: (uuid) => actors[uuid] ?? null } });
+    expect(unitById(hero.uuid)).toMatchObject({ id: hero.uuid, token: null });
+    const token = addToken(scene, "h", hero, linked(1));
+    expect(unitById(hero.uuid).token).toBe(token);
+    expect(unitById(copy.actor.uuid)).toMatchObject({ id: copy.actor.uuid, token: copy });
+    copy.baseActor = null;
+    expect([unitById(copy.actor.uuid), unitById("Actor.gone")]).toEqual([null, null]);
   });
 });
 

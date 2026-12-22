@@ -140,13 +140,15 @@
       "KnockedOut": "This unit is knocked out, so it cannot use cards.",
       "NobodyActs": "Nobody has taken the turn yet. A unit has to take it first.",
       "SomebodyElse": "It is another unit's turn. Only reactions can be used now.",
+      "SeveralFights": "This unit takes part in more than one running fight and cannot do this now in all of them. A Gamemaster can end the other one, or add the unit there and take it out again.",
+      "NotLetIn": "{name} takes no part in the fight: a player added it, or changed whom its token stands for. To let it in, take it out and add it yourself.",
       "UsedUp": {
         "turn": "{name} was already used in this turn as often as it may be: {times}.",
         "round": "{name} was already used in this round as often as it may be: {times}.",
         "fight": "{name} was already used in this fight as often as it may be: {times}."
       },
       "Blocked": {
-        "unknownCombatant": "This unit is not in the fight.",
+        "unknownCombatant": "This unit takes no part in the fight. A Gamemaster has to take it out and add it.",
         "hidden": "This unit is hidden, so it takes no turn.",
         "defeated": "This unit is knocked out and cannot take a turn.",
         "alreadyActed": "This unit has already acted in this round.",

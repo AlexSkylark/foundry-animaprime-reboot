@@ -97,10 +97,18 @@ export const worldActorOf = ({ token, actor }) => (token && !actor.isToken ? act
  * @returns {Unit|null}
  */
 export function unitOfCard({ unit, actor }) {
-  const found = findActingUnit(unit);
-  if (found || !actor) return found;
-  const being = foundry.utils.fromUuidSync(actor);
-  return being ? makeUnit(being, tokensOf(being)[0] ?? null) : null;
+  return findActingUnit(unit) ?? (actor ? unitById(actor) : null);
+}
+
+/**
+ * The unit of an `id`, with any of its tokens.
+ * @param {string} id
+ * @returns {Unit|null} null when it is gone
+ */
+export function unitById(id) {
+  const actor = foundry.utils.fromUuidSync(id);
+  if (actor?.isToken) return unitOfToken(actor.token);
+  return makeUnit(actor, actor && (tokensOf(actor)[0] ?? null));
 }
 
 /**
@@ -136,14 +144,11 @@ export function distinctUnits(units) {
 }
 
 /**
- * The running fights a unit is in, hidden or not. On which scene, or whether anybody looks at them, does not matter. Nor
- * does a combatant that is missing, as long as no GM has taken it out (`members` in src/data/combat-models.mjs).
+ * The running fights a unit takes part in, hidden or not. On which scene, or whether anybody looks at them, does not
+ * matter. Nor does whether it has a combatant: a GM decides who takes part (`members` in src/data/combat-models.mjs).
  */
 export const fightsOf = ({ id }) =>
-  game.combats.contents.filter(
-    ({ system, combatants }) =>
-      system.hasBegun && (system.members.includes(id) || combatants.some((one) => unitOfCombatant(one)?.id === id)),
-  );
+  game.combats.contents.filter(({ system }) => system.hasBegun && system.members.includes(id));
 
 /**
  * Whether a unit is knocked out (rules-spec §8): by its wounds, or by the GM's mark on it or on its combatant.
@@ -158,16 +163,19 @@ export const isFallen = (unit) =>
 
 /**
  * The fighters of a combat, as the turn order wants them: one per being, however many combatants it has. It is hidden
- * only when all of them are, and defeated when any is marked. Goals do not take turns.
+ * only when all of them are, and defeated when any is marked. Goals do not take turns, nor does who came into a running
+ * fight without a GM.
  * @param {Combat} combat
  * @returns {import("../rules/turn-order.mjs").TurnUnit[]}
  */
 export function turnUnits(combat) {
+  const { hasBegun, members } = combat.system;
   const byId = new Map();
   for (const combatant of combat.combatants) {
     const unit = unitOfCombatant(combatant);
     if (!unit || unit.role === "goal") continue;
     const { id, side, role } = unit;
+    if (hasBegun && !members.includes(id)) continue;
     const { hidden, isDefeated } = combatant;
     const known = byId.get(id);
     if (known) {

@@ -54,6 +54,8 @@ The script and exact steps are in `work/packages/WP-016-combat-documents.md`.
 | C9 | End the fight with Foundry's button | It asks; then pools 0, conditions gone, an effect without a duration stays, the fight is gone, in one request | WP-016 |
 | C10 | A unit with all wounds: its own cards, cards aimed at it, one with `raisesFallen`, a roll that waits while it falls, in both languages | Refused before the dialog, with the reason; the one card goes through; the roll says that the unit took nothing more | WP-016, 022 |
 | C11 | A player takes the own unit out of the fight (`wp016.leave()`) and uses cards; then a GM does | For the player nothing changes: out of turn is refused, limits count. After the GM the unit is out: no card at all | WP-016 |
+| C12 | A player unlinks the own token in a running fight (`actorLink: false`), takes its combatant out and adds it again, links it again; the same with another actor of theirs. Then the GM lets a late unit in | No second turn, no card, no "Take turn", with the reason; the GM reads who takes no part. Linked again it is who it was. Whom the GM adds takes part at once | WP-016 |
+| C13 | A player adds the own unit to a second running fight and takes it out | Nothing changes in the first fight, where it can go on using cards | WP-016 |
 
 ## D. Conditions (WP-016, 019)
 

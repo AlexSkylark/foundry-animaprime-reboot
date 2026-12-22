@@ -140,13 +140,15 @@
       "KnockedOut": "Esta unidade está a nocaute e não pode usar cartas.",
       "NobodyActs": "Ninguém assumiu o turno ainda. Uma unidade precisa assumi-lo primeiro.",
       "SomebodyElse": "É o turno de outra unidade. Agora só é possível usar reações.",
+      "SeveralFights": "Esta unidade participa de mais de um combate em andamento e não pode fazer isso agora em todos eles. Um mestre pode encerrar o outro, ou adicionar a unidade a ele e retirá-la de novo.",
+      "NotLetIn": "{name} não participa do combate: um jogador a adicionou ou mudou quem o token dela representa. Para deixá-la participar, retire-a e adicione-a você mesmo.",
       "UsedUp": {
         "turn": "{name} já foi usada neste turno tantas vezes quanto permitido: {times}.",
         "round": "{name} já foi usada nesta rodada tantas vezes quanto permitido: {times}.",
         "fight": "{name} já foi usada neste combate tantas vezes quanto permitido: {times}."
       },
       "Blocked": {
-        "unknownCombatant": "Esta unidade não está no combate.",
+        "unknownCombatant": "Esta unidade não participa do combate. Um mestre precisa retirá-la e adicioná-la.",
         "hidden": "Esta unidade está oculta e por isso não assume turnos.",
         "defeated": "Esta unidade está a nocaute e não pode assumir o turno.",
         "alreadyActed": "Esta unidade já agiu nesta rodada.",

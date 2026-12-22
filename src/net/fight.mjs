@@ -9,7 +9,15 @@
  * @typedef {{ notices: import("./action-checks.mjs").Notice[] }} FightAnswer
  */
 import { SYSTEM_ID } from "../config/constants.mjs";
-import { distinctUnits, fightsOf, goalsInFight, nameOf, turnUnits, unitOfCombatant } from "../documents/units.mjs";
+import {
+  distinctUnits,
+  fightsOf,
+  goalsInFight,
+  nameOf,
+  turnUnits,
+  unitById,
+  unitOfCombatant,
+} from "../documents/units.mjs";
 import { resolveTurnStart, turnStartDice } from "../rules/conditions.mjs";
 import { POOLS_AT_END, poolsAtStart } from "../rules/fight.mjs";
 import { loomingAfterRound } from "../rules/goals.mjs";
@@ -143,14 +151,10 @@ async function tellEffects(fight, event) {
   }
 }
 
-const memberIds = (fight) => turnUnits(fight).map(({ id }) => id);
-
 /** Whether the record must follow a change of the units, or Foundry's numbers the record. See `settleFight`. */
 export function needsSettling(fight) {
-  const { hasBegun, turn, members } = fight.system;
-  if (!fight.isInStep) return true;
-  if (!hasBegun) return false;
-  return settle(turn, turnUnits(fight)).turn !== turn || memberIds(fight).some((id) => !members.includes(id));
+  const { turn } = fight.system;
+  return !fight.isInStep || settle(turn, turnUnits(fight)).turn !== turn;
 }
 
 /** Writes the state after a turn or round has ended. */
@@ -190,7 +194,9 @@ export const fightQueries = {
     });
     const writes = new Writes();
     writes.add(writesFor(changes, beings));
-    writes.move(fight, { round: 1, turn: start(turnUnits(fight)).turn, members: memberIds(fight) }, context.requestId);
+    const units = turnUnits(fight);
+    const members = units.map(({ id }) => id);
+    writes.move(fight, { round: 1, turn: start(units).turn, members }, context.requestId);
     await applyChanges(writes.changes, writes.others);
     tellEffects(fight, "combatStart");
     return DONE;
@@ -264,7 +270,9 @@ export const fightQueries = {
     // A fight that never began has changed nothing, so nothing is to be put back.
     if (fight.system.hasBegun) {
       // Who is also in another running fight needs its pools and conditions there.
-      const beings = beingsIn(fight).filter((unit) => fightsOf(unit).every((one) => one === fight));
+      // Whose player has taken it out took part all the same.
+      const all = distinctUnits([...beingsIn(fight), ...fight.system.members.map(unitById)]);
+      const beings = all.filter((unit) => fightsOf(unit).every((one) => one === fight));
       writes.add(
         writesFor(
           beings.map((unit) => setPools(describeBeing(unit), POOLS_AT_END)),
@@ -285,18 +293,20 @@ export const fightQueries = {
   /**
    * The units have changed: what follows for the turn in progress (`settle` in rules/turn-order.mjs), for who is in the
    * fight, and for Foundry's own numbers. Asked by src/net/turn-watch.mjs.
-   * @param {{ combat: string, left?: string[] }} data  `left` are the units whose combatant a GM has taken out.
+   * @param {{ combat: string, touched?: string[] }} data  `touched` are the units of which a GM has added or taken out a
+   *   combatant: they take part when they have one now.
    */
   async settleFight(data, context) {
     requireGM(context);
     const fight = findDocument(data?.combat, "Combat");
     const { hasBegun, round, turn: before, members: known } = fight.system;
-    const left = data.left ?? [];
-    if (!needsSettling(fight) && !left.length) return DONE;
+    const touched = data.touched ?? [];
+    if (!needsSettling(fight) && !(hasBegun && touched.length)) return DONE;
 
-    const { turn } = hasBegun ? settle(before, turnUnits(fight)) : { turn: before };
-    const stayed = known.filter((id) => !left.includes(id));
-    const members = [...new Set([...stayed, ...memberIds(fight)])];
+    const present = beingsIn(fight).filter(({ role }) => role !== "goal");
+    const joined = present.map(({ id }) => id).filter((id) => touched.includes(id));
+    const members = [...known.filter((id) => !touched.includes(id)), ...joined];
+    const { turn } = settle(before, turnUnits(fight));
     const update = { ...fight.mirrorOf({ round, turn }), "system.members": members };
     // Who looks at the fight as it was may still end this turn, unless it is another one.
     if (turn !== before) Object.assign(update, { "system.turn": turn, "system.step": context.requestId });
