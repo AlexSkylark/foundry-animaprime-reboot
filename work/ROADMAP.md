@@ -294,9 +294,9 @@ Owner, 2026-12-22: the game has **no initiative**, which is why the legacy sideb
 
 **Depends** WP-015, WP-031 · Renderers per card kind: dice grouped by kind with voided dice marked, result line, reroll/commit controls with correct visibility per user. Name a tie in words ("held", "completed"); never show an enemy's defense to a player, not even in the DOM (rules-spec §4).
 
-### WP-039 · Action HUD
+### WP-039 · Cards on Foundry's hotbar, and a row of basic actions
 
-**Depends** WP-014, WP-031 · Frameless ApplicationV2 showing the acting unit's actions to its owner; re-renders only on turn change or that actor's item changes.
+**Depends** WP-014, 016, 017, 031, 032 · Owner, 2026-12-22, instead of a panel on the map: cards are dragged onto the slots of Foundry's hotbar and become shortcuts; the basic actions stand in a second row above it, looking like part of it, only while the player's unit has the turn. Brief: [WP-039](packages/WP-039-hotbar-actions.md).
 
 ### WP-040 · GM tools
 

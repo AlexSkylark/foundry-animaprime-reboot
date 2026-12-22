@@ -45,7 +45,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 | 019 | Boosts and condition effects | engine | blocked: gate of 016 |  |
 | 020 | Apply the owner's turn-order decisions | engine | done | [WP-020](packages/WP-020-owner-turn-order-decisions.md) |
 | 021 | Apply the owner's strike decisions | engine | done | [WP-021](packages/WP-021-owner-strike-decisions.md) |
-| 022 | Scripts in the action pipeline | engine | next, after 017 |  |
+| 022 | Scripts in the action pipeline | engine | in progress | [WP-022](packages/WP-022-scripts-in-the-pipeline.md) |
 | 023 | Apply the owner's rule decisions, round 3 | engine | done | [WP-023](packages/WP-023-rule-decisions.md); not run in Foundry |
 | 024 | More script blocks, from the effect catalogue | engine | done | [WP-024](packages/WP-024-more-script-blocks.md); not run in Foundry |
 | 025 | Tokens, actors and sides | engine | done | [WP-025](packages/WP-025-tokens-actors-and-sides.md); I1–I3 observed |
@@ -66,7 +66,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 | 036 | Combat tracker | interface | blocked: 016 |  |
 | 037 | Roll dialogs | interface | blocked: 014 |  |
 | 038 | Chat cards | interface | blocked: 015, 031 |  |
-| 039 | Action HUD | interface | blocked: 014, 031 |  |
+| 039 | Cards on the hotbar, row of basic actions | interface | next, after 032 | [WP-039](packages/WP-039-hotbar-actions.md) |
 | 040 | GM tools | interface | blocked: 014 |  |
 | 041 | Settings and localization completion | interface | blocked: Phase 3 |  |
 | 042 | Visual script editor | interface | blocked: 022, 031 |  |
