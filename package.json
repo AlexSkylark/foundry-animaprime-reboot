@@ -16,7 +16,7 @@
     "link": "node tools/link.mjs",
     "packs:compile": "node tools/packs.mjs compile",
     "packs:extract": "node tools/packs.mjs extract",
-    "test": "vitest run",
+    "test": "node tools/test.mjs",
     "test:watch": "vitest",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
