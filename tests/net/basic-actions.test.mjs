@@ -109,6 +109,32 @@ describe("a new actor", () => {
     await expectRefusal(settle(actor), "ANIMAPRIME.Query.NotFound");
   });
 
+  it("does not hold up the requests of others when the compendium does not answer, and gets its cards later", async () => {
+    vi.useFakeTimers();
+    const silence = Promise.withResolvers();
+    try {
+      const actor = addActor("x", { isNew: true });
+      const pack = globalThis.game.packs.get(`${SYSTEM_ID}.basic-actions`);
+      const { getDocuments } = pack;
+      pack.getDocuments = () => silence.promise;
+      const failed = vi.fn();
+      const [first, second] = [settle(actor).catch(failed), settle(addActor("g", { type: "goal", isNew: true }))];
+      await vi.advanceTimersByTimeAsync(5_500);
+      expect(failed).toHaveBeenCalledOnce();
+      await Promise.all([first, second]);
+      expect([actor.items, isNew(actor)]).toEqual([[], true]);
+
+      pack.getDocuments = getDocuments;
+      await settle(actor);
+      expect(inOrder(actor)).toEqual(BASICS);
+    } finally {
+      // Else a failure here would hold up all the tests after it.
+      silence.resolve([]);
+      await vi.runOnlyPendingTimersAsync();
+      vi.useRealTimers();
+    }
+  });
+
   it("gets only basic cards that Foundry can read, should a GM have changed the compendium", async () => {
     const { cards } = globalThis.game.packs.get(`${SYSTEM_ID}.basic-actions`);
     cards.find(({ name }) => name === "Movement").invalid = true;

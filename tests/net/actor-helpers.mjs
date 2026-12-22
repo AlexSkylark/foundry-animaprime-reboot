@@ -11,6 +11,8 @@ const read = (path) => JSON.parse(fs.readFileSync(new URL(`../../${path}`, impor
 const TEXTS = read("lang/en.json");
 const getProperty = (object, path) => path.split(".").reduce((value, key) => value?.[key], object);
 const text = (key) => getProperty(TEXTS, key) ?? key;
+/** What Foundry itself calls things, in English. */
+export const CORE_TEXTS = { DOCUMENT: { CopyOf: "{name} (Copy)" } };
 const json = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
 
 class ForcedDeletion {}
@@ -138,7 +140,7 @@ export function setUpWorld() {
   vi.stubGlobal("game", {
     user: gm,
     users: { activeGM: { query: query(() => world.asker) } },
-    i18n: { localize: text, format: text },
+    i18n: { localize: text, format: text, translations: CORE_TEXTS, _fallback: {} },
     actors: [],
     scenes: { contents: [] },
     combats: { contents: [] },

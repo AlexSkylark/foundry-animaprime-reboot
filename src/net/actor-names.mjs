@@ -18,6 +18,16 @@ export function followName(name, from, to) {
 }
 
 /**
+ * Is this exactly what Foundry calls a duplicate of `original`, "Goblin (Copy)"? It does so in the language of whoever
+ * copies, of which this client knows its own and English. In another language it is not recognized, and tokens keep
+ * their name.
+ */
+const isDuplicateName = (name, original) =>
+  [game.i18n.translations, game.i18n._fallback].some(
+    (texts) => texts?.DOCUMENT?.CopyOf?.replace("{name}", () => original) === name,
+  );
+
+/**
  * What a token gets when its actor is renamed. Foundry gives an unlinked copy that is not called like its actor a name of
  * its own as it is created, "Goblin (2)", for its sheet: that one follows too.
  */
@@ -40,10 +50,10 @@ export async function renameTokens(data, { user }) {
   if (typeof from !== "string" || !from) throw new QueryRefusal("ANIMAPRIME.Query.NotFound");
   const { isToken, name: to } = actor;
 
-  // A duplicate of "Goblin" is called "Goblin (Copy)", and its tokens "Goblin". Then that is what follows. A prototype
-  // that is called something else, as "Stranger" is for "Count Orlok", keeps its secret.
+  // A duplicate of "Goblin" is called "Goblin (Copy)", and its tokens "Goblin". Then that is what follows. Any other
+  // prototype without the actor's whole name may hide it, as "Stranger" or "Count" does for "Count Orlok".
   const called = actor._source.prototypeToken.name;
-  const old = !isToken && wordOf(called).test(from) ? called : from;
+  const old = !isToken && isDuplicateName(from, called) ? called : from;
   const tokens = isToken ? [actor.token] : actor.getDependentTokens({ concreteOnly: true });
   // A combatant has a name of its own only if somebody gave it one; without, it shows that of its token.
   const combatants = game.combats.contents

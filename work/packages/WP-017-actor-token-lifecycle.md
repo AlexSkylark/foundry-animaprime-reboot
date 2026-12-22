@@ -91,7 +91,7 @@ The ticks above mean: shown by tests and by the installed client classes in Node
 | Every created actor gets cards and defaults, imports, duplicates and compendium entries too, so a duplicate had its basic cards twice; with two GMs everyone did | Only a new actor without cards, once; defaults only where nothing is given | acceptance |
 | Every token created shows its name on hover, whatever was set | The prototype says so, and a GM may set it otherwise | plain bug |
 | A token whose name lacks the actor's gets "undefined"; renaming one copy renames all | It keeps its name; a copy renames its own token | T7 |
-| The prototype always takes the new name | Not when it is called something else: "Stranger" for "Count Orlok" stays | it would show the players the real name |
+| The prototype always takes the new name | Not when it is called something else or less: "Stranger" and "Count" for "Count Orlok" stay | it would show the players the real name |
 | "Refresh" deletes and creates in two steps | One write, after a look at what goes | — |
 
 ### Checks
@@ -101,10 +101,22 @@ The ticks above mean: shown by tests and by the installed client classes in Node
 - With the installed client classes, on the final version: creation of all types, duplicate, import with and without cards, a player without a GM, two watches at once, restoring on a world actor and on copies, renames of all kinds, hostile requests. This run found what the fakes could not: Foundry gives an unlinked copy a name of its own as it is created (`delta.name`), so "has a name of its own" says nothing about who renamed it.
 - Sizes, production build in memory, the shared tree as it was at the end: what every client loads 58817 bytes of 60,000, `gm.mjs` 24835 of 25,000. Of that this package's: about 140 bytes and 4 kB. The figures move with the other packages in the tree.
 
+### After the gate
+
+2026-12-22, the follow-ups F1 to F4 of the gate below, only in `actor-names.mjs`, `actor-watch.mjs` and tests:
+
+- **F1:** a prototype with another name than its actor is followed only if the old name of the actor is exactly what Foundry calls a duplicate of the prototype's name (`DOCUMENT.CopyOf`). "Count" for "Count Orlok" and "Ser Brandt" for "Ser Brandt the traitor" stay, also when the actor is a duplicate. Six tests failed before the change. Both cases repeated with the installed client classes: the tokens keep "Count" and "Ser Brandt", with two watches.
+- **F2:** accepted, written down below.
+- **F3:** the comment says now that only the cards are asked for again; the warning in the console no longer says "yet".
+- **F4:** `tests/net/gm-start.test.mjs` runs the entry's own `ready` on a GM's page and on a player's: both watches start once, and not for a player. `basic-actions.test.mjs` has a compendium that never answers: refused within the time limit, the next request is not held up, and the cards come later.
+- Checks: 17 mutations of these changes and of the start in `src/animaprime.mjs`, none survives, the control passes before and after. The runs with the installed client classes give the same as before. Commit `6574d72` with only these files: 2180 tests pass; two test files that need npm packages the copy lacks pass in the shared tree. `gm.mjs` grows by 109 bytes. In the shared tree lint, boundaries, i18n and format pass, and so did all 2320 tests; a test of WP-022 that was being written then failed.
+
 ### Not verified
 
 - Everything in a running Foundry: the steps below. In particular the real server, several clients, `gmOnlyFields`, and loading `new-actor` from `dist/`.
-- A rename made while no GM is connected is not followed later: nothing stores the old name.
+- A rename made while no GM is connected, or whose request fails, is not followed later: nothing stores the old name.
+- The tokens of a duplicate ("Goblin (Copy)", its tokens "Goblin") follow its new name only if the copy was made in the language of the active GM's client or in English. That client cannot know others, so then the tokens keep their name. The same for the copy of a copy. It could be made certain by a mark set where the copy is made.
+- A token that a macro renames right after its actor, `await actor.update({ name }); await token.update({ name })`, ends with the actor's name (F2, accepted): our write was worked out before.
 - A module that creates an actor first and gives it cards afterwards ends up with both: the basic cards come in between.
 - If `new-actor.mjs` cannot be loaded, because the connection fails, no actor is created. A part of a grant that a module vetoes is not tried again.
 - `Actor.create(new Actor(…))`, as a module may do it, brings core's own token values as if they were chosen. Such an actor stays hostile and unlinked.

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { followName, renameTokens } from "../../src/net/actor-names.mjs";
 import { askGM, registerQueries, startAnswering } from "../../src/net/queries.mjs";
-import { addActor, addScene, addToken, PLAYER, setUpWorld, text, world } from "./actor-helpers.mjs";
+import { addActor, addScene, addToken, CORE_TEXTS, PLAYER, setUpWorld, text, world } from "./actor-helpers.mjs";
 
 describe("a token's name after its actor was renamed", () => {
   it.each([
@@ -86,6 +86,13 @@ describe("renaming the tokens of an actor", () => {
     expect([token.name, goblin.prototypeToken.name]).toEqual(["Zed", "Goblin"]);
   });
 
+  it("of a copy of a duplicate takes the whole of its name too", async () => {
+    const goblin = addActor("Goblin (Copy)", { type: "adversity", prototypeToken: { name: "Goblin" } });
+    const token = addToken(one, "Goblin (Copy)", goblin, { actorLink: false });
+    await rename(token.actor, "Zed");
+    expect(token.name).toBe("Zed");
+  });
+
   it("does not put the real name on tokens that hide it", async () => {
     const count = addActor("Count Orlok", { type: "adversity", prototypeToken: { name: "Stranger" } });
     const token = addToken(one, "Stranger", count, { actorLink: false });
@@ -94,7 +101,50 @@ describe("renaming the tokens of an actor", () => {
     expect(world.requests).toEqual([]);
   });
 
-  it("reaches a duplicate, whose tokens Foundry calls like the original", async () => {
+  it.each([
+    ["Count Orlok", "Count", "Count Dracula"],
+    ["Ser Brandt the traitor", "Ser Brandt", "Ser Brandt a traitor"],
+    ["Count Orlok (Copy)", "Count", "Count Dracula"],
+    ["Count (Copy) II", "Count", "Count Dracula"],
+    ["Goblin (2)", "Goblin", "Goblin the spy"],
+  ])("nor the rest of it on tokens that show a part: %j, shown as %j, to %j", async (from, shown, to) => {
+    const actor = addActor(from, { type: "adversity", prototypeToken: { name: shown } });
+    const token = addToken(one, shown, actor, { actorLink: false, delta: { name: shown } });
+    await rename(actor, to);
+    expect([token.name, token.delta.name, actor.prototypeToken.name]).toEqual([shown, shown, shown]);
+    expect(world.requests).toEqual([]);
+  });
+
+  describe("of a duplicate, whose tokens Foundry calls like the original", () => {
+    const [PT, FR] = ["{name} (Cópia)", "Copie de {name}"].map((CopyOf) => ({ DOCUMENT: { CopyOf } }));
+    const EN = CORE_TEXTS;
+    it.each([
+      ["a GM in the same language", "$& (Cópia)", PT, EN, true],
+      ["a GM whose language puts it before the name", "Copie de $&", FR, EN, true],
+      ["a GM in Portuguese, when the copy was made in English", "$& (Copy)", PT, EN, true],
+      ["a GM whose language does not translate it", "$& (Copy)", {}, EN, true],
+      ["a GM whose language translates only other things", "$& (Copy)", { DOCUMENT: {} }, EN, true],
+      [
+        "a GM who cannot know the language of the copy: in doubt, tokens keep their name",
+        "$& (Cópia)",
+        EN,
+        undefined,
+        false,
+      ],
+    ])("with %s", async (_case, copyOf, translations, fallback, follows) => {
+      Object.assign(globalThis.game.i18n, { translations, _fallback: fallback });
+      const copy = addActor(
+        copyOf.replace("$&", () => "Goblin $&"),
+        { prototypeToken: { name: "Goblin $&" } },
+      );
+      const token = addToken(one, "Goblin $& (2)", copy);
+      await rename(copy, "Orc");
+      const expected = follows ? ["Orc (2)", "Orc"] : ["Goblin $& (2)", "Goblin $&"];
+      expect([token.name, copy.prototypeToken.name]).toEqual(expected);
+    });
+  });
+
+  it("reaches a duplicate once", async () => {
     const copy = addActor("Goblin (Copy)", { type: "adversity", prototypeToken: { name: "Goblin" } });
     const token = addToken(one, "Goblin (2)", copy, { actorLink: false });
     await rename(copy, "Goblin Chief");

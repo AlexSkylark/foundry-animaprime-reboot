@@ -8,13 +8,16 @@ import { SYSTEM_ID } from "../config/constants.mjs";
 import { mayLackMark, needsSettling } from "./basic-actions.mjs";
 import { askGM } from "./queries.mjs";
 
-/** Only the active GM asks, or each would. Nobody waits for this. What fails is tried again when a GM's page is loaded. */
+/**
+ * Only the active GM asks, or each would. Nobody waits for this. When `settleActor` fails, `settleAll` asks again later.
+ * A rename that fails is not made up for, for nothing stores the old name.
+ */
 async function ask(query, data) {
   if (!game.user.isActiveGM) return;
   try {
     await askGM(query, data);
   } catch (error) {
-    console.warn(`${SYSTEM_ID} | "${query}" was not done yet for ${data.actor}.`, error);
+    console.warn(`${SYSTEM_ID} | "${query}" was not done for ${data.actor}.`, error);
   }
 }
 
