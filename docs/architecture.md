@@ -45,34 +45,31 @@ One pipeline for every action type, replacing the legacy split between roller, c
   ─────────────                                   ────────────────
   1 gate        can this unit act now? has it the charge? script validations
   2 options     dialog: style / dice to add / per-target allocation
-  3 roll        evaluate one Roll per target (dice animation)
-  4 resolve     rules/*: faces + context → outcome (pure)
-  5 post        ChatMessage sub-type with ids, choices, faces, outcome, state "pending" | "committed"
-  6 commit ───────────── query "animaprime.commitAction" { messageUuid } ─────────────▶ 7 verify
-     (immediately, or when the player presses Commit instead of Reroll)                    recompute outcome from the message's
-                                                                                           faces with rules/*; check turn, owner,
-                                                                                           resources; reject on mismatch
-                                                                                         8 apply
-                                                                                           one batched update per document;
-                                                                                           mark message committed
-  9 ◀──────────────────────────────── resolves ─────────────────────────────────────────
+  3 ask ──── query "animaprime-reboot.useAction" { item, choices } ────▶ 4 verify   sender owns the unit; turn, resources, budget
+                                                                         5 roll     one Roll per target
+                                                                         6 resolve  rules/*: faces + context → outcome (pure)
+                                                                         7 post     ChatMessage by the GM: ids, choices, faces,
+                                                                                    outcome, state "pending" | "committed"
+  8 reroll or commit, if the unit has rerolls ──── query { message } ──▶ 9 apply    one batched update per document
 ```
 
-- Steps 1–5 need no privileges: a player may create their own chat message and roll their own dice.
-- The GM client **never trusts the outcome in the message**: it recomputes it from the recorded faces and the current
-  state of the documents. A forged message can at most make the GM apply the rules.
-- A GM using an action runs 7–8 locally; no query.
-- A reroll (rules-spec §9) replaces the pending message's faces after spending the reroll through a query. Nothing was
-  applied yet, so there is nothing to restore (D18 disappears).
-- If no GM is connected, step 6 fails visibly and the message stays pending; it can be committed later.
+- The player's client sends choices only. Dice, outcome and message are made on the GM client, because a player can edit
+  any message they author (ADR-0008).
+- A unit without rerolls goes from 7 straight to 9 in the same query.
+- A GM using an action takes the same path, on their own client.
+- A reroll (rules-spec §9) replaces the pending message's faces after spending the reroll. Nothing was applied yet, so
+  there is nothing to restore (D18 disappears).
+- Handlers run one at a time and tolerate repeats: a query that timed out may still have been applied.
+- If no GM is connected, step 3 fails with a clear message and nothing changes.
 
 ## 3. Turn engine
 
-`rules/turn-order.mjs` (WP-011) is a pure state machine over
+`rules/turn-order.mjs` is a pure state machine over
 `{ id, faction, isAlly, defeated, hidden, state: "idle" | "waiting" | "acted", actedOrder }[]` with transitions
-`start`, `takeTurn(id)`, `endTurn`, `cancelTurn`, `join(id)`, `changeFaction(id)`, each returning the new list and the
-side-effects to perform (`startOfTurn(id)`, `roundEnded`). The Combat document persists that state in
-`combatant.system` and exposes the transitions; players reach them through queries; the tracker only renders it.
+`start`, `takeTurn(id)`, `endTurn`, `cancelTurn`, `join(newcomer)`, `changeFaction(id, faction)`, `nextRound`, each returning the new list, the
+side-effects to perform (`startOfTurn(id)`, `roundEnded`) and, when the transition is not allowed, a `rejected` code. The Combat document persists that state in
+`combat.system`, keyed by combatant id, because players can write their own `combatant.system` (ADR-0008), and exposes
+the transitions; players reach them through queries; the tracker only renders it.
 
 Start-of-turn conditions and looming goals hang off the Combat lifecycle callbacks, which Foundry runs once on one GM.
 
@@ -81,7 +78,8 @@ Start-of-turn conditions and looming goals hang off the Combat lifecycle callbac
 - Stored data is declared only in `src/data/*.mjs`. Field names are kept from the legacy system (ADR-0002) and old
   shapes are repaired in `migrateData`.
 - Derived values are getters on the model (`isDefeated`, `progressPercent`, `gainTable`), never stored.
-- Combat-time state lives in `Combatant.system` and `Combat.system`, not in flags or initiative.
+- Combat-time state lives in `Combat.system`, not in flags or initiative. Core creates combats and combatants without a
+  type (`base`): register our models for `base` too.
 - Chat cards are ChatMessage sub-types with a schema (ADR-0007). Target size: under 2 kB per message.
 
 ## 5. User interface

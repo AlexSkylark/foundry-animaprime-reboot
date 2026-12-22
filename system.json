@@ -1,5 +1,5 @@
 {
-  "id": "animaprime",
+  "id": "animaprime-reboot",
   "title": "Anima Prime: REBOOT",
   "description": "Unofficial Foundry VTT system for Anima Prime: REBOOT, a virtual-tabletop-first hack of Anima Prime: Resurgence.",
   "version": "0.0.0",
@@ -55,14 +55,14 @@
       "name": "basic-actions",
       "label": "Basic Actions",
       "path": "packs/basic-actions",
-      "system": "animaprime",
+      "system": "animaprime-reboot",
       "type": "Item"
     },
     {
       "name": "basic-vehicle-actions",
       "label": "Basic Vehicle Actions",
       "path": "packs/basic-vehicle-actions",
-      "system": "animaprime",
+      "system": "animaprime-reboot",
       "type": "Item"
     }
   ],

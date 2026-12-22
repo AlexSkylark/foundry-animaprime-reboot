@@ -1,23 +1,28 @@
-# 0002 — Keep the package id `animaprime` and legacy field names
+# 0002 — New package id `animaprime-reboot`, legacy field names kept
 
-Status: **proposed — confirm with the owner before the first public release**
+Status: **accepted** — decided by the owner, 2026-12-22. Replaces the founding session's proposal to keep the id
+`animaprime`.
 
 ## Context
-A Foundry world is bound to its system's id. Worlds created with the legacy system (there are playtest worlds) can only
-be opened by a system whose id is `animaprime`. The repository is called `animaprime-reboot`, and an earlier abandoned
-attempt used that as the id.
+A Foundry world is bound to its system's id, and modules declare the systems they support by id. Keeping `animaprime`
+would have let legacy worlds open directly in the new system. It would also have made the two systems indistinguishable
+to modules: one written for the original Anima Prime system would be offered for the reboot, whose code it does not
+match. The owner prefers to avoid that conflict.
 
 ## Decision
-Keep `id: "animaprime"`. Keep stored field names (`actionDice`, `health.value` = wounds taken, …) and repair old shapes
-in `migrateData`, so existing actors and items load unchanged. The id appears in code only as `SYSTEM_ID`
-(`src/config/constants.mjs`), in `system.json`, and in template/asset paths built from it.
+The package id is `animaprime-reboot`. In code it appears only as `SYSTEM_ID` (`src/config/constants.mjs`) and in
+`system.json`; template paths, asset paths, setting scopes and query names are built from it.
+
+Stored field names stay as in the legacy system (`actionDice`, `health.value` = wounds taken, …), and `migrateData`
+repairs old shapes: converted legacy documents go through the same models.
+
+Internal names that are not the package id keep the shorter form: `animaprime.mjs`, `animaprime.css`, the `animaprime`
+CSS class and layers, the `ANIMAPRIME.*` localization root.
 
 ## Consequences
-- Existing worlds and compendia carry over.
-- The legacy and new systems cannot be installed side by side in one Foundry data folder; `npm run link` refuses to
-  overwrite a real `systems/animaprime` folder.
+- The legacy and new systems can be installed side by side.
+- A legacy world does not open in the new system by itself. It needs a conversion step, always run on a copy, that
+  rebinds the world to the new id and rewrites references to the old one (compendium links, flags, asset paths).
+  WP-003 lists those references; WP-053 builds and rehearses the conversion. The method is not chosen or tested yet.
 - Some names stay historically odd (`actionDice` is Focus). The UI uses the right words; the data keeps the old key.
-
-## If the owner prefers a clean break
-Change `id` in `system.json`, `SYSTEM_ID`, and the `system` of each pack; legacy worlds then need an export/import tool.
-Cheap now, expensive after release.
+- Changing the id again after a public release would strand every world created with it.

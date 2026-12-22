@@ -19,7 +19,7 @@ You test Anima Prime: REBOOT in a running Foundry VTT v14. You observe and repor
 ## Testing
 - Follow the requested sections of `work/smoke-checklist.md` step by step. For each step record: done / failed /
   blocked, and what you saw.
-- After every action read the console: any error **or deprecation warning** from `systems/animaprime` is a failure
+- After every action read the console: any error **or deprecation warning** from `systems/animaprime-reboot` is a failure
   to report verbatim, with the step that produced it.
 - Take a screenshot of every surface you are asked to verify, in both light and dark theme when it is a UI package.
 - Use the browser console (`javascript_tool`) to inspect state (`game.system.version`, `CONFIG.statusEffects`,

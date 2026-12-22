@@ -4,7 +4,7 @@ Manual checks run in a real Foundry v14 by `qa-tester` (or by the owner). Unit t
 only a running Foundry can show. Owned by `lead-quality`; every package that adds a user-visible behaviour adds or
 updates steps here, and WP-050 completes it for release.
 
-**For every step** record: done / failed / blocked, what was seen, and any console message from `systems/animaprime`
+**For every step** record: done / failed / blocked, what was seen, and any console message from `systems/animaprime-reboot`
 (errors **and** deprecation warnings count as failures). Never record a step you did not execute.
 
 **Environment to note in every report:** Foundry build, browser, world name, `game.system.version`, modules enabled
@@ -22,19 +22,19 @@ with no modules → log in as GM, console open.
 
 | # | Step | Expect |
 |---|---|---|
-| A1 | Load the world | No error or warning mentioning `animaprime`. `game.system.id === "animaprime"`, `game.system.version` equals `package.json` version |
+| A1 | Load the world | No error or warning mentioning `animaprime`. `game.system.id === "animaprime-reboot"`, `game.system.version` equals `package.json` version |
 | A2 | `Object.keys(CONFIG.Actor.dataModels)` and `Object.keys(CONFIG.Item.dataModels)` in the console | 5 actor types, 9 item types, as in `system.json` |
 | A3 | Create an actor of each type from the sidebar | Type names localized; each opens the placeholder sheet without error |
 | A4 | For each: `actor.system.toObject()` | Defaults as in `src/data/actor-models.mjs` (units: defense 5, health 0 of 2 …) |
 | A5 | Create an item of each type | Default icon per type; opens; `item.system.toObject()` matches `src/data/item-models.mjs` |
 | A6 | Open both compendia; open every entry (7 + 6) | All open; names, icons, `system` fields present; no validation warnings |
 | A7 | Drag *Basic Maneuver* from the compendium onto a character | Item appears on the actor; `system.gain.r1…r6` are numbers |
-| A8 | Place a character token; open the Token HUD status palette | 14 system conditions + defeated, with icons and English names |
+| A8 | Place a character token; open the Token HUD status palette | 14 system conditions + core's *Dead* and *Unconscious*, with icons and English names |
 | A9 | Toggle *Poisoned* on, then off | `actor.statuses.has("poisoned")` true then false; icon on the token |
 | A10 | Token configuration → resource bar | `health` is offered as a bar attribute |
 | A11 | Switch the client language to Português (Brasil), reload | Actor/item type names and conditions in Portuguese; no raw `ANIMAPRIME.*` keys visible |
 | A12 | Switch core theme light ↔ dark with a placeholder sheet open | Sheet readable in both |
-| A13 | Edit `styles/placeholder.css` while `npm run dev` runs | Change appears without a full reload (hot reload) — or note that it does not |
+| A13 | Edit `styles/placeholder.css` while `npm run dev` runs | Change appears without a full reload. Needs the server option **hotReload** on (Foundry's application configuration, off by default); without it the step is blocked |
 | A14 | Log in as a player (second browser profile) owning one character | Loads clean; can open the owned sheet; cannot open an unowned adversity |
 
 ## B. Actions, as GM and as a player  (WP-014, 018, 019)

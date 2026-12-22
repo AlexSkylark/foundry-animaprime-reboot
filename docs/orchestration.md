@@ -113,7 +113,7 @@ Foundry behaviour asserted by an agent that cannot run Foundry.
 |---|---|
 | A game rule, or any item in rules-spec.md §10 | **Owner.** Bring the question with the legacy behaviour and a recommendation. |
 | Visual identity; anything the proofs do not cover | **Owner**, via `lead-interface`'s gap list |
-| Package id / world compatibility (ADR-0002); script language (ADR-0005) | **Owner** — both are `proposed` |
+| Script language (ADR-0005) | **Owner** — still `proposed`. The package id (ADR-0002) is decided: `animaprime-reboot` |
 | Publishing: pushing, creating a remote or release, anything public | **Owner**, each time |
 | Dropping or changing a legacy feature | **Owner** |
 | Architecture, an ADR, raising a budget, adding a dependency | **You**, recorded as an ADR; tell the owner if it affects what they will see |
@@ -134,7 +134,7 @@ Run the skeleton in Foundry v14, resolve every ◐/✘ in foundry-migration.md �
 real legacy world. This phase needs the owner (§8) — start those conversations in your first session.
 
 **Gate G1:** the system loads in 14.371 with a clean console; conditions, compendia, placeholder sheets and data
-models behave; foundry-migration.md §6 has no open ✘ that a planned package depends on; ADR-0002 is accepted or changed.
+models behave; foundry-migration.md §6 has no open ✘ that a planned package depends on; ADR-0002 is accepted (done 2026-12-22).
 
 ### Phase 2 — Engine  (WP-010 … 019)
 *Every rule and every state change, with no real UI.*
@@ -174,8 +174,8 @@ G2 + G3 ──▶ Phase 4
 ## 7. Git
 
 - The founding session made one initial commit on `main`. There is no remote.
-- **You have no standing permission to commit or push.** In your first session ask the owner whether you may commit
-  each accepted package on your own; until they say yes, ask each time. Pushing and creating a remote are always asked.
+- **You may commit each accepted package without asking** (owner, 2026-12-22). Pushing and creating a remote are
+  always asked.
 - One branch per package (`wp/010-strike-rules`), merged to `main` when accepted. Commit message: `WP-010: <outcome>`.
 - Never commit `dist/`, `node_modules/`, `foundry.config.json`. Never edit `reference/`.
 - Workers run in the same working tree. Parallel workers must have disjoint file lists; if that is impossible, run
@@ -190,9 +190,9 @@ Raise these early; each unblocks packages. Ask in Portuguese, one topic per mess
 | O1 | **A Foundry v14 to test in.** No installation was found on this machine at the default locations, yet the compendia were last saved by v13.346 — so they run it somewhere. Ask where (path of the install and of the user-data folder, or a URL), whether a v14 licence/install exists, and for a throwaway world. | WP-001, every in-Foundry check | Engine rules (010, 011) and all unit-tested work |
 | O2 | **A copy of a legacy world** (the folder under `Data/worlds/`). | WP-003, WP-012, WP-053 | — |
 | O3 | **The visual proofs.** The owner said they come after the project starts. Ask for image files in a folder of the repo (suggest `docs/proofs/`), and what each one represents. | WP-030 and all styling | UI structure with provisional tokens |
-| O4 | **Keep the id `animaprime`** (old worlds keep working; cannot coexist with the old system) or make a clean break? ADR-0002 recommends keeping it. | First release; cheap to change only before it | Proceed as if kept |
+| O4 | ~~Package id.~~ Answered 2026-12-22: clean break, `animaprime-reboot` (ADR-0002). | — | — |
 | O5 | **Action scripts**: replace free-form JavaScript with the declarative format of ADR-0005 (recommended: closes a real privilege escalation), or keep JavaScript for GM-authored items only? | WP-018 | Scripted actions show text, do not auto-apply |
-| O6 | **Rule questions Q1–Q13** in rules-spec.md §10. Not urgent as a block; needed before the corresponding rule is considered final. Bring them in small groups with the legacy behaviour described in play terms. | Final form of WP-010, 014 | Port legacy behaviour, pinned by tests |
+| O6 | **Rule questions Q1–Q24** in rules-spec.md §10. Not urgent as a block; needed before the corresponding rule is considered final. Bring them in small groups with the legacy behaviour described in play terms. | Final form of WP-010, 014 | Port legacy behaviour, pinned by tests |
 | O7 | **Icon licence.** The 18 condition icons carried over look like game-icons.net (CC BY 3.0, attribution required). Confirm the source so the credit can be added to the README. | Release | — |
 | O8 | **Hosting**: a new GitHub repository for the reboot, or continue in the existing `foundryvtt-animaprime` one? Determines manifest and download URLs. | WP-052 | — |
 | O9 | **Permission to commit** accepted packages without asking each time (§7). | Your own efficiency | Ask each time |

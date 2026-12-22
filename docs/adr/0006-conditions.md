@@ -11,8 +11,8 @@ in v14 (changes relocated, modes renamed, phases added) and the exact shape is s
 - Each condition is a status id registered in `CONFIG.statusEffects` and toggled with `Actor#toggleStatusEffect`.
 - Rule functions receive plain booleans (`{ quickened, dazed, … }`) read from `actor.statuses` by the caller.
 - *Shielded* is applied the same way: effective defense is computed where a strike is resolved, not by an effect change.
-- Durations ("until end of combat", "until next maneuver") use v14 effect expiry events once verified (V3); until then
-  the Combat document removes them explicitly.
+- Durations ("until end of combat", "until next maneuver") use v14 effect expiry events (V3, observed). `CONFIG.ActiveEffect.expiryAction` must be
+  `"delete"`: with the default, a condition that expired once cannot be applied again.
 
 ## Consequences
 - No dependency on Active Effect change semantics; rules stay pure and testable.

@@ -1,6 +1,6 @@
 # 0007 — Chat cards are ChatMessage sub-types holding ids and outcomes
 
-Status: accepted (2026-12-22); registration mechanics to verify (foundry-migration.md V5)
+Status: accepted (2026-12-22); registration confirmed in 14.371 (V5). Amended by [0008](0008-gm-rolls-and-owns-the-record.md): the GM client creates the message
 
 ## Context
 Legacy roll messages embedded snapshots of the item, its owner and every target in `flags`, plus pre-rendered HTML

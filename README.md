@@ -7,7 +7,7 @@ This repository is a ground-up rewrite of the earlier Foundry v11 system (`found
 APIs, a much smaller footprint, and a new visual identity.
 
 > **Status: pre-alpha.** The foundation is in place (tooling, data models, first rules, compendia, documentation); the
-> game is not playable yet and this code has not yet been run inside Foundry. See [work/BOARD.md](work/BOARD.md).
+> system loads in Foundry 14.371, but the game is not playable yet. See [work/BOARD.md](work/BOARD.md).
 
 ## Development
 
@@ -20,7 +20,7 @@ npm run dev          # rebuild dist/ on change
 ```
 
 To load the build in Foundry, copy `foundry.config.example.json` to `foundry.config.json`, set `dataPath` to your
-Foundry user-data folder, and run `npm run link` once: it links `dist/` as `Data/systems/animaprime`.
+Foundry user-data folder, and run `npm run link` once: it links `dist/` as `Data/systems/animaprime-reboot`.
 
 | Path | Contents |
 |---|---|

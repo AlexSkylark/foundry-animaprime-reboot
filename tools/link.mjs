@@ -1,7 +1,7 @@
 /**
  * Links ./dist into a Foundry user-data folder so Foundry loads the dev build:
  *
- *   <dataPath>/Data/systems/animaprime  ->  ./dist
+ *   <dataPath>/Data/systems/animaprime-reboot  ->  ./dist
  *
  * The user-data folder comes from FOUNDRY_DATA_PATH or from ./foundry.config.json
  * ({ "dataPath": "C:/Users/me/AppData/Local/FoundryVTT" }, gitignored).

@@ -113,7 +113,7 @@ async function buildOnce() {
     try {
       await compilePacks({ root: ROOT, dist: DIST });
     } catch (err) {
-      if (err.code !== "LEVEL_LOCKED" && err.cause?.code !== "LEVEL_LOCKED") throw err;
+      if (err.code !== "PACK_LOCKED") throw err;
       console.warn("! packs not rebuilt: the compendium databases are locked (is Foundry running a world?)");
     }
   }

@@ -5,7 +5,7 @@ changes state. Details of each package: [ROADMAP.md](ROADMAP.md); briefs and res
 
 States: `ready` (can start now) · `blocked` (says on what) · `in progress` · `in gate` · `done`
 
-_Last updated: 2026-12-22 — first orchestrator session: WP-001, 003, 010 and 011 opened. No result from inside Foundry yet._
+_Last updated: 2026-12-22 — first orchestrator session: WP-001, 003, 010 and 011 opened. WP-001, 003 and 010 done; the system has loaded in Foundry 14.371._
 
 ## Waiting on the owner
 
@@ -16,7 +16,7 @@ _Last updated: 2026-12-22 — first orchestrator session: WP-001, 003, 010 and 0
 | O3 | Visual proofs | yes | 2026-12-22: still to come |
 | O4 | Keep id `animaprime`? (ADR-0002) | yes | 2026-12-22: no. New id `animaprime-reboot`; legacy worlds need a converter (WP-053) |
 | O5 | Script language (ADR-0005) | yes | |
-| O6 | Rule questions Q1–Q23 | yes | 2026-12-22: Q13–Q16 answered. Q18–Q22 brought, no answer yet. The rest not asked |
+| O6 | Rule questions Q1–Q24 | yes | 2026-12-22: Q13–Q16 and Q24 answered. Q18–Q22 brought, no answer yet. The rest not asked |
 | O7 | Icon source / licence | no | |
 | O8 | Hosting for releases | no | |
 | O10 | Six conversion questions from WP-003 (end of its Result) | no | needed by WP-053; question 3 by WP-018 |
@@ -26,7 +26,7 @@ _Last updated: 2026-12-22 — first orchestrator session: WP-001, 003, 010 and 0
 
 | WP | Title | Lead | State | Notes |
 |---|---|---|---|---|
-| 001 | Boot and API verification in v14 | quality | in progress | [WP-001](packages/WP-001-boot-and-api-verification.md) |
+| 001 | Boot and API verification in v14 | quality | done | [WP-001](packages/WP-001-boot-and-api-verification.md) |
 | 002 | Owner decisions, round 1 | orchestrator | in progress | O4 and O9 answered; O5, O6, O7, O8 open |
 | 003 | Legacy world survey | engine | done | [WP-003](packages/WP-003-legacy-world-survey.md) |
 
@@ -36,23 +36,23 @@ _Last updated: 2026-12-22 — first orchestrator session: WP-001, 003, 010 and 0
 |---|---|---|---|---|
 | 010 | Strike and achievement rules | engine | done | [WP-010](packages/WP-010-strike-and-achievement-rules.md) |
 | 011 | Turn-order state machine | engine | in gate | [WP-011](packages/WP-011-turn-order.md) |
-| 012 | Data hardening, compendium normalisation | engine | blocked: 001 | |
-| 013 | Query layer | engine | blocked: 001 | |
+| 012 | Data hardening, compendium normalisation | engine | ready | |
+| 013 | Query layer | engine | ready | |
 | 014 | Action pipeline, reroll, commit | engine | blocked: 011, 013, 015, 021 | |
-| 015 | Chat message sub-types | engine | blocked: 001 | |
+| 015 | Chat message sub-types | engine | ready | |
 | 016 | Combat and Combatant documents | engine | blocked: 011, 013 | |
 | 017 | Actor and token lifecycle | engine | blocked: 012 | |
 | 018 | Action scripts v2 | engine | blocked: O5, 014 | |
 | 019 | Boosts and condition effects | engine | blocked: 014, 016 | |
 | 020 | Apply the owner's turn-order decisions | engine | blocked: O6 (Q18–Q22) | The legacy turn order can lock a fight |
-| 021 | Apply the owner's strike decisions | engine | blocked: O6 (general form of Q13) | Q13–Q16 answered; one confirmation pending |
+| 021 | Apply the owner's strike decisions | engine | in progress | [WP-021](packages/WP-021-owner-strike-decisions.md) |
 
 ## Phase 3 — Interface
 
 | WP | Title | Lead | State | Notes |
 |---|---|---|---|---|
 | 030 | Design system from proofs | interface | blocked: O3 | |
-| 031 | Shared components | interface | blocked: 001 | Structure with provisional tokens |
+| 031 | Shared components | interface | ready | Structure with provisional tokens |
 | 032 | Character sheet | interface | blocked: 031, 014 | |
 | 033 | Adversity, ally, vehicle sheets | interface | blocked: 031 | |
 | 034 | Goal sheet | interface | blocked: 031 | |
@@ -78,7 +78,7 @@ _Last updated: 2026-12-22 — first orchestrator session: WP-001, 003, 010 and 0
 
 | Gate | Condition (orchestration.md §6) | State |
 |---|---|---|
-| G1 | Loads clean in 14.371; open API questions settled; ADR-0002 decided (done) | open |
+| G1 | Loads clean in 14.371; open API questions settled; ADR-0002 decided | closed 2026-12-22; V8 (hot reload) and V12 (legacy world, WP-053) stay open, nothing planned depends on them |
 | G2 | Every action type and a full round playable; rules fully tested | open |
 | G3 | Every surface replaced and approved; both languages; budgets | open |
 | G4 | Installable release; legacy world upgrades; owner played a session | open |
@@ -89,7 +89,9 @@ _Add here anything a gate or a lead reports that is not yet a package._
 
 - `npm install` prints a warning that install scripts of `esbuild` and `classic-level` were not run (npm 11 default).
   Both work from prebuilt binaries; no action taken.
-- WP-003 proposed text for `docs/foundry-migration.md` (cleaning in 14.371 `common`; flags must be objects). Apply once WP-001
-  releases that file.
+- One `npm run build` at a time: two builds share `dist/.packs-build` (WP-001).
+- Hot reload is off in the owner's Foundry; turning it on closes V8 and smoke step A13. Optional.
+- Local builds have no manifest URL, so the server logs `Failed to parse URL from undefined` when a GM joins: WP-052.
+- Owner to know: hidden enemy numbers can be kept out of the page, not out of the browser console (ADR-0008).
 - Markdown, JSON and Handlebars files are not covered by Prettier (`format` only targets `.mjs` and `.css`).
 - `.github/workflows/*.yml` are drafts that have never run (no remote exists yet) — WP-052.

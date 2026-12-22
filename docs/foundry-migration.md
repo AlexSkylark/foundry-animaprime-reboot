@@ -10,13 +10,15 @@ not started. Server needs Node.js 24.22.3+ (LTS) or 26.13.1+.
 
 | Mark | Meaning |
 |---|---|
+| ✔ obs | **Observed in 14.371** by WP-001 (2026-12-22): run in the test world, not only read |
 | ✔ API | Read in the v14 API reference (`foundryvtt.com/api/`, footer "14.371 Stable") |
 | ✔ R13.x / R14.x | Stated in that build's release notes (`foundryvtt.com/releases/<build>`) |
 | ◐ | Known from earlier versions or secondary sources; **not** confirmed against v14 in this research |
 | ✘ | Sources conflict or the detail could not be found — settle it in a running v14 before relying on it |
 
-Nothing here was executed: Foundry was not available where this was written. **WP-001 exists to run the skeleton in
-v14 and resolve every ◐ and ✘ in §6.** When you confirm or refute an item, edit this file.
+The first version of this file was written without a running Foundry. WP-001 then ran the skeleton in 14.371; §6 holds the
+results, and rows marked ✔ obs were seen working. Every other mark is still documentation only. When you confirm or
+refute an item, edit this file.
 
 Reference entry points: API <https://foundryvtt.com/api/> · release notes <https://foundryvtt.com/releases/> ·
 v14 breaking-changes board <https://github.com/orgs/foundryvtt/projects/67/views/8>.
@@ -43,18 +45,18 @@ Legacy column cites where the usage lives under `reference/legacy-v11/src/`.
 
 | Legacy | v14 | Mark |
 |---|---|---|
-| `template.json` | `documentTypes` in `system.json` + `TypeDataModel` classes in `CONFIG.Actor.dataModels` / `CONFIG.Item.dataModels` | ✔ R14.352, ✔ API |
-| `gridDistance`, `gridUnits` | `grid: { distance, units }` | ◐ |
+| `template.json` | `documentTypes` in `system.json` + `TypeDataModel` classes in `CONFIG.Actor.dataModels` / `CONFIG.Item.dataModels` | ✔ obs |
+| `gridDistance`, `gridUnits` | `grid: { distance, units }` | ✔ obs |
 | `compatibility.minimum: "0.10.0"` | `{ minimum: "14", verified: "14.371" }` | ✔ API |
 | `relationships.requires: _CodeMirror` | none — `<code-mirror>` is core | ✔ R13.332, ✔ API |
-| `ColorPicker.register(...)` (undeclared module) | `game.settings.register` with a `ColorField`; `<color-picker>` element | ◐ |
-| `"socket": true` + `game.socket.emit("system.animaprime")` | `CONFIG.queries` + `User#query` (see §3.1) | ✔ R13.335, ✔ API |
-| `Actors.registerSheet(...)`, `Items.unregisterSheet("core", ItemSheet)` | `foundry.documents.collections.Actors.registerSheet(scope, SheetClass, { types, makeDefault, label })`. Core no longer registers default sheets, so there is nothing to unregister. | ✔ API, ✔ R13.341 |
+| `ColorPicker.register(...)` (undeclared module) | `game.settings.register` with `type: new ColorField(...)`: the settings window renders a `<color-picker>`; the value read back is a `Color` (`.css` gives `#rrggbb`) | ✔ obs |
+| `"socket": true` + `game.socket.emit("system.animaprime")` | `CONFIG.queries` + `User#query` (see §3.1) | ✔ obs |
+| `Actors.registerSheet(...)`, `Items.unregisterSheet("core", ItemSheet)` | `foundry.documents.collections.Actors.registerSheet(scope, SheetClass, { types, makeDefault, label })`. Core no longer registers default sheets, so there is nothing to unregister. | ✔ obs |
 | `loadTemplates([...])`, `renderTemplate(path, data)` | `foundry.applications.handlebars.loadTemplates` / `renderTemplate`. Parts declared in `PARTS` are loaded automatically. | ✔ API |
 | `mergeObject`, `duplicate` | `foundry.utils.mergeObject`, `foundry.utils.deepClone` | ◐ |
-| `CONFIG.statusEffects = [{ id, label, icon, changes }]` | A **record** keyed by id: `{ [id]: { id, name, img } }`. Arrays still accepted. | ✔ R14.352 (shape) · ◐ (`name`/`img`) |
+| `CONFIG.statusEffects = [{ id, label, icon, changes }]` | Assign a record `{ [id]: { id, name, img } }` or an array. Core copies either into one array that is **also** indexed by id, so `CONFIG.statusEffects.poisoned` works and `Array.isArray` is true. Optional per entry: `order`, `hud`, `duration`. | ✔ obs (record, `name`, `img`, `duration`) |
 | Handlebars helpers `eq ne lt gt lte gte and or not` registered by the system | Core provides exactly these (`eq` is strict `===`), plus `ifThen`, `checked`, `selectOptions`, `formGroup`, `formInput`, `numberInput`, `concat`, `localize`. **Register none of them.** | ✔ API |
-| `flags.hotReload` in the manifest | Still the mechanism for CSS/HBS/JSON hot reload | ◐ |
+| `flags.hotReload` in the manifest | Still the mechanism for CSS/HBS/JSON hot reload, but only when the **server** option `hotReload` is on (default off; Foundry's application configuration) | not observed, see V8 |
 
 ### 2.2 Applications
 
@@ -62,10 +64,10 @@ Legacy column cites where the usage lives under `reference/legacy-v11/src/`.
 |---|---|---|
 | `class X extends ActorSheet` / `ItemSheet` | `HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2 \| ItemSheetV2)` | ✔ API |
 | `static get defaultOptions()` | `static DEFAULT_OPTIONS = { classes, position, window: { title, icon, resizable, controls }, actions, form: { handler, submitOnChange, closeOnSubmit } }` (merged up the class chain) | ✔ API |
-| `get template()` | `static PARTS = { name: { template, scrollable, classes } }`; re-render one with `render({ parts: ["name"] })` | ✔ API (PARTS) · ◐ (`parts` option) |
+| `get template()` | `static PARTS = { name: { template, scrollable, classes } }`; re-render one with `render({ parts: ["name"] })` (the other parts keep their DOM nodes) | ✔ obs |
 | `getData()` | `async _prepareContext(options)`; per part `_preparePartContext(partId, context, options)` | ✔ API |
 | `activateListeners(html)` + jQuery | `actions: { name: handler }` + `data-action="name"` in the template; handler is `(event, target)` with `this` = the app. Non-click listeners in `_onRender(context, options)` on `this.element`. | ✔ API |
-| `tabs: [{ navSelector, contentSelector, initial }]` | `static TABS`, `tabGroups`, `changeTab(tab, group)` | ✔ API (names) · ◐ (config shape) |
+| `tabs: [{ navSelector, contentSelector, initial }]` | `static TABS = { group: { tabs: [{ id, icon, label }], initial, labelPrefix } }`, `tabGroups`, `changeTab(tab, group)`; details in V6 | ✔ obs |
 | `this.object`, `this.actor` | `this.document`, `this.actor`, `this.token`, `this.isEditable` | ✔ API |
 | `_updateObject`, `data-dtype` | `form.handler`; types come from the data model, so `data-dtype` is meaningless | ✔ API |
 | `data-edit="img"` | `data-action="editImage"` (built into DocumentSheetV2) | ✔ API |
@@ -78,7 +80,7 @@ Legacy column cites where the usage lives under `reference/legacy-v11/src/`.
 | `Hooks.on("renderActorSheet", (sheet, html) => sheet.setPosition(...))` | Set position in the class; render hooks are `render<ClassName>(app, element: HTMLElement, context, options)` | ✔ API |
 | Inline `<script>` in templates | Not possible and not wanted; behaviour lives in the application class | — |
 | jQuery (`html.find`, `$(...)`) | DOM API. jQuery is deprecated in core with no stated removal version. | ✔ R13.341 |
-| Window chrome styled by overriding core selectors | System CSS is in its own cascade layer; core themes are `.theme-dark` / `.theme-light` on the app root; opt elements in with `.themed`. Style through custom properties. | ✔ R13.332–13.333 |
+| Window chrome styled by overriding core selectors | System CSS is in its own cascade layer; core themes are `.theme-dark` / `.theme-light` on **`body`** (✔ obs; the app root had no theme class with the default settings); opt elements in with `.themed`. Style through custom properties. | ✔ R13.332–13.333 |
 | — | Any ApplicationV2 can be popped out into its own browser window (`detachWindow`). Do not assume `document` is the app's document — use `this.element.ownerDocument`. | ✔ R14.349, ✔ API |
 
 ### 2.3 Documents and data
@@ -88,14 +90,14 @@ Legacy column cites where the usage lives under `reference/legacy-v11/src/`.
 | `this._source.img = x; await this.updateSource()` in `_preCreate` | `this.updateSource({ img })` | ◐ |
 | `actor.update({ system: wholeObject })` | Update only changed paths: `actor.update({ "system.threatDice": n })`; batch across documents with `Actor.updateDocuments([...])` | ◐ |
 | `actor.temporaryEffects.filter(e => e.name == x)` | `actor.statuses.has(id)` | ✔ API |
-| `token.object.toggleEffect(cfg, false)`, `tokenDoc.toggleActiveEffect(cfg, { active })` | `actor.toggleStatusEffect(statusId, { active, overlay })` | ✔ API (new) · ◐ (old ones gone) |
-| Active Effect `changes: [{ key, mode: 2, value }]` | Changes are `{ key, type, value, phase, priority }`; `mode` became a string `type`; `value` is JSON-parsed | ✔ R14.352, ✔ API |
-| ″ location of `changes` | Release notes: moved to `effect.system.changes`. API type `ActiveEffectData` still lists a top-level `changes`. | ✘ |
-| Deleting temporary effects by hand at combat end | Effects can carry a duration with an **expiry event** (start/end of combat, round or turn); `ActiveEffect.registry` expires them | ✔ R14.353 |
+| `token.object.toggleEffect(cfg, false)`, `tokenDoc.toggleActiveEffect(cfg, { active })` | `actor.toggleStatusEffect(statusId, { active, overlay })`. Beware expired effects, see §3.4 | ✔ obs (new) · ◐ (old ones gone) |
+| Active Effect `changes: [{ key, mode: 2, value }]` | Changes are `{ key, type, value, phase, priority }`; `mode` became a string `type`; `value` is JSON-parsed | ✔ obs (`key`, `type`, `value`, `phase`) |
+| ″ location of `changes` | Stored in `effect.system.changes`. `effect.changes` still reads them; a top-level `changes` with a numeric `mode` is converted on creation, without a warning. | ✔ obs |
+| Deleting temporary effects by hand at combat end | Effects can carry a duration with an **expiry event** (start/end of combat, round or turn); `ActiveEffect.registry` expires them (§3.4) | ✔ obs |
 | `actor.getActiveTokens()[0]` to find "the" token | Carry the token's UUID through the workflow; resolve with `fromUuid` | — |
-| `game.user.targets`, `game.user.updateTokenTargets([])` | `game.user.targets` is still a `Set<Token>`. Clearing: `token.setTarget(false, { releaseOthers })` per token | ✔ API · ✘ (bulk clear: `canvas.tokens.setTargets`?) |
-| `Combatant` state smuggled through `initiative` | `Combatant` has `type` and `system`: give it a `TypeDataModel`. Owners may update `system` on their own combatants. | ✔ API, ✔ R13.334 |
-| `combat.update({ "flags.actionBoost": … })` | `Combat` has `system` too: model it | ✔ API (field exists) |
+| `game.user.targets`, `game.user.updateTokenTargets([])` | `game.user.targets` is still a `Set<Token>`. Clear all: `canvas.tokens.setTargets([])`; set many: `setTargets(ids, { mode: "replace" \| "acquire" \| "release" })`. `user.updateTokenTargets` is gone. | ✔ obs |
+| `Combatant` state smuggled through `initiative` | `Combatant` has `type` and `system`: give it a `TypeDataModel`. Owners may update `system` on their own combatants, **so turn state stored there is player-writable** (§3.2). | ✔ obs |
+| `combat.update({ "flags.actionBoost": … })` | `Combat` has `system` too: model it. Players cannot write it, but they **can** write `round` and `turn` (§3.2). | ✔ obs |
 | `Combat#startCombat/nextRound/endCombat` overrides | Same methods exist. Prefer the lifecycle callbacks, which run **once, on one designated GM client**: `_onStartTurn(combatant, context)`, `_onEndTurn`, `_onStartRound(context)`, `_onEndRound`, `_onEnter`, `_onExit` | ✔ API |
 | `combat.setInitiative(id, value)`, custom sort | `setInitiative` exists; ordering via `_sortCombatants(a, b)` | ✔ API |
 | — | Hooks `combatStart`, `combatTurn`, `combatRound` (initiating client, before the update); `combatTurnChange(combat, prior, current)` (all clients, after) | ✔ API |
@@ -109,43 +111,73 @@ Legacy column cites where the usage lives under `reference/legacy-v11/src/`.
 |---|---|---|
 | `ChatMessage.create({ user: game.user._id, … })` | `author` (defaults to the current user — omit it) | ✔ API (field) |
 | `message.type == 5` | `message.isRoll`; presentation is `style` (`CONST.CHAT_MESSAGE_STYLES`); `type` is now the document **sub-type** | ✔ API (`isRoll`, `style`, `type`) · ◐ (constants) |
-| Everything in `message.flags` | `ChatMessage` has `type` + `system`: register sub-types with data models in `CONFIG.ChatMessage.dataModels` and declare them under `documentTypes.ChatMessage` | ✔ API (fields) · ◐ (registration) |
-| `Hooks.on("renderChatMessage", (msg, [html]) => …)` | `renderChatMessageHTML(message, html: HTMLElement, context)`; or override `ChatMessage#renderHTML()` in the document class | ✔ API |
+| Everything in `message.flags` | `ChatMessage` has `type` + `system`: register sub-types with data models in `CONFIG.ChatMessage.dataModels` and declare them under `documentTypes.ChatMessage` | ✔ obs |
+| `Hooks.on("renderChatMessage", (msg, [html]) => …)` | `renderChatMessageHTML(message, html: HTMLElement, context)`; or override `ChatMessage#renderHTML()` in the document class | ✔ obs (override) · ✔ API (hook) |
 | `roll.evaluate({ async: true })` | `await roll.evaluate()`; `evaluateSync()` exists | ✔ API |
 | `roll.render({ template, flavor })` abused to pass data | Render the card from `message.system` in `renderHTML`; keep `rolls` for Dice So Nice and totals | — |
 | `roll.toMessage(data)` with roll modes | `toMessage(data, { messageMode, create })`; roll modes → message visibility modes | ✔ API, ✔ R14.355 |
 | Counting 3+ by hand | Dice modifier `cs`, e.g. `6d6cs>2`. Die results expose per-die data. Our rules take plain faces, so either works. | ✔ API (`cs>`) · ◐ (result shape) |
-| `game.dice3d.waitFor3DAnimationByMessageID` | Dice So Nice API — check its v14 release | ◐ |
+| `game.dice3d.waitFor3DAnimationByMessageID` | Same method; module 6.4.6 lists 14.371 as verified (V13) | read in public sources, not run |
 | Rich text via TinyMCE | ProseMirror only (`<prose-mirror>`); TinyMCE removed | ✔ R14.354 |
 
 ## 3. Core facilities that replace legacy machinery
 
-### 3.1 Queries: the GM-authority channel ✔ R13.335, ✔ API
+### 3.1 Queries: the GM-authority channel ✔ obs
 
 `await user.query(queryName, queryData, { timeout })` runs a handler registered in `CONFIG.queries[queryName]` on that
-user's client and resolves with its JSON-serialisable return value. `game.users.activeGM` picks the GM (◐ exact
-accessor; `User#isActiveGM` ✔). `User.queryMany` fans out (✔ R14.352). The handler also receives the sender (✔ R14.352;
-◐ exact signature).
+user's client and resolves with its JSON-serialisable return value. `game.users.activeGM` is the GM to ask.
+`User.queryMany` fans out (✔ R14.352, not run). Observed between a player and a GM client:
+
+- Handler signature: `async (queryData, { user, timeout }) => result`. `user` is the sending `User` document.
+- The name must also be registered on the **sender**, or `query` throws `User query '…' is not registered`.
+- An error thrown in the handler rejects the sender's promise with the same message.
+- `timeout` rejects with `operation has timed out`. Nothing cancels the handler on the GM (read in the client source, not
+  observed), so it may still apply its changes: a retry must be harmless. Without `timeout`, a 1.5 s handler was
+  awaited normally.
+- A user may query themself, so a GM can use the same path as a player.
+- The sender needs the `QUERY_USER` permission; the Player role has it by default and the GM can take it away.
 
 This replaces the socket protocol, the `turnTakable` lock, the "Updating…" curtain and the `createChatMessage`
 appliers (D1, D5): the player awaits one call, the GM client validates and applies, the promise resolves when it is done.
 
-### 3.2 Combatant and Combat data models ✔ API
+### 3.2 Combatant and Combat data models ✔ obs
 
 Turn state becomes explicit data (`combatant.system.turnState: "waiting" | "acted" | "idle"`, `system.actedOrder`)
 instead of magic initiative ranges; boost and reroll bookkeeping becomes `combat.system`. `_sortCombatants` orders the
 tracker from it.
 
-### 3.3 ChatMessage sub-types ✔ API (fields)
+Observed write access of a **player** (no query involved): `system` of a combatant they own, and `round` and `turn` of any
+combat, can be written; `combat.system` and other users' combatants cannot. Turn state that must be trustworthy
+belongs in `combat.system`, or the GM side must not trust `combatant.system`.
+
+Core UI creates combats and combatants **without a type**, which makes them `base`. Registering the model for `base`
+(`CONFIG.Combatant.dataModels.base = Model` during `init`) covers those documents and needs no `documentTypes` entry;
+observed for `Combatant`, including after a reload.
+
+### 3.3 ChatMessage sub-types ✔ obs
 
 One sub-type per card kind (`skill`, `maneuver`, `strike`, `achievement`, `action`), each with a small schema: actor and
 item UUIDs, choices made, die faces, computed outcome, commit state. Kills D2 and makes cards re-renderable in a new
 visual identity without touching stored messages.
 
-### 3.4 Effect expiry events ✔ R14.353
+Observed: a message with 3 faces, an actor UUID and a state, with empty `content`, took 586 bytes, and re-rendered when
+its `system` changed. **An author can edit their own message**, faces and state included, after posting it: neither is
+proof of anything for the GM side.
+
+### 3.4 Effect expiry events ✔ obs
 
 "Until the end of combat" is a duration, not cleanup code. *Supported* ("until your next maneuver") can be a custom
-event announced through `ActiveEffect.registry` (◐ API details).
+event announced through `ActiveEffect.registry`. Observed:
+
+- `duration: { expiry: "combatEnd" }` with no `value` lasted until the combat was deleted (combat started, actor in it;
+  by the source, an actor outside the combat does not expire). Core events: `combatStart`,
+  `roundStart`, `turnStart`, `combatEnd`, `roundEnd`, `turnEnd`. The duration can sit in the `CONFIG.statusEffects`
+  entry, so toggling the condition carries it.
+- Custom event: register `CONFIG.ActiveEffect.expiryEvents["animaprime-reboot.x"] = label`, then call
+  `ActiveEffect.registry.refresh("animaprime-reboot.x", { actors: new Set([actor]) })`. Only the active GM's client writes.
+- **Set `CONFIG.ActiveEffect.expiryAction = "delete"`.** The default `"update"` keeps the effect with
+  `duration.expired: true`. The status goes away, but `toggleStatusEffect(id, { active: true })` then finds the expired
+  effect, returns `true` and applies nothing: the condition cannot be applied again until that effect is deleted.
 
 ### 3.5 `<code-mirror>` and data-model forms ✔ API
 
@@ -174,27 +206,34 @@ text editor.
 
 ## 5. Legacy world upgrade path
 
-Worlds keep working only if the package id stays `animaprime` ([ADR-0002](adr/0002-system-id.md)).
+The package id is `animaprime-reboot`, so a legacy world (bound to `animaprime`) does not open in this system by itself:
+it needs a conversion, always on a copy ([ADR-0002](adr/0002-system-id.md), WP-003, WP-053).
 
 - Actor/item data: `migrateData` in each model normalises old shapes on load (covered for every field found in the
   extracted compendia; real world data may hold more — WP-012).
+- Read with 14.371's own `common` library (WP-003): cleaning casts numeric strings, clamps to `min` and replaces null in
+  non-nullable fields without `migrateData`. `ActorDelta#system` is a raw `ObjectField`; the type model runs only on the
+  merged actor. Flag values must be objects: any other value is cleaned to `{}`.
 - Combats in progress and old chat cards: not migrated. Old cards render as plain messages.
 - A v11/v13 world must be opened by Foundry v14 itself first (core migration), on a **copy**.
 
-## 6. To verify in a running v14 (WP-001)
+## 6. Verified in a running v14 (WP-001)
 
-| # | Check | Why it is uncertain |
+Foundry 14.371, Chrome, no modules, 2026-12-22. Observations used package id `animaprime-reboot`; V1 and V2's record
+shape were also seen under the former id `animaprime`.
+
+| # | Check | Observed |
 |---|---|---|
-| V1 | The skeleton loads with no console errors or deprecation warnings | Never executed |
-| V2 | `CONFIG.statusEffects` assigned as a record of `{ id, name, img }` shows our conditions on the Token HUD, localized | Shape from release notes only |
-| V3 | Where `changes` live on a v14 ActiveEffect, and the `type` string for "add" | Sources conflict |
-| V4 | `CONFIG.queries` handler signature and how to address the active GM | Not in the pages read |
-| V5 | Registering ChatMessage / Combatant / Combat sub-types: `documentTypes` entry + `CONFIG.<Doc>.dataModels`; whether a `base` type is still creatable | Not in the pages read |
-| V6 | `render({ parts })`, `static TABS` config shape, `HandlebarsTemplatePart` fields | API page 404 |
-| V7 | Programmatic target clearing | Not found |
-| V8 | `flags.hotReload` works for CSS/HBS/lang | Prior knowledge |
-| V9 | How system CSS is layered by core, and that our nested `@layer animaprime.*` order holds | Stated in one line of R13.332 |
-| V10 | `ColorField` world/client setting renders a colour picker | Prior knowledge |
-| V11 | Compendia built by `@foundryvtt/foundryvtt-cli` 3.x open in 14.371 | Never executed |
-| V12 | A copy of a legacy world loads: actor/item `system` data survives `migrateData` | Never executed |
-| V13 | Dice So Nice has a v14 release and how to await its animation | External module |
+| V1 | The skeleton loads with no console errors or deprecation warnings | **Yes.** GM (English and Portuguese) and player: no warning, no error. All resources came from the local server, none failed. |
+| V2 | `CONFIG.statusEffects` assigned as a record of `{ id, name, img }` shows our conditions on the Token HUD, localized | **Yes.** All 14, plus core's *Dead* and *Unconscious* (kept by our code), in both languages. Toggling sets and clears `actor.statuses`. The effect stores the name in the language of whoever applied it. *Dead*/*Unconscious* stay English in Portuguese: they are core strings and no core translation is installed. |
+| V3 | Where `changes` live on a v14 ActiveEffect, and the `type` string for "add" | `effect.system.changes`, `type: "add"`. `{ key: "system.defense", type: "add", value: "2" }` took defense from 5 to 7. Expiry: §3.4. |
+| V4 | `CONFIG.queries` handler signature and how to address the active GM | `(queryData, { user, timeout })`; `game.users.activeGM.query(name, data, { timeout })`. Details in §3.1. |
+| V5 | Registering ChatMessage / Combatant / Combat sub-types; whether `base` is still creatable | `documentTypes.<Doc>.<type>` in the manifest plus `CONFIG.<Doc>.dataModels.<type>` in `init` works for all three. `base` is still creatable and is what you get when no type is given. An undeclared type or an invalid value is refused with a console error. §3.2, §3.3. |
+| V6 | `render({ parts })`, `static TABS` config shape, `HandlebarsTemplatePart` fields | `TABS = { main: { tabs: [{ id, icon, label, tooltip, cssClass }], initial, labelPrefix } }`. With exactly one group, `super._prepareContext` returns `context.tabs[id] = { id, group, active, cssClass, label, icon }`; with more, call `_prepareTabs(group)` per group. Nav elements sit in `.tabs` with `data-action="tab" data-group data-tab`; panels are `.tab[data-group][data-tab]`. Part fields exercised: `template`, `classes`, `id` (prefixed with the app id); also exist: `root`, `templates`, `scrollable`, `forms`. |
+| V7 | Programmatic target clearing | `canvas.tokens.setTargets([])`. |
+| V8 | `flags.hotReload` works for CSS/HBS/lang | **Not observed.** With `npm run dev` running, an edited CSS file reached `dist/` but no `hotReload` event arrived: the server option `hotReload` is `false`, and the server code only watches packages when it is on. Needs the owner to enable it. |
+| V9 | How system CSS is layered by core, and that our nested `@layer animaprime.*` order holds | Core imports our stylesheet into its layer `system`, which comes after `applications` and before `modules`. Our order `tokens < base < components < apps` holds inside it, and in a probe a class rule in our layers beat an id rule in the core `applications` layer. |
+| V10 | `ColorField` world/client setting renders a colour picker | **Yes**, for both scopes. |
+| V11 | Compendia built by `@foundryvtt/foundryvtt-cli` 3.x open in 14.371 | **Yes.** 7 + 6 entries, all open, no invalid documents; all 13 dragged onto an actor. |
+| V12 | A copy of a legacy world loads: actor/item `system` data survives `migrateData` | **Open** (WP-003, WP-053). Only hand-written legacy-shaped maneuver, boost and strike data was tried: normalised correctly. |
+| V13 | Dice So Nice has a v14 release and how to await its animation | **Read, not run.** Version 6.4.6 lists 14.371 as verified ([package page](https://foundryvtt.com/packages/dice-so-nice)). Its source on the `master` branch has `async waitFor3DAnimationByMessageID(messageId)`, resolving to `true` after the hook `diceSoNiceRollComplete` ([source](https://gitlab.com/riccisi/foundryvtt-dice-so-nice/-/raw/master/module/Dice3D.js)). |

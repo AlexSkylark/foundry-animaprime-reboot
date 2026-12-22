@@ -1,5 +1,5 @@
 /** Package id. Also the socket/flag/template namespace. See docs/adr/0002-system-id.md. */
-export const SYSTEM_ID = "animaprime";
+export const SYSTEM_ID = "animaprime-reboot";
 
 export const ACTOR_TYPES = /** @type {const} */ (["character", "adversity", "ally", "vehicle", "goal"]);
 

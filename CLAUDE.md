@@ -20,7 +20,7 @@ npm run format       apply Prettier (when check reports formatting)
 npm run test         unit tests (Vitest, tests/**)
 npm run build        dist/ (what Foundry loads); build:prod for the minified release build
 npm run dev          rebuild on change
-npm run link         junction <Foundry data>/Data/systems/animaprime -> dist (needs foundry.config.json)
+npm run link         junction <Foundry data>/Data/systems/animaprime-reboot -> dist (needs foundry.config.json)
 npm run packs:compile | packs:extract     packs-src/*.json <-> dist/packs LevelDB
 ```
 
@@ -54,5 +54,5 @@ Windows machine; Git Bash and PowerShell are both available. Node 24.
 6. **Every user-visible string is localized** in both `lang/en.json` and `lang/pt-BR.json`.
 7. **CSS uses design tokens only**; the look is provisional until the owner's proofs arrive (`docs/visual-identity.md`).
 8. **Budgets** in `docs/architecture.md` §6 are limits, not aspirations. Zero runtime dependencies.
-9. **Say what you verified.** Nothing here has been run inside Foundry yet. "Passes `npm run check`" and "works in
+9. **Say what you verified.** The skeleton has been run in Foundry 14.371 (WP-001); anything newer only if its package says so. "Passes `npm run check`" and "works in
    Foundry" are different claims; never make the second without having observed it.

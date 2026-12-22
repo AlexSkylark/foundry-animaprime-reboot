@@ -101,7 +101,7 @@ Legacy *shielded* effects carry their own +2 defense change (`AnimaPrime.js:561-
 actor and item load with no validation errors (qa-tester).
 
 ### WP-013 · Query layer
-**Lead** lead-engine → foundry-engineer · **Depends** WP-001 (V4) · **ADR** 0004
+**Lead** lead-engine → foundry-engineer · **Depends** WP-001 (V4) · **ADR** 0004, 0008
 
 `src/net/`: registration of named queries in `CONFIG.queries`; `askGM(name, data)` helper that runs locally for a GM
 and queries the active GM otherwise, with a clear error when none is connected; sender-ownership checks; a serial
@@ -120,11 +120,11 @@ minimal DialogV2. Read "For WP-014" in the WP-010 result first: wounds can be `I
 player may change the modifier and damage type per target.
 
 **Accept:** from the console/placeholder UI, as GM and as a player, each action type resolves and applies exactly the
-legacy outcomes for a set of fixed faces; a forged commit (edited message faces/outcome) is rejected or recomputed;
+legacy outcomes for a set of fixed faces; a player cannot alter a posted message (ADR-0008), a repeated commit changes nothing;
 writes per action within budget.
 
 ### WP-015 · Chat message sub-types
-**Lead** lead-engine → foundry-engineer · **Depends** WP-001 (V5) · **ADR** 0007
+**Lead** lead-engine → foundry-engineer · **Depends** WP-001 (V5) · **ADR** 0007, 0008
 
 Data models for the card kinds; `ChatMessage` class with `renderHTML` delegating to a renderer registry (plain
 structural template now; styling in WP-038). Size test: a 3-target strike message under 2 kB.
@@ -136,10 +136,11 @@ Note: a strike's `dice[]` lists every resisted die, where the legacy card showed
 ### WP-016 · Combat and Combatant documents
 **Lead** lead-engine → foundry-engineer · **Depends** WP-011, 013 · **Spec** rules-spec §6, §8
 
-Combatant/Combat data models (turn state, acted order; boost and reroll bookkeeping); Combat class exposing the
+Combat data model, registered for `base` too (turn state and acted order by combatant id, round; boost and reroll
+bookkeeping; ADR-0008). `CONFIG.ActiveEffect.expiryAction = "delete"`. Combat class exposing the
 WP-011 transitions through queries; `_sortCombatants`; combat start/end pool resets; start-of-turn conditions (doomed,
 DoT rolls with their own small chat card); looming goals on round end; joins and disposition changes; effect clean-up
-at combat end (expiry events if V3 allows).
+at combat end (expiry events, observed in V3).
 
 Read "For WP-016" and items F–G in the WP-011 result first (goals stay out of the list; `changeFaction` only on a real change).
 
@@ -198,8 +199,8 @@ scales what is left, so the unvoided successes must equal `successes`. Q14 and Q
 legacy pins of Q13 and Q16 replaced; rules-spec §4 updated; achievements unchanged; the four test gaps of finding F3 in
 the WP-010 gate closed.
 
-**Before dispatch:** the owner's explicit yes to the general form. Weakened, faces 5, 5, 1 at equal scale: one success,
-and 2 threat today, 1 threat under the general form.
+The owner confirmed the general form on 2026-12-22. Weakened, faces 5, 5, 1 at equal scale: one success,
+and 1 threat (2 in the legacy system, which the owner calls a bug).
 
 ---
 
@@ -240,6 +241,12 @@ editor, skill/resistance sheets, `<code-mirror>` script editing in place.
 ### WP-036 · Combat tracker
 **Depends** WP-016 · Subclass of the core tracker: queue, friendly (allies last) and hostile sections, take/cancel/end
 turn, readouts for hostiles, no curtain, no timers.
+
+Owner, 2026-12-22: the game has **no initiative**, which is why the legacy sidebar was so heavily modified. Combatants form two teams:
+**blue** (players and helping NPCs) and **red** (adversities and others the GM controls). The teams alternate turns, and
+within a team anyone may take the turn, in free order, except that allies and helping NPCs go only after the human
+players (Q24). So: no initiative value, roll or reset control anywhere in the
+tracker or its menus, and the two teams must be recognisable at a glance (not by colour alone).
 
 ### WP-037 · Roll dialogs
 **Depends** WP-014 · Skill difficulty; maneuver style with target hint; strike/achievement allocation as **one**

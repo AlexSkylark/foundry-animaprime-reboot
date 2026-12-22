@@ -1,6 +1,6 @@
 # 0004 — Privileged changes go through queries to the GM, who recomputes
 
-Status: accepted (2026-12-22)
+Status: accepted (2026-12-22); amended by [0008](0008-gm-rolls-and-owns-the-record.md): the GM client also rolls the dice
 
 ## Context
 Players cannot update other actors, combats or goals, yet their actions must change them. The legacy system applied
@@ -20,4 +20,4 @@ protocol for turn control with a manual lock and a UI curtain (D5).
 - Players can roll honestly-recorded dice but cannot choose results; a forged request is rejected or merely applies the rules.
 - No GM connected ⇒ actions stay pending instead of half-applying. Acceptable: the game needs a GM.
 - Latency is one round-trip; UI awaits a promise, so no timers or curtains.
-- The handler signature and GM addressing are to be confirmed (foundry-migration.md V4).
+- Handler signature and GM addressing: confirmed in 14.371 (foundry-migration.md §3.1).
