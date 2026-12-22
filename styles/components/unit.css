@@ -133,7 +133,7 @@
         background: var(--ap-surface-base);
       }
 
-      /* The inner diamond, 44 px, with its accent line. */
+      /* The inner diamond, 46 px, with its accent line. */
       &::after {
         inset: 5px;
         background: var(--ap-accent);
@@ -154,10 +154,10 @@
     }
 
     .ap-portrait {
-      /* 202 x 185 with a wing of 25 px at each side; the diamond hangs below the lower right corner. */
+      /* 202 x 185 with a wing of 25 px at each side; the diamond fills the cut of the lower right corner. */
       --frame: 202px;
       --wing: 25px;
-      --below: calc(var(--ap-box-defense) / 2);
+      --below: calc(var(--ap-box-defense) / 2 - var(--ap-line-width));
 
       position: relative;
       inline-size: calc(var(--frame) + 2 * var(--wing));
@@ -166,8 +166,9 @@
 
       .ap-wounds {
         position: absolute;
-        /* The middle of the diamond: 16 px in from the right of the frame, on its lower edge. */
-        inset-inline-end: calc(var(--wing) + var(--ap-space-4) - var(--below));
+        /* Half of the diamond is as long as the cut, so its upper left edge is the diagonal of the frame. It lies 1 px
+           further in, where the two lines become one. */
+        inset-inline-end: calc(var(--wing) - var(--below));
         inset-block-end: 0;
         max-inline-size: none;
       }

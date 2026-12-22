@@ -26,6 +26,7 @@ function viewOf(changes = {}, stored = {}) {
     ...stored,
   };
   return {
+    ...{ type: "character", side: "friendly", isInPack: false },
     ...{ name: "Hero", img: "hero.webp", system, stored: system, defense: 4, isFallen: false, conditions: {} },
     items: [
       card("s", "Strike"),
@@ -99,6 +100,12 @@ describe("numbers", () => {
     expect(counts[0].less.isDisabled).toBe(true);
   });
 
+  it("shows the maximum of the charge only of who has one, while it is edited", () => {
+    const kinds = (changes) => chipsPart(viewOf(changes, { chargeDiceMax: 10 }), say).counts.map(({ kind }) => kind);
+    expect(kinds(editing)).toContain("chargeMax");
+    expect(kinds({})).toEqual([]);
+  });
+
   it("names the power scale only when it is not 0", () => {
     expect(headerPart(viewOf(), say).scale).toBe("");
     expect(headerPart(viewOf({}, { powerScale: 1 }), say).scale).toBe("Scale +1");
@@ -108,6 +115,22 @@ describe("numbers", () => {
   it("marks a unit knocked out by the GM although it has wounds left", () => {
     const { track } = portraitPart(viewOf({ isFallen: true }), say).portrait;
     expect(track).toMatchObject({ isDefeated: true, defeated: say("ANIMAPRIME.Component.Defeated") });
+  });
+});
+
+describe("what goes by the type", () => {
+  it("is the origin of characters, and the kind and side of all others", () => {
+    expect(headerPart(viewOf(), say)).toMatchObject({ hasOrigin: true, kind: "", side: null });
+    const ally = headerPart(viewOf({ type: "ally", side: "hostile" }), say);
+    expect(ally).toMatchObject({ hasOrigin: false, side: { text: say("ANIMAPRIME.Sheet.Side.Of.hostile") } });
+    expect(ally.kind).toBe(say("TYPES.Actor.ally"));
+  });
+
+  it("is on no side in a compendium, and has no cards restored there", () => {
+    const view = viewOf({ ...editing, type: "ally", isGM: true, isInPack: true });
+    expect(headerPart(view, say).side).not.toHaveProperty("choice");
+    expect(cardsPart("basic", view, say).restore).toBeNull();
+    expect(cardsPart("basic", { ...view, isInPack: false }, say).restore).not.toBeNull();
   });
 });
 
@@ -139,6 +162,10 @@ it.each(Object.keys(languages))("has every word it asks for in %s", (language) =
     viewOf({ ...editing, isGM: true }, { enableEdit: true, powerScale: 1 }),
     viewOf({ mayChange: true, isGM: true }),
     viewOf({}, { enableEdit: true }),
+    ...["adversity", "ally", "vehicle"].flatMap((type) => [
+      viewOf({ type, side: "hostile" }),
+      viewOf({ ...editing, type, side: null, isGM: true }, { chargeDiceMax: 10 }),
+    ]),
   ];
   for (const view of views) for (const part of Object.values(PART_CONTENT)) part(view, sayIn(language));
 });

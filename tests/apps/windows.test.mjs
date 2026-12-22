@@ -73,10 +73,44 @@ it("does not load a sheet that is only told of a change", async () => {
   expect(links).toHaveLength(1);
 });
 
+/** Lets the window "ready" be there, unlike all others. */
+async function makeReady() {
+  const Real = URL;
+  const { href } = new Real("./ready-window.mjs", import.meta.url);
+  vi.stubGlobal("URL", function (path, base) {
+    return path.includes("/ready.mjs") ? { href } : new Real(path, base);
+  });
+  return import("./ready-window.mjs");
+}
+
+it("says so when the templates of a window cannot be loaded, and tries them again", async () => {
+  const { state } = await makeReady();
+  state.fails = 1;
+  expect(await windows.openWindow("ready", "looks")).toBeNull();
+  expect(error).toHaveBeenCalledWith("ANIMAPRIME.Window.NotLoaded", expect.anything());
+  expect(await windows.openWindow("ready", "looks")).toHaveProperty("prepare");
+  expect(error).toHaveBeenCalledOnce();
+});
+
+it("puts one sheet in its place, however often it was asked for before it was there", async () => {
+  const { ReadySheet } = await makeReady();
+  const stub = new (windows.sheetOnDemand("ReadySheet", "ready", "looks"))();
+  const document = { _sheet: stub };
+  Object.defineProperty(document, "sheet", { get: () => document._sheet });
+  stub.document = document;
+  const [first, second] = await Promise.all([stub.render(true), stub.render({ force: true })]);
+  expect(first).toBeInstanceOf(ReadySheet);
+  expect(second).toBe(first);
+  // Somebody who still holds the old one gets the same.
+  expect(await stub.render(true)).toBe(first);
+});
+
 it("keeps windows out of what everybody loads", () => {
   expect(file("styles/animaprime.css")).not.toMatch(/@import[^;]*windows/);
-  for (const name of ["character-sheet", "gallery", "hotbar-row", "options-dialog", "placeholder-sheet"])
-    expect(file("src/animaprime.mjs")).not.toMatch(new RegExp(`from "[^"]*${name}`));
+  const [, list] = file("tools/build.mjs").match(/const WINDOWS = \{([\s\S]*?)\n\};/);
+  const names = Array.from(list.matchAll(/"([\w-]+)"/g), ([, name]) => name);
+  expect(names).toEqual(expect.arrayContaining(["character-sheet", "goal-sheet", "brief-sheet", "gallery"]));
+  for (const name of names) expect(file("src/animaprime.mjs")).not.toMatch(new RegExp(`from "[^"]*${name}`));
 });
 
 /** Foundry puts only the main stylesheet into the layer `system`. */

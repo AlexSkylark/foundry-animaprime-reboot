@@ -152,6 +152,7 @@
 | `--ap-font-body` | Inter | everything else | stated p2 |
 | `--ap-font-mono` | system monospace | scripts, developer views | ours |
 | `--ap-size-name` | 36 px, display bold | name of the unit | stated p2 |
+| `--ap-size-name-small` | 26 px, display bold | the same in a window of 420 px (G26, G27) | ours |
 | `--ap-size-passion` | 25 px, display italic | passion | stated p2 |
 | `--ap-size-section` | 22 px, display bold | "Traits and Abilities" | drawn p1 |
 | `--ap-size-background` | 21 px, display italic | background; also the action name in chat, bold | stated p2, chat drawn p1 |
@@ -198,7 +199,7 @@ Larger sizes on pages 2 to 4 (12 to 55 px texts of the guide itself) belong to t
 | `--ap-box-column` | 296 px | paper column | drawn p1 |
 | `--ap-box-bar` | 34 px | title bar | drawn p1 |
 | `--ap-box-pool` | 86 px | height of a pool | drawn p1 |
-| `--ap-box-defense` | 54 px | defense diamond, corner to corner | drawn p1 |
+| `--ap-box-defense` | 56 px | defense diamond, corner to corner: twice `--ap-cut-portrait` | drawn 54 on p1; owner, 2026-12-22 |
 | `--ap-box-icon-chat` | 46 px | icon in chat | drawn p1 |
 | `--ap-box-button` | 37 px | height of a button | drawn p1 |
 | `--ap-box-icon-card` | 44 px | icon on a card of the sheet | drawn 33 on p1; the owner asked for a somewhat larger one, 2026-12-22 |
@@ -327,7 +328,7 @@ Sizes are those of the compact sheet, 1024 x 736, page 1. "Drawn" and "proposed"
 ### Portrait, wounds, defense
 
 - **Portrait** 202 x 185, cut 28. Fill base, line `--ap-line` at `--ap-line-width-frame`; a second line in accent 4 px in; the picture and a third line in accent 7 px in, 188 x 171. Picture: fills the frame, cropped from the bottom first (proposed). At half height, on both sides, a 25 px line with a diamond of 8 px (`--ap-label-on-paper`) and one of 4 px at its end.
-- **Defense:** a 54 px diamond centred 16 px in and 0 px up from the lower right corner of the portrait: base with `--ap-line`, inside it a 44 px diamond in `--ap-selection` with an accent line, number `--ap-size-defense`. It shows the defense with conditions counted; when they change it, the tooltip explains the sum (proposed).
+- **Defense:** a 56 px diamond that fills the cut lower right corner of the portrait: its upper left edge is the diagonal of the frame, end to end, and the two lines are one (owner, 2026-12-22; drawn 54 and 16 px further left): base with `--ap-line`, inside it a 46 px diamond in `--ap-selection` with an accent line, number `--ap-size-defense`. It shows the defense with conditions counted; when they change it, the tooltip explains the sum (proposed).
 - **Wounds:** box 27 high, cut 6 on its left corners only; its right side ends under the centre of the diamond. 5 px, then circles of 16 px every 20 px, one for each wound the unit can take; the last ends 6 px before the diamond. **The box grows to the left** (guide p4).
 - **Circle:** not taken: `--ap-wound-empty`, line accent. Taken: `--ap-wound`, line `--ap-wound-line`, diagonal stroke 6 x 8 in `--ap-text-on-dark`, 2 px. They fill from the left.
 - **States:** 0, some and up to 6 wounds drawn. All wounds taken (defeated), more than 6, and editing: G12, G13. Hostile, seen by a player: no circles and no defense, G24.
@@ -487,6 +488,11 @@ Sizes are those of the compact sheet, 1024 x 736, page 1. "Drawn" and "proposed"
 | G42 | Cards outside a fight | They keep their colours, though no card can be used then (rules-spec Q48): with all of them grey one could not tell them apart. A click says why. In a fight, G10 holds |
 | G43 | Grip, pencil and bin of an item | In a row at the right, below a card or at the end of a line. The grip is what one drags to sort |
 | G44 | The GM gives and takes conditions | The + of G15 opens the strip into all conditions, those that hold in full colour and the others pale; a click changes one |
+| G45 | One of a few, all in view (the side; later the difficulties of a trait check) | Component `choice`: buttons side by side, cut 5, line `--ap-line-on-dark` on base. The pressed one is filled with `--ap-selection`, lined in accent, bold, with the diamond of a tab before its text |
+| G46 | The side of an adversity, ally, vehicle or goal | In the header, where a character has its race: the kind of the actor, then "Friendly side" or "Hostile side"; for the GM the choice of G45. On a goal it stands among the GM's controls, and its label says "Goal of the party" or "Goal of the enemies". While its tokens are on different sides neither is pressed, and a line says so |
+| G47 | Rerolls of a vehicle | A fourth counter beside the three pools, without their colours. The info band, where a character has them, is not there |
+| G48 | The GM's controls of a goal | Always in view, as it has no padlock. Name and picture are edited after the pencil of G40, and so is the number of completions |
+| G49 | The state of a goal | "Completed" with a diamond at both sides on `--ap-outcome-success`; the rounds left on `--ap-outcome-failure`; what it says of repeating as plain text below. A completed goal keeps a full bar, though its progress is 0 again |
 
 ---
 
