@@ -248,7 +248,8 @@ effect that has fixed numbers, make them variable." So:
 - **A wound by a card** counts as a full wound by default; the block lets the GM keep threat or conditions.
 
 First half, pure, in `src/scripting`: items 2, 3, 4, 6, 7, 8, 9 and 10 of the catalogue's §3.1. Second half, after WP-025: the fields and rules behind them
-(edge and guard dice, counters, exposed, strength of conditions, use limits).
+(edge and guard dice, counters, unguarded, strength of conditions, use limits), as listed in the package. Add to it the value "divide, rounded down"
+(`docs/card-effects.md` §3.1 item 6), which the first half does not have.
 
 **Accept:** every effect marked *small* in the catalogue can be built with numbers of the GM's choice; saved scripts still mean the same.
 
