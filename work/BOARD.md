@@ -37,7 +37,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 020 and 021 done; 013 
 | 010 | Strike and achievement rules | engine | done | [WP-010](packages/WP-010-strike-and-achievement-rules.md) |
 | 011 | Turn-order state machine | engine | done | [WP-011](packages/WP-011-turn-order.md) |
 | 012 | Data hardening, compendium normalisation | engine | done | [WP-012](packages/WP-012-data-hardening.md) |
-| 013 | Query layer | engine | in progress | [WP-013](packages/WP-013-query-layer.md); failed its gate 2026-12-22 (G1–G4), being fixed |
+| 013 | Query layer | engine | in gate | [WP-013](packages/WP-013-query-layer.md); second gate, after G1–G4 were fixed |
 | 014 | Action pipeline, reroll, commit | engine | blocked: 013, 015, 023 | |
 | 015 | Chat message sub-types | engine | ready | |
 | 016 | Combat and Combatant documents | engine | blocked: 013 | |
@@ -48,6 +48,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 020 and 021 done; 013 
 | 021 | Apply the owner's strike decisions | engine | done | [WP-021](packages/WP-021-owner-strike-decisions.md) |
 | 022 | Scripts in the action pipeline | engine | blocked: 014, 018 | |
 | 023 | Apply the owner's rule decisions, round 3 | engine | ready | Range, goals, voided bonus dice, minimum threat |
+| 024 | More script blocks, from the effect catalogue | engine | blocked: 018, owner | Fable is writing `docs/card-effects.md` |
 
 ## Phase 3 — Interface
 

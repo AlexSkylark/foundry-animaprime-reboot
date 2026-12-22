@@ -234,3 +234,7 @@ For the game's author. Each has a recommendation, or the owner's decision once t
 | Q27 | The last unit able to act falls, is hidden or removed while its side chooses. Does the round end by itself? | The fight locked | It ends when someone presses End Turn, so a wrong click can be undone (implemented). |
 | Q28 | The vehicles' basic maneuver is marked too. May a vehicle choose a style with it? | No: only characters choose styles | **Decided 2026-12-22:** no, characters only. |
 | Q29 | An action that needs a target is used without one. | Not refused consistently | **Decided 2026-12-22:** refuse it with a warning; nothing is spent. WP-014. |
+| Q30 | May a card raise Focus above its maximum? | Yes, never checked | **Decided 2026-12-22:** yes. Golden rule: a card may do anything and break the rules of the system, unless that is unreasonable. The engine stops only what makes no sense (a pool below 0, an endless script). |
+| Q31 | A boost and the boosted action both give bonus dice. | The action's own are lost | **Decided 2026-12-22:** they add up. WP-022. |
+| Q32 | A card says "the target" and several are targeted. | Only the first one is changed | **Decided 2026-12-22:** keep; "for each target" is a block of its own. |
+| Q33 | May scripts heal, wound or grant rerolls? | No surveyed card does | Yes, by the golden rule of Q30 (orchestrator's reading, told to the owner). Which effects to build comes from the catalogue in `docs/card-effects.md`. WP-024. |

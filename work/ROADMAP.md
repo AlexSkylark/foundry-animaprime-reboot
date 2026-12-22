@@ -228,6 +228,15 @@ Script fields on the action models and in `gmOnlyFields`; the three slots wired 
 **Accept:** Focus Mind, Tactical Assist and Power Strike behave as in the legacy system in Foundry; observed: a player cannot
 write a script field by update, creation or import, not even on an item they own.
 
+### WP-024 · More script blocks, from the effect catalogue
+**Lead** lead-engine → rules-engineer · **Needs** the owner's choice from `docs/card-effects.md` · **Depends** WP-018 · **ADR** 0005
+
+The owner wants cards able to do nearly anything (Q30): a wide range of effects for players and adversaries. Fable writes the catalogue at
+their request; the owner picks; this package adds the blocks, values and triggers. At least wounds, healing and rerolls (Q33). Split it when
+opening: what the present interpreter can host, and what needs triggers, durations or choices in the pipeline and in combat.
+
+**Accept:** set when opened.
+
 ### WP-023 · Apply the owner's rule decisions, round 3
 **Lead** lead-engine → rules-engineer, foundry-engineer · **Depends** WP-012 accepted · **Blocks** WP-014 · **Spec** Q2, Q5, Q11, Q25
 
