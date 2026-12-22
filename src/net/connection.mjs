@@ -4,14 +4,14 @@
  *
  * Foundry alone waits up to ten minutes for a connection that died in silence, gives up five seconds after one that
  * closed, and goes on with an old state after a short drop: what a client missed is never sent again. So this client
- * asks the server for a sign of life, never stops trying to reconnect, and reloads after every drop.
+ * watches for signs of life, never stops trying to reconnect, and reloads after every drop.
  */
 import { SYSTEM_ID } from "../config/constants.mjs";
-import { createHeartbeat, mayReload } from "./logic.mjs";
+import { createHeartbeat, mayReload, whatToDoWithoutLogin } from "./logic.mjs";
 
 /** Between two questions to the server. Browsers stretch this to a minute in a tab that is out of sight. */
 const PERIOD_MS = 10_000;
-/** Unanswered questions in a row before the connection counts as dead. */
+/** Periods in a row without a sign of life before the connection counts as dead. */
 const PATIENCE = 2;
 /** Longest pause between two attempts to reconnect: a host that has to wake up is not hammered. */
 const MAX_RETRY_DELAY_MS = 10_000;
@@ -23,6 +23,8 @@ const heartbeat = createHeartbeat(PATIENCE);
 let timer;
 /** Whether this page may lack changes that others made. Only a reload cures that. */
 let outdated = false;
+/** Whether the world was running when the server was last asked. It is asked only while this page has no login. */
+let wasWorldReady = false;
 let reloading = false;
 
 /** Does this page know everything the server has told it? If not, nothing may be decided or asked from here. */
@@ -34,23 +36,33 @@ export function watchConnection() {
   const manager = socket?.io;
   // socket.io's own listener comes first. Foundry's reloads at once, whatever the user is writing.
   const [reloadAtOnce] = manager?.listeners?.("reconnect") ?? [];
-  if (!manager?.engine?.close || !manager.reconnectionAttempts || !manager.reconnectionDelayMax || !reloadAtOnce) {
+  // Foundry keeps the session, and reloads at once when there is none.
+  const [keepSession] = socket?.listeners?.("session") ?? [];
+  const isKnown = manager?.engine?.close && manager.reconnectionAttempts && manager.reconnectionDelayMax;
+  if (!isKnown || !reloadAtOnce || !keepSession) {
     console.warn(`${SYSTEM_ID} | Foundry's connection is not built as expected. Lost connections are left to Foundry.`);
     return;
   }
   manager.off("reconnect", reloadAtOnce);
   manager.reconnectionAttempts(Infinity);
   manager.reconnectionDelayMax(MAX_RETRY_DELAY_MS);
+  for (const sign of ["open", "ping", "packet"]) manager.on(sign, showsLife);
 
+  socket.off("session", keepSession);
+  socket.on("session", (session) => {
+    socket.session = session;
+    if (isLoggedIn()) wasWorldReady = false;
+    else outdated = true;
+    // A connection alone is not enough: the host may accept it before the world is back. What `beat` asks does the rest.
+    beat();
+  });
   socket.on("disconnect", (reason) => {
     outdated = true;
-    // The server ended it on purpose: the world is closing or the session is over, and Foundry leaves the page.
-    if (reason !== "io server disconnect") showBanner("ANIMAPRIME.Connection.Lost");
-  });
-  // A connection is not enough: the host may accept it before the world is back. `answered` does the rest.
-  socket.on("connect", () => {
-    heartbeat.answered();
-    beat();
+    // The server ended it on purpose: the world is closing or the session is over, and the page is about to be left.
+    if (reason === "io server disconnect") return;
+    // Any other reason than this page closing it itself: the world may have changed meanwhile.
+    if (reason !== "forced close") wasWorldReady = false;
+    showBanner("Lost");
   });
 
   timer = setInterval(beat, PERIOD_MS);
@@ -83,35 +95,81 @@ export function distrustPage() {
 }
 
 function beat() {
-  if (!game.socket.connected) return; // socket.io is reconnecting.
-  if (heartbeat.beat() === "ask") {
-    // Foundry's own clock question: needs no rights, changes nothing, and only a running world answers it.
-    game.socket.emit("time", answered);
-    if (heartbeat.unanswered > 1 && !outdated) showBanner("ANIMAPRIME.Connection.Silent");
-    return;
+  const { socket } = game;
+  const { engine } = socket.io;
+  const isDead = heartbeat.beat(engine.transport?.ws?.bufferedAmount) === "dead";
+  if (!socket.connected) {
+    outdated = true;
+    if (socket.session) showBanner("Lost");
   }
-  console.warn(`${SYSTEM_ID} | The server has not answered for ${PATIENCE} periods. Reconnecting.`);
-  game.socket.io.engine.close();
+  if (isDead && engine.readyState === "open") {
+    console.warn(`${SYSTEM_ID} | No sign of life from the server for ${PATIENCE} periods. Reconnecting.`);
+    engine.close();
+  } else if (socket.connected) {
+    // Foundry's own clock question: needs no rights, changes nothing, and only a running world answers it.
+    if (isLoggedIn()) socket.emit("time", () => outdated && catchUp());
+    // The login is assigned only while a world runs, so without one its absence proves nothing.
+    else if (socket.session) socket.emit("getWorldStatus", (status) => continueWithoutLogin(Boolean(status)));
+    else catchUp(); // The server does not even know the session any more, and has hung up.
+    if (heartbeat.unanswered > 1 && !outdated) showBanner("Silent");
+  } else if (engine.readyState === "closed") {
+    // Does nothing while socket.io is trying by itself. It is not if a listener threw when the connection closed, as
+    // Foundry's own does before the interface exists.
+    socket.connect();
+  }
 }
 
-function answered() {
-  heartbeat.answered();
-  if (outdated) catchUp();
-  else hideBanner();
+const isLoggedIn = () => game.socket.session?.userId === game.userId;
+
+function continueWithoutLogin(isWorldReady) {
+  const { socket, userId } = game;
+  const next = whatToDoWithoutLogin({ session: socket.session, userId, isWorldReady, wasWorldReady });
+  wasWorldReady = isWorldReady;
+  if (next === "wait") showBanner("NoWorld");
+  if (next === "reconnect") socket.io.engine.close();
+  if (next === "reload") catchUp();
+}
+
+function showsLife() {
+  heartbeat.showsLife();
+  if (!outdated) hideBanner();
 }
 
 /** Reload, unless that would lose what the user is writing or has already happened too often. Repeated at every answer. */
 function catchUp() {
-  if (reloading) return;
-  const now = Date.now();
-  const times = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "[]");
-  if (hasUnsavedText() || !mayReload(times, now, RELOADS)) return showBanner("ANIMAPRIME.Connection.Outdated", reload);
-  sessionStorage.setItem(STORAGE_KEY, JSON.stringify([...times.slice(-RELOADS.limit), now]));
-  reload();
+  const isWriting = hasUnsavedText();
+  if (!isWriting && mayReload(pastReloads(), Date.now(), RELOADS)) return reloadIfPossible();
+  showBanner(!isLoggedIn() ? "LoggedOut" : isWriting ? "Unsaved" : "Outdated", reloadIfPossible);
 }
 
-function reload() {
+/** Without a server that can deliver the page, or a running world, a reload ends on an error page that only F5 leaves. */
+async function reloadIfPossible() {
+  if (reloading) return;
   reloading = true;
+  const wasWriting = hasUnsavedText(); // Then the user has pressed the button.
+  const obstacle = await findObstacle();
+  if (!obstacle && (wasWriting || !hasUnsavedText())) return reload();
+  reloading = false; // The next answer to `beat` tries again.
+  if (obstacle) showBanner(obstacle);
+}
+
+async function findObstacle() {
+  let response;
+  try {
+    const route = foundry.utils.getRoute("api/status");
+    response = await fetch(route, { cache: "no-store", signal: AbortSignal.timeout(PERIOD_MS) });
+  } catch {
+    return "Silent";
+  }
+  if (response.status >= 500) return "Silent";
+  const status = await response.json().catch(() => null);
+  return status?.active === false ? "NoWorld" : null; // Not Foundry's answer? Then do what Foundry does: reload.
+}
+
+const pastReloads = () => JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "[]");
+
+function reload() {
+  sessionStorage.setItem(STORAGE_KEY, JSON.stringify([...pastReloads().slice(-RELOADS.limit), Date.now()]));
   sessionStorage.setItem(`${STORAGE_KEY}.explain`, "1");
   foundry.utils.debouncedReload();
 }
@@ -145,37 +203,39 @@ function hasUnsavedText() {
   dropRemovedFields();
   // A code editor does not tell what it held before: `defaultValue` is undefined.
   if (Array.from(typedIn).some((field) => field.value !== field.defaultValue)) return true;
-  const windows = Array.from(foundry.applications.detached.windows.values(), (detached) => detached.window);
-  return [window, ...windows].some(({ document }) =>
-    Array.from(document.querySelectorAll("prose-mirror")).some(holdsUnsavedText),
-  );
+  return foundry.applications.detached.querySelectorAll("prose-mirror").some(holdsUnsavedText);
 }
 
 /** The chat input stays "dirty" after its message was sent, but is empty then. */
 const holdsUnsavedText = (editor) => (editor.id === "chat-message" ? editor.value !== "" : editor.isDirty());
 
-/** @type {HTMLElement | null} */
-let banner = null;
+/** @type {HTMLElement[]} One for each open page. */
+let banners = [];
 
-function showBanner(key, onReload) {
-  if (banner?.dataset.key === key) return;
+function showBanner(name, onReload) {
+  const key = `ANIMAPRIME.Connection.${name}`;
+  if (banners[0]?.dataset.key === key || !game.i18n.has(key)) return; // The texts load after `init`.
   hideBanner();
-  banner = document.createElement("div");
-  banner.dataset.key = key;
-  banner.id = "animaprime-connection";
-  banner.setAttribute("role", "status");
-  banner.append(game.i18n.localize(key));
-  if (onReload) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.append(game.i18n.localize("ANIMAPRIME.Connection.Reload"));
-    button.addEventListener("click", onReload);
-    banner.append(button);
-  }
-  document.body.append(banner);
+  const detached = Array.from(foundry.applications.detached.windows.values(), ({ window }) => window.document);
+  banners = [document, ...detached].map((page) => {
+    const banner = page.createElement("div");
+    banner.dataset.key = key;
+    banner.id = "animaprime-connection";
+    banner.setAttribute("role", "status");
+    banner.append(game.i18n.localize(key));
+    if (onReload) {
+      const button = page.createElement("button");
+      button.type = "button";
+      button.append(game.i18n.localize("ANIMAPRIME.Connection.Reload"));
+      button.addEventListener("click", onReload);
+      banner.append(button);
+    }
+    page.body.append(banner);
+    return banner;
+  });
 }
 
 function hideBanner() {
-  banner?.remove();
-  banner = null;
+  for (const banner of banners) banner.remove();
+  banners = [];
 }

@@ -35,7 +35,10 @@
     "Connection": {
       "Silent": "O servidor não está respondendo. Aguardando…",
       "Lost": "A conexão com o servidor caiu. Reconectando…",
-      "Outdated": "Você está conectado de novo, mas esta página está desatualizada. Salve o que estiver escrevendo e recarregue.",
+      "NoWorld": "O mundo do jogo não está em execução no momento. Esta página espera e volta ao jogo sozinha.",
+      "Unsaved": "Você está conectado de novo, mas esta página está desatualizada. Salve o que estiver escrevendo e recarregue.",
+      "Outdated": "Você está conectado de novo, mas esta página está desatualizada. Recarregue para continuar.",
+      "LoggedOut": "Você está conectado de novo, mas seu login terminou, então nada nesta página pode ser salvo. Copie o que ainda precisar e recarregue para entrar.",
       "Reload": "Recarregar agora",
       "Reloaded": "A conexão tinha caído, então a página recarregou para se atualizar. Se você estava no meio de uma ação, confira se ela foi aplicada."
     },

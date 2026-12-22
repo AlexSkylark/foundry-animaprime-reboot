@@ -30,6 +30,10 @@ Learned in WP-013 (2026-12-22), Foundry 14.371.
 - **Fault injection in the page:** wrap `game.socket.io.open` to block reconnecting and call `engine.close()`; for silence, swallow
   `transport.write` and `ws.onmessage`. Also try both at `init` and right after the new transport opens: Foundry's own listeners throw before
   the interface exists, which skips every later listener and the reconnection.
+- **Better than faults in the page:** a small TCP proxy in Node (own port per user, a control port with CORS) that cuts, silences, slows or strips the
+  cookie of the WebSocket. It is real for Chrome, also at `init` and for `bufferedAmount`. Cookies ignore the port; use different host names per user.
+- **Always try "the world is closed and launched again during the drop"**, and run the committed version through the same steps: that is how a
+  regression in WP-026 showed. Three drops in five minutes reach the reload limit: clear the counter between runs.
 - `TokenDocument#x` can lag behind a move: restore positions from a value noted before the test.
 - Never put `python` in a Bash call here: the Windows stub hangs until the timeout.
 

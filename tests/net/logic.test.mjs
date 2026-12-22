@@ -6,6 +6,7 @@ import {
   groupUpdates,
   isRequestId,
   mayReload,
+  whatToDoWithoutLogin,
   withDeadline,
 } from "../../src/net/logic.mjs";
 
@@ -185,14 +186,23 @@ describe("createHeartbeat", () => {
     expect([heart.beat(), heart.beat(), heart.beat()]).toEqual(["ask", "ask", "dead"]);
   });
 
-  it("starts again at any answer, however late", () => {
+  it("starts again at any sign of life, however late", () => {
     const heart = createHeartbeat(2);
     heart.beat();
     heart.beat();
     expect(heart.unanswered).toBe(2);
-    heart.answered();
+    heart.showsLife();
     expect(heart.unanswered).toBe(0);
     expect([heart.beat(), heart.beat(), heart.beat()]).toEqual(["ask", "ask", "dead"]);
+  });
+
+  it("counts a shrinking upload as a sign of life, and nothing else about it", () => {
+    const heart = createHeartbeat(2);
+    const beats = (...bytes) => bytes.map((toSend) => heart.beat(toSend));
+    expect(beats(0, 900, 800, 700, 100, 0)).toEqual(["ask", "ask", "ask", "ask", "ask", "ask"]);
+    expect(beats(0, 0)).toEqual(["ask", "dead"]);
+    expect(beats(500, 500, 500)).toEqual(["ask", "ask", "dead"]);
+    expect(beats(600, 700, 800)).toEqual(["ask", "ask", "dead"]);
   });
 
   it("gives the next connection a fresh start", () => {
@@ -213,6 +223,33 @@ describe("mayReload", () => {
   it("forgets reloads older than that", () => {
     expect(mayReload([4000, 4900], 5000, rule)).toBe(true);
     expect(mayReload([4001, 4900], 5000, rule)).toBe(false);
+  });
+});
+
+describe("whatToDoWithoutLogin", () => {
+  const nobody = { userId: null };
+  const decide = (session, isWorldReady, wasWorldReady = false) =>
+    whatToDoWithoutLogin({ session, userId: "me", isWorldReady, wasWorldReady });
+
+  it.each([[nobody], [{ userId: "other" }]])("waits while no world is running: %j", (session) => {
+    expect(decide(session, false)).toBe("wait");
+    expect(decide(session, false, true)).toBe("wait");
+  });
+
+  it("connects anew once the world is running, because the login is only assigned then", () => {
+    expect(decide(nobody, true)).toBe("reconnect");
+  });
+
+  it("believes that the login ended when the world was running before that connection too", () => {
+    expect(decide(nobody, true, true)).toBe("reload");
+  });
+
+  it("needs no second connection when somebody else is logged in", () => {
+    expect(decide({ userId: "other" }, true)).toBe("reload");
+  });
+
+  it("does nothing when a late answer finds the login back", () => {
+    for (const isWorldReady of [true, false]) expect(decide({ userId: "me" }, isWorldReady, true)).toBe("none");
   });
 });
 

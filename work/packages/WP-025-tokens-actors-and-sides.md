@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Lead** | lead-engine |
-| **State** | code accepted; waiting for Foundry (I1 to I3) and the query, after WP-013 |
+| **State** | done |
 | **Base commit** | `4e4c189` |
 | **Branch** | shared working tree on `main`; the orchestrator commits |
 | **Depends on** | WP-012 (done) · **Blocks** WP-014, 016, 017 |
@@ -410,8 +410,25 @@ Every legacy defect of the table has a row that would show it. Missing or too na
 - Read only: owners may update tokens and prototypes; Foundry's world setting for prototype token overrides replaces the disposition of prototypes when a world loads, so
   a tokenless linked actor would fall back to it.
 
+### Foundry part (2026-12-22, Foundry 14.371)
+
+**I1, I2 and I3: pass.** Same build as WP-026's third gate: HEAD (`2e8ea10`) plus the fix of WP-026. A GM and a player in Chrome, no modules.
+
+- **I1, I2:** `wrong: []` and the expected beings `H1=H2, A1, A2, A3, B1, V1=V2, VU, G1=G2, GU, F1, A4`, with a scene of the fight in view, with "WP025 third" viewed and active, and again after a reload.
+- **I3:** all ten rows as expected, answer, one write each and changes. The veto: failed, van and V2 changed, V1 not, "Only 2 of 3 documents were written" in the console. Compendium twin with the same id: `NotFound`, 0 writes, world actor untouched.
+  An owning player: `SideNotGM`, 0 writes, nothing changed.
+- `state()` was the same on both pages, before and after both reloaded. So one request for the prototype and the tokens of two scenes is stored completely.
+
+**The setup script has a fault of its own.** It takes the created scenes in the order it asked for them, but **Foundry 14.371 returns documents created together in any order**: in 7 to 9 of 12 runs with 3 scenes, 6 actors, 6 tokens or
+6 items it differed. In the first run A4 and V2 landed on "WP025 third", the scene that was to be viewed. I ran a copy that finds the scenes by name. Cause: the server creates the ids in parallel and lists
+each document as its id is ready (read). Nothing in `src` at HEAD creates several documents at once. WP-014, 016 and 017 must not count on the order; it belongs into `docs/foundry-migration.md`.
+
+**Not verified:** a second GM, and what happens in a fight (I4 and later).
+
 ## Acceptance by the orchestrator
 
 2026-12-22, code only. Code gate passed with follow-ups; F1 to F3 and F5 to F7 fixed by the lead, reviewed by the orchestrator, not gated
 again. The function `changeSide` was then renamed `sideChanges`, since it writes nothing; above, the old name means it. The query keeps the
 name `changeSide`. Open: the query in `src/net`, and rows I1 to I3 in Foundry. Nothing here has run in Foundry.
+
+2026-12-22: accepted, and observed in Foundry 14.371 with a GM and a player. Closed.

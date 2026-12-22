@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Lead** | lead-engine |
-| **State** | gate passed, its findings fixed; waiting for Foundry (J1 to J5) |
+| **State** | done |
 | **Base commit** | `e011f4d`, with the uncommitted rules of WP-024 |
 | **Branch** | shared working tree on `main`; the orchestrator commits |
 | **Depends on** | WP-001 (V5, done) · **Blocks** WP-014, 016, 038 |
@@ -301,7 +301,32 @@ forged message can take down every browser that draws the chat. J1 to J5 in Foun
 **Not verified:** Foundry, so not the hook, the log, reload, permissions or a player's page (J1 to J5); that other clients survive F1; the build. I made no mutations of my own. The cards add about 10 kB to the entry (27.7 to 37.8 kB, the changed rules
 included).
 
+### Foundry part (2026-12-22, Foundry 14.371)
+
+**J1 to J5: pass**, with one expectation to correct (J3). Same build as WP-026's third gate: HEAD (`2e8ea10`) plus the fix of WP-026. World relaunched after the package list was reset. A GM and a player in Chrome, no modules. The cards were
+created one after the other, because Foundry returns documents created together in any order (see WP-025).
+
+| Row | Observed |
+|---|---|
+| J1 | Six cards with the right models, empty `content`, `<b>bold?</b>` as text, dice, results and states as listed. `read()` the same after a reload, on both pages |
+| J2 | GM "Secret takes 5 wounds", player "Secret takes several wounds"; "Secret takes 5" nowhere in the player's page, before and after the reload |
+| J3 | Update and delete refused, `state` still pending. The player's own card: "Not shown: only a GM can make a card.", on both pages. Huge card refused |
+| J4 | `broken` as expected, with the error in the console; the log goes on. Without its item the strike keeps name and picture, has no text, and says "Rerolled: 1". The whisper is not in the player's log |
+| J5 | All six in Portuguese, in the chat pop-out; "vários ferimentos". A listener of `renderChatMessageHTML` finds the card in place, also when the GM updates one |
+
+**J3, posting in the GM's name is not refused.** The message is created, but under the player's own name, so both pages show only the line. Also when I put the GM's id into the request on its way out: the server overwrites
+the author. So `author.isGM` can be trusted.
+
+**The huge card past the client's check.** The server does not know our models and stores it (request altered on its way out). Every page then refuses to load it, with an error in the console, at arrival and after a reload; none
+hangs. It stays in the world as an invalid message, where only `game.messages.invalidDocumentIds` shows it. So F1 is closed for a tampered client too.
+
+A whisper to the GM is in the player's `game.messages`, not visible: Foundry's behaviour, and why the card must not count on whispers.
+
+**Not verified:** a card of a deleted or demoted GM, a real module, the detached window (J5 used the pop-out), the look (WP-038).
+
 ## Acceptance by the orchestrator
 
 2026-12-22: code accepted. Models, records and drawing read; the gate passed and F1 to F4 are answered. As decided: the defense is read again at a reroll, cards of a deleted GM stay, those of a demoted one are hidden.
 The package closes when J1 to J5 have been observed in Foundry.
+
+2026-12-22: accepted, and observed in Foundry 14.371 with a GM and a player. Closed.

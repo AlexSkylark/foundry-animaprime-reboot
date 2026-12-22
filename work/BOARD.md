@@ -5,7 +5,7 @@ changes state. Details of each package: [ROADMAP.md](ROADMAP.md); briefs and res
 
 States: `ready` (can start now) · `blocked` (says on what) · `in progress` · `in gate` · `done`
 
-_Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 018, 020, 021, 023 and 024 done; 015, 025 and 026 in progress. The system has loaded in Foundry 14.371._
+_Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 021, 023, 024, 025 and 026 done; 014, 028 and 030 in progress. The system has loaded in Foundry 14.371._
 
 ## Waiting on the owner
 
@@ -38,10 +38,10 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 018, 020, 021, 02
 | 011 | Turn-order state machine | engine | done | [WP-011](packages/WP-011-turn-order.md) |
 | 012 | Data hardening, compendium normalisation | engine | done | [WP-012](packages/WP-012-data-hardening.md) |
 | 013 | Query layer | engine | done | [WP-013](packages/WP-013-query-layer.md) |
-| 014 | Action pipeline, reroll, commit | engine | in progress | [WP-014](packages/WP-014-action-pipeline.md) |
-| 015 | Chat message sub-types | engine | in progress | [WP-015](packages/WP-015-chat-message-types.md); code accepted, the Foundry part (J1–J5) waits for WP-026 to free Foundry |
-| 016 | Combat and Combatant documents | engine | blocked: 025 | |
-| 017 | Actor and token lifecycle | engine | blocked: 025 | |
+| 014 | Action pipeline, reroll, commit | engine | in gate | [WP-014](packages/WP-014-action-pipeline.md); built, not yet run in Foundry |
+| 015 | Chat message sub-types | engine | done | [WP-015](packages/WP-015-chat-message-types.md); J1–J5 observed |
+| 016 | Combat and Combatant documents | engine | blocked: 014 | |
+| 017 | Actor and token lifecycle | engine | blocked: 014 | |
 | 018 | Script blocks: format, interpreter, converter | engine | done | [WP-018](packages/WP-018-script-blocks.md) |
 | 019 | Boosts and condition effects | engine | blocked: 014, 016 | |
 | 020 | Apply the owner's turn-order decisions | engine | done | [WP-020](packages/WP-020-owner-turn-order-decisions.md) |
@@ -49,8 +49,8 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 018, 020, 021, 02
 | 022 | Scripts in the action pipeline | engine | blocked: 014 | |
 | 023 | Apply the owner's rule decisions, round 3 | engine | done | [WP-023](packages/WP-023-rule-decisions.md); not run in Foundry |
 | 024 | More script blocks, from the effect catalogue | engine | done | [WP-024](packages/WP-024-more-script-blocks.md); not run in Foundry |
-| 025 | Tokens, actors and sides | engine | in progress | [WP-025](packages/WP-025-tokens-actors-and-sides.md); owner's request. Code and query in; the Foundry part (I1–I3) waits for WP-026 to free Foundry |
-| 026 | Recovering from a lost connection | engine | in progress | [WP-026](packages/WP-026-connection-recovery.md); owner's request. K1–K7 fixed; second gate failed on L1 (reconnecting while no world runs), being fixed |
+| 025 | Tokens, actors and sides | engine | done | [WP-025](packages/WP-025-tokens-actors-and-sides.md); I1–I3 observed |
+| 026 | Recovering from a lost connection | engine | done | [WP-026](packages/WP-026-connection-recovery.md); third gate passed; not tried on The Forge |
 | 027 | Cards that fire by themselves, last, ask, or change turns | engine | blocked: 016, 022 | |
 | 028 | Recommended cost | engine | in progress | [WP-028](packages/WP-028-recommended-cost.md); owner's request, [design](../docs/recommended-cost.md) approved 2026-12-22 |
 

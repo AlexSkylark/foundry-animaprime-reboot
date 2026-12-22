@@ -25,6 +25,10 @@ Used in WP-013 (2026-12-22), Foundry 14.371.
 - Slow upload: queue `ws.send` and define `bufferedAmount` on the socket object. Ended login: open `/join` in another tab during a drop.
   Lost session: feed `game.socket.onpacket({ type: 2, nsp: "/", data: ["session", null] })`, then type 1.
 - Always run a control where the fault does harm (as with the drain hidden in WP-026), or a pass proves nothing.
+- Real faults: a small TCP proxy on 127.0.0.1 (cut, silence, hide the cookie), steered with curl. Close and launch the test world from outside the
+  browser too: POST `/join` as the GM, then POST `/setup` with `worldShutdown` or `launchWorld`, with a cookie jar and an `Origin` header.
+- After silence, a reload may hang on a dead HTTP connection although the WebSocket is back.
+- The first browser call after switching tabs is often refused with "repeat the identical call once": chain nothing that depends on it.
 - Keep a `browser_batch` under a minute: one of about 100 s lost the extension's connection and all its output.
 
 See also [[foundry-common-runs-in-node]].

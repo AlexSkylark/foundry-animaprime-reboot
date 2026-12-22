@@ -35,7 +35,10 @@
     "Connection": {
       "Silent": "The server is not answering. Waiting…",
       "Lost": "The connection to the server was lost. Reconnecting…",
-      "Outdated": "You are connected again, but this page is out of date. Save what you are writing, then reload.",
+      "NoWorld": "The game world is not running at the moment. This page waits and returns to the game by itself.",
+      "Unsaved": "You are connected again, but this page is out of date. Save what you are writing, then reload.",
+      "Outdated": "You are connected again, but this page is out of date. Reload it to go on.",
+      "LoggedOut": "You are connected again, but no longer logged in, so nothing on this page can be saved. Copy what you still need, then reload to log in.",
       "Reload": "Reload now",
       "Reloaded": "The connection had been lost, so the page reloaded to catch up. If you were in the middle of an action, check whether it went through."
     },

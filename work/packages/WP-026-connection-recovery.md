@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Lead** | lead-engine |
-| **State** | committed; gate passed with follow-ups K1 to K7, being fixed |
+| **State** | done |
 | **Depends on** | WP-013 |
 
 ## Goal
@@ -211,7 +211,208 @@ anything (read; the lead observed it).
 **Not verified:** a real network failure (all were simulated in the page), The Forge, sleep and wake, the browser's `online` event, a module that stops the
 reload with its own "leave page?" question, a hidden tab (the lead ran it).
 
+### Second round, after the gate (2026-12-22)
+
+Every finding was reproduced on the committed code first (K6 is a text only), then observed with the change in Foundry 14.371.
+
+| | Before | Now |
+|---|---|---|
+| K1, dropped at `init` | black page, still so after 29 s | connected at 10 s, ready at 12 (player) and 11 (GM) |
+| K1, silent from `init` | not run again; the gate saw 51 s | banner at 20 s, ready at 42 (player) |
+| K2 | "Reconnecting…", still so after 37 s | closed after 25 s, ready at 27 (player) and 28 (GM) |
+| K3 | "Reconnecting…", still so after 40 s | login page within seconds of the connection; with unsaved text, a banner says that nothing can be saved any more (player and GM) |
+| K4 | a 60 s upload was cut at 35 s and lost (with the sign described below hidden from the watchdog) | the same upload was confirmed after 60 s; no banner |
+| K5 | page reloaded, typed text lost | banner, text kept for 26 s until the button was pressed; reloaded |
+| K6 | - | README says what returns when the fallback is active |
+| K7 | one text for all | three texts: unsaved, out of date, no longer logged in. The banner shows in detached windows, and its button works there |
+
+**Design.** One rule instead of three special cases:
+
+- `beat()` counts every period without a sign of life, connected or not. When the limit is reached it closes whatever is open; when everything is closed it
+  starts a new connection, which does nothing while socket.io is trying by itself.
+- Signs of life: a transport that opened, the server's ping, any packet, and a shrinking `bufferedAmount` of the WebSocket. Chrome lowers that value
+  step by step while a message goes out (21 steps for 30 MB here). The server's pings alone are not enough: it sends the next one only after our reply,
+  which waits behind the upload.
+- Only an answer to `time`, or the server's word that the login is over, makes the page reload. (The second part was wrong while no world runs: L1, third round.)
+- Foundry's `session` listener is replaced, as its `reconnect` listener was. It kept the session and reloaded at once when there was none.
+
+**Run again after the change** (seconds)
+
+| Case | Player | GM |
+|---|---|---|
+| Silent death | banner at 15, closed at 25, ready at 27 | banner at 15, closed at 25, ready at 27 |
+| 2 s | ready at 3.7 | ready at 3.5 |
+| 60 s | connected at 62, ready at 63 | not run again |
+| Unsaved text | form field, and a form in a detached window: held | chat input: held |
+| No false alarm | every answer 15 s late: banner comes and goes, no reload | frozen for 30 s: nothing |
+| Hidden tab | no false alarm for 7 min; then silent death: ready after 192, still hidden | no false alarm for 7 min; then a 2 s drop: ready after 5, still hidden |
+
+Fallback (internals made unrecognisable): warning in the console, Foundry's listeners and its 10 attempts in place.
+
+**Simulated:** the slow line (a queue in front of the socket's `send`, reporting what is left as a browser does), the ended session of K5 (the
+server's two packets, fed to the client), and all drops. K3 was real: `/join` opened in another tab of the same browser during the drop.
+
+**Only read:** a real server restart; the drop before `init`, which nothing of ours can see; a very large answer over a slow line, which would still be cut.
+
+A server that computes for long looks silent. Creating a journal entry of 30 MB kept it silent for 0.9 s here.
+
+**Checks:** `npm run check`: exit 0, 1,428 tests in 25 files, with other packages' work in the tree. Five mutations of the new rule in `createHeartbeat`: all caught. Clean build, fresh load: no warning or error in
+either console. No probe in `dist/`.
+
+**Addition to the proposed text** for `docs/foundry-migration.md`:
+
+- Until the interface exists, core's `disconnect` listener throws, and socket.io then never reconnects (✔ obs). `game.socket.connect()` starts it again.
+- After each connection the server sends `session`: `null` when the session is gone, followed by a disconnect; `userId: null` when the user is not logged
+  in to the world, or **while no world is ready** (✔ obs). See the third round.
+- `foundry.applications.detached.querySelectorAll()` searches the main and all detached windows (✔ obs).
+
+### Second gate (2026-12-22, after the second round)
+
+**Verdict: fail, narrowly.** K1 to K7 are fixed. One new case (L1) leaves a page that does not recover without F5, which this package was told to remove,
+and the committed version `e011f4d` does recover there. Everything else is better than what is committed.
+
+**Build:** a scratch copy of `e011f4d` with only this package's changes (`connection.mjs`, `logic.mjs`, its test, README, `lang/`), so nothing of WP-015 or
+WP-024 is in it. Checks there: lint, format, boundaries and i18n pass, 1,428 tests in 25 files. Nine mutations of `createHeartbeat`, all caught. Minified:
+27.4 kB of 60, CSS 1.4 kB of 40.
+
+**How faults were made.** Not in the page this time: the browser reached Foundry through a small TCP proxy on this machine, which really cut, silenced or slowed
+the connection.
+
+**Finding**
+
+- **L1 · A page that reconnects while the world is not running reloads into Foundry's error page and stays there (observed).** While no world is ready, the
+  server accepts the connection and sends a `session` *with* an id but `userId: null`. The new listener takes that for an ended login and reloads at once. `/game`
+  then shows "Critical Failure! There is currently no active game session … refresh this page", which never refreshes itself.
+  - Reproduce: cut a player's connection for 4 s, close the world meanwhile, launch it again 15 s later. **New:** the error page, still there 40 s after the
+    launch. **Committed version, same steps:** waits, reconnects, reloads, and the player is back in the game about 20 s after the drop.
+  - When: the GM restarts the world while a player's connection is down, for example on a sleeping laptop.
+  - Unsaved text would get the banner "your login has ended", which is not true there, and its button leads to the error page (read).
+  - It contradicts "no reload into a host that is still waking up" above, the comment on `connect` in `connection.mjs`, and the README's "leads to the login page".
+  - Foundry alone would reload into the same page after a drop of 5 s or more (read).
+  - Suggestion: before believing "no user", ask `getWorldStatus`. The server answers it on every connection, logged in or not, and it is true only when the world
+    is ready. If it is false, keep waiting and connect anew later: the login is only assigned when connecting.
+
+**Findings of the first gate, reproduced again (seconds after the fault)**
+
+| | GM | Player |
+|---|---|---|
+| K1, connection cut at `init` | connected at 10, ready at 12 | connected at 10, ready at 12; with the host away for 15: ready at 19 |
+| K1, silent from `init` | banner at 20, ready at 41 | not run |
+| K2, silent before / after the transport's handshake | before: ready at 23 | after: closed at 26, ready at 28 |
+| K3, login ended by `/join` in another tab | text typed: held, *LoggedOut* banner, button leads to the login | login page, 0.5 after the connection |
+| K4, slowed line | 42 s upload (400 kB/s) saved, no banner | 80 s (50 kB/s) saved, no banner; 63 s (25 kB/s) saved, *Silent* banner for the last 9 |
+| K4, line dies during an upload | closed 25 after, ready at 27 | not run |
+| K5, session gone (the server's own answer to a connection without its cookie) | text held; reloaded by itself once the text was deleted | reloaded at once |
+| K7 | *Outdated* text at the reload limit | banner and its button in a detached window |
+
+**Foundry's `session` listener, compared with the source.** It does four things: keep the session (kept), reload when there is none (kept, now after the text is
+safe), log one line (lost, harmless), and finish the first connection (over before `init`, still done by Foundry's own). So the condition is met, except for L1.
+
+- First login: normal in every load.
+- Second user on the same machine: someone else logged in from another tab, then a 1 s drop: the page reloaded as the new user. Foundry alone would go on as the
+  old one after such a short drop (read).
+- Login ended while connected: nothing happens until the next drop, as with Foundry alone; then the login page.
+
+**Regression**
+
+- Silent death: banner at 15, closed at 25, ready at 26. In a hidden tab: closed after 24, ready after 27, still hidden.
+- `distrustPage`: one reload. World closed by the GM: the player follows to the start page, no banner.
+- No reload loop. At the limit the page waited with its banner and reloaded by itself once five minutes had passed since the first reload.
+- Fallback: warning, Foundry's listeners and 10 attempts in place; drops of 2 s and 4.9 s did not reload; `distrustPage` did.
+- Two GM users, 1,155 requests: 486 confirmed, 486 stored; none twice, none refused yet stored, none confirmed but missing. Without service: 1.4 s when the active GM
+  dropped for 2.5 s, 28.5 s when it died in silence, 2.8 s when both dropped. In one more run the active GM had reached the reload limit, and nobody answered for the
+  remaining 12 s although the other GM was back: the known limit in the README.
+- Portuguese: *Unsaved*, *Outdated*, *LoggedOut* and the button seen on screen, all correct.
+- Clean build, fresh load: no warning or error in either console.
+
+**Minor, no action needed now**
+
+- **L2 · The end of an upload is invisible.** `bufferedAmount` reaches 0 while the system still holds data: the last 18 to 22 s gave no sign of life at 50 and
+  25 kB/s. A still slower line could be cut there. A line in the README would do.
+- After a lost session the banner says "you are connected again" although the server has closed the connection. The advice is right.
+
+**Not verified:** The Forge or any remote host, a real network failure outside this machine, sleep and wake, the `online` event, a real restart of the server, real modules.
+
+### Third round, after the second gate (2026-12-22)
+
+**L1**, reproduced first on the gated version: the player stayed on "Critical Failure!". The same dead end had two more ways in, both closed as well:
+
+- *The session is gone and no world is running*, as after a restart of the server. Read in `views/game.mjs`; the wait and the return were observed.
+- *The page request itself fails.* After a silent death the browser may reuse a dead HTTP connection for the reload. Observed by accident: the WebSocket was
+  back, the reload hung, and a second cut turned it into the browser's own error page.
+
+**How**
+
+- `whatToDoWithoutLogin` in `logic.mjs` decides, from the session, `getWorldStatus` and the answer before: no world → wait; world running, but the login was looked
+  up before that was known → connect anew; otherwise the login has ended.
+- `reloadIfPossible` in `connection.mjs` asks `api/status` before every reload, the button's included. No world or no answer: a banner, and the next answer tries
+  again. An answer that is not Foundry's: reload, as Foundry would.
+- New text `Connection.NoWorld`. The comment on `connect` is gone with its listener: the page asks when `session` arrives.
+- No answer: asked again every 10 s, and a line without signs of life is closed as before. A late answer cannot arrive: socket.io forgets its questions
+  when the connection ends (read). A drop while waiting starts over.
+
+**The world changes in between**
+
+| Case | What happens |
+|---|---|
+| World closes between the status answer and the reload | `api/status` is asked last, so only its answer and the page request (about 0.3 s and one round trip) remain. Then still the error page (read) |
+| World closes while the page is connected | Foundry's `shutdown` sends the page to the start page after 1 s, unsaved text or not, as it does to everyone (observed) |
+| Another world is running when the page returns | Login page of that world, or its game if this browser is logged in there (read) |
+| World still launching | Counts as not running, so the page waits. A reload at that moment would have ended the login (read in `views/join.mjs`) |
+
+**Observed in Foundry 14.371** with real cuts by a small TCP proxy. Build: `e011f4d` plus only this package's files. Seconds after the cut.
+(1) = seen only on this round's first build, before the check in front of the reload was added; the decision is the same in both.
+
+| Case | Player | GM |
+|---|---|---|
+| L1, no text | world launched after 17: in the game at 22 | (1) with a second cut while waiting; launched after 25: in the game at 38 |
+| L1, unsaved text | (1) second cut while waiting: text kept, banner with button | text kept, banner with button; (1) sent after the return: saved, then the page reloaded by itself |
+| Line goes silent while waiting | - | (1) back in the game after the launch |
+| K3, `/join` in another tab | login page | text held, *LoggedOut*, button leads to the login |
+| Session gone, no world | (1) waits; login page after the launch | - |
+| Session gone, text held, button pressed without a world | *NoWorld* banner, text kept; after the launch *LoggedOut* again | - |
+| 2 s drop | not run | back at 5 |
+| Silent death, page just loaded | the check hung on a dead HTTP connection for 10, then a second cut: back at 47, no error page | (1) back at 31 |
+
+Clean build, fresh load: no warning or error in either console.
+
+**Not verified:** another world, the world closing in the last 0.3 s, a real restart of the server, `api/status` on The Forge.
+
+**Checks** in the scratch copy: lint, format, boundaries and i18n pass; 1,434 tests in 25 files. Six mutations of `whatToDoWithoutLogin`, all caught.
+
+**To check on The Forge, in addition:** `/api/status` in the browser answers Foundry's JSON with `"active": true` while the game runs.
+
+**Addition to the proposed text** for `docs/foundry-migration.md`: `GET /game` without a world shows an error page that never refreshes itself; `GET /api/status` tells
+`active` without a login (✔ obs); `getWorldStatus` tells the same over the socket (✔ obs).
+
+### Third gate (2026-12-22, after the third round)
+
+**Verdict: pass.** L1 no longer reproduces, with or without unsaved text, and nothing fixed before came back.
+
+**Build:** a scratch copy of HEAD (`2e8ea10`) plus only this package's files; from `lang/` only `Connection`. Lint, format, boundaries and i18n pass, 1,561 tests in 30 files. Eight
+mutations of `whatToDoWithoutLogin`, all caught. Minified: 39.2 kB of 60, CSS 1.5 kB of 40. Faults again by a TCP proxy, which also logged every page and `api/status` request.
+
+| Case (seconds after the cut) | Page | Observed |
+|---|---|---|
+| **L1** as in the second gate, no text | Player | *NoWorld* banner; world launched at 18, `api/status` and one reload at 25, back in the game. No error page |
+| **L1**, text typed in the chat, a second cut while waiting | GM | *NoWorld*, text kept; launched at 17, login back at 24, banner *Unsaved*, text still there. Text deleted: reloaded by itself |
+| **L1**, line silent while waiting | Player | back in the game at 52. The tab was in the background, where the browser slows the timers |
+| Session gone, no world, text typed | Player | *LoggedOut*; the button without a world: *NoWorld*, text kept; after the launch *LoggedOut* again; text deleted: reloaded |
+| K1, cut / silent from the moment the texts load | Player / GM | reloaded at 12 / at 41 |
+| K3, login ended by `/join` | Player | one more connection, then the login page at 5 |
+| Silent death | GM | reconnected at 31, reloaded |
+| 4 s drop, both at once | both | reloaded at 6 and 9 |
+
+At the reload limit the page waited with the *Outdated* banner, as designed. All banners were read in Portuguese, *NoWorld* and *LoggedOut* also seen on screen. A fresh load of the clean build gave no
+warning or error in either console.
+
+**Not run again:** requests in flight with two GM users, large uploads, the fallback, a full hidden-tab run. The code for uploads and for the queue is unchanged since the second gate, the fallback's condition too.
+
+**Not verified:** as in the package: another world, a world closing in the last 0.3 s, a real restart of the server, `api/status` on The Forge.
+
 ## Acceptance by the orchestrator
 
 2026-12-22: committed with WP-013, not closed. Removing Foundry's own `reconnect` listener is approved, because it reloads over unsaved text. K1 to K3 (a page that never
 recovers without F5) must be fixed before this package is done.
+
+2026-12-22: accepted, and observed in Foundry 14.371 with a GM and a player. Closed.

@@ -60,19 +60,26 @@ export function withDeadline(promise, ms, error) {
 }
 
 /**
- * Decides when a silent connection counts as dead: after so many questions in a row without an answer, each given a full
- * period. It counts periods, not time, so a page that was asleep or busy does not mistake its own pause for silence.
+ * Decides when a silent connection counts as dead: after so many periods in a row without a sign of life. It counts
+ * periods, not time, so a page that was asleep or busy does not mistake its own pause for silence.
  * @param {number} limit
  */
 export function createHeartbeat(limit) {
   let unanswered = 0;
+  let waiting = 0;
   return {
-    /** How many questions are waiting for an answer. */
+    /** How many periods have begun since the last sign of life. */
     get unanswered() {
       return unanswered;
     },
-    /** Call once per period. "dead" starts the count again, for the next connection. */
-    beat() {
+    /**
+     * Call once per period. "dead" starts the count again, for the next connection.
+     * @param {number} [bytesToSend]  How much is still waiting to be sent
+     */
+    beat(bytesToSend = 0) {
+      // What was waiting to be sent is going out: a large upload delays the question, not the connection.
+      if (bytesToSend < waiting) unanswered = 0;
+      waiting = bytesToSend;
       if (unanswered >= limit) {
         unanswered = 0;
         return "dead";
@@ -80,7 +87,7 @@ export function createHeartbeat(limit) {
       unanswered++;
       return "ask";
     },
-    answered() {
+    showsLife() {
       unanswered = 0;
     },
   };
@@ -94,6 +101,22 @@ export function createHeartbeat(limit) {
  * @param {{ limit: number, within: number }} rule  At most `limit` reloads in any `within` milliseconds
  */
 export const mayReload = (times, now, { limit, within }) => times.filter((t) => now - t < within).length < limit;
+
+/**
+ * The server says that this page's user is not logged in. That is true for good only when the world was already running
+ * as the connection was made: the server assigns the login at that moment and never again.
+ * @param {object} state
+ * @param {{ userId: string | null }} state.session  What the server sent for this connection
+ * @param {string} state.userId  Whose page this is
+ * @param {boolean} state.isWorldReady   What the server has just answered
+ * @param {boolean} state.wasWorldReady  What it answered the time before, on the previous connection
+ * @returns {"none" | "wait" | "reconnect" | "reload"}  "none": the login is back
+ */
+export function whatToDoWithoutLogin({ session, userId, isWorldReady, wasWorldReady }) {
+  if (session.userId === userId) return "none";
+  if (!isWorldReady) return "wait";
+  return session.userId !== null || wasWorldReady ? "reload" : "reconnect";
+}
 
 /**
  * Groups changes into as few update operations as Foundry allows: one per document type and parent, holding one update

@@ -144,6 +144,8 @@ user's client and resolves with its JSON-serialisable return value. `game.users.
 - `foundry.documents.modifyBatch` writes several operations in one request, and the server checks all before writing any.
   It does not reject when the server refuses (it returns fewer results), and it skips an invalid update but writes the
   rest (read). `create` with `keepId: true` fails if the `_id` exists.
+- One batch may hold updates of an unlinked token's actor (sent as its `ActorDelta`), updates and deletions of effects on it, and a new message
+  (run with the installed client classes in Node and an imitation server, WP-014; not in Foundry).
 
 This replaces the socket protocol, the `turnTakable` lock, the "Updating…" curtain and the `createChatMessage`
 appliers (D1, D5): the player awaits one call, the GM client validates and applies, the promise resolves when it is done.
@@ -198,6 +200,9 @@ Read in the installed 14.371 source for WP-015, not run:
 - Each serialized `Roll` in `rolls` takes about 250 bytes and 31 more for each die. `isRoll` looks at `rolls` only.
 - `TypedObjectField` stores only the keys it is given, and `new NumberField({ required: false, initial: undefined })` nothing when it has no value
   (✔ obs in Node, with Foundry's own `common`).
+
+Documents created together come back in arbitrary order (✔ obs, 14.371: scenes, actors, tokens and items; 7 to 9 of 12 runs differed). Never match a
+result to its input by position.
 
 ### 3.4 Effect expiry events ✔ obs
 

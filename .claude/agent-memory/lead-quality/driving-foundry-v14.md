@@ -17,6 +17,10 @@ Learned in WP-001 (2026-12-22). API facts themselves are in `docs/foundry-migrat
 - **Permission probes** need a value different from the stored one. An update with no difference never reaches the server and
   looks like success. Confirm on the other client.
 - **Probing sub-types** needs a manifest entry: patch `dist/` only, never `src/`, then rebuild.
+- **Documents created in one request come back in any order** (7 to 9 of 12 runs). Find them by name; it broke a setup script silently.
+- **Tampered client:** wrap `game.socket.emit` and change a JSON copy of the request. The server overwrites a message's author, but stores
+  `system` data it cannot check, as it does not know our models.
+- Serve long probe scripts from `dist/` and `import()` them instead of pasting. The reload limit of WP-026 (3 in 5 min) fakes a stuck page.
 - `hotReload` is off in the owner's application configuration; only the owner may change it.
 
 See also [[gating-pure-rules]].

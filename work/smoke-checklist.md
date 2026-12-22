@@ -11,7 +11,7 @@ updates steps here, and WP-050 completes it for release.
 (none, unless the step says otherwise), user role.
 
 Section status: **A** is testable now. **B–H** describe what must be covered; their steps get written by the package
-named next to each, when the feature exists.
+named next to each, when the feature exists. **✔** behind a number: passed on 2026-12-22 in Foundry 14.371, details in the package.
 
 ---
 
@@ -90,9 +90,9 @@ a linked and an unlinked vehicle, a linked goal twice, an unlinked goal. One mor
 
 | # | Defect | Step | Expect | Run by |
 |---|---|---|---|---|
-| I1 | T1, T2 | `findUnit(uuid)` for every token above | H1 and H2 have one `id`; each copy has its own; `side` and `role` follow the token | WP-025 |
-| I2 | T3 | The same while neither scene is viewed | Same answers | WP-025 |
-| I3 | G1, G2 | Through the query that changes a side: the sidebar actor of the linked goal, vehicle, ally and adversity, then a copy. Again with a hook that vetoes one token, as a player who owns the actor, and from a compendium sheet | Prototype and all linked tokens change in one request; copies stay as they were. A copy changes alone; its base actor and the other copies stay. Veto: reported as failed. Player and compendium: refused, nothing changes, neither does a world actor with the same id | WP-025, once the query exists |
+| I1 ✔ | T1, T2 | `findUnit(uuid)` for every token above | H1 and H2 have one `id`; each copy has its own; `side` and `role` follow the token | WP-025 |
+| I2 ✔ | T3 | The same while neither scene is viewed | Same answers | WP-025 |
+| I3 ✔ | G1, G2 | Through the query that changes a side: the sidebar actor of the linked goal, vehicle, ally and adversity, then a copy. Again with a hook that vetoes one token, as a player who owns the actor, and from a compendium sheet | Prototype and all linked tokens change in one request; copies stay as they were. A copy changes alone; its base actor and the other copies stay. Veto: reported as failed. Player and compendium: refused, nothing changes, neither does a world actor with the same id | WP-025, once the query exists |
 | I4 | T1 | A1 has the turn; act from the sheet and HUD of A2 | Refused as not its turn. From A1 it works | WP-014, 039 |
 | I5 | T2, T3 | The character acts from its sidebar sheet, then from each of its tokens, on the unviewed scene | Card and result name the right token; costs are paid once, by the one actor | WP-014 |
 | I6 | T4 | A1 uses a boost, A2 strikes, A1 strikes; repeat with the linked character | The boost serves its owner's next action only, and another unit's action does not clear it | WP-014, 016 |
@@ -121,9 +121,23 @@ The script and exact steps are in `work/packages/WP-015-chat-message-types.md`.
 
 | # | Step | Expect | Run by |
 |---|---|---|---|
-| J1 | Create one card of each kind; read the log as GM and as a player; reload both | All six are drawn, the same after the reload, with empty `content` | WP-015 |
-| J2 | A hit of several wounds on a secret target, read in the player's page | "Several wounds", the number nowhere in the DOM; the GM reads it | WP-015 |
-| J3 | As a player: update and delete a card of the GM, post one in the GM's name, then one in their own | The first three refused; of the last only the line that it was not made by a GM | WP-015 |
-| J4 | Delete the item of a card; a renderer that throws; a whisper | Name and picture stay; the log goes on; the whisper does not reach the player's log | WP-015 |
-| J5 | Cards in both languages, in a chat pop-out, and with a module that changes messages on `renderChatMessageHTML` | Translated; the module finds the card in place | WP-015, 038 |
+| J1 ✔ | Create one card of each kind; read the log as GM and as a player; reload both | All six are drawn, the same after the reload, with empty `content` | WP-015 |
+| J2 ✔ | A hit of several wounds on a secret target, read in the player's page | "Several wounds", the number nowhere in the DOM; the GM reads it | WP-015 |
+| J3 ✔ | As a player: update and delete a card of the GM, post one in the GM's name, then one in their own | Update and delete refused. The two posts are stored under the player's own name, and show only the line that they were not made by a GM | WP-015 |
+| J4 ✔ | Delete the item of a card; a renderer that throws; a whisper | Name and picture stay; the log goes on; the whisper does not reach the player's log | WP-015 |
+| J5 ✔ | Cards in both languages, in a chat pop-out, and with a module that changes messages on `renderChatMessageHTML` | Translated; the module finds the card in place | WP-015, 038 |
 | J6 | A strike with 3D dice | The dice shown are those of the card | WP-014, 044 |
+
+## K. Using actions  (WP-014 now; then WP-016, 019, 022, 037)
+
+The script and exact steps are in `work/packages/WP-014-action-pipeline.md`.
+
+| # | Step | Expect | Run by |
+|---|---|---|---|
+| K1 | Every action type and a skill check, as a player and as GM, with fixed dice | The numbers of the package's table; one update for each being and one message each; refusals write nothing | WP-014 |
+| K2 | The same through the dialog, with targets marked on the canvas; then close a dialog | Choices arrive as made, targets are released; a closed dialog spends nothing. No defense, difficulty or total needed in the dialog | WP-014, 037 |
+| K3 | A maneuver with the basic card and with another; the basic card dragged from the compendium by a GM and by a player | Styles only with the marked card; note whether the player's copy keeps the mark | WP-014, 017 |
+| K4 | A roll that waits: buttons for its owner and the GM only; reroll, commit; each asked twice, also after the GM's page reloaded | One reroll spent for each roll, one commit applied; the wound takes all momentum | WP-014 |
+| K5 | As a player, through the console: act, reroll and commit for a unit not theirs, and commit a message of their own | Refused, nothing written | WP-014 |
+| K6 | Let a roll wait and complete its goal, delete its target, delete the token that rolled | Told in a notice; the rest is applied; with the unit gone only the GM can commit | WP-014 |
+| K7 | 3D dice module on: who is shown as the roller, are the dice those of the card | Open: cards have no `rolls`, so nothing is animated until WP-044 | WP-044 |

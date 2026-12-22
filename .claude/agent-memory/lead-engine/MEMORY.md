@@ -5,3 +5,4 @@
 - [Count distinct random inputs](random-tests-count-distinct.md) — a weak generator made 106 scripts look like 150,000
 - [Token and actor identity in v14](token-actor-identity-v14.md) — synthetic actors, combatant fallback, id traps; read in source, not run
 - [Mutation runs need a control](mutation-runs-need-a-control.md) — a copy that cannot start "catches" every mutation
+- [Imitated server for writes](imitated-server-for-writes.md) — run the Foundry probe script on real client classes in Node first

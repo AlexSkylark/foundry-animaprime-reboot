@@ -60,15 +60,23 @@ What a handler must do:
 
 What a client misses during a drop, however short, is never sent again. So every client, GM or player:
 
-- asks the server for a sign of life every 10 s. Two questions without an answer mean the connection is dead: it is closed and opened anew
-  after 20 to 30 s, where Foundry alone waits up to ten minutes;
+- watches for signs of life and asks the server for one every 10 s. Anything received counts, and so does an upload that is still going
+  out. After two periods without any, the connection is dead: it is closed and opened anew after 20 to 30 s, where Foundry alone waits up to ten
+  minutes. The same limit holds for a new connection that opens but never gets as far as the login;
 - keeps trying to reconnect, at most 10 s apart, instead of leaving for an error page after 10 attempts;
-- stops asking and answering from the moment of the drop (`isUpToDate()` is false), and reloads once the server answers again.
+- stops asking and answering from the moment of the drop (`isUpToDate()` is false), and reloads once the server answers again;
+- waits while no world is running, and returns to the game by itself once it is. The server assigns the login only as a connection is made, and only in
+  a running world, so the page connects anew before it believes that the login ended. If it did, or another world is running, the reload leads
+  to the login page;
+- asks Foundry's `api/status` just before it reloads, because a reload without a world or a reachable server ends on an error page that only F5 leaves.
 
-A banner says what is happening, and a notification after the reload says why. The page does not reload by itself while there is unsaved text on
-it, or after three reloads within five minutes: the banner then has a button. Until it is pressed, or the text is saved, the page takes no part.
+A banner says what is happening, in detached windows too, and a notification after the reload says why. The page does not reload by itself while there is
+unsaved text on it, or after three reloads within five minutes: the banner then has a button. Until it is pressed, or the text is saved, the page takes
+no part. After the login ended the text can only be copied, and the banner says so.
 
-If Foundry's connection is not built as expected, all this switches off with a warning in the console and Foundry's own behaviour stays.
+If Foundry's connection is not built as expected, all this switches off with a warning in the console, and Foundry's own behaviour stays. Then a drop
+under 5 s goes unnoticed again, and this channel is weaker: a page may act on old values, a request may be refused as "nothing was done" although another
+window of the GM applied it, and a GM may answer nobody until F5.
 
 ## What can still go wrong
 
@@ -81,6 +89,12 @@ If Foundry's connection is not built as expected, all this switches off with a w
   the GM saves or reloads. Another GM, or another window of the same GM, does take over if there is one, but another GM only
   once Foundry no longer counts the first as active.
 - **Silence takes 20 to 30 s to notice.** Until then the page may show old values, and a request ends in `noAnswer`.
+- **A very large answer over a slow line** gives no sign of life until all of it has arrived. If that takes more than 20 to 30 s, the connection is
+  closed and the page reloads.
+- **The end of an upload over a line slower than about 25 kB/s** gives no sign of life either: the browser has handed everything on, but
+  the system is still sending. The connection may be closed there.
+- **A world that closes while a page is connected** takes the page along at once: Foundry sends everyone to the start page, unsaved text or not.
+- **A drop before `init`**, while Foundry fetches the world, happens before any system can watch. The page stays black and needs F5.
 - **A vetoed part.** If a module's hook stops one document of an `applyChanges` call, the rest is written. The call throws.
 - **A refused write leaves traces on the GM's client.** The server writes nothing, but until a reload the GM's window may show a message
   nobody else has, and `update…` hooks may have run there for a change that was not saved.
