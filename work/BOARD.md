@@ -60,10 +60,10 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 | 030 | Design system from proofs | interface | done | [WP-030](packages/WP-030-design-system.md); gap proposals pre-approved; not yet seen on a screen |
 | 031 | Shared components | interface | done | [WP-031](packages/WP-031-shared-components.md); gate passed, D1–D6 go with WP-032; `game["animaprime-reboot"].gallery()` |
 | 032 | Character sheet | interface | gate | [WP-032](packages/WP-032-character-sheet.md); built and seen in Foundry (`6574d72`) |
-| 033 | Adversity, ally, vehicle sheets | interface | blocked: 032 |  |
-| 034 | Goal sheet | interface | blocked: 032 (loading of windows) |  |
-| 035 | Item sheets | interface | blocked: 032 (loading of windows) | Script editor after 018 |
-| 036 | Combat tracker | interface | blocked: 016 |  |
+| 033 | Adversity, ally, vehicle sheets | interface | in progress | [WP-033](packages/WP-033-034-other-sheets.md) |
+| 034 | Goal sheet | interface | in progress | [WP-034](packages/WP-033-034-other-sheets.md); after 033 |
+| 035 | Item sheets | interface | in progress | [WP-035](packages/WP-035-item-sheets.md) |
+| 036 | Combat tracker | interface | in progress | [WP-036](packages/WP-036-combat-tracker.md) |
 | 037 | Roll dialogs | interface | blocked: 014 |  |
 | 038 | Chat cards | interface | blocked: 015, 031 |  |
 | 039 | Cards on the hotbar, row of basic actions | interface | in progress | [WP-039](packages/WP-039-hotbar-actions.md); built (`abd7cad`), not yet seen in Foundry (M1–M10) |

@@ -144,7 +144,7 @@ G2 + G3 ──▶ Phase 4
 - **You may commit each accepted package without asking** (owner, 2026-12-22), and push `main` to the private GitHub repository once it is committed. No Claude co-author line in commit messages. Releases, tags, public visibility and force pushes are asked each time.
 - One branch per package (`wp/010-strike-rules`), merged to `main` when accepted. Commit message: `WP-010: <outcome>`.
 - Never commit `dist/`, `node_modules/`, `foundry.config.json`. Never edit `reference/`.
-- Workers run in the same working tree. Parallel workers must have disjoint file lists; if that is impossible, run them in sequence or use `isolation: worktree`.
+- Workers run in the same working tree. Parallel workers must have disjoint file lists; if that is impossible, run them in sequence or give each package a git worktree under `.local/wt/` (it finds `node_modules` of the main folder, has a `dist/` of its own, and never runs `npm run link`). The owner agreed to more teams at once this way, 2026-12-22.
 
 ## 8. What you need from the owner
 
