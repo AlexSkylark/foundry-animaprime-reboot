@@ -165,9 +165,9 @@ A wound removes every condition of the unit, good and bad (Q3, Q37); one that co
 ## 7. Powers, boosts, reactions, extras ✅ paid and posted, turn · ⬜ armed boost (WP-019), effects (WP-022)
 
 - No roll. The owner confirms, pays `cost` (+1 if hexed), and the card is posted. Effects are text unless scripted.
-- **Reactions** may be used on someone else's turn. Everything else requires it to be the owner's turn. While a side is choosing, nobody has the turn and nothing can be used, reactions included. A unit that is in no running fight may use its cards freely. Skill checks and the luck roll never need the turn. ✅ `src/net/turn-gate.mjs`
+- **Reactions** may be used on someone else's turn. Everything else requires it to be the owner's turn. While a side is choosing, nobody has the turn and nothing can be used, reactions included. **Cards are used in a fight only** (Q48): a unit that is in no running fight cannot use any; what is settled outside a fight is settled with traits and skills. Skill checks and the luck roll need neither fight nor turn. A unit that is knocked out uses no card, not even a reaction (Q49). ✅ `src/net/turn-gate.mjs`
 - A **boost** stays armed for its owner until their next action resolves. While armed, only actions of the boost's `actionTypes` may be used; the boost's before-resolve effect is combined with that action's. Cancelling the turn, or retracting the boost, disarms it (Q6: the charge is refunded).
-- **Use limit.** The GM may limit how often a unit can use a card: so many times per turn, per round or per fight (`useLimit`). Without a number there is no limit, and no shipped card has one. It is a tool, not a rule of balance (Q35). ✅ `use-limits.mjs`. Lead's reading, to be confirmed by the owner: the turn is the one in progress, whoever takes it; uses count for each unit and card; a cancelled turn gives its uses back; outside a fight nothing is counted.
+- **Use limit.** The GM may limit how often a unit can use a card: so many times per turn, per round or per fight (`useLimit`). Without a number there is no limit, and no shipped card has one. It is a tool, not a rule of balance (Q35). ✅ `use-limits.mjs`. The turn is the one in progress, whoever takes it; uses count for each unit and card; a cancelled turn gives its uses back, though what the cards did stays (Q50).
 
 ## 8. Turn structure ✅ `turn-order.mjs` and readouts ✅ `readouts.mjs`
 
@@ -185,7 +185,14 @@ The legacy version is described in [legacy-analysis.md §4](legacy-analysis.md#4
 
 **Beginning and ending a fight** ✅ `fight.mjs`. As it begins, characters get their action dice and vehicles their charge dice up to the maximum, and every unit loses its strike and threat dice; the other pools stay. As it ends, every pool of every unit goes to 0, and all conditions and other temporary effects end; a counter keeps its name. Goals are not touched. Ending a fight that never began changes nothing.
 
-**Fallen** is a unit with Foundry's defeat mark, or with all its wounds taken (lead's reading; the legacy system knew the mark only). It takes no turn, and may act again as soon as neither is true.
+**Knocked out** (fallen, KO; not dead) is a unit with all its wounds taken, or with Foundry's defeat mark (Q49). ⬜ being built, WP-016
+
+- It takes no turn and uses no card.
+- It can be aimed at, but only by a card that can bring back the knocked out. Any other card, whatever its type, is refused before anything is spent; the same for a maneuver style that needs a target.
+- Its wounds cannot be healed by a card without that ability. A card with it heals as it says, which brings the unit back, and takes the defeat mark away.
+- The ability is a tick on the card, `raisesFallen`, set by the GM. So it also works for cards without a script.
+- A unit knocked out while a roll at it still waits takes nothing more from that roll (`skipped` on the card).
+- The GM can always correct wounds and mark by hand, on the sheet and in the tracker.
 
 What players see of **hostile** units is a coarse readout, not numbers:
 
@@ -252,3 +259,7 @@ For the game's author. Each has a recommendation, or the owner's decision once t
 | Q44 | Does the card of a hidden enemy give its name? | Yes | **Decided 2026-12-22:** no, players read "Unknown" (§4). Implemented for every hidden unit but characters, hidden allies included (confirmed by the owner, same day). |
 | Q45 | A roll at a hostile goal shows its progress dice one by one, while the goal itself shows a percentage. | Shown | **Decided 2026-12-22:** they stay visible. |
 | Q46 | May players see an enemy's power scale, and how strong _shielded_ or _unguarded_ is on it? | Not settled | **Decided 2026-12-22:** no, neither. For the sheets, the tracker and the dialogs (visual-identity G38). |
+| Q47 | May a reaction be used while a side is choosing who goes? | No | **Decided 2026-12-22:** no, as in the legacy. Implemented. |
+| Q48 | May cards be used outside a fight? | No | **Decided 2026-12-22:** no. Disputes outside a fight are settled with traits and skills. |
+| Q49 | What can a unit do, and what can be done to it, with all its wounds taken? | Only the GM's mark counted; it took no turn | **Decided 2026-12-22:** it is knocked out, not dead: it cannot be healed or come back unless a card has that very ability. It can be aimed at, but only with such a card; everything else fails. |
+| Q50 | What does a use limit "per turn" count, and what does cancelling a turn give back? | No limits | **Decided 2026-12-22:** the turn in progress, whoever has it; cancelling gives the uses back, what the cards did stays. Implemented. |

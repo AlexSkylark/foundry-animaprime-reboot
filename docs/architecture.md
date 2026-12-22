@@ -79,7 +79,7 @@ Each transition is one query with one write on the GM's client (`src/net/fight.m
 - Units are named by `unit.id` (`src/documents/units.mjs`), not by combatant: a being with two combatants has one turn, and keeps it when one is deleted and put back.
 - Foundry's `round` and `turn` follow the record, for its tracker, the marker on the token and effects with a duration. `turn` is null while a side chooses. Written by somebody else, they are put right (`turn-watch.mjs`), and nothing reads them.
 - The active GM's client watches for units that are hidden, deleted or change side, and asks for `settle` like for any other step.
-- `mayActNow` (`turn-gate.mjs`) is asked before the dialog and again by the GM's client. A unit that is in no running fight may act freely.
+- `mayActNow` (`turn-gate.mjs`) is asked before the dialog and again by the GM's client. A unit that is in no running fight uses no card (rules-spec Q48).
 
 ## 4. Data
 
