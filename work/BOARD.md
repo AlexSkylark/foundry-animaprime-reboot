@@ -37,7 +37,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 | 011 | Turn-order state machine | engine | done | [WP-011](packages/WP-011-turn-order.md) |
 | 012 | Data hardening, compendium normalisation | engine | done | [WP-012](packages/WP-012-data-hardening.md) |
 | 013 | Query layer | engine | done | [WP-013](packages/WP-013-query-layer.md) |
-| 014 | Action pipeline, reroll, commit | engine | in progress | [WP-014](packages/WP-014-action-pipeline.md); K1–K14 pass in Foundry (K7 waits for WP-044); D1–D3 fixed (`2fb1179`); K15–K17 left |
+| 014 | Action pipeline, reroll, commit | engine | done | [WP-014](packages/WP-014-action-pipeline.md); K1–K17 pass in Foundry but K7, which waits for WP-044 |
 | 015 | Chat message sub-types | engine | done | [WP-015](packages/WP-015-chat-message-types.md); J1–J5 observed |
 | 016 | Combat and Combatant documents | engine | gate | [WP-016](packages/WP-016-combat-documents.md); follow-ups and the owner's answers (Q47–Q50) built (`931ce7d`), second look running; C1–C11 left |
 | 017 | Actor and token lifecycle | engine | gate | [WP-017](packages/WP-017-actor-token-lifecycle.md); built (`931ce7d`); L1–L7 left |
@@ -58,7 +58,7 @@ _Last updated: 2026-12-22 — WP-001, 003, 010, 011, 012, 013, 015, 018, 020, 02
 | WP | Title | Lead | State | Notes |
 | --- | --- | --- | --- | --- |
 | 030 | Design system from proofs | interface | done | [WP-030](packages/WP-030-design-system.md); gap proposals pre-approved; not yet seen on a screen |
-| 031 | Shared components | interface | gate | [WP-031](packages/WP-031-shared-components.md); seen in Foundry; `game["animaprime-reboot"].gallery()` |
+| 031 | Shared components | interface | done | [WP-031](packages/WP-031-shared-components.md); gate passed, D1–D6 go with WP-032; `game["animaprime-reboot"].gallery()` |
 | 032 | Character sheet | interface | in progress | [WP-032](packages/WP-032-character-sheet.md) |
 | 033 | Adversity, ally, vehicle sheets | interface | blocked: 032 |  |
 | 034 | Goal sheet | interface | blocked: 032 (loading of windows) |  |

@@ -139,9 +139,9 @@ The script and exact steps are in `work/packages/WP-014-action-pipeline.md`.
 | K12 ✔ | A strike at two targets, the damage type changed for one of them; again in the dialog | The card names the chosen type at that target only | WP-014, 037 |
 | K13 ✔ | The supportive style of a character at itself, by either of its tokens; at a friendly unit | Refused with a text, nothing spent; allowed | WP-014 |
 | K14 ✔ | A hidden adversity strikes the hero, and as GM is struck; reveal it | Player: "Unknown" as header and target; GM: the name. The name is nowhere in the message | WP-014 |
-| K15 | The options dialog with 1, 2 and 5 targets, on a page 934 px high and a low one; make the page lower while it is open | Opens at the top; only the fields scroll, by wheel too; _Use_ always in sight | WP-014, 037 |
-| K16 | Too many dice in the dialog, corrected, then used; Escape after a refusal | It stays open with the reason and every choice kept; then the card as chosen; Escape spends nothing | WP-014, 037 |
-| K17 | K6 again, and a maneuver whose character is deleted while it waits | The card says for everybody who took nothing and why, also after a reload; the other targets as before | WP-014 |
+| K15 ✔ | The options dialog with 1, 2 and 5 targets, on a page 934 px high and a low one; make the page lower while it is open | Opens at the top; only the fields scroll, by wheel too; _Use_ always in sight | WP-014, 037 |
+| K16 ✔ | Too many dice in the dialog, corrected, then used; Escape after a refusal | It stays open with the reason and every choice kept; then the card as chosen; Escape spends nothing | WP-014, 037 |
+| K17 ✔ | K6 again, and a maneuver whose character is deleted while it waits | The card says for everybody who took nothing and why, also after a reload; the other targets as before | WP-014 |
 
 ## L. New actors, copies and names (WP-017 now)
 

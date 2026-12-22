@@ -3,7 +3,7 @@
 |  |  |
 | --- | --- |
 | **Lead** | lead-engine |
-| **State** | committed (`cf96d13`), gate passed; its follow-ups F1 to F4 and F6, the luck roll and the owner's answers built; run in Foundry (K1 to K14). Its findings D1 to D3 fixed; waiting for K15 to K17 |
+| **State** | committed (`cf96d13`), gate passed; its follow-ups F1 to F4 and F6, the luck roll and the owner's answers built; run in Foundry (K1 to K14). Its findings D1 to D3 fixed, K15 to K17 pass. **Accepted 2026-12-22** |
 | **Base commit** | `5d552d1` |
 | **Branch** | shared working tree on `main`; the orchestrator commits |
 | **Depends on** | WP-010, 013, 023, 024 (done); WP-015, 025 (code in, Foundry part open) · **Blocks** WP-016 (partly), 019, 022, 032, 037, 039, 040 |
@@ -564,4 +564,20 @@ globalThis.wp014 = {
 17. **K16:** in that dialog 3 strike dice at the first and 3 at the last target, another damage type, a weakness ticked; _Use_: it stays open, "More dice than allowed" above the button, everything as it was; `nums()` as before. Correct it, _Use_: the card as chosen. Once more, and Escape after the refusal: closed, nothing spent.
 18. **K17:** step 7 (K6) again. The cards now say, on both pages and after a reload, "G1 was completed in the meantime: nothing was applied." and "A2 is no longer there: nothing was applied."; the hero's own gain stays on the first. Then `prepare()`, the player uses _dance_, the GM deletes H1, H2 and the hero's actor and presses _Accept_: "The unit that rolled is no longer there: it gained nothing." An ordinary strike at five targets is as long as before (`JSON.stringify(message.toObject()).length`, 2,022).
 
+#### Outcome of K15 to K17
+
+**All three pass; nothing of WP-014 is open but K7, which waits for WP-044. The package can be closed.** (lead-quality, 2026-12-22, Foundry 14.371, world `animaprime-reboot-test`, development build of a clean copy of `7389f89`, English, _Token Vision_ off and both pages reloaded first.)
+
+| Step | Observed |
+| --- | --- |
+| K15 | With 1, 2 and 5 targets on a page 934 px high: opens at the top with the cost in sight, only the fields scroll, the last field can be reached, _Use_ is in sight and can be pressed. The same when opened on a page 502 px high, and when the page is lowered from 934 to 502 while the dialog is open. With the real mouse on a page 990 px high: five targets marked with Shift+T, the wheel reaches the last field |
+| K16 | 3 strike dice at the first and 3 at the last of five targets, "Ice", weakness ticked, _Use_: stays open, "More dice than allowed: at most 3 strike and 2 focus dice, all targets together." above the button, every choice and target kept, `nums()` as before, no card. Corrected: committed, the card has Ice and the weakness at the first target only and three more dice at the last; one charge and three strike dice paid. Again with Enter, then Escape: closed, nothing spent, targets kept |
+| K17 | "G1 was completed in the meantime: nothing was applied." with "Strike dice: +4", which the hero got; "A2 is no longer there: nothing was applied." after _Roll again_ was refused; "The unit that rolled is no longer there: it gained nothing." The same on both pages after a reload. An ordinary strike at five targets: 1,946 characters, without `skipped` |
+
+- _How:_ the browser tool could not resize its window, so the two heights of K15 are from a pop-up window of the player, read by script: there the scrolling was set by script and _Use_ found under the point, not clicked.
+- No error and no deprecation warning in the console. The test data is removed, the scene _QA_ active again.
+- _Not verified:_ these steps in Portuguese and in the production build; Firefox.
+
 ## Acceptance by the orchestrator
+
+Accepted 2026-12-22. Left for others: K7 (macros) with WP-044.

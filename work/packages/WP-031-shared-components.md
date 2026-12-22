@@ -3,7 +3,7 @@
 |                 |                                                         |
 | --------------- | ------------------------------------------------------- |
 | **Lead**        | lead-interface                                          |
-| **State**       | done by the lead, waiting for the gate                  |
+| **State**       | accepted 2026-12-22                                     |
 | **Base commit** | `dd01aaf`                                               |
 | **Branch**      | shared working tree on `main`; the orchestrator commits |
 | **Depends on**  | WP-030 (done) · **Blocks** WP-032 to 040                |
@@ -76,3 +76,51 @@ The owner pre-approved the gap proposals and adjusts later. No art from the proo
 - The last word of the threat readout in English is "Fatal Opening" here (legacy) and "wide open" in `Script.Readout`.
 - Not built: the collapsing of the fourth and later targets in chat (G8) and rows of condition chips in chat, both WP-038.
 - Not measured: a screen reader; Firefox.
+
+## Gate
+
+**Verdict: pass with follow-ups** (lead-quality, 2026-12-22, commit `7389f89`, Foundry 14.371, world `animaprime-reboot-test`). Nothing blocks the packages that build on it. D1 has to be fixed with or before the character sheet (WP-032), whose acceptance asks for play by keyboard.
+
+**Checks run**, all on a clean copy of the commit:
+
+| Check | Result |
+| --- | --- |
+| `npm run check` | passes: 43 files, 2050 tests, 564 keys × 2, development build with packs |
+| Production build | everyone 59,745 bytes (limit 60,000) · `gm.mjs` 19,271 · `animaprime.css` 37,278 (40,000) · gallery 13,124. As the lead reports |
+| What a player loads (production) | neither gallery nor components before `gallery()` is called; then the gallery's two files |
+| What a player must not know | the contexts and the drawn page of an enemy's chips and readouts hold names, words and diamonds, no number, no attribute with one, no buttons |
+| Texts of the user, in every field of card, chip, portrait, tabs, buttons and chat frame: a tag with a handler, quotes, `{{name}}` | shown letter by letter, in names for screen readers and tooltips too; nothing ran, no element or attribute came into being. No partial has a triple brace |
+| Contrast of all 608 texts of the gallery, by script, against the worst colour of each gradient | none under 4.5: English with the dark scheme, Portuguese with the light one, popped out. Texts made pale on purpose are found |
+| Text that leaves its component | none in Portuguese at 1240, 1024, 700 and 420 px, none in English at 1024; at 360 px one tab by 4 px |
+| Styles outside our windows | no selector without `.animaprime` but `:root` and our connection banner. 1,171 elements of Foundry (interface, settings, user configuration, a dialog) look the same with our stylesheet switched off |
+| Popped out by its menu | fonts loaded, contrast as above, + and tabs work, the focus stays on the button pressed |
+| Keyboard | Tab goes through our buttons, not Foundry's tokens; the ring stands around the whole card; an unusable card says its reason in its name, and in the tooltip under the mouse |
+| Against the proofs and the owner's changes, by eye | pools, wounds, portrait, cards, dice and chat cards as drawn; type colours, die outlines, icons of 44 px and the grey of extras as asked |
+| Mutations of mine in `components.mjs` | 21, one unnoticed (D6); the unchanged file passes |
+
+No error and no deprecation warning in the console.
+
+**Findings**
+
+- **D1 · A button that reaches its limit drops the keyboard focus, and the next Tab goes to the map. Medium.** `templates/components/step.hbs` and `wounds.hbs`, `disabled`. _Reproduce:_ focus on + of a pool with 1 of 2, Enter, Tab. _Happens:_ + is switched off, the focus falls to the page, and Tab selects a token on the canvas (observed); Space would pause the game for a GM (not pressed). It also happens to − at 0, so whenever a pool is spent. _Should:_ the focus stays. Suggestion: `aria-disabled` in place of `disabled`, as the card does, and the handler does nothing. The lead lists the lost focus as open, not what Tab then does.
+- **D2 · The focus ring of wound circles and chip buttons is hardly seen on paper. Low.** `styles/components/unit.css` (`.ap-wounds`) and `chip.css` (`.ap-chip`) always set the gold ring. The box is as high as the button, so above and below the ring lies on paper: 1.2 to 1.4:1 (needs 3). Its two sides lie on the dark box and are seen. On the character sheet the wounds always stand on paper. _Should:_ lie inside the box, or have a dark second line.
+- **D3 · From 10 wounds on, an untouched unit shows a red, struck circle. Low.** `woundTrack` in `src/apps/components.mjs`: `isTaken` is true for the first circle whatever `wounds` is, so "0 / 12" looks wounded. G13 only draws "3 / 12". _Should:_ be an empty circle at 0.
+- **D4 · Long words without a space leave their frame. Low.** The title of a card (`.ap-card__title`), who speaks in chat, tabs, buttons and the name of a counter do not break inside a word: at 340 px from about 24 letters in a title and 29 in a speaker's name. The face of a button gets wider than its frame from about 13 bold letters in a pair 300 px wide (widths of the letters taken from the page). Texts on the paper of a card do break. Names are the user's, so `overflow-wrap: anywhere` there; ordinary Portuguese words fit.
+- **D5 · Rerolls shrink where their parent has no width of its own. Low.** `styles/components/pool.css`, `min-inline-size: min(100%, 166px)`: in the gallery's row they are 110 px wide in Portuguese, and in English − 2 + touch each other. In a grid cell they are right. The info band of WP-032 must give them a width.
+- **D6 · No test for exactly 10 wounds. Low.** The border between circles and numbers can move to 11 unnoticed.
+- **D7 · Measures outside the tokens. Low, to be decided.** 43 declarations in `styles/components/` and `gallery.css` hold px values (no colour, no font size). Acceptance and `docs/visual-identity.md` say none outside `tokens.css`. With 2.7 kB left it seems wiser to allow, in the document, a measure used once inside its component.
+
+**For the packages that follow**
+
+- `isHostileToReader` left out means "not hostile": a screen that forgets it shows the numbers. `poolCounter` and `woundTrack` cannot know at all. WP-033, 036 and 038 need a test of their own for a player who looks at an enemy.
+- Two points under "Open" are settled: the budget by ADR-0009, "Fatal Opening" in this commit.
+
+**Not verified**
+
+- A screen reader; names were read from the page and the templates. Firefox. High contrast mode, and "reduce motion" beyond reading the CSS.
+- The keyboard inside a popped-out window (buttons were pressed by script there). The chat frame inside a real chat message, which is WP-038.
+- English at 420 px and the light scheme in English.
+
+## Acceptance by the orchestrator
+
+Accepted 2026-12-22. D1 to D6 are fixed with WP-032, which uses these pieces. D7: a width, height or distance used by one component only may stand in its file (`docs/visual-identity.md`, top).

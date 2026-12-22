@@ -2,7 +2,7 @@
 
 **Status (2026-12-22): the proofs have arrived and are written down here (WP-030). The whole document is the specification to build from.** Section 4 fills what the proofs do not show with our own proposals. The owner approved them in advance and adjusts them later.
 
-- Never hard-code a colour, font, size or line outside `styles/tokens.css`. A component package adds there the tokens for the one-off measures of its own component, as sections 3 and 4 give them.
+- Never hard-code a colour, font, text size, line width, cut or motion outside `styles/tokens.css`. A width, height or distance that only one component uses may stand as px in that component's file; as soon as a second one needs it, it becomes a token (decided 2026-12-22, WP-031 D7).
 - Do not port legacy SCSS, nor the legacy look. It is in `reference/legacy-v11/templates/**.scss` for layout reference only.
 - The proofs are the owner's and are not in the repository. "Proof page 1" is the character sheet with the chat log; pages 2 to 4 are the owner's guide. No picture, icon or portrait from them may be committed.
 - The guide says that texts, numbers and extra skills in the pictures are examples. The rules and the real card texts win.
