@@ -1,0 +1,63 @@
+/**
+ * The numbers and conditions of everybody in an action while it is worked out. Pure.
+ *
+ * @typedef {import("./action-checks.mjs").Being} Being
+ *
+ * @typedef {object} BeingChange
+ * @property {string} id
+ * @property {Record<string, any>} pools  The numbers that changed, and only those.
+ * @property {string[]} ended             Conditions to take away.
+ * @property {{ id: string, strength?: number }[]} [given]  Conditions to give, once those are taken away. Missing when none.
+ * @property {true} [raised]              It is knocked out no longer: Foundry's defeat mark goes.
+ * @property {true} [disarmed]            Its armed boost is lost. Nothing is armed yet, so nobody writes it (WP-019).
+ *
+ * @typedef {object} Entry
+ * @property {Being} being                As it was.
+ * @property {Record<string, any>} pools  As they are now.
+ * @property {Record<string, true|number>} held  Its conditions, as they are now.
+ * @property {true} [raised]
+ * @property {true} [disarmed]
+ */
+
+/**
+ * A being that is owner and target, or named by two tokens, is in here once, so every step sees what the one before left.
+ * @param {(Being|null)[]} beings
+ */
+export function openLedger(beings) {
+  /** @type {Map<string, Entry>} */
+  const entries = new Map();
+  for (const being of beings) {
+    if (!being || entries.has(being.id)) continue;
+    entries.set(being.id, { being, pools: { ...being.pools }, held: { ...being.conditions } });
+  }
+  return {
+    /** For scripts, which change it directly (scripted-action.mjs). @param {string} id */
+    entry: (id) => entries.get(id),
+
+    pools: ({ id }) => entries.get(id).pools,
+
+    /** Takes over new values. A pool the being does not have stays unknown. */
+    change({ id }, next) {
+      const { pools } = entries.get(id);
+      for (const pool of Object.keys(pools)) if (Object.hasOwn(next, pool)) pools[pool] = next[pool];
+    },
+
+    end({ id }, conditions) {
+      for (const condition of conditions) delete entries.get(id).held[condition];
+    },
+
+    /** @returns {BeingChange[]}  At most one for each being. */
+    changes() {
+      return [...entries.values()].flatMap(({ being, pools, held, ...marks }) => {
+        const changed = Object.entries(pools).filter(([pool, value]) => value !== being.pools[pool]);
+        // Another strength is another effect.
+        const ended = Object.keys(being.conditions).filter((id) => held[id] !== being.conditions[id]);
+        const given = Object.entries(held)
+          .filter(([id, strength]) => strength !== being.conditions[id])
+          .map(([id, strength]) => (strength === true ? { id } : { id, strength }));
+        if (!changed.length && !ended.length && !given.length && !Object.keys(marks).length) return [];
+        return [{ id: being.id, pools: Object.fromEntries(changed), ended, ...(given.length && { given }), ...marks }];
+      });
+    },
+  };
+}

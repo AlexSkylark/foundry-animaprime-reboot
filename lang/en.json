@@ -62,6 +62,7 @@
       },
       "Setup": {
         "focusMax": "Maximum focus",
+        "chargeMax": "Maximum charge",
         "woundsMax": "Maximum wounds",
         "defense": "Defense",
         "scale": "Power scale"
@@ -122,6 +123,7 @@
       "None": "This kind of actor has no basic actions.",
       "Changed": "The basic actions of this actor have changed in the meantime, so nothing was replaced. Look again."
     },
+    "NumbersChanged": "{player} changed {unit}: {changes}",
     "Range": {
       "short": "Short",
       "long": "Long"
@@ -147,7 +149,7 @@
       "NobodyActs": "Nobody has taken the turn yet. A unit has to take it first.",
       "SomebodyElse": "It is another unit's turn. Only reactions can be used now.",
       "SeveralFights": "This unit takes part in more than one running fight and cannot do this now in all of them. A Gamemaster can end the other one, or add the unit there and take it out again.",
-      "NotLetIn": "{name} takes no part in the fight: a player added it, or changed whom its token stands for. To let it in, take it out and add it yourself.",
+      "NotLetIn": "{name} takes no part in the fight: a player changed whom its token stands for, or added it while it is in another fight. To let it in, take it out and add it yourself.",
       "UsedUp": {
         "turn": "{name} was already used in this turn as often as it may be: {times}.",
         "round": "{name} was already used in this round as often as it may be: {times}.",
@@ -158,6 +160,7 @@
         "hidden": "This unit is hidden, so it takes no turn.",
         "defeated": "This unit is knocked out and cannot take a turn.",
         "alreadyActed": "This unit has already acted in this round.",
+        "joined": "This unit has just joined the fight. It acts from the next round on.",
         "turnInProgress": "Another unit's turn is still in progress.",
         "wrongSide": "The other side goes now.",
         "allyTooEarly": "Allies go after the players' characters."
@@ -242,7 +245,11 @@
       "RolledAgain": "This was rolled again in the meantime. Look at the new roll first.",
       "OwnerGone": "The unit that rolled this is gone, so it cannot be rolled again.",
       "NoUnit": "There is no unit in play that could do this. Open the sheet from its token.",
-      "NoAction": "This is not an action."
+      "NoAction": "This is not an action.",
+      "ByScript": "{text}",
+      "BrokenScript": "The script of {name} has a mistake in it, so nothing was done and nothing was spent. The Gamemaster was told.",
+      "CardChanged": "This card has changed in the meantime, so nothing was done. Use it again.",
+      "CardGone": "The card this was made with no longer exists."
     },
     "Action": {
       "Use": "Use",
@@ -265,7 +272,12 @@
       "UnitFallen": "{name} was knocked out in the meantime and takes nothing from this roll.",
       "UnknownFallen": "A target that players did not see was knocked out in the meantime and takes nothing from this roll.",
       "Blind": "Blind roll: only the Gamemaster sees the card and decides about it.",
-      "DiceCut": "{name}: {count} dice were left out, because no roll has more than 200 at one target."
+      "DiceCut": "{name}: {count} dice were left out, because no roll has more than 200 at one target.",
+      "Waits": "The card is waiting in the chat. What it cost and did before the roll is done; choose the dice there to roll it.",
+      "ScriptLeftOut": "What {name} does after the roll was left out. The Gamemaster knows why.",
+      "ScriptStopped": "The script of {name} was not run: {reason} (At: {path})",
+      "ScriptSkipped": "The script of {name} had something for {unit} that does not apply to it, and left that out.",
+      "NotesCut": "{count} notes of a script were left out, because the card in the chat is full."
     },
     "Card": {
       "NotByGM": "Not shown: only a GM can make a card.",
@@ -275,10 +287,12 @@
       "Boosted": "With {name}",
       "Rerolled": "Rerolled: {count}",
       "State": {
+        "choosing": "Waiting for the choice of dice. Charge paid: {charge}",
         "pending": "Waiting: nothing has been applied yet.",
         "cancelled": "Cancelled"
       },
       "Action": {
+        "choose": "Choose dice and roll",
         "reroll": "Roll again",
         "commit": "Accept"
       },
@@ -379,7 +393,8 @@
         "scale": "success lost, lower power scale",
         "dazed": "lost, dazed",
         "defensive": "given up, defensive style"
-      }
+      },
+      "ScriptDie": "Die of the card, d{sides}: {face}"
     },
     "Condition": {
       "burning": "Burning",

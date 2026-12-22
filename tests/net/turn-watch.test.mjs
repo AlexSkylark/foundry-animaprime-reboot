@@ -4,7 +4,13 @@ const asked = vi.hoisted(() => []);
 vi.mock("../../src/net/queries.mjs", () => ({
   askGM: async (query, { combat, touched }) => void asked.push([query, combat, touched]),
 }));
-vi.mock("../../src/net/fight.mjs", () => ({ needsSettling: ({ isOut }) => isOut }));
+vi.mock("../../src/net/fight.mjs", () => ({
+  needsSettling: ({ isOut }) => isOut,
+  // Who comes in without a GM: here whose id says so. The rule is in rules/roster.test.mjs.
+  rosterOf: ({ system: { members }, combatants }) => ({
+    members: [...members, ...combatants.map(({ token }) => token.actor.uuid).filter((id) => id.includes("late"))],
+  }),
+}));
 const { watchTurns } = await import("../../src/net/turn-watch.mjs");
 
 let hooks;
@@ -67,7 +73,7 @@ describe("the watch over the turn order", () => {
   });
 
   it.each([
-    ...["updateCombat", "updateCombatant", "deleteToken", "deleteScene", "deleteActor"],
+    ...["updateCombat", "deleteCombat", "updateCombatant", "deleteToken", "deleteScene", "deleteActor"],
     ...["createActiveEffect", "updateActiveEffect", "deleteActiveEffect", "userConnected"],
   ])("looks after %s", async (name) => {
     fights[0].isOut = true;
@@ -101,17 +107,18 @@ describe("the watch over the turn order", () => {
     expect(warnings).toEqual([]);
   });
 
-  it("lets nobody in for a player, but tells the GM of who takes no part", async () => {
+  it("tells the GM of who takes no part, when a player has added or changed them", async () => {
     const token = tokenOf(actorOf("Actor.hero"), "H1");
     // A member that comes back, a goal, a fight that has not begun.
     await happen("createCombatant", isIn(fights[0], token), ...byPlayer);
     await happen("createCombatant", isIn(fights[0], tokenOf(actorOf("Actor.goal", "goal"))), ...byPlayer);
-    await happen("createCombatant", isIn(fights[1], tokenOf(actorOf("Actor.late"))), ...byPlayer);
+    await happen("createCombatant", isIn(fights[1], tokenOf(actorOf("Actor.other"))), ...byPlayer);
+    await happen("createCombatant", isIn(fights[0], tokenOf(actorOf("Actor.late"))), ...byPlayer);
     expect(warnings).toEqual([]);
     token.actor = actorOf("Scene.s.Token.t.Actor.hero");
     await happen("updateToken", token, { actorLink: false }, ...byPlayer);
-    await happen("createCombatant", isIn(fights[0], tokenOf(actorOf("Actor.late"), "Late")), ...byPlayer);
-    expect(warnings).toEqual(["H1", "Late"].map((name) => `ANIMAPRIME.Turn.NotLetIn ${name}`));
+    await happen("createCombatant", isIn(fights[0], tokenOf(actorOf("Actor.busy"), "Busy")), ...byPlayer);
+    expect(warnings).toEqual(["H1", "Busy"].map((name) => `ANIMAPRIME.Turn.NotLetIn ${name}`));
     expect(asked).toEqual([]);
   });
 
@@ -119,7 +126,7 @@ describe("the watch over the turn order", () => {
     globalThis.game.user.isActiveGM = false;
     await happen("deleteCombatant", combatantOf("Actor.hero", fights[0]), ...byGM);
     await happen("createCombatant", isIn(fights[0], tokenOf(actorOf("Actor.late"))), ...byGM);
-    await happen("createCombatant", isIn(fights[0], tokenOf(actorOf("Actor.later"))), ...byPlayer);
+    await happen("createCombatant", isIn(fights[0], tokenOf(actorOf("Actor.busy"))), ...byPlayer);
     globalThis.game.user.isActiveGM = true;
     await happen("userConnected");
     expect([asked, warnings]).toEqual([[], []]);

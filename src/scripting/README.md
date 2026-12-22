@@ -47,14 +47,14 @@ Every block, value and test is `{ type, …fields }`, and `type` is its id in th
 
 ## Using it
 
-- The order of an action is in rules-spec §4: charge, `before`, the player's choice, payment and roll, then the results and `after`.
+- `src/net/scripted-action.mjs` does all of this for an action. The order is in rules-spec §4: charge, `before`, the player's choice, payment and roll, then the results and `after`.
 - Give `runScript` the units as they are at that moment, with whatever the pipeline itself intends already applied: the values in `changes` are final and replace the pipeline's own. `advance` does this between two scripts, as with a boost and the action it boosts.
 - Unit ids are the caller's: use one that is equal for tokens that share an actor.
 - `message` and the texts of `notes` may be a localization key: pass them through `localize`. They are plain text: escape them.
 - `needsRoll` means that the script rolls dice: roll what `roll` says, put the faces in `faces[roll.index]` and run it again with the same context until the answer is another. Keep `faces` with the action: the same faces give the same result. Nothing is random in here. Each slot of each card has a list of its own. Faces that are damaged or do not fit are asked for again.
 - Of a boost and its action, add up `dice`, `modifier`, `ignoredResistance` and `extraWounds`, and take the larger `abilityFactor`. A boost needs `boosted`, the type of the action.
 - `units` is everyone in the fight without the goals, the user included; `side` is needed on every unit, goals included. Without `units` there are no groups.
-- **`raised` has to be written (WP-022).** Beside the wounds in `changes`, in the same `applyChanges`, take Foundry's defeat mark away: `defeated: false` on every combatant of the unit in the fights of `fightsOf`, and the status `CONFIG.specialStatusEffects.DEFEATED` from its actor (an effect with other statuses keeps those: `writesFor` with `ended` does that). Without it the wounds are gone and the unit still lies there. Give `isFallen` of `describeBeing` with each unit, and `raisesFallen` of the card.
+- `raised` has to be written beside the wounds in `changes`, in the same `applyChanges`: Foundry's defeat mark goes from the unit's combatants and its actor (`src/net/writes.mjs`). Without it the wounds are gone and the unit still lies there. Give `isFallen` of `describeBeing` with each unit, and `raisesFallen` of the card.
 - `skipped` is for telling the GM; nothing needs to be done about it.
 
 ## Sentences

@@ -24,6 +24,11 @@ Learned in WP-001 (2026-12-22). API facts themselves are in `docs/foundry-migrat
 - HTML files under `dist/` are served as text, scripts and JSON are not blocked on normal pages.
 - Closing the world while the player's tab is open asks for a confirmation: close that tab first.
 - `prepare()` of the WP-014 script stops at a deleted A2, after the hero has already been set.
+- **Someone else may be in the world** as the same Gamemaster (WP-032: the owner, in Foundry's own window). Signs: windows you did not open, since `renderSheet` opens on every window of that user, and changes in Foundry's debug log. Look at the log and at who is connected before changing scenes, `dist/` or closing the world. Never create a scene as active: it pulls everybody. Use `view()`.
+- **Two scenes stored as active** after creating one with `active: true`: clients show none active and `activate()` answers with an empty change. The server is right; reload and look.
+- **Slow server:** wrap `game.socket.emit` with a `setTimeout`. **Slow styles:** delay `document.head.append`. **Missing file:** move it out of `dist/` and back.
+- A chat message made for a player has the Gamemaster as author: find test messages by speaker and time.
+- `gmOnlyFields` of the manifest holds for actors, not for `ActorDelta` (unlinked tokens).
 - Clean up the world in a call of its own and read its answer before closing tabs; a refused batch followed by closed tabs left test data behind.
 
 See also [[gating-pure-rules]].

@@ -1,0 +1,119 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { languages } from "./language.mjs";
+
+// A card that is paid and waits for its choice: whatever happens here, it is not lost. Units, dialog and channel are
+// replaced; what the GM's client makes of the choice is in tests/net/use-action.test.mjs.
+
+vi.mock("../../src/apps/options-dialog.mjs", () => ({ chooseOptions: vi.fn() }));
+vi.mock("../../src/apps/request.mjs", () => ({ request: vi.fn() }));
+vi.mock("../../src/documents/units.mjs", () => ({ nameOnCard: vi.fn(), unitOfCard: vi.fn() }));
+vi.mock("../../src/net/beings.mjs", () => ({
+  describeBeing: ({ id }) => ({
+    ...{ id, name: id, type: id === "hero" ? "character" : "adversity", conditions: {}, resistances: [] },
+    ...{ side: id === "hero" ? "friendly" : "hostile", pools: { strikeDice: 5, actionDice: 1, chargeDice: 0 } },
+  }),
+  describeCard: ({ name, cost, roll }) => ({ name, type: "strike", cost, roll, strikeDiceLimit: 3, maxTargets: 3 }),
+}));
+const { chooseOptions } = await import("../../src/apps/options-dialog.mjs");
+const { request } = await import("../../src/apps/request.mjs");
+const { nameOnCard, unitOfCard } = await import("../../src/documents/units.mjs");
+const { finishCard, rollOpened } = await import("../../src/apps/opened-card.mjs");
+
+const ANSWER = { message: "ChatMessage.a", state: "pending", notices: [] };
+const ROLL = { dice: 2, modifier: 0 };
+let message;
+let item;
+let told;
+
+beforeEach(() => {
+  for (const mock of [chooseOptions, request, nameOnCard, unitOfCard]) mock.mockReset();
+  request.mockResolvedValue(ANSWER);
+  chooseOptions.mockResolvedValue({ targets: [{ strikeDice: 1 }, { strikeDice: 2 }] });
+  nameOnCard.mockImplementation(({ unit }) => `The ${unit}`);
+  unitOfCard.mockImplementation(({ unit }) => (unit === "gone" ? null : { id: unit }));
+  item = { name: "Slash", cost: 3, roll: ROLL };
+  const aimed = ["foe", "gone", "other"].map((unit) => ({ unit }));
+  message = {
+    uuid: "ChatMessage.a",
+    visible: true,
+    system: { state: "choosing", unit: "hero", item: "Item.a", aimed },
+  };
+  told = [];
+  const tell = (text) => told.push(text.replace("ANIMAPRIME.", ""));
+  vi.stubGlobal("ui", { notifications: { warn: tell, info: tell } });
+  vi.stubGlobal("game", { i18n: { localize: (key) => key } });
+  vi.stubGlobal("foundry", { utils: { fromUuidSync: (uuid) => (uuid === message?.uuid ? message : item) } });
+});
+
+describe("finishCard", () => {
+  it("asks for those who are left, by the names on the card, and answers in the order of the card", async () => {
+    expect(await finishCard(message)).toBe(ANSWER);
+    const [options] = chooseOptions.mock.calls[0];
+    expect(options.targets.map(({ name }) => name)).toEqual(["The foe", "The other"]);
+    expect(request).toHaveBeenCalledExactlyOnceWith("useAction", {
+      ...{ message: message.uuid, style: undefined },
+      targets: [{ strikeDice: 1 }, undefined, { strikeDice: 2 }],
+    });
+    expect(told).toEqual([]);
+  });
+
+  it("does not ask for the charge again, which is paid", async () => {
+    await finishCard(message);
+    const [options, check] = chooseOptions.mock.calls[0];
+    expect(options.cost).toBe(0);
+    expect(check({ targets: [{ strikeDice: 1 }, { strikeDice: 1 }] })).toBeNull();
+    expect(check({ targets: [{ strikeDice: 9 }, { strikeDice: 1 }] }).key).toBe("ANIMAPRIME.Refusal.Budget");
+  });
+
+  it("takes the choices of a macro in the order of the card, those of the gone included", async () => {
+    const targets = [{ strikeDice: 1 }, { strikeDice: 0 }, { strikeDice: 2 }];
+    await finishCard(message, { choices: { targets } });
+    expect(chooseOptions).not.toHaveBeenCalled();
+    expect(request.mock.lastCall[1].targets).toBe(targets);
+  });
+
+  it("says why when it can no longer be rolled, and asks nobody", async () => {
+    const { system } = message;
+    await finishCard({ ...message, system: { ...system, state: "pending" } });
+    await finishCard({ ...message, system: { ...system, unit: "gone" } });
+    item.roll = null;
+    await finishCard(message);
+    item = null;
+    await finishCard(message);
+    expect(told).toEqual(["NotPending", "OwnerGone", "BadRoll", "CardGone"].map((key) => `Refusal.${key}`));
+    for (const { ANIMAPRIME: texts } of Object.values(languages))
+      for (const key of told) expect(texts.Refusal[key.split(".")[1]]).toBeTruthy();
+    expect([chooseOptions, request].map(({ mock }) => mock.calls.length)).toEqual([0, 0]);
+  });
+});
+
+describe("rollOpened", () => {
+  const roll = () => rollOpened({ uuid: "ChatMessage.a", item, unit: { id: "hero" }, targets: [{ id: "foe" }] });
+
+  it("says that the card waits when the dialog is closed or the request came to nothing", async () => {
+    chooseOptions.mockResolvedValueOnce(null);
+    expect(await roll()).toBeNull();
+    expect(request).not.toHaveBeenCalled();
+    request.mockResolvedValue(null);
+    expect(await roll()).toBeNull();
+    expect(told).toEqual(["Action.Waits", "Action.Waits"]);
+  });
+
+  it("says that a blind card is with the GM, and nothing when it was rolled after all", async () => {
+    request.mockResolvedValue(null);
+    message.visible = false;
+    await roll();
+    message.system.state = "pending";
+    await roll();
+    // The message is not there yet, or not for this user.
+    message = null;
+    item = null;
+    await rollOpened({ uuid: "ChatMessage.a", item: { name: "Slash", roll: ROLL }, unit: { id: "hero" }, targets: [] });
+    expect(told).toEqual(["Action.Blind", "Action.Waits"]);
+  });
+});
+
+it("is what playing.mjs offers, with the dialog", async () => {
+  const playing = await import("../../src/apps/playing.mjs");
+  expect(Object.keys(playing).sort()).toEqual(["checkSkill", "finishCard", "rollLuck", "useItem"]);
+});

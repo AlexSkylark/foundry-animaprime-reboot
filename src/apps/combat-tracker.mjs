@@ -49,7 +49,7 @@ function standingsIn(fight) {
       if (id === acting) states.push("acting");
       else if (turn.acted.includes(id)) states.push("acted");
       // Rules-spec Q51.
-      else if (turn.joined?.includes(id)) states.push("joined");
+      else if (turn.joined.includes(id)) states.push("joined");
       else if (free.has(id)) states.push("free");
     }
     return states.filter(Boolean);

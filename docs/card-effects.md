@@ -14,7 +14,7 @@ Written by Fable at the owner's request, 2026-12-22; reworked the same day after
 
 - Before the merge, every effect marked _today_ was written as a real script and passed the repository's `validateScript` for its card type (69 scripts for 64 effects, none refused, against the committed code), and the 19 trickiest were run through `runScript` and gave the result described. The merge changed no script: a merged effect is the same blocks with other numbers. Three things I call _small_ were confirmed to be refused today: bonus dice on a maneuver, a boost that reacts to the hit, and healing a wound. The scripts were throwaway and are not in the repository.
 - Numbers marked **[c]** were calculated or simulated (method in 1.1). _Cost_ lines are the recommended cost at the suggested values, with no category discount, worked out by the method of `recommended-cost.md`.
-- Nothing here was run in Foundry. The part that runs scripts during an action (WP-022) is not built, so _today_ means "the blocks can say it", not "it has been seen working". What _today_ expects of that part is in 3.3.
+- Nothing here was run in Foundry. _Today_ means "the blocks can say it". The part that runs scripts during an action is built since (WP-022), except for armed boosts (WP-019); what _today_ expects of it is in 3.3.
 - Which numbers can _not_ be variable with today's blocks is listed in 3.4.
 
 **Words used here that are not in the rules yet** (all planned in WP-024 or WP-027):
@@ -302,7 +302,7 @@ Three things I still advise against, and that nobody has asked for: cards that e
 Assumptions I made from `src/scripting/README.md`; the effects named depend on them.
 
 1. "After the roll" sees the units once the outcome is applied: threat already reset by a hit; conditions, strike dice, counter, edge and guard dice already cleared by a wound (Q3, Q37). So what "after the roll" gives to a unit just wounded stays (B4, B3's Shield Strip).
-2. Pool and condition changes made "before the roll" are part of the action: applied when it is committed, not at all when it is cancelled, and once however many rerolls there are (B2, C2, F3).
+2. Pool and condition changes made "before the roll" are part of the action, and happen once however many rerolls there are (B2, C2, F3). **Built otherwise than assumed here:** they are applied at once, with the charge, before the player chooses and rolls (rules-spec §4), so a strike die gained there can be used in the same roll, and they stay when the card is cancelled.
 3. Maneuvers, powers, extras and reactions are given the user's targeted tokens as targets (A1, A3, D2 and most powers).
 4. No effect here needs a change made "before the roll" to alter the dice of that same roll, other than bonus dice.
 5. Whether a boost's "before the roll" runs when the boosted action is a maneuver or a power is not settled. Second Gear is marked _small_ for that reason.

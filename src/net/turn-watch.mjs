@@ -5,7 +5,7 @@
  */
 import { SYSTEM_ID } from "../config/constants.mjs";
 import { nameOf, unitOfCombatant } from "../documents/units.mjs";
-import { needsSettling } from "./fight.mjs";
+import { needsSettling, rosterOf } from "./fight.mjs";
 import { askGM } from "./queries.mjs";
 
 /** Of a token only what makes it another being or gives it another side, or every move on the map would be looked at. */
@@ -14,7 +14,7 @@ const TOKEN_FIELDS = ["disposition", ...BEING_FIELDS];
 
 /** An active effect can change the side of a token without any update of the token. */
 const CHANGES = [
-  ...["updateCombat", "updateCombatant", "deleteToken", "deleteScene", "deleteActor"],
+  ...["updateCombat", "deleteCombat", "updateCombatant", "deleteToken", "deleteScene", "deleteActor"],
   ...["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"],
   // The active GM may have left before it was done.
   "userConnected",
@@ -40,20 +40,20 @@ function settleFights() {
   for (const fight of game.combats) {
     const ids = news.filter((one) => one.fight === fight).map(({ id }) => id);
     if (!needsSettling(fight) && !ids.length) continue;
-    // Nobody waits for this. When it fails, the next change or step puts it right, but a GM has to add a unit again.
+    // Nobody waits for this. When it fails, the next change or step puts it right, but not what only a GM can do.
     askGM("settleFight", { combat: fight.uuid, touched: ids }).catch((error) =>
       console.warn(`${SYSTEM_ID} | The turn order was not adjusted yet.`, error),
     );
   }
 }
 
-/** A unit is there that was not. The hook tells every page who did it, and only a GM lets anybody into a running fight. */
+/** A unit is there that was not. The hook tells every page who did it: some come in by a GM's doing only. */
 function noteArrival(combatant, userId) {
   const { parent: fight } = combatant;
   const unit = unitOfCombatant(combatant);
   if (!unit || !game.user.isActiveGM) return;
   if (game.users.get(userId)?.isGM) touched.push({ fight, id: unit.id });
-  else if (fight.system.hasBegun && unit.role !== "goal" && !fight.system.members.includes(unit.id)) {
+  else if (fight.system.hasBegun && unit.role !== "goal" && !rosterOf(fight).members.includes(unit.id)) {
     ui.notifications.warn(game.i18n.localize("ANIMAPRIME.Turn.NotLetIn", { name: nameOf(unit) }), { console: false });
   }
 }

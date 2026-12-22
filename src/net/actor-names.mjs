@@ -28,18 +28,9 @@ const isDuplicateName = (name, original) =>
   );
 
 /**
- * What a token gets when its actor is renamed. Foundry gives an unlinked copy that is not called like its actor a name of
- * its own as it is created, "Goblin (2)", for its sheet: that one follows too.
- */
-function tokenUpdate({ _source: { name, delta } }, old, to) {
-  const update = { name: followName(name, old, to) };
-  if (delta?.name) update["delta.name"] = followName(delta.name, old, to);
-  return update;
-}
-
-/**
  * Asked by the GM's client itself (`actor-watch.mjs`), after the actor has its new name. A world actor gives it to its
- * prototype and to all its tokens, copies included; a copy to its token alone.
+ * prototype and to all its tokens, copies included; a copy to its token alone. What is linked to the actor takes the name
+ * as it is; what is not keeps a name of its own (rules-spec Q52).
  * @param {{ actor: string, from: string }} data  The actor, and its name before.
  * @param {{ user: User }} context
  */
@@ -51,19 +42,30 @@ export async function renameTokens(data, { user }) {
   const { isToken, name: to } = actor;
 
   // A duplicate of "Goblin" is called "Goblin (Copy)", and its tokens "Goblin". Then that is what follows. Any other
-  // prototype without the actor's whole name may hide it, as "Stranger" or "Count" does for "Count Orlok".
-  const called = actor._source.prototypeToken.name;
+  // name without the actor's whole name may hide it, as "Stranger" or "Count" does for "Count Orlok".
+  const { name: called, actorLink: isLinked } = actor._source.prototypeToken;
   const old = !isToken && isDuplicateName(from, called) ? called : from;
+  const newName = ({ actorLink }, name) => (actorLink ? to : followName(name, old, to));
+
   const tokens = isToken ? [actor.token] : actor.getDependentTokens({ concreteOnly: true });
   // A combatant has a name of its own only if somebody gave it one; without, it shows that of its token.
   const combatants = game.combats.contents
     .flatMap((fight) => [...fight.combatants])
     .filter((combatant) => combatant._source.name && tokens.includes(combatant.token));
   const changes = [
-    ...tokens.map((token) => ({ document: token, update: tokenUpdate(token, old, to) })),
-    ...combatants.map((one) => ({ document: one, update: { name: followName(one._source.name, old, to) } })),
+    ...tokens.map((token) => {
+      const { name, delta } = token._source;
+      const update = { name: newName(token, name) };
+      // Foundry gives an unlinked copy that is not called like its actor a name of its own as it is created,
+      // "Goblin (2)", for its sheet: that one follows too.
+      if (!token.actorLink && delta?.name) update["delta.name"] = newName(token, delta.name);
+      return { document: token, update };
+    }),
+    ...combatants.map((one) => ({ document: one, update: { name: newName(one.token, one._source.name) } })),
   ];
-  if (!isToken) changes.push({ document: actor, update: { "prototypeToken.name": followName(called, old, to) } });
+  if (!isToken) {
+    changes.push({ document: actor, update: { "prototypeToken.name": newName({ actorLink: isLinked }, called) } });
+  }
 
   const changed = changes.filter(({ document, update }) =>
     Object.entries(update).some(([path, name]) => foundry.utils.getProperty(document._source, path) !== name),

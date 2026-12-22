@@ -71,3 +71,30 @@ it("registers every action query by name, and imports none of its code", async (
   expect(Object.keys(gmQueries())).toEqual(names);
   expect(entry).not.toMatch(/from "\.\/(gm|rules\/index|net\/(use-action|action-logic|fight))\.mjs"/);
 });
+
+describe("the files beside gm.mjs", () => {
+  it("hold every handler that gm.mjs passes on to them, and what it starts", async () => {
+    const { gmQueries } = await import("../../src/gm.mjs");
+    const beside = { ...(await import("../../src/gm-fights.mjs")), ...(await import("../../src/gm-actors.mjs")) };
+    const names = Object.keys(gmQueries()).filter((name) => name in beside);
+    expect(names).toHaveLength(10);
+    for (const name of [...names, "watchTurns", "watchActors"]) expect(beside[name]).toBeTypeOf("function");
+    // Imported from gm.mjs, their code would count for it.
+    const code = readFileSync(new URL("../../src/gm.mjs", import.meta.url), "utf8");
+    expect(code).not.toMatch(/from "\.\/net\/(fight|turn-watch|actor-|basic-)/);
+  });
+
+  it("leave the page as it is when they do not come", async () => {
+    vi.doMock("../../src/gm-fights.mjs", () => {
+      throw new Error("No connection");
+    });
+    try {
+      const { gmQueries, watchTurns } = await import("../../src/gm.mjs");
+      await expect(watchTurns()).resolves.toBeUndefined();
+      await expect(gmQueries().endTurn({}, {})).rejects.toMatchObject(NOT_LOADED);
+      expect(errors).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.doUnmock("../../src/gm-fights.mjs");
+    }
+  });
+});
