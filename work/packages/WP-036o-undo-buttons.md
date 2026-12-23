@@ -94,3 +94,36 @@ Branch `wp/036p-player-strip-below`, on top of 7ad5145, with the engine of WP-02
 **Checked** in headless Edge on Foundry's own `CombatTracker`, with a stand-in for fight and server: the right edge at 900, 760 and 560 px, GM and player, with and without bars, to a tenth of a pixel; the places of the lists with the strip empty, with one and two buttons and with its words, the same in all four at 900 and 500 px; one whole unit in each list and three goals at 500 px; the arrows at one place in every state; all lines of the rows again, in both languages, with nothing cut or covered; the letters of "Aliados" and "Allies" to the lines beside them, in the picture.
 
 **Not checked:** nothing of this in Foundry, C25, C42, C52, C54, C56, C59, C60, C66, C69 and C70. Not tried: popped out, Firefox, touch, another interface scale, a screen reader.
+
+## WP-036q · No gaps, and buttons that are symmetrical
+
+Branch `wp/036q-no-gaps-buttons`, on top of 9cb4b9a. The owner chose the proof without gaps, and wrote about the buttons (2026-12-23): "the border is bevelled but does not follow the alignment of the vertical and horizontal sections of the button, this makes them asymmetrical. If that cannot be solved, use round borders."
+
+**No gaps.** The four blocks touch, with one border between two, that of the lower block; only the last has one below. The headings are 32 high instead of 27, with the 5 px more above the word; "Aliados" within its block is as before. A lit heading has 7 px on both sides. The gap, its shrinking in low windows and the rule for the colour of the friendly block's end are out. In a window below 583 px the room above the headings shrinks, and the goals may take 31% instead of 30%: else the third goal would be cut at 500 px. There is no whole unit more: of 20 units 9 are whole at 900 px, as with gaps.
+
+**The buttons.** There were two causes:
+
+1. In the tracker the button had a cut of 5 px, but its inner line worked out its own from the 7 px of the large button: 5.8 instead of 3.8. The band between the lines was wide at the corners and thin along the sides. Now the inner cut follows from the cut of its own button.
+2. The lines were layers cut with `clip-path`, which a browser does not put on whole pixels. The blocks of the tracker stand at fractions of one, and "Assumir" is 60.8 wide, so a line was soft on one side and sharp on the other. Now the lines are borders with `corner-shape: bevel`, which a browser puts on whole pixels and makes equally wide on every side.
+
+The cut corners stay. Mirrored left to right and top to bottom, the new buttons are the same to the pixel at 1x and 2x, in every size and kind; at 1.25x and 1.5x top and bottom are the same, and left and right differ only in the smoothing of the corners. The ring of the focus now has cut corners too.
+
+**Round in a browser that does not know `corner-shape`.** It is in Chromium since 139, so in the app of Foundry 14.371, Chrome and Edge. Elsewhere the buttons have round corners in the same sizes, which the owner allowed for them.
+
+**Other cut frames, looked at and not changed**
+
+- The first cause is in none: portrait, wound box, card, icon, chat card and field each have the right inner cut. Two are off by less than half a pixel: the bar of a goal in the small sheet (0.4) and the portrait in the tracker (0.2).
+- The second is in all of them, wherever they stand at a fraction of a pixel. It is little seen, as few have two lines close together. The same mend would make them round in a browser without `corner-shape`, which changes the drawn identity; to keep the cut there it takes about 190 B of styles in the entry, where 39 are left. That is for the owner.
+
+| `npm run build:prod`        | WP-036p | WP-036q | Limit  | Left  |
+| --------------------------- | ------- | ------- | ------ | ----- |
+| Windows of a player, code   | 86,795  | 86,795  | 87,000 | 205   |
+| Windows of a player, styles | 32,967  | 32,977  | 33,000 | 23    |
+| Entry, code                 | 56,680  | 56,680  | 60,000 | 3,320 |
+| Entry, styles               | 39,789  | 39,961  | 40,000 | 39    |
+
+The code of the entry is that of the branch with the engine's fixes. Step 1 gave some styles back, but the heights in low windows and the borders of the buttons took them.
+
+**Checked** in headless Edge on Foundry's own `CombatTracker`, with a stand-in for fight and server: the blocks at 900 and 500 px, GM and player, at rest, choosing and acting; one whole unit in each list and three goals at 500; the arrows at one place in every state; the right edge at 900, 760 and 560; the lower lines of 48,720 rows in each language; the keyboard on the arrows. The buttons on a page of their own, before and after, in all kinds and sizes, at 1x, 1.25x, 1.5x and 2x in browsers started at that scale; pressed with the mouse at 1x and 1.5x; and once with round corners, as a browser without `corner-shape` would draw them.
+
+**Not checked:** nothing of this in Foundry, C51, C52, C60, C66 and C71. The buttons of dialogs, sheets and card windows were seen only on that page, not in their windows. Not tried: popped out, a real Firefox, touch, another interface scale, a screen reader.

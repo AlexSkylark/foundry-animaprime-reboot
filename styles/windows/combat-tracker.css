@@ -33,7 +33,7 @@
 
     .ap-button {
       --cut: var(--ap-cut-step);
-      --inset: 2px;
+      --between: 1px;
 
       min-inline-size: 0;
       min-block-size: var(--step);
@@ -97,7 +97,7 @@
     text-overflow: ellipsis;
   }
 
-  /* The goals have the height they need first, up to 30%. The turns taken and the two sides share the rest: what one leaves is
+  /* The goals have the height they need first, up to 31%. The turns taken and the two sides share the rest: what one leaves is
      for the others, and none is higher than its rows. Each scrolls by itself. */
   .ap-tracker {
     /* What stands at the right ends 14 px before the edge of the panel, with a scroll bar in its block or without: the 100% of
@@ -105,25 +105,28 @@
     --end: calc(14px + 100% - 100cqi);
     /* The goals have the ground of the panel, all others that of their side. */
     --rest: var(--ap-surface-panel);
+    /* Above and below the word of a heading. Less in a low window, where each list needs the room for a whole unit. */
+    --head: min(14px, 2.4vh);
 
     container-type: inline-size;
     display: flex;
     flex-direction: column;
-    /* Seen between the blocks. */
+    /* Seen below the blocks. */
     background: var(--ap-surface-base);
 
     section {
       overflow: hidden auto;
       scrollbar-color: var(--ap-scroll-thumb) var(--ap-scroll-track);
       /* What gets the focus is not hidden by the heading. */
-      scroll-padding: 28px 0 0;
+      scroll-padding: 32px 0 0;
 
       &:not(:has(li, button)) {
         display: none;
       }
 
-      /* The lower border of a block, in its place while the list scrolls. The upper one is that of its heading. */
-      &::after {
+      /* The upper border of a block is that of its heading. Where two touch it is enough for both; only the last has a lower one,
+         in its place while the list scrolls. */
+      &:not(:has(~ section li), :has(+ section li) > *)::after {
         content: "";
         position: sticky;
         inset-block-end: 0;
@@ -135,7 +138,7 @@
 
     > section {
       flex: none;
-      max-block-size: 30%;
+      max-block-size: 31%;
     }
   }
 
@@ -143,11 +146,6 @@
     display: grid;
     grid-template-rows: repeat(3, minmax(0, max-content));
     min-block-size: 0;
-
-    /* The same gap below each block. In a low window it leaves each list the room for a whole unit. */
-    > section {
-      margin-block-end: clamp(4px, 5vh - 20px, 18px);
-    }
 
     /* The turns taken are no team: heading and rows are grey. */
     > :first-child {
@@ -171,9 +169,7 @@
     --band: var(--ap-card-maneuver);
   }
 
-  /* The block they stand last in ends in their colour. */
-  [data-tint="allies"],
-  [data-tint]:has([data-tint="allies"]) {
+  [data-tint="allies"] {
     --rest: var(--ap-side-allies-rest);
     --lit: var(--ap-side-allies-lit);
     --edge: var(--ap-side-allies-line);
@@ -197,7 +193,7 @@
     position: sticky;
     z-index: 2;
     inset-block-start: 0;
-    padding: 4px var(--end) 5px var(--ap-space-2);
+    padding: calc(var(--head) - 5px) var(--end) 5px var(--ap-space-2);
     border-block-start: var(--ap-line-width) solid var(--rule, var(--edge, var(--ap-line-on-dark)));
     background: var(--rest);
 
@@ -222,10 +218,12 @@
     }
 
     /* A lower heading within the friendly side: a piece of its line instead of the sign, and no diamond. The word is as far
-       from both lines: it ends with the space between two letters. */
+       from both lines: it ends with the space of 1 px between two letters. */
     &[data-tint="allies"] {
       li& {
         --rule: transparent;
+
+        padding-block-start: 4px;
       }
 
       &::before {
@@ -237,7 +235,7 @@
       }
 
       &::after {
-        margin-inline-start: calc(-1 * var(--ap-tracking-label));
+        margin-inline-start: -1px;
       }
     }
 
@@ -247,6 +245,11 @@
       --ap-rule: var(--ap-text-on-dark);
 
       background: var(--band);
+
+      /* On its own ground the word is in the middle. */
+      h3& {
+        padding-block: calc(var(--head) / 2);
+      }
 
       &::after,
       &:not([data-tint="allies"])::before {
@@ -482,8 +485,8 @@
 
   :is(.ap-unit__controls, .ap-band) > .ap-bare {
     flex: none;
-    inline-size: var(--ap-box-chip);
     block-size: var(--ap-box-chip);
+    aspect-ratio: 1;
 
     &:is(:hover:enabled, [aria-pressed]) {
       color: var(--ap-accent);
@@ -494,9 +497,10 @@
     }
   }
 
-  .ap-unit__line > .ap-button.ap-cut {
+  .ap-unit__line > .ap-button[name] {
+    --step: var(--ap-box-chip);
+
     flex: none;
-    min-block-size: var(--ap-box-chip);
     margin-inline-start: auto;
     font-size: var(--ap-size-note);
 

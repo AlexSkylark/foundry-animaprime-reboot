@@ -1031,7 +1031,7 @@ it("ends all at the right at one edge, with a scroll bar or without", () => {
   expect(styles).toMatch(/\.ap-tracker \{[^}]*--end: calc\(14px \+ 100% - 100cqi\);[^}]*container-type: inline-size;/);
   for (const what of ["\\.ap-tracker \\.ap-label", "\\.ap-unit"])
     expect(styles).toMatch(
-      new RegExp(`\\n {2}${what} \\{[^}]*padding: \\dpx var\\(--end\\) 5px var\\(--ap-space-2\\);`),
+      new RegExp(`\\n {2}${what} \\{[^}]*padding: [^;]+ var\\(--end\\) 5px var\\(--ap-space-2\\);`),
     );
 });
 
@@ -1039,11 +1039,25 @@ it("scrolls the queue and each side by itself, and leaves the goals their place"
   const styles = read(STYLES);
   const [, tracker] = styles.match(/\n {2}\.ap-tracker \{(.*?)\n {2}\}/s);
   expect(tracker).toMatch(/\n {4}section \{\s+overflow: hidden auto;/);
-  expect(tracker).toMatch(/> section \{\s+flex: none;\s+max-block-size: 30%;/);
+  expect(tracker).toMatch(/> section \{\s+flex: none;\s+max-block-size: 31%;/);
   const [, units] = styles.match(/\n {2}\.ap-tracker__units \{([^}]*)/);
   expect(units).toMatch(/grid-template-rows: repeat\(3, minmax\(0, max-content\)\);\s+min-block-size: 0;/);
   // The lists and what scrolls them are in a part without anything that changes: how far they are scrolled is not lost.
   expect(read("templates/combat/tracker.hbs")).not.toMatch(/\{\{(?!localize)/);
+});
+
+it("cuts the inner line of a button from the corner of that button, whatever its size is", () => {
+  // The lines are borders, which keep to the pixels of the screen. The layers of `ap-cut` do not, so no button has it.
+  const [, button] = read("styles/components/controls.css").match(/\n {4}\.ap-button \{(.*?)\n {4}\}/s);
+  expect(button).toMatch(/border-radius: var\(--cut\);\s+corner-shape: bevel;/);
+  const [, face] = read("styles/components/controls.css").match(/\n {4}\.ap-button__face \{(.*?)\n {4}\}/s);
+  expect(face).toMatch(
+    /border-radius: calc\(var\(--cut\) - 0\.586 \* var\(--between\) - 0\.6px\);\s+corner-shape: bevel;/,
+  );
+  // A cut or a distance set here again would not follow that of the tracker.
+  expect(face).not.toMatch(/--cut:|--between:/);
+  for (const file of ["components/button", "combat/row", "items/cost", "items/foot"])
+    expect(read(`templates/${file}.hbs`)).not.toMatch(/class="ap-button[^"]*\bap-cut\b/);
 });
 
 it("never takes the word of the threat away", () => {

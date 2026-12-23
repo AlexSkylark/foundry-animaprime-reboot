@@ -44,7 +44,7 @@
       {{/each}}
     </ul>
     <div class="item-cost__line item-cost__sum"><span>{{localize "ANIMAPRIME.Item.Cost.Total"}}</span><b>{{points}}</b></div>
-    {{#if use}}<button type="button" class="ap-button ap-button--plain ap-cut" data-action="useCost" data-cost="{{cost}}" name="useCost"><span class="ap-button__face ap-cut">{{use}}</span></button>{{/if}}
+    {{#if use}}<button type="button" class="ap-button ap-button--plain" data-action="useCost" data-cost="{{cost}}" name="useCost"><span class="ap-button__face">{{use}}</span></button>{{/if}}
   </section>
   {{#if advice}}
   <ul class="item-cost__advice" aria-label="{{localize "ANIMAPRIME.Item.Cost.Advice"}}">
@@ -82,7 +82,7 @@
       </div>
     </fieldset>
     {{/each}}
-    {{#if canEdit}}<button type="button" class="ap-button ap-button--plain ap-cut" data-action="addLine" name="addLine"><span class="ap-button__face ap-cut">{{localize "ANIMAPRIME.Item.Cost.Add"}}</span></button>{{/if}}
+    {{#if canEdit}}<button type="button" class="ap-button ap-button--plain" data-action="addLine" name="addLine"><span class="ap-button__face">{{localize "ANIMAPRIME.Item.Cost.Add"}}</span></button>{{/if}}
   </section>
   <p class="office__hint">{{localize "ANIMAPRIME.Item.OnlyGM"}}</p>
   {{/if}}

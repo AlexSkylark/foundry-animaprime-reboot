@@ -25,7 +25,7 @@
       <span class="ap-unit__threat" data-tooltip-text="{{threat.label}}"><span class="ap-sr">{{threat.label}}</span>{{#with threat}}<span class="ap-unit__number" aria-hidden="true">{{> ap-sign sign="threat"}}{{#if value}}<b>{{value}}</b>{{/if}}{{#if of}}<span>/{{of}}</span>{{/if}}</span>{{#if word}}<span class="ap-unit__stage" aria-hidden="true">{{word}}</span>{{/if}}{{/with}}</span>
       {{/with}}
       {{#with below}}<span class="ap-unit__rest" data-tooltip-text="{{label}}"><span class="ap-sr">{{label}}</span><span aria-hidden="true">{{#each notes}}<span>{{#unless @first}} · {{/unless}}{{value}}</span>{{/each}}</span></span>{{/with}}
-      {{#with take}}<button type="button" class="ap-button ap-cut" data-action="takeTurn" name="takeTurn.{{../id}}" data-keyboard-focus data-tooltip aria-label="{{spoken}}"><span class="ap-button__face ap-cut">{{#if label}}{{label}}{{else}}<i class="fa-solid fa-play" inert></i>{{/if}}</span></button>{{/with}}
+      {{#with take}}<button type="button" class="ap-button" data-action="takeTurn" name="takeTurn.{{../id}}" data-keyboard-focus data-tooltip aria-label="{{spoken}}"><span class="ap-button__face">{{#if label}}{{label}}{{else}}<i class="fa-solid fa-play" inert></i>{{/if}}</span></button>{{/with}}
     </div>
     {{/unless}}
   </div>
