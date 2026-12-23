@@ -49,9 +49,9 @@ The owner's word (2026-12-23), asked whether the card should go on waiting or be
 | Cards that wait                                  | 12,786 | 12,865    |
 | Everyone, windows of a player, styles, scripting |        | unchanged |
 
-## Open, for the owner
+## Decided by the owner afterwards
 
-A card that is **rolled** and waits for a reroll or its commit was not decided on, and is as before:
+On 2026-12-23: a card that is **rolled** and waits for a reroll or its commit stays as it is (rules-spec Q71):
 
 - A **reroll** by the player reads the defense or difficulty of now, so it tells whether the total is enough for a number changed while hidden. It is refused with "was knocked out" or "is completed" when that has happened. Threat and scale are not told: they are fixed at the first roll. Q58 does not fit, for the dice have fallen. Refusing the reroll, as for a target that is gone, would take the reroll from the player while the hit still counts.
 - A **commit** applies the roll to the hidden unit, and says so when it was knocked out or completed meanwhile.
