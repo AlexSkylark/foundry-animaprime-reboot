@@ -57,8 +57,8 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 027c | Burning, bleeding and poisoned have no time | engine | done | [WP-027c](packages/WP-027c-no-time-for-rolls.md); built after Q68; passes in Foundry |
 | 028 | Recommended cost | engine | done | [WP-028](packages/WP-028-recommended-cost.md); shown by WP-035 and 042; three open points in [the design](../docs/recommended-cost.md) §6 |
 | 029 | A cancelled turn is undone | engine | gate | [WP-029](packages/WP-029-undo-a-turn.md); passed the reading gate; small points go with 027b; N19–N25 left |
-| 029b | The GM goes back to an earlier turn | engine | gate | [WP-029b](packages/WP-029b-rewind.md); merged 2026-12-23 after two reading gates; no button yet (it goes into the queue after WP-036k); left: N41 to N48 in Foundry; open: a strength the GM changed by hand can be lost in one rare case (§8), against Q70 |
-| 029c | A strength the GM changed by hand stays when going back | engine | in progress | the open point of WP-029b, against Q70 |
+| 029b | The GM goes back to an earlier turn | engine | gate | [WP-029b](packages/WP-029b-rewind.md); merged 2026-12-23 after two reading gates; no button yet (it goes into the queue after WP-036k); left: N41 to N48 in Foundry |
+| 029c | A strength the GM changed by hand stays when going back | engine | gate | merged 2026-12-23; left: N47 in Foundry |
 
 ## Phase 3 — Interface
 
