@@ -22,6 +22,8 @@ const { unitOfCard } = await import("../../src/documents/units.mjs");
 let hooks;
 let play;
 const finishCard = vi.fn();
+const rerollCard = vi.fn(async () => {});
+const commitCard = vi.fn(async () => {});
 /** What the template was given last. */
 let context;
 /** The log it is in. */
@@ -57,14 +59,15 @@ beforeEach(() => {
   hooks = {};
   play = vi.fn();
   unitOfCard.mockReset();
-  request.mockClear();
+  for (const fake of [request, rerollCard, commitCard]) fake.mockClear();
+  vi.stubGlobal("ui", { chat: null });
   vi.stubGlobal("Hooks", { on: (name, listener) => (hooks[name] = listener) });
   vi.stubGlobal("CONFIG", { sounds: { dice: "dice.wav" } });
   vi.stubGlobal("game", {
     audio: { play, interface: "own" },
     user: { isGM: false },
     i18n: { localize: (key) => key },
-    "animaprime-reboot": { finishCard },
+    "animaprime-reboot": { finishCard, rerollCard, commitCard },
   });
   vi.stubGlobal("foundry", {
     utils: { fromUuidSync: () => null, parseHTML: (html) => html },
@@ -108,6 +111,42 @@ describe("in the log", () => {
     expect(element.classList.add).not.toHaveBeenCalled();
   });
 
+  it("whoever is at the bottom stays there when a card in the log is drawn higher, and nobody else is moved", () => {
+    const logOf = ({ isAtBottom = true, isThere = true, scrollTop = 100 } = {}) => {
+      const frames = [];
+      const scroll = {
+        scrollTop,
+        ownerDocument: { defaultView: { requestAnimationFrame: (draw) => frames.push(draw) } },
+      };
+      const message = { closest: (selector) => (selector === ".chat-scroll" ? scroll : null) };
+      const element = {
+        querySelector: (selector) => (isThere && selector === '.chat-scroll [data-message-id="a"]' ? message : null),
+      };
+      return { isAtBottom, element, scroll, scrollBottom: vi.fn(), draw: () => frames.forEach((frame) => frame()) };
+    };
+    const moved = (options, { canClose, meanwhile = () => {}, popout } = {}) => {
+      const log = logOf(options);
+      vi.stubGlobal("ui", { chat: { ...log, popout } });
+      const element = { classList: { add: vi.fn() }, querySelector: () => ({ querySelector: () => null }) };
+      hooks.renderChatMessageHTML({ id: "a" }, element, { canClose });
+      expect(log.scrollBottom).not.toHaveBeenCalled();
+      meanwhile(log.scroll);
+      log.draw();
+      return log.scrollBottom.mock.calls.length;
+    };
+    expect(moved()).toBe(1);
+    // Scrolled up before, or while it was drawn.
+    expect(moved({ isAtBottom: false })).toBe(0);
+    expect(moved({}, { meanwhile: (scroll) => (scroll.scrollTop = 40) })).toBe(0);
+    // A new message is Foundry's, and what is shown beside a closed sidebar is not in the log.
+    expect(moved({ isThere: false })).toBe(0);
+    expect(moved({}, { canClose: true })).toBe(0);
+    const popout = logOf();
+    moved({ isAtBottom: false }, { popout });
+    popout.draw();
+    expect(popout.scrollBottom).toHaveBeenCalledOnce();
+  });
+
   it("dice sound when a card that was opened is rolled, for who sees it, and at no other change", () => {
     const update = (system, visible = true) => hooks.updateChatMessage({ visible }, system && { system });
     update({ given: null, state: "cancelled" });
@@ -140,10 +179,10 @@ describe("a card", () => {
     const pressed = reroll.press();
     expect([reroll.disabled, commit.disabled]).toEqual([true, true]);
     await pressed;
-    expect(request).toHaveBeenCalledExactlyOnceWith("rerollCard", { message: "ChatMessage.a", rerolls: 3 });
+    expect(rerollCard.mock.calls).toMatchObject([[{ uuid: "ChatMessage.a" }, { rerolls: 3 }]]);
     expect(commit.disabled).toBe(false);
     await commit.press();
-    expect(request).toHaveBeenLastCalledWith("commitCard", { message: "ChatMessage.a", rerolls: 3 });
+    expect(commitCard.mock.calls).toMatchObject([[{ uuid: "ChatMessage.a" }, { rerolls: 3 }]]);
   });
 
   it("gives the keyboard to the new buttons, and leaves a mouse alone", async () => {
@@ -186,7 +225,7 @@ describe("a card", () => {
     onLoad.updateActor(mine.actor, { name: "Hero" });
     expect(drawnAgain()).toEqual([]);
     await drawCard(a);
-    request.mockImplementationOnce(async () => onLoad.updateActor(mine.actor, { system: { reroll: 1 } }));
+    rerollCard.mockImplementationOnce(async () => onLoad.updateActor(mine.actor, { system: { reroll: 1 } }));
     await drawn.buttons[0].press();
     expect(drawnAgain()).toEqual(["b"]);
     onLoad.updateActor(mine.actor, { system: { reroll: 0 } });

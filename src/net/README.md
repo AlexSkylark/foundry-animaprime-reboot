@@ -89,6 +89,8 @@ What a handler must do:
 
 A script may ask the user of the card to pick from a list or to name an amount (`choose`, `chooseNumber`). The GM's client never waits for a person: it answers with the question and forgets it. So the same request is sent again with the answers so far, until none is asked. This holds for all three forms and for `commitCard`.
 
+On our pages `requestWithChoices` of `src/apps/asking.mjs` does this, and `goOnWith` the commit at once. Whoever writes another page:
+
 ```js
 /** `choose(ask)` shows the question and answers with a number, a list of places in `ask.options`, or null to stop. */
 async function requestWithChoices(name, data, choose) {

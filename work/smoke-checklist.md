@@ -261,6 +261,9 @@ A fight with two characters of a player, an ally, five hostile adversities with 
 | P20 | `game["animaprime-reboot"].gallery()` | The chat samples as before, with a closed section, reasons in words and a red button | WP-031, 037 |
 | P21 | A strike with a script that adds dice for one of two targets, then one after arming a boost that adds dice; a maneuver with a boost | The last line of the dialog names them ("2 dados de efeitos", with "contra …" where the targets differ). As many dice are rolled as it tells, with the threat of the target | WP-037, 019 |
 | P22 | A reaction whose `system.fires` is "allyWounded"; look at it on the sheet and as a basic action in the row of the hotbar; then have an ally wounded | It looks like a card that cannot be used, with "dispara sozinha…" as the reason and what sets it off among its lines. Its card in the chat says "Disparou sozinha: um aliado foi ferido" | WP-038, 027 |
+| P25 | As the player with the chat at the bottom: a strike with a boost armed, choose and roll. The same after scrolling up by more than a line, and with the chat popped out | "Rolar de novo" and "Aceitar" are in sight without scrolling. Who has scrolled up is not moved | WP-038 |
+| P26 | "Defensive Maneuvers" of a vehicle, from the sheet, the row of the hotbar and a shortcut; once with Cancel | One dialog, "Escolha um número de 0 a 2" with a tile for each. Cancel costs nothing and there is no card; else one card, and the dice go | WP-027 |
+| P27 | A strike with `choose` after the roll, for a unit without rerolls, then for one with a reroll left; close the dialog once | Without rerolls it asks by itself after the roll; closed, the card waits with the same dice and "Aceitar" asks again. With one left it asks at "Aceitar", or by itself after the last reroll | WP-027 |
 
 ## Q. Script editor (WP-042 now)
 

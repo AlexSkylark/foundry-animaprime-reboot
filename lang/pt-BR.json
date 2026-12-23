@@ -321,6 +321,8 @@
       "Blind": "Rolagem às cegas: só o Mestre vê o cartão e decide sobre ele.",
       "DiceCut": "{name}: {count} dados ficaram de fora, porque nenhuma rolagem passa de 200 contra um alvo.",
       "Waits": "O cartão está esperando no chat. O que ele custa e faz antes da rolagem já foi feito; escolha os dados por lá para rolar.",
+      "AwaitsChoice": "A rolagem está esperando no chat com os dados que saíram. Aceite-a por lá para fazer a escolha.",
+      "Decided": "Essa rolagem já foi aceita em outro lugar, então sua escolha não contou.",
       "ScriptLeftOut": "O que {name} faz depois da rolagem ficou de fora. O Mestre sabe por quê.",
       "ScriptStopped": "O script de {name} não foi executado: {reason} (Em: {path})",
       "ScriptSkipped": "O script de {name} tinha algo para {unit} que não se aplica, e isso ficou de fora.",
@@ -417,7 +419,15 @@
           "other": "{count} dados de efeitos"
         },
         "factor": "os dados da própria carta ×{factor}",
-        "at": "{what} contra {target}"
+        "at": "{what} contra {target}",
+        "more": {
+          "one": "{count} sucesso extra de efeitos",
+          "other": "{count} sucessos extras de efeitos"
+        },
+        "fewer": {
+          "one": "{count} sucesso a menos por efeitos",
+          "other": "{count} sucessos a menos por efeitos"
+        }
       },
       "Aimed": "Marcado: {names}",
       "Mark": {
@@ -440,6 +450,21 @@
         "5": "Muito difícil",
         "6": "Quase impossível"
       }
+    },
+    "Choice": {
+      "Title": "Escolha",
+      "Submit": "Escolher",
+      "About": "Sobre {name}",
+      "Option": "Opção {number}",
+      "Exactly": {
+        "one": "Escolha uma opção",
+        "other": "Escolha {count} opções"
+      },
+      "UpTo": "Escolha até {most}, ou nenhuma",
+      "Between": "Escolha de {least} a {most} opções",
+      "Number": "Escolha um número de {least} a {most}",
+      "DoesNotFit": "Essa escolha não vale aqui. Veja quanto a carta pede.",
+      "Changed": "Algo mudou nesse meio-tempo. Escolha de novo."
     },
     "Delete": {
       "Title": {

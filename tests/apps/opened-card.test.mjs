@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeFoundry } from "./fake-window.mjs";
 import { languages } from "./language.mjs";
@@ -5,6 +6,7 @@ import { languages } from "./language.mjs";
 // A card that is paid and waits for its choice: whatever happens here, it is not lost. Units, dialog and channel are
 // replaced; what the GM's client makes of the choice is in tests/net/use-action.test.mjs.
 
+vi.mock("../../src/apps/choice-dialog.mjs", () => ({ chooseFor: vi.fn() }));
 vi.mock("../../src/apps/options-dialog.mjs", () => ({ chooseOptions: vi.fn() }));
 vi.mock("../../src/apps/request.mjs", () => ({ request: vi.fn() }));
 vi.mock("../../src/documents/units.mjs", () => ({
@@ -56,7 +58,7 @@ describe("finishCard", () => {
     const [options] = chooseOptions.mock.calls[0];
     expect(options.targets.map(({ name }) => name)).toEqual(["The foe", "The other"]);
     expect(request).toHaveBeenCalledExactlyOnceWith("useAction", {
-      ...{ message: message.uuid, style: undefined },
+      ...{ message: message.uuid, style: undefined, answers: [] },
       targets: [{ strikeDice: 1 }, undefined, { strikeDice: 2 }],
     });
     expect(told).toEqual([]);
@@ -65,7 +67,7 @@ describe("finishCard", () => {
   it("keeps unknown who had no name on the card, though it is seen by now, except for its owner and the GM", async () => {
     const seen = async (isOwner, isGM = false) => {
       globalThis.game.user.isGM = isGM;
-      unitOfCard.mockImplementation(({ unit }) => ({ id: unit, actor: { isOwner, img: "foe.webp" } }));
+      unitOfCard.mockImplementation(({ unit }) => ({ id: unit, actor: { isOwner, img: "foe.webp", system: {} } }));
       message.system.aimed = [{ unit: "foe", name: "" }];
       await finishCard(message);
       return chooseOptions.mock.lastCall[0].targets[0];
@@ -74,20 +76,37 @@ describe("finishCard", () => {
     expect(await seen(true)).toMatchObject({ image: "foe.webp", seen: { kind: "unit" } });
     expect(await seen(true, true)).toMatchObject({ image: "foe.webp" });
     message.system.aimed = [{ unit: "foe", name: "Foe" }];
-    unitOfCard.mockImplementation(({ unit }) => ({ id: unit, actor: { isOwner: false, img: "foe.webp" } }));
+    unitOfCard.mockImplementation(({ unit }) => ({ id: unit, actor: { isOwner: false, img: "foe.webp", system: {} } }));
     await finishCard(message);
     expect(chooseOptions.mock.lastCall[0].targets[0]).toMatchObject({ image: "foe.webp" });
   });
 
   it("tells the dialog what script and boost gave, with those who are gone left out", async () => {
-    message.system.given = { dice: [1, 7, 2], abilityFactor: [1, 1, 3], extraWounds: [0, 0, 4321] };
+    message.system.given = {
+      dice: [1, 7, 2],
+      abilityFactor: [1, 1, 3],
+      modifier: [0, 9, -1],
+      extraWounds: [0, 0, 4321],
+    };
     await finishCard(message);
     const [options] = chooseOptions.mock.lastCall;
     expect(options.gifts).toEqual([
-      { dice: 1, factor: 1 },
-      { dice: 2, factor: 3 },
+      { dice: 1, factor: 1, modifier: 0 },
+      { dice: 2, factor: 3, modifier: -1 },
     ]);
     expect(JSON.stringify(options)).not.toContain("4321");
+  });
+
+  it("goes on by itself with a roll that waits only for what its script asks", async () => {
+    unitOfCard.mockImplementation(({ unit }) => ({ id: unit, actor: { type: "character", system: { reroll: 0 } } }));
+    request.mockImplementationOnce(async () => {
+      Object.assign(message.system, { state: "pending", rerolls: 0 });
+      return ANSWER;
+    });
+    const done = { ...ANSWER, state: "committed" };
+    request.mockResolvedValueOnce(done);
+    expect(await finishCard(message)).toBe(done);
+    expect(request).toHaveBeenLastCalledWith("commitCard", { message: message.uuid, rerolls: 0, answers: [] });
   });
 
   it("does not ask for the charge again, which is paid", async () => {
@@ -149,5 +168,17 @@ describe("rollOpened", () => {
 it("is what playing.mjs offers, with the dialog", async () => {
   vi.stubGlobal("foundry", fakeFoundry());
   const playing = await import("../../src/apps/playing.mjs");
-  expect(Object.keys(playing).sort()).toEqual(["checkSkill", "finishCard", "retractBoost", "rollLuck", "useItem"]);
+  // The entry point makes them public, and the buttons on a card need them.
+  const entry = readFileSync(new URL("../../src/animaprime.mjs", import.meta.url), "utf8");
+  const [, names] = entry.match(/\[([^\]]*)\]\s*\.map\(playing\)/) ?? entry.match(/\[([^\]]*)\]\.map\(\s*playing/);
+  expect(names.match(/\w+/g).sort()).toEqual(Object.keys(playing).sort());
+  expect(Object.keys(playing).sort()).toEqual([
+    "checkSkill",
+    "commitCard",
+    "finishCard",
+    "rerollCard",
+    "retractBoost",
+    "rollLuck",
+    "useItem",
+  ]);
 });

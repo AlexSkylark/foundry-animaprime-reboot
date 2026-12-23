@@ -106,14 +106,19 @@ function needOf({ seen }, say) {
 const listed = (parts, say) => parts.reduce((left, right) => say("ANIMAPRIME.Component.List", { left, right }));
 
 /** What is added without being chosen. */
-function addedText({ type, added, gifts, targets }, say) {
+function addedText({ type, added, gifts, targets }, choices, say) {
   const parts = Object.entries(added).map(([kind, count]) => counted(`${KEY}Adds.${kind}`, count, say));
   if (type === "strike") parts.unshift(say(`${KEY}Adds.threat.${targets.length > 1 ? "other" : "one"}`));
   if (type === "achievement" && !targets[0]?.isHampering) parts.unshift(say(`${KEY}Adds.progress`));
-  const given = gifts.map(({ dice, factor }) => [
-    ...(dice ? [counted(`${KEY}Adds.given`, dice, say)] : []),
-    ...(factor > 1 ? [say(`${KEY}Adds.factor`, { factor })] : []),
-  ]);
+  const given = gifts.map(({ dice, factor, modifier }, i) => {
+    // No more can be taken than are added by hand.
+    const extra = Math.max(modifier, -(choices[`modifier.${i}`] ?? 0));
+    return [
+      ...(dice ? [counted(`${KEY}Adds.given`, dice, say)] : []),
+      ...(extra ? [counted(`${KEY}Adds.${extra > 0 ? "more" : "fewer"}`, Math.abs(extra), say)] : []),
+      ...(factor > 1 ? [say(`${KEY}Adds.factor`, { factor })] : []),
+    ];
+  });
   const isSame = given.every((words) => words.join() === given[0].join());
   const at = (words, i) => words.map((what) => say(`${KEY}Adds.at`, { what, target: targets[i].name }));
   parts.push(...(isSame ? (given[0] ?? []) : given.flatMap(at)));
@@ -189,7 +194,7 @@ export function optionsView(options, choices, refusal, say) {
             weakness: choices[`weakness.${i}`],
           }),
         })),
-    added: addedText(options, say),
+    added: addedText(options, choices, say),
   };
   return {
     head: headOf(options, say),

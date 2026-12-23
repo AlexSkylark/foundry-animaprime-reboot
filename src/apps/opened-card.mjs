@@ -6,9 +6,9 @@ import { nameOnCard, unitOfCard } from "../documents/units.mjs";
 import { checkChoices } from "../net/action-checks.mjs";
 import { describeBeing, describeCard } from "../net/beings.mjs";
 import { isToAsk, optionsOf } from "./action-options.mjs";
+import { goOnWith, requestWithChoices } from "./asking.mjs";
 import { chooseOptions } from "./options-dialog.mjs";
 import { readerOf } from "./target-reader.mjs";
-import { request } from "./request.mjs";
 
 /** @returns {null} */
 function tell(type, key, data) {
@@ -28,8 +28,8 @@ function sayItWaits(uuid) {
 function givenBy(uuid, targets) {
   const { type, system } = foundry.utils.fromUuidSync(uuid) ?? {};
   if (!system?.given || type === "maneuver") return system?.given ?? null;
-  const ofThoseLeft = (amounts) => amounts.filter((_amount, i) => targets[i]);
-  return { dice: ofThoseLeft(system.given.dice), abilityFactor: ofThoseLeft(system.given.abilityFactor) };
+  const ofThoseLeft = ([id, amounts]) => [id, amounts.filter((_amount, i) => targets[i])];
+  return Object.fromEntries(Object.entries(system.given).map(ofThoseLeft));
 }
 
 /**
@@ -67,8 +67,8 @@ export async function rollOpened({ uuid, item, unit, targets, known = [], choice
   if (!chosen) return sayItWaits(uuid);
   // Who chose by hand saw only those that are left.
   const forAll = choices ? choices.targets : targets.map((target) => chosen.targets?.[left.indexOf(target)]);
-  const answer = await request("useAction", { message: uuid, style: chosen.style, targets: forAll });
-  return answer ?? sayItWaits(uuid);
+  const answer = await requestWithChoices("useAction", { message: uuid, style: chosen.style, targets: forAll });
+  return answer ? goOnWith(answer) : sayItWaits(uuid);
 }
 
 /**

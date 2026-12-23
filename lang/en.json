@@ -321,6 +321,8 @@
       "Blind": "Blind roll: only the Gamemaster sees the card and decides about it.",
       "DiceCut": "{name}: {count} dice were left out, because no roll has more than 200 at one target.",
       "Waits": "The card is waiting in the chat. What it cost and did before the roll is done; choose the dice there to roll it.",
+      "AwaitsChoice": "The roll is waiting in the chat with its dice. Accept it there to make the choice.",
+      "Decided": "Somebody else has accepted this roll already, so your choice did not count.",
       "ScriptLeftOut": "What {name} does after the roll was left out. The Gamemaster knows why.",
       "ScriptStopped": "The script of {name} was not run: {reason} (At: {path})",
       "ScriptSkipped": "The script of {name} had something for {unit} that does not apply to it, and left that out.",
@@ -417,7 +419,15 @@
           "other": "{count} dice from effects"
         },
         "factor": "the card's own dice ×{factor}",
-        "at": "{what} against {target}"
+        "at": "{what} against {target}",
+        "more": {
+          "one": "{count} extra success from effects",
+          "other": "{count} extra successes from effects"
+        },
+        "fewer": {
+          "one": "{count} success fewer from effects",
+          "other": "{count} successes fewer from effects"
+        }
       },
       "Aimed": "Marked: {names}",
       "Mark": {
@@ -440,6 +450,21 @@
         "5": "Very hard",
         "6": "Near impossible"
       }
+    },
+    "Choice": {
+      "Title": "A choice",
+      "Submit": "Choose",
+      "About": "About {name}",
+      "Option": "Option {number}",
+      "Exactly": {
+        "one": "Choose one",
+        "other": "Choose {count}"
+      },
+      "UpTo": "Choose up to {most}, or none",
+      "Between": "Choose {least} to {most}",
+      "Number": "Choose a number from {least} to {most}",
+      "DoesNotFit": "That is not one of the choices. Look at how many are asked for.",
+      "Changed": "Things have changed meanwhile. Choose again."
     },
     "Delete": {
       "Title": {

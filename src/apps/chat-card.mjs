@@ -41,8 +41,6 @@ Hooks.on("updateActor", (actor, { system }) => {
   }
 });
 
-const QUERIES = { reroll: "rerollCard", commit: "commitCard" };
-
 const BUTTONS = '[data-action^="card."]';
 
 /**
@@ -56,7 +54,6 @@ function goOn(list, { id }) {
 
 /** Each button names the roll on this card, so nobody commits another one than they saw. */
 function activateButtons(card, message) {
-  const { uuid } = message;
   const { rerolls } = message.system;
   const buttons = [...card.querySelectorAll(BUTTONS)];
   const setDisabled = (disabled) => buttons.forEach((button) => (button.disabled = disabled));
@@ -67,11 +64,11 @@ function activateButtons(card, message) {
       busy.add(message.id);
       try {
         const action = button.dataset.action.slice("card.".length);
-        // It opens a dialog, which the entry point has given to the public functions.
+        // These may open a dialog, which the entry point has given to the public functions.
         if (action === "choose") await game[SYSTEM_ID].finishCard(message);
         // The boost is named by its card, see `ArmedBoost`.
         else if (action === "retract") await request("retractBoost", { boost: message.id });
-        else await request(QUERIES[action], { message: uuid, rerolls });
+        else await game[SYSTEM_ID][`${action}Card`](message, { rerolls });
       } finally {
         // When something came of it, the card has been drawn anew by now, without them or with new ones.
         setDisabled(false);
