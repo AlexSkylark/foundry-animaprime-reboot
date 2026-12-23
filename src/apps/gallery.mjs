@@ -5,6 +5,7 @@
 import { DEFAULT_ITEM_ICONS, assetPath, templatePath } from "../config/constants.mjs";
 import { CONDITIONS } from "../rules/conditions.mjs";
 import * as parts from "./components.mjs";
+import { loadWindow } from "./windows.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -203,12 +204,13 @@ export function samples(say, changes, open) {
       sections,
       ...more,
     });
-  const joined = (first, second) => word("Result", { first, second });
+  const joined = (left, right) => card("Joined", { left, right });
+  const successes = (count, right) => joined(card("Successes.other", { count }), right);
   const trait = (faces, difficulty, outcome, tone) => {
-    const successes = faces.filter((face) => face >= difficulty).length;
+    const count = faces.filter((face) => face >= difficulty).length;
     const words = card(`SkillOutcome.${outcome}`);
     const dice = faces.map((face) => die("ability", face, face >= difficulty ? "success" : "none"));
-    const text = successes ? joined(card("Successes", { successes }), words) : words;
+    const text = count ? successes(count, words) : words;
     return frame("Iara Montenegro", "skill", "Medicina e Primeiros Socorros", [section(dice, "skill", text, tone)], {
       note: card(`SkillDifficulty.${difficulty}`),
     });
@@ -230,7 +232,8 @@ export function samples(say, changes, open) {
     die("strike", "×2", "voided", "guard"),
   ];
   const strike = (more) => frame("Iara Montenegro", "strike", NAMES.strike[1], more);
-  const threat = card("Threat", { target, count: 2 });
+  const threat = successes(3, card("Threat", { count: 2 }));
+  const hit = successes(4, card("Hit"));
   const chats = [
     trait([4, 3, 3, 1], 6, "failure", "failure"),
     trait([6, 2], 4, "partial", "partial"),
@@ -238,18 +241,24 @@ export function samples(say, changes, open) {
     trait([6, 6, 6, 4], 3, "critical", "critical"),
     luckFrame(2, "negative", "failure"),
     luckFrame(5, "positive", "success"),
-    strike([section(mixed, "strike", threat, "partial", { reason: card("VoidedBy.guard") })]),
     strike([
-      section(mixed.slice(0, 4), "strike", card("Hit", { target: "Bento Aquino" }), "success", {
+      section(mixed, "strike", threat, "partial", {
+        title: target,
+        facts: [card("Lost.weakened.one", { count: 1 }), card("Lost.guard.other", { count: 2 })],
+      }),
+    ]),
+    strike([
+      section(mixed.slice(0, 4), "strike", hit, "success", {
         title: "Bento Aquino",
       }),
-      section(mixed.slice(3, 7), "strike", card("HitSeveral", { target }), "success", { title: target }),
+      section(mixed.slice(3, 7), "strike", successes(5, card("HitSeveral")), "success", { title: target }),
+      section(mixed.slice(0, 4), "strike", hit, "success", { title: "Vigia da Ponte", isFolded: true }),
     ]),
     frame("Bento Aquino", "maneuver", NAMES.maneuver[1], [
       section(
         [die("base", 1, "none"), die("base", 4, "strike"), die("base", 6, "charge"), die("reckless", 3, "strike")],
         "maneuver",
-        joined(card("GainStrike", { count: 2 }), card("GainCharge", { count: 1 })),
+        joined(card("GainStrike.other", { count: 2 }), card("GainCharge.one", { count: 1 })),
         "success",
       ),
     ]),
@@ -258,19 +267,20 @@ export function samples(say, changes, open) {
       waiting: {
         text: card("State.pending"),
         actions: [
-          { action: "rollAgain", label: word("RollAgain", { left: 2 }) },
+          { action: "rollAgain", label: card("Action.reroll", { left: 2 }) },
           { action: "accept", label: card("Action.commit"), isMain: true },
         ],
       },
     },
     {
-      ...strike([section(mixed.slice(0, 7), "strike", card("State.cancelled"), "cancelled")]),
+      ...strike([section(mixed.slice(0, 7), "strike", card("State.cancelled"), "cancelled", { title: target })]),
       isCancelled: true,
     },
     frame("Iara Montenegro", "action", NAMES.power[1], [], {
       img: DEFAULT_ITEM_ICONS.power,
       kind: say("TYPES.Item.power"),
-      text: LONG,
+      texts: LONG.split("\n"),
+      aimed: card("Aimed.one", { names: target }),
     }),
   ];
 
@@ -280,6 +290,7 @@ export function samples(say, changes, open) {
     button("Gold", { isMain: true }),
     button("Disabled", { isDisabled: true }),
     button("LongLabel"),
+    { action: "sample", label: say("ANIMAPRIME.Delete.Title.card"), isDanger: true },
   ];
   const strip = (group, keys) =>
     parts.tabStrip(
@@ -346,7 +357,8 @@ export class Gallery extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @inheritDoc */
   async _preFirstRender(context, options) {
     await super._preFirstRender(context, options);
-    await parts.loadComponents();
+    // With the styles of what opens in a chat card.
+    await Promise.all([parts.loadComponents(), loadWindow("chat-card")]);
   }
 
   /** @inheritDoc */

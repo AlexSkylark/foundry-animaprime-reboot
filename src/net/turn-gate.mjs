@@ -64,6 +64,8 @@ function boostRefusal(unit, { type }) {
  * @returns {import("./action-checks.mjs").Notice|null} why not
  */
 export function mayActNow(unit, item) {
+  // Otherwise one without a cost could be used without end between two events.
+  if (item.system.fires) return { key: `${TURN}FiresAlone`, data: { name: item.name } };
   const fights = fightsOf(unit);
   if (!fights.length) {
     const isWaiting = game.combats.contents.some((fight) => fight.system.hasBegun && fight.findUnit(unit.id));

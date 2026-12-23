@@ -246,6 +246,60 @@ describe("wounds", () => {
   });
 });
 
+describe("how long a condition lasts", () => {
+  const forTime = (lasts, length, id = "dazed", strength) => ({
+    ...condition("self", "add", id, strength),
+    ...{ lasts, ...(length !== undefined && { length: typeof length === "number" ? n(length) : length }) },
+  });
+  const given = (blocks, more) => {
+    const result = runScript(script({ after: blocks }), "after", context({ actionType: "power", ...more }));
+    expect(result.status).toBe("done");
+    return result.conditions.map(({ lasts, strength }) => ({ lasts, ...(strength && { strength }) }));
+  };
+  const bearing = (lasting) => ({ self: unit("self", {}, { conditions: ["dazed"], lasting }) });
+
+  it("is as many turns or rounds as the block says, one without a word, and any number may say it", () => {
+    expect(given([forTime("turns")])).toEqual([{ lasts: { turns: 1 } }]);
+    expect(given([forTime("rounds", stat("self", "strike"))])).toEqual([{ lasts: { rounds: 3 } }]);
+    expect(given([forTime("rounds", 2, "dazed", n(4))])).toEqual([{ lasts: { rounds: 2 }, strength: 4 }]);
+    expect(given([condition("self", "add", "dazed")])).toEqual([{ lasts: undefined }]);
+  });
+
+  it("leaves out the bearer's turn in progress", () => {
+    const turn = { unit: "self", mark: "now" };
+    expect(given([forTime("turns", 2)], { turn })).toEqual([{ lasts: { turns: 2, last: "now" } }]);
+    expect(given([forTime("rounds", 2)], { turn })).toEqual([{ lasts: { rounds: 2 } }]);
+    expect(given([forTime("turns", 2)], { turn: { unit: "a", mark: "now" } })).toEqual([{ lasts: { turns: 2 } }]);
+  });
+
+  it("below 1 gives nothing, and an unknown number is left out", () => {
+    expect(given([forTime("turns", 0), forTime("rounds", -2)])).toEqual([]);
+    const blocks = [forTime("turns", stat("self", "progress"))];
+    expect(runScript(script({ after: blocks }), "after", context({ actionType: "power" })).skipped).toHaveLength(1);
+  });
+
+  it("of one that is there takes the longer, which is no change when it has it", () => {
+    expect(given([forTime("turns", 1)], bearing({ dazed: { turns: 2 } }))).toEqual([]);
+    expect(given([forTime("turns", 3)], bearing({ dazed: { turns: 2 } }))).toEqual([{ lasts: { turns: 3 } }]);
+    expect(given([forTime("turns", 3)], bearing({}))).toEqual([]);
+    expect(given([condition("self", "add", "dazed")], bearing({ dazed: { turns: 2 } }))).toEqual([
+      { lasts: undefined },
+    ]);
+  });
+
+  it("starts anew once the condition was gone", () => {
+    const blocks = [condition("self", "remove", "dazed"), forTime("turns", 1)];
+    expect(given(blocks, bearing({ dazed: { turns: 5 } }))).toEqual([{ lasts: { turns: 1 } }]);
+  });
+
+  it("goes along to what runs next", () => {
+    const first = context({ actionType: "power" });
+    const next = advance(first, runScript(script({ after: [forTime("turns", 2)] }), "after", first));
+    expect(next.self.lasting).toEqual({ dazed: { turns: 2 } });
+    expect(given([forTime("turns", 1)], next)).toEqual([]);
+  });
+});
+
 describe("the strength of a condition", () => {
   const held = { self: unit("self", {}, { conditions: ["shielded", "dazed"], strengths: { shielded: 3 } }) };
   const strong = (id, amount) => condition("self", "add", id, typeof amount === "number" ? n(amount) : amount);

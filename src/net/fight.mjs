@@ -14,6 +14,7 @@ import {
   distinctUnits,
   fightsOf,
   goalsInFight,
+  hasFiringCards,
   nameOf,
   turnUnits,
   unitById,
@@ -21,20 +22,24 @@ import {
   unitOfCombatant,
 } from "../documents/units.mjs";
 import { resolveTurnStart, turnStartDice } from "../rules/conditions.mjs";
+import { afterRound, afterTurn } from "../rules/durations.mjs";
 import { POOLS_AT_END, poolsAtStart } from "../rules/fight.mjs";
 import { loomingAfterRound } from "../rules/goals.mjs";
 import { updateRoster } from "../rules/roster.mjs";
 import { cancelTurn, endTurn, join, nextRound, settle, start, takeTurn } from "../rules/turn-order.mjs";
 import { withoutTurn } from "../rules/use-limits.mjs";
 import { describeBeing } from "./beings.mjs";
-import { endBoosts, endCard, findArmed, giveBack } from "./boosts.mjs";
+import { boostsAfter, endBoosts, endCard, findArmed, giveBack } from "./boosts.mjs";
 import { applyChanges, findDocument, requireOwner } from "./documents.mjs";
+import { countDown } from "./durations.mjs";
 import { QueryRefusal } from "./queries.mjs";
 import { armedBoostOf } from "./turn-gate.mjs";
-import { rollDice, speakerOf } from "./use-action.mjs";
-import { writesFor } from "./writes.mjs";
+import { createCards, loadAftermath, rollDice, speakerOf, tellGM } from "./use-action.mjs";
+import { endChoices, writesFor } from "./writes.mjs";
 
 const TURN = "ANIMAPRIME.Turn.";
+/** What stands for a turn while nobody has one, for the use limits of cards that fire then. */
+const NOBODY = "none";
 const DONE = Object.freeze({ notices: [] });
 const refuse = (key) => {
   throw new QueryRefusal(TURN + key);
@@ -46,6 +51,9 @@ const refuse = (key) => {
 
 /** Every being in the fight, goals and hidden ones included. */
 const beingsIn = (fight) => distinctUnits(fight.combatants.map(unitOfCombatant));
+
+/** Those, and who takes part without a combatant: its player has taken it out. */
+const everybodyIn = (fight) => distinctUnits([...beingsIn(fight), ...fight.system.members.map(unitById)]);
 
 const isRepeat = (fight, { requestId }) => fight.system.step === requestId;
 
@@ -116,15 +124,17 @@ function poolsFor(units) {
   return writesFor(changes, units);
 }
 
-/** What the conditions of a unit do as its turn starts, and the card that tells of it. */
+/**
+ * What the conditions of a unit do as its turn starts, and the card that tells of it.
+ * @returns {{ changes: import("./ledger.mjs").BeingChange[], cards: object[] }}
+ */
 function startOfTurn(unit, { user, requestId }) {
   const { id, unit: uuid, actor, pools, conditions, isHidden } = describeBeing(unit);
   const outcomes = resolveTurnStart(conditions, rollDice(turnStartDice(conditions)));
-  if (!outcomes.length) return {};
+  if (!outcomes.length) return { changes: [], cards: [] };
 
   const threatDice = outcomes.reduce((sum, { threatGain }) => sum + threatGain, pools.threatDice);
   const ended = outcomes.filter((one) => one.ended).map((one) => one.id);
-  const { changes, others } = writesFor([{ id, pools: { threatDice }, ended }], [unit]);
   const card = {
     _id: requestId,
     type: "condition",
@@ -135,8 +145,34 @@ function startOfTurn(unit, { user, requestId }) {
     sound: outcomes.some(({ face }) => face !== null) ? CONFIG.sounds.dice : null,
     system: { state: "committed", user: user.id, unit: uuid, ...(actor && { actor }), conditions: outcomes },
   };
-  others.push({ action: "create", documentName: "ChatMessage", parent: null, data: [card], keepId: true });
-  return { changes, others };
+  return { changes: [{ id, pools: { threatDice }, ended }], cards: [card] };
+}
+
+/** Needed before a step reads anything, for it waits. Null when nobody in a fight has a card that fires. */
+const aftermathIfNeeded = async () => (hasFiringCards() ? loadAftermath() : null);
+
+/**
+ * Collects what a step did to units, with the cards it sets off.
+ * @param {Awaited<ReturnType<typeof aftermathIfNeeded>>} aftermath
+ * @param {import("./aftermath.mjs").Now} now
+ * @param {"turnStart"|"roundEnd"} event
+ * @param {{ unit?: object, changes?: import("./ledger.mjs").BeingChange[], cards?: object[] }} step  Whose turn starts, and
+ *   what that did already.
+ * @param {{ user: User }} context
+ * @returns {() => void}  Tells this GM what there is to tell.
+ */
+function follow(writes, aftermath, now, event, { unit = null, changes = [], cards = [] }, { user }) {
+  const none = { changes, units: unit ? [unit] : [], cards: [], forGM: [] };
+  const after = aftermath?.afterStep(now, event, unit, changes, user.id) ?? none;
+  writes.add(writesFor(after.changes, after.units));
+  // The cards that fire come after that of the conditions.
+  if (after.cards.length) for (const card of cards) card.timestamp = after.cards[0].timestamp - 1;
+  const all = [...cards, ...after.cards];
+  if (all.length) writes.others.push(createCards(all));
+  if (after.uses) writes.changes.push({ document: now.fight, update: { "system.uses": after.uses } });
+  // A step that gives back or ends boosts sets nothing off, so there is one list of them in the write.
+  writes.add({ changes: boostsAfter({ changes: after.changes }) });
+  return () => tellGM(after.forGM);
 }
 
 /**
@@ -157,6 +193,18 @@ function endOfRound(fight) {
     changes,
     tell: () => texts.forEach(([key, data]) => ui.notifications.warn(game.i18n.localize(TURN + key, data))),
   };
+}
+
+/** The conditions that end with the turn in progress, also when its unit was hidden or taken out of the fight in it. */
+function endTheirTurn(writes, fight) {
+  const now = fight.turnOf();
+  const unit = now && unitById(now.unit);
+  if (unit) writes.add(countDown(unit, (lasts) => afterTurn(lasts, now.mark), writes));
+}
+
+/** Those that end with the round, after the cards that it sets off. */
+function endTheirRound(writes, fight) {
+  for (const unit of everybodyIn(fight)) writes.add(countDown(unit, afterRound, writes));
 }
 
 /**
@@ -203,16 +251,25 @@ export function needsSettling(fight) {
 }
 
 /** Writes the state after a turn or round has ended. */
-async function finishTurn(fight, { turn, effects, rejected }, context) {
+async function finishTurn(fight, { turn, effects, rejected }, context, aftermath) {
   if (rejected) refuse(rejected);
   const hadTurn = fight.actingUnit !== null;
   const writes = new Writes();
   const isRoundOver = effects.some(({ type }) => type === "roundEnded");
-  const { changes, tell } = isRoundOver ? endOfRound(fight) : { changes: [], tell() {} };
-  writes.add({ changes });
-  writes.move(fight, { round: fight.system.round + (isRoundOver ? 1 : 0), turn }, context.requestId);
-  await applyChanges(writes.changes);
-  tell();
+  const { round, turn: last, uses } = fight.system;
+  const notices = [];
+  if (isRoundOver) {
+    const now = { fight, round, turn: NOBODY, acting: null, joined: last.joined, uses };
+    const tellOfCards = follow(writes, aftermath, now, "roundEnd", {}, context);
+    const goals = endOfRound(fight);
+    writes.add(goals);
+    notices.push(tellOfCards, goals.tell);
+    endTheirRound(writes, fight);
+  }
+  endTheirTurn(writes, fight);
+  writes.move(fight, { round: round + (isRoundOver ? 1 : 0), turn }, context.requestId);
+  await applyChanges(writes.changes, writes.others);
+  for (const tell of notices) tell();
   if (hadTurn) tellEffects(fight, "turnEnd");
   return DONE;
 }
@@ -244,6 +301,7 @@ export const fightQueries = {
 
   /** @param {{ combatant: string }} data  Any combatant of the unit. */
   async takeTurn(data, context) {
+    const aftermath = await aftermathIfNeeded();
     const combatant = findDocument(data?.combatant, "Combatant");
     const unit = unitOfCombatant(combatant);
     if (!unit) throw new QueryRefusal("ANIMAPRIME.Query.NotFound");
@@ -256,20 +314,30 @@ export const fightQueries = {
     const { turn, effects, rejected } = takeTurn(fight.system.turn, turnUnits(fight), unit.id);
     if (rejected) refuse(`Blocked.${rejected}`);
     const writes = new Writes();
-    if (effects.length) writes.add(startOfTurn(unit, context));
+    let tell = null;
+    if (effects.length) {
+      const { round, uses } = fight.system;
+      // Not the turn itself, which forgets the uses in it when it is cancelled: its start does not come again.
+      const acting = fight.turnOf({ round, turn });
+      const now = { fight, round, turn: `start ${unit.id}`, acting, joined: turn.joined, uses };
+      const step = { unit, ...startOfTurn(unit, context) };
+      tell = follow(writes, aftermath, now, "turnStart", step, context);
+    }
     writes.move(fight, { turn }, context.requestId);
     await applyChanges(writes.changes, writes.others);
+    tell?.();
     tellEffects(fight, "turnStart");
     return DONE;
   },
 
   /** @param {AtStep} data */
   async endTurn(data, context) {
+    const aftermath = await aftermathIfNeeded();
     const fight = findFight(data, context);
     if (!fight) return DONE;
     requireBegun(fight);
     requireActing(fight, context);
-    return finishTurn(fight, endTurn(fight.system.turn, turnUnits(fight)), context);
+    return finishTurn(fight, endTurn(fight.system.turn, turnUnits(fight)), context, aftermath);
   },
 
   /** @param {AtStep} data */
@@ -318,10 +386,11 @@ export const fightQueries = {
   /** Closes the round, whoever has or has not acted. @param {AtStep} data */
   async nextRound(data, context) {
     requireGM(context);
+    const aftermath = await aftermathIfNeeded();
     const fight = findFight(data, context);
     if (!fight) return DONE;
     requireBegun(fight);
-    return finishTurn(fight, nextRound(turnUnits(fight)), context);
+    return finishTurn(fight, nextRound(turnUnits(fight)), context, aftermath);
   },
 
   /**
@@ -336,16 +405,14 @@ export const fightQueries = {
     // A fight that never began has changed nothing, so nothing is to be put back.
     if (fight.system.hasBegun) {
       // Who is also in another running fight needs its pools and conditions there.
-      // Whose player has taken it out took part all the same.
-      const all = distinctUnits([...beingsIn(fight), ...fight.system.members.map(unitById)]);
-      const beings = all.filter((unit) => fightsOf(unit).every((one) => one === fight));
+      const beings = everybodyIn(fight).filter((unit) => fightsOf(unit).every((one) => one === fight));
       writes.add(
         writesFor(
           beings.map((unit) => setPools(describeBeing(unit), POOLS_AT_END)),
           beings,
         ),
       );
-      writes.add({ changes: endBoosts(fight) });
+      writes.add({ changes: [...endBoosts(fight), ...endChoices(beings.map(({ id }) => id))] });
       for (const { actor } of beings) {
         const ids = actor.effects.filter(isTemporary).map(({ id }) => id);
         if (ids.length) writes.others.push({ action: "delete", documentName: "ActiveEffect", parent: actor, ids });
@@ -375,8 +442,11 @@ export const fightQueries = {
     const update = { ...fight.mirrorOf({ round, turn }), ...rosterUpdate(roster), "system.turn": turn };
     // Who looks at the fight as it was may still end this turn, unless it is another one.
     if (settled !== before) update["system.step"] = context.requestId;
-    const { changes, others } = poolsFor(beingsIn(fight).filter(({ id }) => roster.fresh.includes(id)));
-    await applyChanges([{ document: fight, update }, ...changes], others);
+    const writes = new Writes();
+    writes.add({ changes: [{ document: fight, update }] });
+    writes.add(poolsFor(beingsIn(fight).filter(({ id }) => roster.fresh.includes(id))));
+    if (turn.acting !== before.acting) endTheirTurn(writes, fight);
+    await applyChanges(writes.changes, writes.others);
     return DONE;
   },
 };

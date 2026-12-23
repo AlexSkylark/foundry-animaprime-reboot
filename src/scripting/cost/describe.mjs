@@ -4,6 +4,8 @@ import { BLOCKS, ROLL_CHANGES, STATS } from "../registry.mjs";
 
 const KEY = "ANIMAPRIME.Cost.";
 const SCRIPT = "ANIMAPRIME.Script.";
+/** How long a condition lasts is one of the factors of its line. */
+const FOR_GOOD = { length: "", lasts: "" };
 
 /**
  * @param {import("./recommend.mjs").Recommendation} recommendation
@@ -68,13 +70,19 @@ function effectText({ who, kind, name, amount, conditions }, format) {
     case "condition": {
       const isOwn = amount === (conditionStrength(name, true) ?? amount);
       const strength = isOwn ? "" : format(`${SCRIPT}Block.changeCondition.strength`, { strength: count });
-      const data = { who: unit, change: change("ConditionChange", true), condition: nameOf(name), strength };
+      const data = {
+        who: unit,
+        change: change("ConditionChange", true),
+        condition: nameOf(name),
+        strength,
+        ...FOR_GOOD,
+      };
       return format(BLOCKS.changeCondition.summary, data);
     }
     case "cleanse": {
       if (!conditions) return format(`${KEY}Line.byHand`, { effect: format(`${KEY}Effect.cleanse`), amount: count });
       const condition = conditions.map(nameOf).join(", ");
-      const data = { who: unit, change: change("ConditionChange", false), condition, strength: "" };
+      const data = { who: unit, change: change("ConditionChange", false), condition, strength: "", ...FOR_GOOD };
       return format(BLOCKS.changeCondition.summary, data);
     }
     case "boost":

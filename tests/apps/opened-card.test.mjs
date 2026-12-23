@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeFoundry } from "./fake-window.mjs";
 import { languages } from "./language.mjs";
 
 // A card that is paid and waits for its choice: whatever happens here, it is not lost. Units, dialog and channel are
@@ -6,7 +7,11 @@ import { languages } from "./language.mjs";
 
 vi.mock("../../src/apps/options-dialog.mjs", () => ({ chooseOptions: vi.fn() }));
 vi.mock("../../src/apps/request.mjs", () => ({ request: vi.fn() }));
-vi.mock("../../src/documents/units.mjs", () => ({ nameOnCard: vi.fn(), unitOfCard: vi.fn() }));
+vi.mock("../../src/documents/units.mjs", () => ({
+  nameOnCard: vi.fn(),
+  unitOfCard: vi.fn(),
+  sideOnSheet: () => "hostile",
+}));
 vi.mock("../../src/net/beings.mjs", () => ({
   describeBeing: ({ id }) => ({
     ...{ id, name: id, type: id === "hero" ? "character" : "adversity", conditions: {}, resistances: [] },
@@ -32,7 +37,7 @@ beforeEach(() => {
   nameOnCard.mockImplementation(({ unit }) => `The ${unit}`);
   unitOfCard.mockImplementation(({ unit }) => (unit === "gone" ? null : { id: unit }));
   item = { name: "Slash", cost: 3, roll: ROLL };
-  const aimed = ["foe", "gone", "other"].map((unit) => ({ unit }));
+  const aimed = ["foe", "gone", "other"].map((unit) => ({ unit, name: unit }));
   message = {
     uuid: "ChatMessage.a",
     visible: true,
@@ -41,7 +46,7 @@ beforeEach(() => {
   told = [];
   const tell = (text) => told.push(text.replace("ANIMAPRIME.", ""));
   vi.stubGlobal("ui", { notifications: { warn: tell, info: tell } });
-  vi.stubGlobal("game", { i18n: { localize: (key) => key } });
+  vi.stubGlobal("game", { user: { isGM: false }, i18n: { localize: (key) => key } });
   vi.stubGlobal("foundry", { utils: { fromUuidSync: (uuid) => (uuid === message?.uuid ? message : item) } });
 });
 
@@ -55,6 +60,23 @@ describe("finishCard", () => {
       targets: [{ strikeDice: 1 }, undefined, { strikeDice: 2 }],
     });
     expect(told).toEqual([]);
+  });
+
+  it("keeps unknown who had no name on the card, though it is seen by now, except for its owner and the GM", async () => {
+    const seen = async (isOwner, isGM = false) => {
+      globalThis.game.user.isGM = isGM;
+      unitOfCard.mockImplementation(({ unit }) => ({ id: unit, actor: { isOwner, img: "foe.webp" } }));
+      message.system.aimed = [{ unit: "foe", name: "" }];
+      await finishCard(message);
+      return chooseOptions.mock.lastCall[0].targets[0];
+    };
+    expect(await seen(false)).toMatchObject({ image: "", seen: null });
+    expect(await seen(true)).toMatchObject({ image: "foe.webp", seen: { kind: "unit" } });
+    expect(await seen(true, true)).toMatchObject({ image: "foe.webp" });
+    message.system.aimed = [{ unit: "foe", name: "Foe" }];
+    unitOfCard.mockImplementation(({ unit }) => ({ id: unit, actor: { isOwner: false, img: "foe.webp" } }));
+    await finishCard(message);
+    expect(chooseOptions.mock.lastCall[0].targets[0]).toMatchObject({ image: "foe.webp" });
   });
 
   it("does not ask for the charge again, which is paid", async () => {
@@ -114,6 +136,7 @@ describe("rollOpened", () => {
 });
 
 it("is what playing.mjs offers, with the dialog", async () => {
+  vi.stubGlobal("foundry", fakeFoundry());
   const playing = await import("../../src/apps/playing.mjs");
   expect(Object.keys(playing).sort()).toEqual(["checkSkill", "finishCard", "retractBoost", "rollLuck", "useItem"]);
 });

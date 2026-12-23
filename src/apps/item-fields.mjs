@@ -34,6 +34,7 @@ const ROWS = [
 export const NOT_IN_ROWS = {
   "system.basicManeuver": "shown to the GM, never offered: only the cards of the basic packs have it",
   "system.script": "the tab for the automation (WP-042)",
+  "system.fires": "the same",
   "system.scriptValidations": "old scripts, turned into `script` by WP-053",
   "system.scriptBeforeResolve": "the same",
   "system.scriptAfterResolve": "the same",
