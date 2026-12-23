@@ -168,12 +168,13 @@ describe("while a boost is armed", () => {
     }
   });
 
-  it("nothing can be used once its card is deleted, until it is taken back", async () => {
+  it("only reactions can be used once its card is deleted, until it is taken back", async () => {
     hero.items.splice(hero.items.indexOf(power), 1);
     documents.delete(power.uuid);
     await expectRefusal(use(slash, { targets: [tokens.a1] }), "Boost.CardGone");
-    // Nobody knows any more whether it was for reactions.
-    await expectRefusal(use(addItem(hero, "Dodge", "reaction")), "Boost.CardGone");
+    // Reactions are the GM's affair (Q63), and leave it to be taken back.
+    expect((await use(addItem(hero, "Dodge", "reaction"))).state).toBe("committed");
+    expect(fight.system.boosts).toHaveLength(1);
     await retract(armedId());
     expect(hero.system.chargeDice).toBe(6);
     expect((await use(slash, { targets: [tokens.a1] })).state).toBe("committed");
@@ -664,7 +665,8 @@ describe("what happens to a unit whose boost is armed", () => {
   async function bitten(slots) {
     const { actor } = tokens.a1;
     const bite = addItem(actor, "Bite", "strike", { slots });
-    Object.assign(actor, { type: "vehicle" }).system.reroll = 1;
+    actor.system.reroll = 1;
+    for (const one of [actor, tokens.a2.actor, tokens.a1.baseActor]) one.type = "vehicle";
     await step("endTurn");
     await take(tokens.a1);
     const { message } = await use(bite, { unit: tokens.a1, targets: [tokens.h1], as: GM });

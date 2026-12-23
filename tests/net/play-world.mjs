@@ -217,7 +217,7 @@ async function modifyBatch(operations) {
         const system = { rerolls: 0, ...(message.type === "strike" && { targets: [] }), ...json(message.system) };
         Object.defineProperty(system, "toObject", { value: () => json(system) });
         const user = [GM, PLAYER, OTHER].find(({ id }) => id === author);
-        const known = { ...message, author: user, system, owners: [] };
+        const known = { timestamp: Date.now(), ...message, author: user, system, owners: [] };
         return asDocument("ChatMessage", `ChatMessage.${_id}`, known);
       });
     if (action === "delete") {
@@ -290,9 +290,11 @@ export async function setUp() {
     i18n: { localize: say, format: say },
     messages: {
       get: (id) => documents.get(`ChatMessage.${id}`),
+      map: (change) => [...documents.values()].filter((one) => one.documentName === "ChatMessage").map(change),
       filter: (test) => [...documents.values()].filter((one) => one.documentName === "ChatMessage" && test(one)),
     },
     combats: { contents: [] },
+    // As in Foundry: since the start of the world. The time of day is in messages and in what users did last.
     time: { serverTime: 1000 },
   });
   vi.stubGlobal("ui", { notifications: { warn: (text) => warnings.push(text) } });

@@ -185,11 +185,12 @@ A wound removes every condition of the unit, good and bad (Q3, Q37); one that co
 - **Reactions** may be used on someone else's turn. An **extra** works like a power, but neither it nor a boost takes the turn (Q64). Everything but reactions requires it to be the owner's turn. While a side is choosing, nobody has the turn and nothing can be used, reactions included. **Cards are used in a fight only** (Q48): a unit that is in no running fight cannot use any; what is settled outside a fight is settled with traits and skills. Skill checks and the luck roll need neither fight nor turn. A unit that is knocked out uses no card, not even a reaction (Q49). ✅ `src/net/turn-gate.mjs`
 - A **boost** stays armed for its owner until their next action resolves, and never beyond the turn in progress (Q62). While armed, only actions of the boost's `actionTypes` may be used; the boost's before-resolve effect is combined with that action's. Cancelling the turn, or retracting the boost, disarms it (Q6: the charge is refunded). ✅ `turn-gate.mjs`, `boosts.mjs`. The points below were not settled; they are built the plainest way, each pinned by a test, and wait for the owner (Result of WP-019):
   - One armed boost for each unit. A boost that names no type goes with any action. The unit's own extras are actions too: they are restricted, and they use the boost up. A reaction is restricted by no boost, and uses up only one that is for it (Q63).
-  - It is used up when the next action is rolled (opened, for a card that acts before the roll). Until then it lasts to the end of the turn in progress at most (Q62), and a cancelled turn takes everything back (Q55).
+  - It is used up when the next action is rolled (opened, for a card that acts before the roll). Until then it lasts to the end of the turn in progress at most (Q62), and a cancelled turn takes everything back (Q55). For a unit in two running fights, that is the end of a turn in either of them (ours, WP-029).
+  - If the card of an armed boost is deleted, no action can be used until the boost is taken back or the turn ends. Reactions go on, and leave it armed (Q63).
   - With a maneuver its bonus dice count once. With an action that has no roll all of the boost happens at once, except the dice.
   - Taken away by an enemy's card, its charge is lost. A wound does not take it. The end of the fight ends it.
   - Whoever takes it back gets a limited use of it back as well.
-- **Use limit.** The GM may limit how often a unit can use a card: so many times per turn, per round or per fight (`useLimit`). Without a number there is no limit, and no shipped card has one. It is a tool, not a rule of balance (Q35). ✅ `use-limits.mjs`. The turn is the one in progress, whoever takes it; uses count for each unit and card; a cancelled turn gives its uses back, though what the cards did stays (Q50).
+- **Use limit.** The GM may limit how often a unit can use a card: so many times per turn, per round or per fight (`useLimit`). Without a number there is no limit, and no shipped card has one. It is a tool, not a rule of balance (Q35). ✅ `use-limits.mjs`. The turn is the one in progress, whoever takes it; uses count for each unit and card; a cancelled turn gives its uses back, as it takes back everything else the cards did (Q55).
 
 ### 7a. Cards that fire by themselves, and cards that ask ✅ (WP-027)
 
@@ -208,7 +209,7 @@ A wound removes every condition of the unit, good and bad (Q3, Q37); one that co
 
 **Cards that ask.** A script may let the user of the card choose: some of a list, or a number. The user always chooses, also when the card says that the opponent does: they ask at the table. The GM's client refuses what the card does not offer. While the question is open nothing is spent, before the roll; after it, the roll stands and waits. When the question has changed meanwhile, or whom it is about, it is asked again: an answer counts only for the question it was given to. A card that fires cannot ask. A choice cannot follow dice the script itself rolled in the same part, for those are rolled again with the answer.
 
-When a fight ends, every card that still waits, for a choice, a reroll or to be accepted, is cancelled with it (Q57, Q66), and the GM is told before how many there are. A unit that is also in another running fight keeps its cards. ✅ `waitingIn`
+When a fight ends, every card that still waits, for a choice, a reroll or to be accepted, is cancelled with it (Q57, Q66), and the GM is told before how many there are. The same for a unit that was taken out of the fight before, whose card waits until then. A unit that is also in another running fight keeps its cards. ✅ `waitingIn`
 
 ## 8. Turn structure ✅ `turn-order.mjs`, `roster.mjs` and readouts ✅ `readouts.mjs`
 

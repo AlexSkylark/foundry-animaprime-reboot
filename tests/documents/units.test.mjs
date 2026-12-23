@@ -26,16 +26,18 @@ import {
 let scenes;
 
 function addScene(id) {
-  const scene = { id, tokens: [] };
+  const scene = { id, tokens: [], flags: {}, testUserPermission: () => false };
   scenes.push(scene);
   return scene;
 }
 
-const addActor = (id, type, disposition = -1) => ({
+const addActor = (id, type, disposition = -1, system = type === "goal" ? {} : { turns: 1 }) => ({
   id,
+  documentName: "Actor",
   uuid: `Actor.${id}`,
   type,
-  system: type === "goal" ? {} : { turns: 1 },
+  system,
+  _source: { system },
   isToken: false,
   pack: null,
   prototypeToken: { disposition },
@@ -83,6 +85,8 @@ const combatantOf = (token, { hidden = false, isDefeated = false } = {}) => ({
 
 beforeEach(() => {
   scenes = [];
+  const Actor = { adversity: { gmOnlyFields: ["turns"] }, ally: { gmOnlyFields: ["turns"] } };
+  vi.stubGlobal("game", { system: { documentTypes: { Actor } }, users: [{ id: "player", isGM: false }] });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -235,6 +239,13 @@ describe("turnUnits", () => {
     ]);
   });
 
+  it("counts the turns that are stored, not what an effect makes of them", () => {
+    hero._source = { system: { turns: 2 } };
+    hero.system.turns = 5;
+    const combatants = [combatantOf(addToken(scene, "h", hero, linked(1)))];
+    expect(turnUnits({ system: { hasBegun: false }, combatants })).toMatchObject([{ turns: 2 }]);
+  });
+
   it.each([
     [[false, false], false],
     [[true, false], false],
@@ -269,7 +280,7 @@ describe("who takes part in a running fight", () => {
     combatants.push(combatantOf(addToken(scene, "copy", hero, { disposition: 1 })));
     const fight = { system: { hasBegun: true, members: ["Actor.hero"] }, combatants };
     expect(turnUnits(fight).map(({ id }) => id)).toEqual(["Actor.hero"]);
-    vi.stubGlobal("game", { combats: { contents: [fight] } });
+    Object.assign(globalThis.game, { combats: { contents: [fight] } });
     const isIn = (combatant) => fightsOf(unitOfCombatant(combatant)).length;
     expect(combatants.map(isIn)).toEqual([1, 0, 0]);
     fight.combatants = [];

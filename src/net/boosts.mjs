@@ -70,6 +70,7 @@ function refund({ unit, charge }) {
  */
 export function partsOf({ scriptsOf, item, unit, boost, roll, describe, answers }) {
   const boostItem = boost && unit.actor.items.find(({ uuid }) => uuid === boost.item);
+  /* eslint-disable no-restricted-syntax -- whoever calls this has asked `requireTrustedCards` for both cards */
   const partOf = ({ uuid: id, name, type: actionType, _source, system: { raisesFallen } }) => ({
     ...{ id, name, actionType, script: _source.system.script, raisesFallen },
     ...(actionType === "boost" && boostItem && { boosted: item.type }),
@@ -81,6 +82,7 @@ export function partsOf({ scriptsOf, item, unit, boost, roll, describe, answers 
     ...{ item: boostItem.uuid, name: boostItem.name },
     ...(boostItem.system.hasScripts && boostItem.system.script.after.length > 0 && { scripted: true }),
   };
+  /* eslint-enable no-restricted-syntax */
   if (!parts.length && !gone) return { scripts: null, fighters: [], boost: onCard };
 
   const fights = fightsOf(unit);

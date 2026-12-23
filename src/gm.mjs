@@ -7,6 +7,7 @@
  * with it but not waited for.
  */
 import { SYSTEM_ID } from "./config/constants.mjs";
+import { askServerTime } from "./net/chat-time.mjs";
 import { onDemand } from "./net/on-demand.mjs";
 import { mayActNow } from "./net/turn-gate.mjs";
 import { actionQueries } from "./net/use-action.mjs";
@@ -31,7 +32,10 @@ async function start(watch, load) {
     console.error(`${SYSTEM_ID} | ${watch} could not be loaded.`, error);
   }
 }
-export const watchActors = () => start("watchActors", loadActors);
+export const watchActors = () => {
+  askServerTime();
+  return start("watchActors", loadActors);
+};
 export const watchTurns = () => start("watchTurns", loadFights);
 
 export const gmQueries = () => ({

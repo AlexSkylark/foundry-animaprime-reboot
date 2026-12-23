@@ -184,7 +184,12 @@ function addActor(name, type, { disposition = -1, isOwned = false, statuses = []
   const data = { ...(type === "goal" ? goal : fighter), ...system };
   const actor = {
     ...{ name, type, uuid: `Actor.${name}`, isToken: false, prototypeToken: { disposition } },
-    ...{ system: { ...data, _source: data }, statuses: new Set(statuses), toggleStatusEffect: vi.fn() },
+    ...{
+      system: { ...data, _source: data },
+      _source: { system: data },
+      statuses: new Set(statuses),
+      toggleStatusEffect: vi.fn(),
+    },
     appliedEffects: statuses.map((status) => ({ statuses: new Set([status]), flags: {} })),
     getDependentTokens: () => scene.tokens.filter((one) => one.actor === actor),
     get isOwner() {

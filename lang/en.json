@@ -196,7 +196,8 @@
         "scriptBeforeResolve": "old script",
         "scriptAfterResolve": "old script",
         "turns": "turns in each round"
-      }
+      },
+      "DecideActor": "Open it and have a look. Until you decide, what the actor has counts, and nothing is changed by itself."
     },
     "NumbersChanged": "{player} changed {unit}: {changes}",
     "Range": {
