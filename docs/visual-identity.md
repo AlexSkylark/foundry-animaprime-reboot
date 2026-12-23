@@ -214,7 +214,7 @@ Larger sizes on pages 2 to 4 (12 to 55 px texts of the guide itself) belong to t
 | `--ap-box-band` | 31.5 px | title band of a card | drawn p1 |
 | `--ap-box-cells` | 29 px | foot of a card | drawn p1 |
 | `--ap-box-step` | 26 px | − and + buttons | drawn p1 |
-| `--ap-box-rating` | 29 px | rating diamond, corner to corner | drawn p1 |
+| `--ap-box-rating` | 34 px | rating diamond, corner to corner | drawn p1 as 25; room for "+2" |
 | `--ap-box-wound` | 16 px | wound circle | drawn p1 |
 | `--ap-box-mark` | 6 px | small ornamental diamond (drawn 5.6, 6 and 6.8: **merged**) | drawn |
 | `--ap-box-scrollbar` | 3 px | scroll thumb (drawn 2.8 to 3.4: **merged**) | drawn |
@@ -383,8 +383,8 @@ Asked by the owner on 2026-12-23: "there is no division between the sidebar and 
 
 ### Trait row and rating diamond
 
-- Row at least 37 high (31 drawn; 6 more for air around the diamond: owner, 2026-12-23); **each extra line adds 17** (guide p3). Text 37 px from the edge of the column, at most 185 wide (proposed; the breaks drawn agree). Line `--ap-line-on-paper` between rows, 236 wide.
-- **Rating:** the value with a plus sign ("+2": owner, 2026-12-23) in a 29 px diamond (25 drawn) at the right, `--ap-surface-rating` with `--ap-line`, bold `--ap-size-body`, **centred on the height of the name**.
+- Row at least 40 high (31 drawn; 9 more for air around the diamond: owner, 2026-12-23); **each extra line adds 17** (guide p3). Text 37 px from the edge of the column, at most 185 wide (proposed; the breaks drawn agree). Line `--ap-line-on-paper` between rows, 236 wide.
+- **Rating:** the value with a plus sign ("+2": owner, 2026-12-23) in a 34 px diamond (25 drawn) at the right, `--ap-surface-rating` with `--ap-line`, bold `--ap-size-body`, **centred on the height of the name**.
 - **Selected:** `--ap-fill-selection`, 264 wide (254 beside a scroll bar), over the whole item with all its lines; bold text on dark; a 6 px accent diamond before it; rating diamond in accent. It hides the lines above and below it.
 - Default, selected and long drawn. Clicking a row rolls it. Hover: `--ap-surface-rating` behind the row (proposed). Editing G19, empty list G20.
 
