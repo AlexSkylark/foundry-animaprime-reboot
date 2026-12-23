@@ -141,20 +141,24 @@ export function footerPart(fight, units, { isGM }, say) {
   return { buttons: [stepButton(say, "endCombat"), ...(isOver ? [] : [stepButton(say, "nextRound")])] };
 }
 
-/** Up to so many wounds are circles: as many as the sheet draws, of the GM, who sees those not taken too, what has room. */
-const MOST_WOUNDS = { player: 9, gm: 6 };
+/**
+ * Up to so many wounds are circles: as many as the sheet draws, of the GM, who sees those not taken too, what has room. Full is a
+ * line with the longest word and the button.
+ */
+const MOST_WOUNDS = { player: 9, gm: 6, full: 4 };
 
 /**
- * The wounds as the circles of the sheet. Beyond the most there is one, and the number. For a player nothing of it depends on
- * how many wounds the unit can take.
+ * The wounds as the circles of the sheet, or beyond the most as a number, since one circle beside it would look like one wound.
+ * For a player nothing of it depends on how many wounds the unit can take.
  */
-function circlesOf({ wounds, maxWounds }, isGM) {
+function circlesOf({ wounds, maxWounds }, { isGM, isFull }) {
   const all = isGM ? maxWounds : wounds;
-  const isMany = all > MOST_WOUNDS[isGM ? "gm" : "player"];
+  const isMany = all > MOST_WOUNDS[isFull ? "full" : isGM ? "gm" : "player"];
   return {
-    circles: Array.from({ length: isMany ? 1 : all }, (_, i) => ({ isTaken: i < wounds })),
-    total: isMany || !all ? String(wounds) : "",
-    of: isMany && isGM ? String(maxWounds) : "",
+    circles: Array.from({ length: isMany ? 0 : all }, (_, i) => ({ isTaken: i < wounds })),
+    total: isMany ? String(wounds) : "",
+    // In grey: what it is out of, or that there are none.
+    quiet: isMany && isGM ? `/${maxWounds}` : all ? "" : "0",
   };
 }
 
@@ -163,14 +167,15 @@ function circlesOf({ wounds, maxWounds }, isGM) {
  * defense, and in a word how exposed it is. A player finds the first in the tooltip. Of an enemy a player reads the word
  * instead of its threat; what it can take and its defense are secret.
  */
-function numbersOf(unit, { word, band }, { isGM, isSecret }, say) {
+function numbersOf(unit, { word, band }, { isGM, isSecret, canTake }, say) {
   const { threat, defense, wounds, maxWounds } = unit;
   const suffered = isSecret
     ? say(`${KEY}Wounds`, { count: wounds })
     : say("ANIMAPRIME.Component.Wounds.Count", { wounds, max: maxWounds });
+  const isFull = canTake && band === "fatalOpening" && (isGM || isSecret);
   const dice = isGM ? say(`${KEY}ThreatOf`, { threat, defense }) : say(`${KEY}Threat`, { count: threat });
   return {
-    wounds: { label: suffered, ...circlesOf(unit, isGM) },
+    wounds: { label: suffered, ...circlesOf(unit, { isGM, isFull }) },
     threat: isSecret
       ? { label: say(`${KEY}Exposure`, { word }), value: "", of: "", word }
       : {
@@ -305,7 +310,7 @@ export function unitRow(unit, reader, say) {
         : numbersOf(
             unit,
             { word: say(`ANIMAPRIME.Component.Threat.${threatReadout(unit.threat, unit.defense).key}`), band },
-            { isGM: reader.isGM, isSecret },
+            { isGM: reader.isGM, isSecret, canTake },
             say,
           ),
     // With what has no room beside it, for the tooltip.

@@ -3,6 +3,18 @@
  * A sheet may add `.ap-window__system` before the title.
  */
 @layer animaprime.components {
+  /* The left edge of the open sidebar, for all its tabs: Foundry's have none. It stands in the 12 px that Foundry keeps free
+     beside them for the scroll bar of the chat, so nothing gets narrower. Dark at both sides, to be seen on any scene
+     and apart from the bars of the queue. */
+  #sidebar-content.expanded {
+    background: linear-gradient(90deg, var(--ap-surface-base) 1px, var(--ap-line) 1px 3px, var(--ap-surface-base) 3px)
+      7px 0 / 5px no-repeat;
+
+    > .sidebar-tab {
+      border-radius: 0;
+    }
+  }
+
   .animaprime.ap-window {
     --header-height: var(--ap-box-bar);
     --button-focus-outline-color: var(--ap-focus-on-dark);

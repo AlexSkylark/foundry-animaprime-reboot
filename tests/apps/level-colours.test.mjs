@@ -36,12 +36,18 @@ function distance(...pair) {
 
 const levels = [0, 1, 2, 3, 4, 5].map((level) => colour(`level-${level}`));
 
-const lift = Number(tracker.match(/var\(--ap-text-on-dark\) ([\d.]+)%, var\(--ground/)[1]) / 100;
+const lift = Number(tracker.match(/var\(--ap-text-on-dark\) ([\d.]+)%, var\(--rest/)[1]) / 100;
 const lifted = (ground) => mix(colour("text-on-dark"), ground, lift);
 
 const SIDES = ["friendly", "allies", "hostile"];
-/** What a row of the tracker can stand on: of a goal, and of the units of each side. */
-const grounds = { goal: colour("surface-panel"), "goal, hover": lifted(colour("surface-panel")) };
+const queue = colour("side-none-rest");
+/** What a row of the tracker can stand on: of a goal, of a turn that is over, and of the units of each side. */
+const grounds = {
+  goal: colour("surface-panel"),
+  "goal, hover": lifted(colour("surface-panel")),
+  queue,
+  "queue, hover": lifted(queue),
+};
 for (const side of SIDES) {
   const acting = colour(`side-${side}`);
   const rest = colour(`side-${side}-rest`);
@@ -78,10 +84,32 @@ it("can read the names and the small grey text of a row, and see its drop and it
       expect(contrast(colour(kind), ground), `${kind} on ${name}`).toBeGreaterThanOrEqual(
         name.startsWith("goal") ? 2.8 : 3,
       );
-    // The line between two rows is seen, and quieter than all of them.
-    expect(contrast(colour("line-on-dark"), ground), `line on ${name}`).toBeGreaterThan(1.7);
-    expect(contrast(colour("line-on-dark"), ground), `line on ${name}`).toBeLessThan(3);
   }
+});
+
+it("has between the rows a line in the colour of the side, and quiet ones between turns that are over and goals", () => {
+  const edges = SIDES.map((side) => colour(`side-${side}-line`));
+  for (const [i, side] of SIDES.entries()) {
+    // The same colour is the bar at the edge of a row in the queue.
+    for (const ground of [side, `${side}, hover`, "queue", "queue, hover"])
+      expect(contrast(edges[i], grounds[ground]), `${side} on ${ground}`).toBeGreaterThanOrEqual(3);
+    expect(contrast(edges[i], grounds[side]), `${side}, quieter than its lit border`).toBeLessThan(5);
+    expect(distance(edges[i], edges[(i + 1) % 3]), side).toBeGreaterThan(9);
+    expect(distance(edges[i], colour("line")), `${side} and the gold beside it`).toBeGreaterThan(9);
+  }
+  for (const [line, ground] of [
+    ["side-none-line", "queue"],
+    ["line-on-dark", "goal"],
+  ]) {
+    expect(contrast(colour(line), grounds[ground]), ground).toBeGreaterThan(1.7);
+    expect(contrast(colour(line), grounds[ground]), ground).toBeLessThan(3);
+  }
+});
+
+it("has a queue on a grey that is no side's and not the blue-green of the window", () => {
+  expect(Math.max(...queue) - Math.min(...queue)).toBeLessThan(0.03);
+  for (const other of ["surface-panel", "surface-base", ...SIDES.map((side) => `side-${side}-rest`)])
+    expect(distance(queue, colour(other)), other).toBeGreaterThan(3.5);
 });
 
 it("tells the sides apart", () => {

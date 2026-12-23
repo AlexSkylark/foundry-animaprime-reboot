@@ -97,17 +97,23 @@
     --ap-level-4: #ff9548;
     --ap-level-5: #ff7a80;
 
-    /* The sides in the tracker: ground of the row of who acts, of all others, and the lit border of who acts. Ours, asked by
-       the owner (G23). The borders are equally bright. */
+    /* The sides in the tracker: ground of the row of who acts, of all others, the lit border of who acts, and the line
+       between two rows, which is also the bar in the queue. "None" is the queue. Ours, asked by the owner (G23). The borders
+       are equally bright, and so are the lines. */
     --ap-side-friendly: #152946;
     --ap-side-friendly-rest: #0f2138;
     --ap-side-friendly-lit: #a2c0eb;
+    --ap-side-friendly-line: #4584cb;
     --ap-side-allies: #113021;
     --ap-side-allies-rest: #0b231d;
     --ap-side-allies-lit: #9dcba8;
+    --ap-side-allies-line: #3f9a67;
     --ap-side-hostile: #411b23;
     --ap-side-hostile-rest: #2a1921;
     --ap-side-hostile-lit: #e7acb0;
+    --ap-side-hostile-line: #d35464;
+    --ap-side-none-rest: #26272a;
+    --ap-side-none-line: #55565b;
 
     /* Wounds. Drawn, pages 1 and 4. */
     --ap-wound: #cf4f4d;
