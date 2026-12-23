@@ -1,6 +1,6 @@
 /**
  * How often a unit may use a card (rules-spec §7). Every use of a limited card in a fight is written down with its round
- * and turn, so a new turn or round needs no reset. Cancelling a turn takes back those of its cards (src/net/turn-log.mjs).
+ * and turn, so a new turn or round needs no reset. Cancelling a turn takes back those of its cards (src/net/turn-states.mjs).
  *
  * @typedef {object} CardUse
  * @property {string} item   The card. It belongs to one unit, so it names the unit too.

@@ -174,9 +174,10 @@ function addFight(tokens, { round = 1 } = {}) {
     uses: [],
     boosts: [],
     actions: [],
-    timeline: {},
-    rolls: {},
-    turn: { acting: null, joined: [] },
+    states: {},
+    cards: [],
+    dice: {},
+    turn: { acting: null, acted: [], joined: [] },
   };
   // As AnimaPrimeCombat has it.
   fight.turnOf = () => fight.system.turn.acting && { unit: fight.system.turn.acting, mark: "this turn" };
@@ -1315,7 +1316,7 @@ describe("a card that fires by itself", () => {
       after: [pool("self", "add", 1, "guard")],
     });
     const timeOf = ({ timestamp }) => timestamp;
-    const before = Date.now() + 500;
+    const before = Date.now() + 5000;
     documents.set("ChatMessage.old", new FakeMessage({ _id: "old", type: "action", timestamp: before, system: {} }));
     faces = [1, 1, 1];
     const { message: uuid } = await ask("useAction", strikeAt(slash, foeToken));

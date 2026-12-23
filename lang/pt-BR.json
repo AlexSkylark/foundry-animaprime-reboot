@@ -243,7 +243,6 @@
         "lostTurn": "Esta unidade perdeu o próximo turno."
       },
       "sideStillChoosing": "Não há turno para encerrar: uma unidade precisa assumi-lo primeiro.",
-      "noTurnToCancel": "Ninguém agiu nesta rodada ainda, então não há turno para cancelar.",
       "NoWayBack": "Não é possível voltar uma rodada.",
       "MovedOn": "O combate avançou nesse meio-tempo. Confira a situação e decida de novo.",
       "NotBegun": "O combate ainda não começou.",
@@ -255,28 +254,7 @@
       "FiresAlone": "{name} dispara sozinha quando chega o momento dela, então ninguém a usa.",
       "EndFight": "Encerrar este combate? O painel fica vazio.",
       "CardsWait": "Cartões no chat que ainda esperam e serão cancelados: {count}.",
-      "Rewind": {
-        "Back": {
-          "Title": "Voltar a este turno",
-          "Text": "{name} volta a agir, no início do turno e sem nada usado ainda.",
-          "Yes": "Voltar ao turno"
-        },
-        "Restart": {
-          "Title": "Recomeçar este turno",
-          "Text": "{name} continua agindo, do início do turno e sem nada usado ainda.",
-          "Yes": "Recomeçar o turno"
-        },
-        "Turns": {
-          "one": "O turno de {names} é desfeito: ferimentos, ameaça, condições, carga e tudo o mais que as cartas desse turno fizeram, com o que aconteceu desde que ele começou.",
-          "other": "Os {count} turnos de {names} são desfeitos: ferimentos, ameaça, condições, carga e tudo o mais que as cartas desses turnos fizeram, com o que aconteceu entre eles."
-        },
-        "Stays": "O que foi mudado à mão fica. Uma carta usada de novo mostra os mesmos dados.",
-        "Left": "uma unidade que saiu do combate",
-        "unknown": "O registro desta rodada não vai tão longe, então não dá para desfazer nada a partir daquele turno.",
-        "gone": "A unidade daquele turno não está mais no combate. Volte a outro turno.",
-        "hidden": "A unidade daquele turno está oculta. Revele-a ou volte a outro turno.",
-        "joined": "A unidade daquele turno entrou de novo no combate e espera a próxima rodada. Volte a outro turno."
-      }
+      "NoSuchTurn": "Não há turno para desfazer nem para refazer."
     },
     "Boost": {
       "TooLate": "{name} só acompanha cartas que tomam o turno, e esta unidade já usou sua ação. Encerre o turno ou cancele-o.",

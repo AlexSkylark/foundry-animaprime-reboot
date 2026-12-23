@@ -120,8 +120,7 @@ function findCard(data, user) {
   if (isScripted && unit && item && system.state !== "committed") requireTrustedCards(unit, item, system.boost);
   // A skill check changes nothing, and is not undone.
   const owner = type === "skill" ? null : unit;
-  const known = { card: message.id, item: system.item, owner: type === "skill" ? null : system };
-  const followed = followCard({ ...known, unit: owner, roll: rollDice });
+  const followed = followCard({ card: message.id, item: system.item, unit: owner, roll: rollDice });
   const { scripts, fighters } =
     isScripted && unit && item ? scriptsOf(item, unit, system.boost, data.answers, followed) : NO_SCRIPTS;
   const describe = (one) => one && describeBeing(one);
@@ -185,7 +184,7 @@ async function update(message, result, units, { owner: acting }, followed, freed
   const changes = [...writes.changes.filter(({ document }) => document !== message), ...after.alongside, ...freed];
   const others = after.cards.length ? [...writes.others, createCards(after.cards)] : writes.others;
   const all = [...changes, { document: message, update: fields }];
-  await applyChanges([...all, ...followed.log(all, others)], others);
+  await applyChanges([...all, ...followed.log(others)], others);
   tellGM([...forGM, ...after.forGM]);
   return answerFor(message, notices);
 }

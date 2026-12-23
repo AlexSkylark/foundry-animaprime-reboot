@@ -564,7 +564,8 @@ describe("taking a boost back", () => {
     await expect(use(power)).rejects.toMatchObject({ code: "refused" });
 
     await step("cancelTurn", second);
-    expect([fight.system.uses, second.system.uses]).toEqual([[], []]);
+    // A turn that is cancelled undoes nothing in another fight.
+    expect([fight.system.uses, second.system.uses]).toEqual([[one, one], []]);
   });
 
   it("is refused once it was used, and to who names what is no boost", async () => {

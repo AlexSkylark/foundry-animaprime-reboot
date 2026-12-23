@@ -243,7 +243,6 @@
         "lostTurn": "This unit has lost its next turn."
       },
       "sideStillChoosing": "There is no turn to end: a unit has to take it first.",
-      "noTurnToCancel": "Nobody has acted in this round yet, so there is no turn to cancel.",
       "NoWayBack": "A round cannot be taken back.",
       "MovedOn": "The fight has moved on in the meantime. Look at it again, then decide.",
       "NotBegun": "The fight has not begun yet.",
@@ -255,28 +254,7 @@
       "FiresAlone": "{name} fires by itself when its moment comes, so nobody uses it.",
       "EndFight": "End this fight? The tracker will be empty.",
       "CardsWait": "Cards in the chat that still wait and will be cancelled: {count}.",
-      "Rewind": {
-        "Back": {
-          "Title": "Go back to this turn",
-          "Text": "{name} will be acting again, at the beginning of the turn and with nothing used yet.",
-          "Yes": "Go back to the turn"
-        },
-        "Restart": {
-          "Title": "Start this turn over",
-          "Text": "{name} goes on acting, from the beginning of the turn and with nothing used yet.",
-          "Yes": "Start the turn over"
-        },
-        "Turns": {
-          "one": "The turn of {names} is undone: wounds, threat, conditions, charge and all else its cards did, with whatever has happened since it began.",
-          "other": "The {count} turns of {names} are undone: wounds, threat, conditions, charge and all else their cards did, with whatever happened between them."
-        },
-        "Stays": "What was changed by hand stays. A card that is used again shows the same dice.",
-        "Left": "a unit that has left the fight",
-        "unknown": "The record of this round does not go back that far, so nothing can be undone from that turn on.",
-        "gone": "The unit of that turn is no longer in the fight. Go back to another turn.",
-        "hidden": "The unit of that turn is hidden. Reveal it, or go back to another turn.",
-        "joined": "The unit of that turn has joined the fight anew and waits for the next round. Go back to another turn."
-      }
+      "NoSuchTurn": "There is no turn to undo or to bring back."
     },
     "Boost": {
       "TooLate": "{name} goes only with cards that take the turn, and this unit has used its action. End the turn, or cancel it.",

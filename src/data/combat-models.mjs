@@ -6,16 +6,13 @@
  * combatant and would act twice.
  */
 const { TypeDataModel } = foundry.abstract;
-const { ArrayField, BooleanField, NumberField, SchemaField, StringField, TypedObjectField } = foundry.data.fields;
+const { ArrayField, NumberField, SchemaField, StringField, TypedObjectField } = foundry.data.fields;
 
 const count = () => new NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 0 });
 /** Text, for Foundry would take the paths and numbers in it for its own. */
-const json = (initial) => new StringField({ required: true, blank: false, initial });
+const json = () => new StringField({ required: true, blank: false, initial: "{}" });
 const id = () => new StringField({ required: true, blank: false });
-/** Left out of the data when there is none. */
-const optional = (options) => new StringField({ required: false, blank: false, initial: undefined, ...options });
-const numbered = (entry) =>
-  new TypedObjectField(new SchemaField(entry), { validateKey: (key) => /^[1-9]\d{0,8}$/.test(key) });
+const keyed = (keys, entry) => new TypedObjectField(new SchemaField(entry), { validateKey: (key) => keys.test(key) });
 
 export class FightModel extends TypeDataModel {
   static defineSchema() {
@@ -27,7 +24,6 @@ export class FightModel extends TypeDataModel {
         side: new StringField({ required: true, blank: false, choices: ["friendly", "hostile"], initial: "friendly" }),
         acting: new StringField({ required: true, nullable: true, blank: false, initial: null }),
         acted: new ArrayField(id()),
-        started: new ArrayField(id()),
         joined: new ArrayField(id()),
         extra: new ArrayField(id()),
         lost: new ArrayField(id()),
@@ -44,20 +40,17 @@ export class FightModel extends TypeDataModel {
       /** One for each unit that has a boost armed: `ArmedBoost` in src/net/turn-gate.mjs. */
       boosts: new ArrayField(new SchemaField({ id: id(), unit: id(), item: id(), charge: count(), round: count() })),
       /**
-       * What happened in this round, for cancelling a turn and going back to one, and all dice of it, which come again:
-       * `Entry` in src/net/turn-log.mjs and `KnownCard` in rules/known-dice.mjs. By running number, so that a card sends its
-       * own entry and not the whole round. Nothing in it is a secret: every die was on a card.
+       * The round as it was after each number of turns, to go back and forward: `StoredState` in rules/turn-states.mjs. Then
+       * the ids of the cards made since the last of them, and the dice of the round, which come again when a turn is
+       * cancelled: `KnownCard` in rules/known-dice.mjs. Nothing in it is a secret: every die was on a card.
        */
-      timeline: numbered({
-        card: id(),
-        steps: json("[]"),
-        late: new BooleanField({ required: false, initial: undefined }),
-        write: optional(),
-        mark: optional({ choices: ["start", "end", "cancel", "resume"] }),
-        turn: optional(),
+      states: keyed(/^\d{1,4}$/, {
+        unit: new StringField({ required: true, blank: true, initial: "" }),
+        changes: json(),
       }),
-      rolls: numbered({
-        ...{ unit: id(), item: id(), rolls: json("{}") },
+      cards: new ArrayField(id()),
+      dice: keyed(/^[a-zA-Z0-9]{16}$/, {
+        ...{ unit: id(), item: id(), rolls: json() },
         card: new StringField({ required: true, blank: true, initial: "" }),
       }),
       /**

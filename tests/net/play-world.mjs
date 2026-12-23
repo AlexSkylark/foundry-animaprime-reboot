@@ -175,14 +175,15 @@ export function addFight(id, tokens) {
         uses: [],
         actions: [],
         boosts: [],
-        timeline: {},
-        rolls: {},
+        states: {},
+        cards: [],
+        dice: {},
         step: "",
         members: [],
         tokens: [],
         entered: [],
       },
-      turn: { side: "friendly", acting: null, acted: [], started: [], joined: [], extra: [], lost: [], more: [] },
+      turn: { side: "friendly", acting: null, acted: [], joined: [], extra: [], lost: [], more: [] },
       get hasBegun() {
         return this.round > 0;
       },

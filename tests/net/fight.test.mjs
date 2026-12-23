@@ -82,7 +82,11 @@ function applyTo(update) {
 }
 const permission = (owners) => (user) => user.isGM || owners.includes(user.id);
 
-const effectOf = (id) => ({ id, active: true, statuses: new Set([id]), flags: {}, toObject: () => ({ _id: id }) });
+const effectOf = (id, actor) => {
+  const uuid = `Actor.${actor}.ActiveEffect.${id}`;
+  const source = { ...{ id, uuid, documentName: "ActiveEffect" }, active: true, statuses: new Set([id]), flags: {} };
+  return { ...source, toObject: () => ({ _id: id, statuses: [id] }) };
+};
 const scene = { id: "s", tokens: [] };
 function addActor(id, type, { owners = [], system, statuses = [] } = {}) {
   const pools = { strikeDice: 5, chargeDice: 4, threatDice: 3, edgeDice: 1, guardDice: 1, reroll: 2 };
@@ -94,7 +98,7 @@ function addActor(id, type, { owners = [], system, statuses = [] } = {}) {
       ...(type === "goal" ? goal : { ...pools, health: { value: 0, max: 3 }, counter: { value: 2 } }),
       ...system,
     },
-    effects: statuses.map(effectOf),
+    effects: statuses.map((status) => effectOf(status, id)),
     ...{ testUserPermission: permission(owners), apply: applyTo, getDependentTokens: () => [] },
     get _source() {
       return this;
@@ -147,7 +151,7 @@ function addFight(id = "f") {
   fight = Object.assign(new AnimaPrimeCombat(), {
     ...{ id, uuid: `Combat.${id}`, documentName: "Combat", combatants },
   });
-  const turn = { side: "friendly", acting: null, acted: [], started: [], joined: [], extra: [], lost: [], more: [] };
+  const turn = { side: "friendly", acting: null, acted: [], joined: [], extra: [], lost: [], more: [] };
   const system = {
     ...{
       round: 0,
@@ -155,8 +159,9 @@ function addFight(id = "f") {
       uses: [],
       actions: [],
       boosts: [],
-      timeline: {},
-      rolls: {},
+      states: {},
+      cards: [],
+      dice: {},
       step: "",
       members: [],
       tokens: [],
@@ -202,7 +207,7 @@ beforeEach(() => {
   vi.stubGlobal("game", {
     ...{ user: GM, users, combats: { contents: [] }, system: { documentTypes: {} } },
     i18n: { localize: (key, data) => [key, data?.name, data?.count].join(" ") },
-    messages: { filter: () => [] },
+    messages: { filter: () => [], get: () => null },
   });
   warn = vi.fn((text) => warnings.push(text));
   vi.stubGlobal("ui", { notifications: { warn } });
@@ -263,7 +268,7 @@ describe("a turn", () => {
     expect(written).toHaveLength(1);
   });
 
-  it("is ended and cancelled by its owner or a GM, and between turns by a GM", async () => {
+  it("is ended and cancelled by its owner or a GM", async () => {
     await take(heroIn, PLAYER);
     for (const query of ["endTurn", "cancelTurn"]) {
       await expect(ask(query, MATE)).rejects.toMatchObject(NOT_OWNER);
@@ -274,8 +279,11 @@ describe("a turn", () => {
       await expect(ask(query, PLAYER)).rejects.toMatchObject(refusal("OnlyGM"));
     }
     await expect(ask("endTurn")).rejects.toMatchObject(refusal("sideStillChoosing"));
+    // The one that ended is over, for a GM too, who may go back instead.
+    await expect(ask("cancelTurn")).rejects.toMatchObject(refusal("NoSuchTurn"));
+    await take(foeIn);
     await ask("cancelTurn");
-    expect(fight.actingUnit.id).toBe(hero.uuid);
+    expect([fight.choosingSide, fight.system.turn.acted]).toEqual(["hostile", [hero.uuid]]);
   });
 
   it("is not ended by a click on an older state, nor twice by one", async () => {
@@ -312,7 +320,7 @@ describe("a turn", () => {
 
 describe("the start of a turn", () => {
   const afflict = (actor, ...statuses) => {
-    actor.effects = statuses.map(effectOf);
+    actor.effects = statuses.map((status) => effectOf(status, actor.id));
   };
   beforeEach(() => ask("startFight"));
 
@@ -834,7 +842,7 @@ describe("cards that fire by themselves", () => {
   });
 
   it("do so as the turn starts, after what conditions do, in one write", async () => {
-    hero.effects = [{ id: "doomed", active: true, statuses: new Set(["doomed"]), flags: {} }];
+    hero.effects = [effectOf("doomed", "hero")];
     addPassive(hero, "turnStart", { after: [pool("self", "remove", 1, "threat")] });
     await take(heroIn, PLAYER, "the-turn");
     expect(written).toHaveLength(1);
@@ -938,9 +946,8 @@ describe("cards that fire by themselves", () => {
 
 describe("a condition that lasts for a time", () => {
   const effect = (id, lasts) => ({
-    ...{ id, active: true, statuses: new Set([id]), apply: applyTo },
+    ...{ ...effectOf(id, "hero"), apply: applyTo },
     flags: { "animaprime-reboot": { ...(lasts && { lasts }) } },
-    toObject: () => ({ _id: id }),
   });
   const left = (actor) =>
     Object.fromEntries(actor.effects.map(({ id, flags }) => [id, flags["animaprime-reboot"].lasts ?? null]));
@@ -963,16 +970,13 @@ describe("a condition that lasts for a time", () => {
     expect(left(foe)).toEqual({ dazed: { turns: 1 } });
   });
 
-  it("counts a turn once, also when it is cancelled after its end and ends again", async () => {
+  it("is not counted down by a turn that is cancelled", async () => {
     hero.effects = [effect("hexed", { turns: 2 })];
     await take(heroIn);
-    await ask("endTurn");
-    await ask("cancelTurn");
     await ask("endTurn");
     expect(left(hero)).toEqual({ hexed: { turns: 1, last: markOf(hero) } });
     await ask("nextRound");
     await take(heroIn);
-    // A turn that is taken back has not ended.
     await ask("cancelTurn");
     expect(Object.keys(left(hero))).toEqual(["hexed"]);
     await take(heroIn);
@@ -1064,8 +1068,6 @@ describe("a condition that lasts for a time", () => {
     const fresh = await import("../../src/net/fight.mjs");
     const onNewPage = (query, data) =>
       fresh.fightQueries[query](data ?? seen(), { user: { id: "gm2", isGM: true }, requestId: nextId() });
-    await onNewPage("cancelTurn");
-    await onNewPage("endTurn");
     expect(left(hero)).toEqual({ hexed: { turns: 1, last: markOf(hero) } });
     await onNewPage("nextRound");
     await onNewPage("takeTurn", { combatant: heroIn.uuid });
@@ -1201,17 +1203,6 @@ describe("using a card in a fight", () => {
     await ask("cancelTurn");
     expect(may(heroIn, limited)).toEqual(refusal("NobodyActs"));
     expect(fight.system.uses.filter(({ item }) => item === limited.uuid)).toHaveLength(1);
-  });
-
-  it("loses no use when what is cancelled is the choice of a side", async () => {
-    await ask("startFight");
-    await take(heroIn);
-    use(heroIn, card(hero, "power", 1, "fight"));
-    await ask("endTurn");
-    const { uses } = fight.system;
-    await ask("cancelTurn");
-    expect(uses).toHaveLength(1);
-    expect(fight.system.uses).toEqual(uses);
   });
 
   it("needs every fight the unit is in to let it, and counts in all of them", async () => {
@@ -1411,17 +1402,7 @@ it("every refusal of the turn order has a text in both languages", async () => {
     const { Turn } = JSON.parse(fs.readFileSync(`lang/${lang}.json`, "utf8")).ANIMAPRIME;
     for (const code of [...codes, ...inTernary]) expect(Turn[code] ?? Turn.Blocked[code], code).toBeTruthy();
   }
-  expect(codes).toHaveLength(10);
-});
-
-it("every reason not to go back to a turn has a text in both languages", () => {
-  const source = fs.readFileSync("src/rules/turn-record.mjs", "utf8");
-  const codes = new Set([...source.matchAll(/(?:return|\?) "(\w+)"/g)].map(([, code]) => code));
-  expect([...codes].sort()).toEqual(["gone", "hidden", "joined", "unknown"]);
-  for (const lang of ["en", "pt-BR"]) {
-    const { Rewind } = JSON.parse(fs.readFileSync(`lang/${lang}.json`, "utf8")).ANIMAPRIME.Turn;
-    for (const code of codes) expect(Rewind[code], code).toBeTruthy();
-  }
+  expect(codes).toHaveLength(9);
 });
 
 it("every query about fights is known to the page, to the GM's part and to the file that part loads", () => {

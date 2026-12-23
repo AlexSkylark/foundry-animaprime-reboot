@@ -4,7 +4,6 @@
  *
  * @typedef {{ turns: number, last?: string } | { rounds: number }} Lasts  How many turns of its bearer, or rounds of the fight,
  *   have yet to end. `last` is the turn that does not count any more: the one it was given in, or the last that was counted.
- *   So a turn that is cancelled and ends again counts once.
  */
 import { endsByRoll } from "./conditions.mjs";
 

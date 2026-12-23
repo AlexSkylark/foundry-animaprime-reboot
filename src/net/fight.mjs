@@ -1,5 +1,5 @@
 /**
- * The queries that move a fight: begin, take, end or cancel a turn, go back to one, close the round, end (rules-spec §8). GM's client only.
+ * The queries that move a fight: begin, take, end or cancel a turn, go back and forward over them, close the round, end (rules-spec §8). GM's client only.
  * Each is one step of rules/turn-order.mjs with all that follows from it, written in one go. So it happens once, however
  * many GMs are connected.
  *
@@ -29,17 +29,16 @@ import { afterRound, afterTurn } from "../rules/durations.mjs";
 import { POOLS_AT_END, poolsAtStart } from "../rules/fight.mjs";
 import { loomingAfterRound } from "../rules/goals.mjs";
 import { updateRoster } from "../rules/roster.mjs";
-import { backTo, rewindBlocker, turnsTaken } from "../rules/turn-record.mjs";
-import { cancelTurn, endTurn, join, nextRound, settle, start, takeTurn } from "../rules/turn-order.mjs";
+import { endTurn, join, nextRound, settle, start, takeTurn } from "../rules/turn-order.mjs";
 import { describeBeing } from "./beings.mjs";
-import { boostsAfter, endBoosts, endCard, findArmed, giveAllBack, giveBack } from "./boosts.mjs";
-import { applyChanges, findDocument, requireOwner } from "./documents.mjs";
+import { boostsAfter, disarmElsewhere, endBoosts, endCard, findArmed, giveAllBack, giveBack } from "./boosts.mjs";
+import { applyChanges, findDocument, mayActFor, requireOwner } from "./documents.mjs";
 import { countDown } from "./durations.mjs";
 import { turnsAfter, withTurns } from "./given-turns.mjs";
 import { isTrusted } from "./gm-only.mjs";
 import { QueryRefusal } from "./queries.mjs";
-import { followStart, forgetRound, recordStep } from "./turn-log.mjs";
-import { takeBack, takeBackTo } from "./turn-undo.mjs";
+import { followCard } from "./turn-log.mjs";
+import { forgetRound, rememberTurn, stepTo } from "./turn-states.mjs";
 import { createCards, loadAftermath, rollDice, speakerOf, tellGM } from "./use-action.mjs";
 import { cancelled, writesFor } from "./writes.mjs";
 
@@ -113,14 +112,17 @@ class Writes {
     if (round !== fight.system.round) Object.assign(update, forgetRound(fight));
     this.add({ changes: [{ document: fight, update: { ...update, ...fight.mirrorOf({ round, turn }) } }] });
   }
+}
 
-  /**
-   * Puts a step on record.
-   * @param {boolean} [isPlain]  It did nothing that would have to be undone; else that is all that is collected so far.
-   */
-  record(fight, mark, turn, requestId, isPlain = false) {
-    this.add({ changes: recordStep(fight, { mark, turn, card: requestId }, isPlain ? undefined : this) });
-  }
+/** One turn back or forward, with all that it did. */
+async function goTo(fight, by, keepsDice, { requestId }) {
+  if (!(by < 0 ? fight.canGoBack : fight.canGoForward)) refuse("NoSuchTurn");
+  const { turn, ...back } = stepTo(fight, by, keepsDice);
+  const writes = new Writes();
+  writes.add({ changes: disarmElsewhere(fight) });
+  writes.add(back);
+  writes.move(fight, { turn }, requestId);
+  await applyChanges(writes.changes, writes.others);
 }
 
 /**
@@ -316,7 +318,6 @@ async function finishTurn(fight, { turn, effects, rejected }, context, aftermath
     effects.filter(({ type }) => type === "turnLost").map(({ id }) => id),
   );
   writes.move(fight, { round: round + (isRoundOver ? 1 : 0), turn }, context.requestId);
-  if (!isRoundOver) writes.record(fight, "end", fight.system.turn.acting, context.requestId);
   await applyChanges(writes.changes, writes.others);
   askAboutTurns(fight);
   for (const tell of notices) tell();
@@ -362,24 +363,22 @@ export const fightQueries = {
     // Also what a repeat finds, unless the turn is over: then the unit has acted and is refused.
     if (isRepeat(fight, context) || fight.actingUnit?.id === unit.id) return DONE;
 
-    const { turn, effects, rejected } = takeTurn(fight.system.turn, turnUnits(fight), unit.id);
+    const { turn, rejected } = takeTurn(fight.system.turn, turnUnits(fight), unit.id);
     if (rejected) refuse(`Blocked.${rejected}`);
     const writes = new Writes();
-    const followed = followStart(fight, unit.id, context.requestId, rollDice);
-    let tell = null;
-    if (effects.length) {
-      const { round, uses } = fight.system;
-      // Not the turn itself: its start is not taken back when it is cancelled, and does not come again (Q22).
-      const acting = fight.turnOf({ round, turn });
-      const now = { fight, round, turn: `start ${acting.key}`, acting, joined: turn.joined, uses };
-      const step = { unit, ...startOfTurn(unit, context, followed.dice("conditions")) };
-      tell = follow(writes, aftermath, now, "turnStart", step, { ...context, roll: followed.dice("fired") });
-    }
+    const begins = { card: context.requestId, item: "turnStart", isNew: true, of: [fight] };
+    const followed = followCard({ ...begins, unit, roll: rollDice });
+    const { round, uses } = fight.system;
+    // Not the turn itself, whose limits are for its cards.
+    const acting = fight.turnOf({ round, turn });
+    const now = { fight, round, turn: `start ${acting.key}`, acting, joined: turn.joined, uses };
+    const step = { unit, ...startOfTurn(unit, context, followed.dice("conditions")) };
+    const tell = follow(writes, aftermath, now, "turnStart", step, { ...context, roll: followed.dice("fired") });
     writes.move(fight, { turn }, context.requestId);
-    writes.add({ changes: followed.log(writes.changes, writes.others) });
+    writes.add({ changes: followed.log(writes.others, rememberTurn) });
     await applyChanges(writes.changes, writes.others);
     askAboutTurns(fight);
-    tell?.();
+    tell();
     tellEffects(fight, "turnStart");
     return DONE;
   },
@@ -394,44 +393,30 @@ export const fightQueries = {
     return finishTurn(fight, endTurn(fight.system.turn, turnUnits(fight)), context, aftermath);
   },
 
-  /** @param {AtStep} data */
+  /** The turn in progress is undone, for its owner or a GM. Its dice come again (Q55). @param {AtStep} data */
   async cancelTurn(data, context) {
     const fight = findFight(data, context);
     if (!fight) return DONE;
-    requireBegun(fight);
     requireActing(fight, context);
-    const acting = fight.actingUnit;
-    // A turn that is only taken up again goes on from where it ended.
-    const back = acting ? takeBack(fight) : { turn: fight.system.turn, isKept: false };
-    const { turn, rejected } = cancelTurn(back.turn, turnUnits(fight));
-    if (rejected) refuse(rejected);
-    const writes = new Writes();
-    writes.add(back);
-    writes.move(fight, { turn }, context.requestId);
-    writes.record(fight, acting ? "cancel" : "resume", acting?.id ?? turn.acting, context.requestId, !back.isKept);
-    await applyChanges(writes.changes, writes.others);
+    if (!fight.actingUnit) refuse("NoSuchTurn");
+    await goTo(fight, -1, true, context);
     return DONE;
   },
 
-  /**
-   * Back to a turn of this round, whose unit is acting again, just after its start (Q70). All that happened since is undone,
-   * but for what was changed by hand.
-   * @param {AtStep & { place: number }} data  `place` is that of the turn in `turn.acted`, as the asker sees it.
-   */
-  async rewindTurn(data, context) {
+  /** One turn back, for a GM: to how things were before the latest one was taken (Q70). @param {AtStep} data */
+  async goBack(data, context) {
     requireGM(context);
     const fight = findFight(data, context);
+    if (fight) await goTo(fight, -1, false, context);
+    return DONE;
+  },
+
+  /** The turn that was gone back over is there again: for a GM, or whoever owns its unit. @param {AtStep} data */
+  async goForward(data, context) {
+    const fight = findFight(data, context);
     if (!fight) return DONE;
-    requireBegun(fight);
-    const units = turnUnits(fight);
-    const blocker = rewindBlocker(fight.system, units, data.place);
-    if (blocker) refuse(`Rewind.${blocker}`);
-    const taken = turnsTaken(fight.system.timeline, fight.system.turn.acted)[data.place];
-    const { turn, ...back } = takeBackTo(fight, taken.start);
-    const writes = new Writes();
-    writes.add(back);
-    writes.move(fight, { turn: backTo(turn, units, taken) }, context.requestId);
-    await applyChanges(writes.changes, writes.others);
+    if (!context.user.isGM && !(fight.nextUnit && mayActFor(context.user, fight.nextUnit.actor))) refuse("OnlyGM");
+    await goTo(fight, 1, true, context);
     return DONE;
   },
 
@@ -521,9 +506,7 @@ export const fightQueries = {
     if (turn.acting !== before.acting) {
       endWithBoosts(writes, null, fight, context);
       endTheirTurns(writes, fight);
-      writes.record(fight, "end", before.acting, context.requestId);
     }
-    // After that: who comes in stays in when the turn is undone.
     writes.add(poolsFor(beingsIn(fight).filter(({ id }) => roster.fresh.includes(id))));
     await applyChanges(writes.changes, writes.others);
     return DONE;

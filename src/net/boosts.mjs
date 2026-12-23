@@ -15,7 +15,6 @@
  */
 import { distinctUnits, fightsOf, unitById, unitOfCombatant } from "../documents/units.mjs";
 import { withoutUse } from "../rules/use-limits.mjs";
-import { forgetCards } from "./turn-log.mjs";
 
 const everyFight = () => game.combats.contents;
 
@@ -127,16 +126,11 @@ const usesWithout = ({ system: { uses, boosts } }, given) =>
     .filter((boost) => given.some(({ id }) => id === boost.id))
     .reduce((left, boost) => withoutUse(left, boost), uses);
 
-/** Their uses come back, and that they were armed is no longer to be undone. @returns {Changes} */
-const forgetIn = (fights, given) => [
-  ...fights
+/** Their uses come back. @returns {Changes} */
+const forgetIn = (fights, given) =>
+  fights
     .map((fight) => ({ document: fight, update: { "system.uses": usesWithout(fight, given) } }))
-    .filter(({ document, update }) => update["system.uses"] !== document.system.uses),
-  ...forgetCards(
-    fights,
-    given.map(({ id }) => id),
-  ),
-];
+    .filter(({ document, update }) => update["system.uses"] !== document.system.uses);
 
 /**
  * As though the boost had never been used: its charge comes back (Q6), and its use.
@@ -174,6 +168,14 @@ export function giveAllBack(fight) {
   };
 }
 
+/** What is armed in this fight is not in the others any more, for it is given back here. @returns {Changes} */
+export function disarmElsewhere(fight) {
+  const { boosts: given } = fight.system;
+  const others = everyFight().filter((one) => one !== fight);
+  const isGiven = ({ id }) => given.some((boost) => boost.id === id);
+  return [...takeOut((boost) => (isGiven(boost) ? "cancelled" : null), others), ...forgetIn(others, given)];
+}
+
 /**
  * The same for a fight that is about to be deleted. The pools of who does not go on in another one are emptied anyway.
  * @param {Combat} fight
@@ -181,13 +183,10 @@ export function giveAllBack(fight) {
  */
 export function endBoosts(fight) {
   const { boosts: given } = fight.system;
-  const others = everyFight().filter((one) => one !== fight);
-  const isGiven = ({ id }) => given.some((boost) => boost.id === id);
   return [
-    ...takeOut((boost) => (isGiven(boost) ? "cancelled" : null), others),
+    ...disarmElsewhere(fight),
     ...given.flatMap(({ id }) => endCard(id, "cancelled")),
     ...given.filter(({ unit }) => fightsOf({ id: unit }).some((one) => one !== fight)).flatMap(refund),
-    ...forgetIn(others, given),
   ];
 }
 
