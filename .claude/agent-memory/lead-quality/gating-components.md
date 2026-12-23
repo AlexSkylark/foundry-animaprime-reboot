@@ -17,3 +17,5 @@ Make contexts in Node with the package's own functions (markup, 75-letter words,
 - Contexts that need `isHostileToReader` fail open: check each new screen (WP-033, 036, 038) as a player looking at an enemy.
 
 See [[driving-foundry-v14]], [[gating-visual-specs]].
+
+When a window starts to follow changes live (WP-036t, 2026-12-23), test secrets by comparison: hide the target first, change it then, and compare what the player gets before and after. Numbers stayed out there, but a disabled maneuver style with its reason told that a hidden enemy was knocked out. Real presses need the browser protocol (mouse down, change, mouse up); `click()` hides a lost press.
