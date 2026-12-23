@@ -224,7 +224,7 @@ async function modifyBatch(operations) {
 const config = () => ({
   ...{ queries: {}, sounds: { dice: "dice.wav" }, specialStatusEffects: { DEFEATED: "dead" } },
   statusEffects: Object.fromEntries(
-    ["shielded", "marked", "hexed", "burning"].map((id) => [
+    ["shielded", "marked", "hexed", "burning", "bleeding", "poisoned"].map((id) => [
       id,
       { name: `ANIMAPRIME.Condition.${id}`, img: `${id}.svg` },
     ]),
@@ -1150,13 +1150,24 @@ describe("a condition for a time", () => {
     expect(flagsOf(foe)).toEqual([undefined]);
   });
 
+  it.each(["burning", "bleeding", "poisoned"])("%s has none, whatever the card or the effect holds", async (id) => {
+    addFight([heroToken, foeToken]);
+    const old = addEffect(hero, "old", [id]);
+    old.flags = { "animaprime-reboot": { lasts: { rounds: 1 } } };
+    const both = ["self", "target"].map((who) => ({ ...condition(who, "add", id), lasts: "rounds", length: t.n(4) }));
+    await use(addScript(addItem(hero, "burn", "power"), { after: both }));
+    expect(flagsOf(foe)).toEqual([undefined]);
+    // It is there already, without an end: nothing changes.
+    expect(hero.effects).toEqual([old]);
+  });
+
   describe("with another strength", () => {
-    const burn = (strength, more) => ({ ...condition("target", "add", "burning"), strength: t.n(strength), ...more });
+    const hex = (strength, more) => ({ ...condition("target", "add", "hexed"), strength: t.n(strength), ...more });
     let more;
     const give = (strength, length) =>
       use(
-        addScript(addItem(hero, `burn${strength}for${length}`, "power"), {
-          after: [burn(strength, length && { lasts: "turns", length: t.n(length) }), ...more],
+        addScript(addItem(hero, `hex${strength}for${length}`, "power"), {
+          after: [hex(strength, length && { lasts: "turns", length: t.n(length) }), ...more],
         }),
       );
 

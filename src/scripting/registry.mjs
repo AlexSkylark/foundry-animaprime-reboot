@@ -3,7 +3,7 @@
  * editor all read this. How the format evolves is in README.md: an id in here never changes its meaning.
  */
 import { ACTOR_TYPES } from "../config/constants.mjs";
-import { CONDITIONS } from "../rules/conditions.mjs";
+import { CONDITIONS, endsByRoll } from "../rules/conditions.mjs";
 import { CAUSED_TRIGGERS } from "../rules/triggers.mjs";
 
 /**
@@ -30,6 +30,8 @@ import { CAUSED_TRIGGERS } from "../rules/triggers.mjs";
  * @property {unknown} [initial]  What it holds in a new node. Without it, the default of its kind: see `defaultOf`. With
  *   null a new node lacks the field, and missing has a meaning of its own.
  * @property {Record<string, string[]>} [when]  It matters only while these fields hold one of these. See `matters`.
+ * @property {{ when: Record<string, string[]>, text: string }} [instead]  What the editor says in its place while these fields
+ *   hold one of these: why it does not matter. A localization key.
  * @property {string} [clause]    Localization key of how the sentence says it. Without anything to say it leaves no trace.
  * @property {Option[]} [options] For `choice`. The first one offered is the default.
  * @property {Field[]} [fields]   For `branches`.
@@ -146,6 +148,8 @@ const WHO = [
   { ...options("Who", ["cause"])[0], events: CAUSED_TRIGGERS },
 ];
 const CONDITION_OPTIONS = CONDITIONS.map(({ id }) => ({ id, label: `ANIMAPRIME.Condition.${id}` }));
+const BY_ROLL = CONDITIONS.map(({ id }) => id).filter(endsByRoll);
+const NOT_BY_ROLL = CONDITIONS.map(({ id }) => id).filter((id) => !endsByRoll(id));
 const ACTOR_TYPE_OPTIONS = ACTOR_TYPES.map((id) => ({ id, label: `TYPES.Actor.${id}` }));
 
 /* -------------------------------------------- */
@@ -352,12 +356,13 @@ export const BLOCKS = describe("Block", {
         options: options("Lasts", ["rounds", "turns"]),
         optional: true,
         initial: null,
-        when: { change: ["add"] },
+        when: { change: ["add"], condition: NOT_BY_ROLL },
+        instead: { when: { change: ["add"], condition: BY_ROLL }, text: `${KEY}Block.changeCondition.byRoll` },
         clause: `${KEY}Block.changeCondition.lasts`,
       }),
       field("value", "length", {
         optional: true,
-        when: { change: ["add"], lasts: ["rounds", "turns"] },
+        when: { change: ["add"], condition: NOT_BY_ROLL, lasts: ["rounds", "turns"] },
         clause: `${KEY}Block.changeCondition.length`,
       }),
     ],

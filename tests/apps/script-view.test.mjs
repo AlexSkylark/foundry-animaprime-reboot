@@ -4,6 +4,7 @@ import { patternsIn } from "../../src/apps/script-examples.mjs";
 import * as tree from "../../src/apps/script-tree.mjs";
 import * as view from "../../src/apps/script-view.mjs";
 import { ACTION_TYPES } from "../../src/config/constants.mjs";
+import { DOT_CLEANSE_FACE } from "../../src/rules/conditions.mjs";
 import { BLOCKS, SLOTS, TESTS, VALUES, isOffered, matters } from "../../src/scripting/registry.mjs";
 import { validateScript } from "../../src/scripting/validate.mjs";
 import {
@@ -232,7 +233,8 @@ describe("a card that fires by itself", () => {
   });
   it("says for how long a condition is given, once it is asked for", () => {
     const card = { actionType: "power" };
-    let next = script({ after: [tree.newBlock(script({}), "changeCondition", ["after"], card)] });
+    const block = tree.newBlock(script({}), "changeCondition", ["after"], card);
+    let next = script({ after: [{ ...block, condition: "dazed" }] });
     const at = ["after", 0, "lasts"];
     const parts = () => collect(draw(next, "power")).controls.map(({ kind, path }) => [kind, path]);
     expect(parts()).toContainEqual(["add", view.pathText(at)]);
@@ -242,6 +244,31 @@ describe("a card that fires by itself", () => {
     expect(parts().some(([, path]) => path.includes("length"))).toBe(true);
     expect(validateScript(next, card)).toEqual([]);
     expect(view.wordsOf(next, card, pt)[0]).toContain("termina depois de rodadas, contando esta: 1)");
+  });
+  it("offers no time for one that ends by its roll and says why, whatever time was chosen before", () => {
+    const card = { actionType: "power" };
+    const daze = { type: "changeCondition", who: "self", change: "add", condition: "dazed", lasts: "turns" };
+    // A mistake in a field that is not shown any more.
+    const timed = script({ after: [{ ...daze, length: n(5000) }] });
+    expect(validateScript(timed, card)).toHaveLength(1);
+    const why = "sem prazo: termina na rolagem do começo do turno";
+    const seen = (value) => {
+      const { blocks, controls } = collect(draw(value, "power"));
+      const [block] = blocks.values();
+      const text = block.rows[0].parts.map((part) => part.text ?? "").join("");
+      return [text.includes(why), controls.some(({ path }) => /lasts|length/.test(path)), block.problems.length];
+    };
+    expect(seen(timed)).toEqual([false, true, 1]);
+    for (const id of Object.keys(DOT_CLEANSE_FACE)) {
+      const next = tree.write(timed, ["after", 0, "condition"], id);
+      expect(seen(next)).toEqual([true, false, 0]);
+      expect(validateScript(next, card)).toEqual([]);
+      expect(view.wordsOf(next, card, pt)[0]).not.toMatch(/termina|prazo/);
+      // Nothing is given, so nothing ends.
+      expect(seen(tree.write(next, ["after", 0, "change"], "remove"))).toEqual([false, false, 0]);
+      // Nor is what was typed lost by a look at another one.
+      expect(tree.write(next, ["after", 0, "condition"], "dazed")).toEqual(timed);
+    }
   });
 });
 

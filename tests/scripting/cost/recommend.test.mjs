@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ACTION_TYPES } from "../../../src/config/constants.mjs";
-import { CONDITIONS } from "../../../src/rules/conditions.mjs";
+import { CONDITIONS, DOT_CLEANSE_FACE } from "../../../src/rules/conditions.mjs";
 import { describeCost, numberText } from "../../../src/scripting/cost/describe.mjs";
 import * as PRICES from "../../../src/scripting/cost/prices.mjs";
 import { BLOCK_READERS, ESTIMATES, TEST_READERS } from "../../../src/scripting/cost/read.mjs";
@@ -431,6 +431,13 @@ describe("what is priced", () => {
       ]),
     );
     expect(by).toEqual({ maneuver: 2.8, strike: 2.8, achievement: 2.8, power: 2, boost: 2.8, reaction: 2, extra: 2.8 });
+  });
+  it("2.4 a time makes nothing cheaper that ends by its roll", () => {
+    const cost = (id, more) => points(power({ ...condition("target", "add", id), ...more }));
+    const brief = { lasts: "turns", length: n(1) };
+    expect(cost("dazed", brief)).toBeLessThan(cost("dazed"));
+    for (const id of Object.keys(DOT_CLEANSE_FACE))
+      for (const more of [brief, { ...brief, length: n(0) }]) expect(cost(id, more)).toBe(cost(id));
   });
   it("2.4 a turn pays 3 points of what the own side gets, on a power only", () => {
     expect(points(power(gain("self", "charge", 5)))).toBe(2);

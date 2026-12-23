@@ -116,6 +116,7 @@ describe("how sentences are put together", () => {
     expect(after(brief, { ...brief, change: "remove" })).toBe(
       "the target's conditions: add Dazed (ends after rounds, this one included: 2); the target's conditions: remove Dazed",
     );
+    expect(after({ ...brief, condition: "burning" })).toBe("the target's conditions: add Burning");
   });
   it("says that a division is rounded down", () => {
     const half = { type: "divide", left: stat("self", "charge"), right: n(2) };

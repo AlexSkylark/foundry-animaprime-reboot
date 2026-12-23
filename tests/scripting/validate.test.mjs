@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DOT_CLEANSE_FACE } from "../../src/rules/conditions.mjs";
 import { BLOCKS, LIMITS, SLOTS, TESTS, VALUES } from "../../src/scripting/registry.mjs";
 import { runScript } from "../../src/scripting/interpret.mjs";
 import { validateScript } from "../../src/scripting/validate.mjs";
@@ -39,6 +40,21 @@ describe("a valid script", () => {
     expect(found({ version: 1 })).toEqual([]);
     expect(found(after({ type: "if", branches: [{ test: always, blocks: [] }] }))).toEqual([]);
     expect(found(script({ requirements: [{ type: "require", test: always }] }))).toEqual([]);
+  });
+});
+
+describe("what does not matter", () => {
+  const given = { type: "changeCondition", who: "target", change: "add", condition: "dazed", lasts: "turns" };
+  it("is no problem, whatever it holds: a time for a condition that ends by its roll", () => {
+    const [wrong, unknown] = [{ length: n(5000) }, { lasts: "years", length: "x" }];
+    expect(found(after({ ...given, ...wrong }))).toEqual(["after.0.length.number badNumber"]);
+    expect(found(after({ ...given, ...unknown }))).toEqual(["after.0.lasts badChoice"]);
+    for (const condition of Object.keys(DOT_CLEANSE_FACE))
+      for (const time of [{}, { length: n(2) }, wrong, unknown])
+        expect(found(after({ ...given, condition, ...time }))).toEqual([]);
+  });
+  it("is still a problem when nothing knows the field", () => {
+    expect(found(after({ ...given, condition: "burning", until: 1 }))).toEqual(["after.0.until unknownField"]);
   });
 });
 

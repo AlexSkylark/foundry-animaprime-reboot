@@ -15,7 +15,8 @@ export function countDown({ actor }, count, writes) {
     writes.others.some(({ action, parent, ids }) => action === "delete" && parent === actor && ids.includes(effect.id));
   const [changes, ids] = [[], []];
   for (const effect of actor.effects) {
-    const lasts = effect.active ? readLasts(effect.flags[SYSTEM_ID]?.lasts) : null;
+    const { active, statuses, flags } = effect;
+    const lasts = active ? readLasts({ statuses, lasts: flags[SYSTEM_ID]?.lasts }) : null;
     const next = lasts && count(lasts);
     if (next === lasts || isTouched(effect)) continue;
     if (next) changes.push({ document: effect, update: { [`flags.${SYSTEM_ID}.lasts`]: next } });

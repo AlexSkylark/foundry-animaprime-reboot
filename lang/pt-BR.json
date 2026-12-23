@@ -850,7 +850,8 @@
           "summary": "condições do {who}: {change} {condition}{strength}{lasts}{length}",
           "strength": " (força: {strength})",
           "length": ": {length})",
-          "lasts": " (termina depois de {lasts}"
+          "lasts": " (termina depois de {lasts}",
+          "byRoll": " (sem prazo: termina na rolagem do começo do turno)"
         },
         "note": {
           "label": "Mostrar uma nota no cartão",
@@ -1276,7 +1277,7 @@
           "changePool": "Dá, tira ou muda dados de golpe, carga, ameaça, foco, ferimentos e outros números de alguém. Curar é perder ferimentos.",
           "addDice": "Dá dados de bônus à rolagem da carta, soma um número fixo ou ignora resistência. Dentro de “Para cada alvo”, vale para a rolagem contra aquele alvo.",
           "rollDice": "Rola dados à parte, que não contam para a rolagem da carta. Depois você usa o total deles num teste ou numa quantidade.",
-          "changeCondition": "Dá ou tira uma condição, como Marcado ou Em Chamas. A que é dada pode terminar sozinha depois de algumas rodadas ou turnos.",
+          "changeCondition": "Dá ou tira uma condição, como Marcado ou Em Chamas. A que é dada pode terminar sozinha depois de algumas rodadas ou turnos. Em Chamas, Sangrando e Envenenado não têm prazo: terminam na rolagem do começo do turno.",
           "disarmBoost": "O reforço que a unidade tinha preparado para a próxima ação é perdido.",
           "note": "Mostra um texto seu no cartão do chat, para o que a mesa resolve na conversa.",
           "choose": "Pergunta a quem usa a carta qual das opções vale, no momento do uso. Dê um nome a cada opção: é o que aparece na pergunta e, depois, na carta do chat. “No mínimo” e “no máximo” dizem quantas podem ser escolhidas. Deve vir antes de “Rolar dados”. Uma carta que dispara sozinha não pode perguntar nada.",
