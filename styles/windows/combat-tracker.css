@@ -117,18 +117,21 @@
   [data-tint="friendly"] {
     --side: var(--ap-side-friendly);
     --rest: var(--ap-side-friendly-rest);
+    --lit: var(--ap-side-friendly-lit);
     --band: var(--ap-card-maneuver);
   }
 
   [data-tint="allies"] {
     --side: var(--ap-side-allies);
     --rest: var(--ap-side-allies-rest);
+    --lit: var(--ap-side-allies-lit);
     --band: var(--ap-card-achievement);
   }
 
   [data-tint="hostile"] {
     --side: var(--ap-side-hostile);
     --rest: var(--ap-side-hostile-rest);
+    --lit: var(--ap-side-hostile-lit);
     --band: var(--ap-card-strike);
   }
 
@@ -172,8 +175,9 @@
     font-family: var(--ap-font-body);
   }
 
-  /* Two lines of 24 px, as high as a button, and a line between two rows: 53 px, a goal 29. Three levels: the name, the
-     numbers, and the rest, small and grey, its signs fainter still. The one colour of a row is that of its threat, and that is never faded. */
+  /* Two lines of 24 px, as high as a button, and a line between two rows: 53 px, a goal 29. Three levels: the white
+     name, the numbers, and the rest, small. The second line has the colour of the threat, which is never faded: told apart by size and
+     weight alone. */
   .ap-unit {
     display: flex;
     align-items: center;
@@ -192,26 +196,26 @@
       border-block-start: var(--ap-line-width) solid var(--ap-line-on-dark);
     }
 
-    /* A light tint of the side, and its full tone for who acts. A goal has none. */
+    /* A light tint of the side, a little stronger for who acts. A goal has none. */
     --ground: var(--rest);
 
     background: var(--ground);
 
     &.active {
-      /* The brightest grounds: less room under the pointer, and clearer signs. */
       --ground: var(--side);
-      --lift: 2.5%;
-      --shade: 0.8;
+
+      /* The lit border takes no room, and covers the line above the row. Its glow is behind the text. */
+      outline: var(--ap-line-width-glyph) solid var(--lit);
+      outline-offset: calc(-1 * var(--ap-line-width-glyph));
+      box-shadow: inset 0 0 var(--ap-space-2) var(--ap-line-width-glyph) color-mix(in srgb, var(--lit) 45%, transparent);
 
       &::before {
-        border: 0;
-        border-inline-start: var(--ap-space-1) solid var(--ap-accent);
-        border-radius: 0;
+        content: none;
       }
     }
 
     &:is(:hover, .hover) {
-      background: color-mix(in srgb, var(--ap-text-on-dark) var(--lift, 6%), var(--ground, var(--ap-surface-panel)));
+      background: color-mix(in srgb, var(--ap-text-on-dark) 6%, var(--ground, var(--ap-surface-panel)));
     }
 
     &[data-fallen] .ap-unit__picture > img {
@@ -261,8 +265,10 @@
     min-block-size: var(--ap-box-chip);
     white-space: nowrap;
 
+    /* All of it in the colour of the threat, unless the unit is out of the fight. */
     + .ap-unit__line {
       gap: var(--ap-space-1);
+      color: var(--level);
     }
   }
 
@@ -271,7 +277,7 @@
     flex: 1 1e4 auto;
     justify-content: flex-start;
     min-inline-size: 4.5em;
-    color: var(--level, var(--ap-text-on-dark));
+    color: var(--ap-text-on-dark);
     font-family: var(--ap-font-display);
     font-size: var(--ap-size-speaker);
     font-weight: 700;
@@ -281,12 +287,57 @@
       line-height: var(--ap-box-chip);
     }
 
-    :is([data-done], [data-fallen]):not([data-band]) & {
+    :is([data-done], [data-fallen]) & {
       color: var(--ap-muted);
     }
 
     [data-fallen] & {
       text-decoration: line-through;
+    }
+  }
+
+  /* As on the sheet. Where the room is short, the circles move over each other. */
+  .ap-unit__wounds {
+    display: flex;
+    flex: 0 1e4 auto;
+    align-items: center;
+    /* Three circles, so that the threat mostly stands in a column. */
+    min-inline-size: 50px;
+    color: var(--ap-text-on-dark);
+
+    > i {
+      flex: none;
+      margin-inline-end: 3px;
+      color: var(--ap-wound-sign);
+      font-size: var(--ap-box-sign);
+    }
+
+    > .ap-wound {
+      --circle: var(--ap-box-wound-small);
+
+      flex: 0 1 calc(var(--circle) + var(--ap-line-width));
+      min-inline-size: 0;
+      block-size: var(--circle);
+      place-items: center start;
+
+      &:last-child {
+        flex-shrink: 0;
+      }
+
+      /* Of seven and more the first five are seen at once. */
+      &:nth-of-type(6):has(~ :nth-of-type(8)) {
+        margin-inline-end: 3px;
+      }
+
+      + b {
+        margin-inline-start: var(--ap-line-width-glyph);
+      }
+    }
+
+    /* None: nothing but a quiet 0. */
+    > i + b {
+      color: var(--ap-muted);
+      font-weight: 400;
     }
   }
 
@@ -300,22 +351,11 @@
       align-self: center;
       margin-inline-end: 3px;
       font-size: var(--ap-box-sign);
-      opacity: var(--shade, 0.7);
     }
 
     > b {
-      color: var(--ap-text-on-dark);
       font-size: var(--ap-size-value);
       font-weight: 700;
-    }
-
-    .ap-unit__line > & {
-      flex-shrink: 1;
-      min-inline-size: var(--ap-box-step);
-    }
-
-    .ap-unit__line > &:has(> :nth-child(4)) {
-      min-inline-size: 3.4em;
     }
 
     .ap-unit__threat > &:has(> :nth-child(3)) {
@@ -328,10 +368,9 @@
   }
 
   /* Always there and whole (rules-spec Q69): with the longest numbers and the sign of the button the longest word fills the
-     line. In the plain face, so that it goes with the numbers, and only its colour with the name. */
+     line. */
   .ap-unit__stage {
-    color: var(--level);
-    font-weight: 500;
+    font-weight: 700;
   }
 
   /* It gives way before the word for the threat. Of its own words none is cut: what has no room becomes an ellipsis. */

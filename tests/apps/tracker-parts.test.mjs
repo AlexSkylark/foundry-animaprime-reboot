@@ -38,21 +38,52 @@ const said = (row) =>
 const seen = (row) => withoutScale(told(row).flatMap(({ value }) => value.split(" · ")));
 const actions = ({ buttons }) => buttons.map(({ action }) => action);
 
+/** Taken and not taken. */
+const circles = (marks) => [...marks].map((mark) => ({ isTaken: mark === "x" }));
+
 describe("the row of a unit", () => {
+  it("draws the wounds as circles, and as one with the number beyond what has room", () => {
+    const of = (reader, wounds, maxWounds) => {
+      const { label, ...drawn } = unitRow(unit("a", { wounds, maxWounds, states: [] }), reader, say).numbers.wounds;
+      expect(label).toBe(`Wounds: ${wounds} of ${maxWounds}`);
+      return drawn;
+    };
+    const drawn = (marks, total = "", most = "") => ({ circles: circles(marks), total, of: most });
+    expect(of(GM, 0, 2)).toEqual(drawn(".."));
+    expect(of(GM, 5, 6)).toEqual(drawn("xxxxx."));
+    expect(of(GM, 5, 7)).toEqual(drawn("x", "5", "7"));
+    expect(of(GM, 0, 12)).toEqual(drawn(".", "0", "12"));
+    expect(of(PLAYER, 0, 2)).toEqual(drawn("", "0"));
+    expect(of(PLAYER, 7, 9)).toEqual(drawn("xxxxxxx"));
+    expect(of(PLAYER, 9, 12)).toEqual(drawn("xxxxxxxxx"));
+    expect(of(PLAYER, 10, 12)).toEqual(drawn("x", "10"));
+  });
+
+  it("has for a player the same row whatever an enemy can take, and of a friend all but the tooltip", () => {
+    for (let wounds = 0; wounds <= 11; wounds++) {
+      const rows = (one) => [12, 13, 40].map((maxWounds) => unitRow({ ...one, wounds, maxWounds }, PLAYER, say));
+      const [first, ...others] = rows(foe({ states: ["free"], isOwner: true }));
+      for (const other of others) expect(other).toEqual(first);
+      const [{ label, ...friend }, ...friends] = rows(unit("a")).map(({ numbers }) => numbers.wounds);
+      for (const other of friends)
+        expect(other).toEqual({ ...friend, label: label.replace("12", other.label.slice(-2)) });
+    }
+  });
+
   it("has for the GM wounds and threat of every unit with what they are measured by, and the word of the threat", () => {
     for (const one of [unit("a"), unit("a", { isAlly: true }), foe()]) {
       const { wounds, threat } = unitRow(one, GM, say).numbers;
-      expect(wounds).toEqual({ label: "Wounds: 1 of 3", value: "1", of: "3" });
+      expect(wounds).toEqual({ label: "Wounds: 1 of 3", circles: circles("x.."), total: "", of: "" });
       expect(threat).toEqual({ label: "Threat 7, defense 8 · Defenseless", value: "7", of: "8", word: "Defenseless" });
     }
   });
 
   it("has for a player the wounds suffered, and the threat of a friend as a number, of an enemy as a word", () => {
     const { wounds, threat } = unitRow(unit("a"), PLAYER, say).numbers;
-    expect(wounds).toEqual({ label: "Wounds: 1 of 3", value: "1", of: "" });
+    expect(wounds).toEqual({ label: "Wounds: 1 of 3", circles: circles("x"), total: "", of: "" });
     expect(threat).toEqual({ label: "Threat Dice: 7 · Defenseless", value: "7", of: "", word: "" });
     expect(unitRow(foe(), PLAYER, say).numbers).toEqual({
-      wounds: { label: "Wounds suffered: 1", value: "1", of: "" },
+      wounds: { label: "Wounds suffered: 1", circles: circles("x"), total: "", of: "" },
       threat: { label: "Threat: Defenseless", value: "", of: "", word: "Defenseless" },
     });
   });
@@ -134,7 +165,7 @@ describe("the row of a unit", () => {
     expect(two).toMatchObject({ standing: { value: "hidden on the map" }, spare: "has acted" });
   });
 
-  it("gives the name of every unit the colour of its threat, for everybody, but not of the knocked out", () => {
+  it("gives the lower line of every unit the colour of its threat, for everybody, but not of the knocked out", () => {
     // Defense 10: the six bands of the old tracker.
     const bands = [
       ...[

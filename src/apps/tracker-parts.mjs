@@ -141,18 +141,36 @@ export function footerPart(fight, units, { isGM }, say) {
   return { buttons: [stepButton(say, "endCombat"), ...(isOver ? [] : [stepButton(say, "nextRound")])] };
 }
 
+/** Up to so many wounds are circles: as many as the sheet draws, of the GM, who sees those not taken too, what has room. */
+const MOST_WOUNDS = { player: 9, gm: 6 };
+
+/**
+ * The wounds as the circles of the sheet. Beyond the most there is one, and the number. For a player nothing of it depends on
+ * how many wounds the unit can take.
+ */
+function circlesOf({ wounds, maxWounds }, isGM) {
+  const all = isGM ? maxWounds : wounds;
+  const isMany = all > MOST_WOUNDS[isGM ? "gm" : "player"];
+  return {
+    circles: Array.from({ length: isMany ? 1 : all }, (_, i) => ({ isTaken: i < wounds })),
+    total: isMany || !all ? String(wounds) : "",
+    of: isMany && isGM ? String(maxWounds) : "",
+  };
+}
+
 /**
  * The wounds a unit has suffered, and its threat (rules-spec Q69). The GM reads with them how many wounds it can take, its
  * defense, and in a word how exposed it is. A player finds the first in the tooltip. Of an enemy a player reads the word
  * instead of its threat; what it can take and its defense are secret.
  */
-function numbersOf({ threat, defense, wounds, maxWounds }, { word, band }, { isGM, isSecret }, say) {
+function numbersOf(unit, { word, band }, { isGM, isSecret }, say) {
+  const { threat, defense, wounds, maxWounds } = unit;
   const suffered = isSecret
     ? say(`${KEY}Wounds`, { count: wounds })
     : say("ANIMAPRIME.Component.Wounds.Count", { wounds, max: maxWounds });
   const dice = isGM ? say(`${KEY}ThreatOf`, { threat, defense }) : say(`${KEY}Threat`, { count: threat });
   return {
-    wounds: { label: suffered, value: String(wounds), of: isGM ? String(maxWounds) : "" },
+    wounds: { label: suffered, ...circlesOf(unit, isGM) },
     threat: isSecret
       ? { label: say(`${KEY}Exposure`, { word }), value: "", of: "", word }
       : {
@@ -221,7 +239,7 @@ function conditionView({ id, icon, time }, say) {
   return { icon, name: time ? `${name}. ${timeText(time, say)}` : name };
 }
 
-/** Who it is. The name has the colour of the threat, unless the unit is out of the fight. */
+/** Who it is, and how much threat it has, unless it is out of the fight. */
 function headOf(unit) {
   const { id, name, img, states, threat, defense } = unit;
   const isFallen = states.includes("fallen");
