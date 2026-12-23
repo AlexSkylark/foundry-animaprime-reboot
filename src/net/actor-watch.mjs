@@ -5,6 +5,7 @@
  * `src/gm.mjs` may be loaded twice, and then this watches twice: each request finds out by itself that it was done.
  */
 import { SYSTEM_ID } from "../config/constants.mjs";
+import { watchGMOnly } from "./gm-only-watch.mjs";
 import { mayLackMark, needsSettling } from "./basic-actions.mjs";
 import { watchNumbers } from "./number-notice.mjs";
 import { askGM } from "./queries.mjs";
@@ -64,6 +65,7 @@ function watchNames() {
 export function watchActors() {
   watchNames();
   watchNumbers();
+  watchGMOnly();
   Hooks.on("createActor", (actor) => {
     if (!actor.pack && needsSettling(actor)) settle(actor);
   });

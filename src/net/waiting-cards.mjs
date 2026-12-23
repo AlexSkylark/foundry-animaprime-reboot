@@ -11,6 +11,7 @@ import { fightsOf, hasFiringCards, unitOfCard } from "../documents/units.mjs";
 import { targetsOf } from "./action-logic.mjs";
 import { describeBeing, describeCard } from "./beings.mjs";
 import { applyChanges, findDocument, mayActFor } from "./documents.mjs";
+import { requireTrustedCards } from "./gm-only.mjs";
 import { QueryRefusal } from "./queries.mjs";
 import {
   NO_SCRIPTS,
@@ -105,6 +106,7 @@ function findCard(data, user) {
   const aimed = (system.aimed ?? []).map(unitOfCard);
   const item = type === "skill" ? null : itemOf(system);
   const isScripted = Boolean(system.scripted) || system.state === "choosing";
+  if (isScripted && unit && item && system.state !== "committed") requireTrustedCards(unit, item, system.boost);
   const { scripts, fighters } =
     isScripted && unit && item ? scriptsOf(item, unit, system.boost, data.answers) : NO_SCRIPTS;
   const describe = (one) => one && describeBeing(one);

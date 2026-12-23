@@ -251,6 +251,29 @@ describe("restoring the basic cards", () => {
     await expectRefusal(restore(actor), "ANIMAPRIME.Query.NotOwner");
   });
 
+  it("goes by no lock that a player may have opened: on their own token, or with an effect", async () => {
+    const { actor: copy } = addToken(addScene("s"), "t", actor, { actorLink: false });
+    Object.assign(copy, { owner: PLAYER.id, _source: { system: { enableEdit: false } } });
+    Object.assign(globalThis.game, {
+      system: { documentTypes: { Actor: { character: { gmOnlyFields: ["enableEdit"] } } } },
+    });
+    Object.assign(globalThis.game.users, { some: () => false });
+    globalThis.game.scenes.contents[0].flags = {};
+    vi.stubGlobal("Hooks", { callAll: vi.fn() });
+
+    world.asker = PLAYER;
+    copy.system.enableEdit = true;
+    await expectRefusal(restore(copy), "ANIMAPRIME.Basics.Locked");
+    copy._source.system.enableEdit = true;
+    await expectRefusal(restore(copy), "ANIMAPRIME.GMOnly.Refused");
+    expect(globalThis.Hooks.callAll).toHaveBeenCalledOnce();
+    actor.system.enableEdit = true;
+    await expect(restore(copy)).resolves.toMatchObject({ replaced: [] });
+    actor.system.enableEdit = false;
+    world.asker = GM;
+    await expect(restore(copy)).resolves.toMatchObject({ replaced: [] });
+  });
+
   it("refuses while one of them waits for a choice, which nobody could make without it", async () => {
     const [basic, own] = [changed.name, claw.name].map((name) => actor.items.find((item) => item.name === name).uuid);
     const waits = (item, state = "choosing", author = GM) => [{ author, system: { state, item } }];
