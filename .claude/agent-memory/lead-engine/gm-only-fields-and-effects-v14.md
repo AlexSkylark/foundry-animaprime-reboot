@@ -10,6 +10,7 @@ Read for WP-022 (2026-12-22) in the installed 14.371 server and client source. T
 - `gmOnlyFields` on update by a non-GM: the server throws, "may only be modified by a GM or Assistant GM user", and nothing of the request is written. On creation the value is dropped without a word.
 - Embedded items of a **world actor** count too: creation drops the value, an update is refused. Run with the server's own classes against 16 variants (WP-022b).
 - **An unlinked token is open.** `actor.update({ items: [{ _id, system: { script } }] })` on a copy is stored when the token does not hold that card yet and the request has no `type` (or another one); `delta.system.enableEdit` always; so is a new token with such a delta. Seen on the real server and run in Node. Use `src/net/gm-only.mjs` before going by such a value.
+- **Effects reach GM-only fields on linked actors too**, and the key `_source.system.x` changes the stored value in memory, so reading `_source` proves nothing. Seen on the client classes in Node (WP-027b). `AnimaPrimeActiveEffect` closes it; `trustedValue` in `src/documents/trust.mjs` is what to read.
 - `_stats.lastModifiedBy` is set by the server, but any later write replaces it, so it proves nothing about one field.
 - Scene flags are writable by a player only when a GM made them owner of the scene: the nearest thing to a store that only GMs write.
 - So a player's own copy or import of a card has no script. Only a GM can restore it (`restoreBasics` for the basic ones).
