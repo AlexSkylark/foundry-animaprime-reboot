@@ -227,7 +227,7 @@ Read in the installed 14.371 client, and seen with its client classes in Node ag
 
 ### 3.9 The hotbar and its macros (WP-039)
 
-Read in the installed 14.371 client; not yet seen in a running Foundry:
+Read in the installed 14.371 client, and seen at work in Foundry on 2026-12-22, except the approval of a script macro and unlinked copies:
 
 - `hotbarDrop(hotbar, data, slot)` is called after the bar was found unlocked, and `slot` is text. Only the answer `false`, given at once and not as a promise, keeps Foundry from making its own macro.
 - A script macro needs the permission `MACRO_SCRIPT` to be created (default: players, but a table may take it away) and, when somebody else wrote it, an approval. A chat macro needs neither. It runs `ui.chat.processMessage(command)`.
@@ -236,6 +236,8 @@ Read in the installed 14.371 client; not yet seen in a running Foundry:
 - Its classes for the width (`sm`, `md`, `lg`, `min`) and `offset` change without a hook, so what must follow them has to stand inside it.
 - `document.apps` gets `render` for every change of that document and what is embedded in it, also for an unlinked copy, and `close` when it is deleted.
 - `data-keyboard-focus` on a control tells Foundry that it wants the keys itself, like a button in a form.
+- The number keys do nothing while the focus is on such a control or on a button in a form. Sheets are forms, so also after a click on a card there, or after dragging one.
+- On a page with a scene, Tab goes to the next token, unless the focus is on such a control. So nobody gets from the map to the bar with it.
 
 ## 4. Rules for new code
 
