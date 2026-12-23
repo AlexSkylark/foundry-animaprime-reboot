@@ -369,7 +369,7 @@ describe("what a player's page gets", () => {
     expect(names("goals")).toEqual(["Trap"]);
   });
 
-  it("reads the same whether an unseen unit has the turn or nobody can act", async () => {
+  it("reads and sounds the same, also as it changes, whether an unseen unit has the turn, may take it or nobody can act", async () => {
     const unseen = addToken(addActor("Lurker", "adversity"), { hidden: true });
     addCombatant(fight, unseen);
     const done = [hero.actor.uuid, foe.actor.uuid];
@@ -379,11 +379,23 @@ describe("what a player's page gets", () => {
       { acted: [...done, unseen.actor.uuid], acting: unseen.actor.uuid, side: "hostile" },
       { acted: [...done, unseen.actor.uuid], acting: null, side: "hostile" },
     ]) {
+      // After a choice that the player sees, and with the next one.
+      begin(fight, { acted: [foe.actor.uuid], acting: null, side: "friendly" });
+      await open();
+      status.said = [status.textContent];
+      look();
+      begin(fight, turn);
+      await tracker.render();
+      const change = [pageText, look()];
+      begin(fight, { acted: [], acting: null, side: "friendly" });
+      await tracker.render();
+      texts.push(JSON.stringify([change, pageText, look(), status.said]));
+      expect(status.said).toEqual(["The main side chooses who acts", "", "The main side chooses who acts"]);
       begin(fight, turn);
       await open();
       texts.push(pageText);
     }
-    expect(new Set(texts).size).toBe(1);
+    expect(new Set(texts).size).toBe(2);
   });
 
   it("names a unit with a hidden and an open token by the open one", async () => {
@@ -850,7 +862,7 @@ describe("the unit that acts", () => {
     expect(hostile.scrollTop).toBe(0);
   });
 
-  it("is told to a screen reader when the turn begins, and not again", async () => {
+  it("is told to a screen reader when the turn begins, as is the side that chooses, and not again", async () => {
     layOut(140);
     begin(fight);
     await open();
@@ -858,7 +870,13 @@ describe("the unit that acts", () => {
     await tracker.render();
     foe.name = "Renamed";
     await tracker.render();
-    expect(status.said).toEqual(["", "Foe 8 is acting"]);
+    fight.system.turn.acting = null;
+    fight.system.turn.side = "friendly";
+    await tracker.render();
+    hero.name = "Renamed too";
+    await tracker.render();
+    const choice = "The main side chooses who acts";
+    expect(status.said).toEqual(["", choice, "Foe 8 is acting", choice]);
   });
 
   it("is not in the strip on top, which only has the buttons of the turn, and is not there without them", () => {

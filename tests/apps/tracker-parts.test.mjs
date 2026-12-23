@@ -295,7 +295,7 @@ describe("who acts now", () => {
   const now = (units, reader = PLAYER, fight = running) => nowPart(fight, units, reader, say);
 
   it("says that there is no fight, or that it has not begun, and lets the GM begin it", () => {
-    expect(now([], GM, null)).toEqual({ text: "There is no fight.", buttons: [], sign: "", spoken: "" });
+    expect(now([], GM, null)).toEqual({ text: "There is no fight.", buttons: [], spoken: "" });
     const waiting = { ...running, round: 0, canResume: false };
     expect(actions(now([unit("a")], GM, waiting))).toEqual(["startCombat"]);
     expect(now([unit("a")], PLAYER, waiting)).toMatchObject({ text: "The fight has not begun yet.", buttons: [] });
@@ -304,35 +304,37 @@ describe("who acts now", () => {
   it("only speaks of the unit that acts, and gives its owner the end and the cancelling of the turn", () => {
     const acting = { states: ["acting"] };
     const spoken = "Unit a is acting";
-    expect(now([unit("a", acting)])).toEqual({ text: "", buttons: [], sign: "", spoken });
+    expect(now([unit("a", acting)])).toEqual({ text: "", buttons: [], spoken });
     const own = now([unit("a", { ...acting, isOwner: true })]);
-    expect(own).toMatchObject({ text: "", sign: "", spoken });
+    expect(own).toMatchObject({ text: "", spoken });
     expect(own.buttons.map(({ label, isMain }) => [label, isMain])).toEqual([
       ["End turn", true],
       ["Cancel turn", false],
     ]);
   });
 
-  it("names the side that chooses, and lets the GM take up the last turn", () => {
+  it("only speaks of the side that chooses, and lets the GM take up the last turn", () => {
     const units = [unit("a"), foe({ states: ["free"], isOwner: true })];
-    expect(now(units)).toMatchObject({ text: "The adversaries choose who acts", buttons: [] });
+    expect(now(units)).toEqual({ text: "", buttons: [], spoken: "The adversaries choose who acts" });
+    expect(now(units, GM).text).toBe("");
     expect(now(units, GM).buttons).toMatchObject([{ action: "previousTurn", label: "Resume last turn" }]);
     expect(now(units, GM, { ...running, canResume: false }).buttons).toEqual([]);
   });
 
   it("calls the side of the players by who is in it", () => {
     const [main, ally] = [unit("a", { states: ["free"] }), unit("b", { isAlly: true, states: ["free"] })];
-    const text = (units) => now([...units, foe({ isAlly: true })]).text;
-    expect(text([main])).toBe("The main side chooses who acts");
-    expect(text([ally])).toBe("The allies choose who acts");
-    expect(text([main, ally])).toBe("The main side and allies choose who acts");
-    expect(now([main, foe({ isAlly: true, states: ["free"] })].reverse()).text).toBe("The adversaries choose who acts");
+    const spoken = (units) => now([...units, foe({ isAlly: true })]).spoken;
+    expect(spoken([main])).toBe("The main side chooses who acts");
+    expect(spoken([ally])).toBe("The allies choose who acts");
+    expect(spoken([main, ally])).toBe("The main side and allies choose who acts");
+    const { spoken: ofBoth } = now([main, foe({ isAlly: true, states: ["free"] })].reverse());
+    expect(ofBoth).toBe("The adversaries choose who acts");
   });
 
   it("does not tell a player of somebody they do not see", () => {
     // An unseen unit acts, an unseen one may go, or nobody can act: the same words.
     expect(now([unit("a", { states: ["acted"] })])).toEqual({
-      ...{ text: "Waiting for the Gamemaster", buttons: [], sign: "", spoken: "" },
+      ...{ text: "Waiting for the Gamemaster", buttons: [], spoken: "" },
     });
     expect(bandPart("hostile", [foe({ states: ["acted"] })], say).note).toBe("");
   });

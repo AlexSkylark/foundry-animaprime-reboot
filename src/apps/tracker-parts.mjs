@@ -87,14 +87,14 @@ export function headerPart(fight, fights, { isGM }, say) {
 }
 
 /**
- * What has to be done for the fight to go on, and by whom. While a unit acts there are only the buttons of its turn, if the
- * reader has any: its row shows who it is, and `spoken` says it to who does not see the page.
+ * What has to be done for the fight to go on. While a unit acts, or a side chooses, there are only the buttons for it, if the
+ * reader has any: the row and the band show who it is, and `spoken` says it to who does not see the page.
  *
  * A player reads the same words when a unit acts that they do not see, when only such units may go, and when nobody can act
  * any more: which of these it is would tell that there is somebody.
  */
 export function nowPart(fight, units, { isGM }, say) {
-  const now = (text, buttons = [], sign = "", spoken = "") => ({ text, buttons, sign, spoken });
+  const now = (text, buttons = [], spoken = "") => ({ text, buttons, spoken });
   if (!fight) return now(say(`${KEY}Now.NoFight`));
   if (!fight.round)
     return now(say(`${KEY}Now.NotBegun`), isGM ? [stepButton(say, "startCombat", { isMain: true })] : []);
@@ -104,11 +104,11 @@ export function nowPart(fight, units, { isGM }, say) {
     const buttons = acting.isOwner
       ? [stepButton(say, "nextTurn", { isMain: true }), stepButton(say, "previousTurn")]
       : [];
-    return now("", buttons, "", say(`${KEY}Now.Acting`, { name: acting.name }));
+    return now("", buttons, say(`${KEY}Now.Acting`, { name: acting.name }));
   }
   const resume = isGM && fight.canResume ? [stepButton(say, "previousTurn", { label: "Resume" })] : [];
   const side = sideToGo(units);
-  if (side) return now(say(`${KEY}Now.Choosing.${teamOf(side, units)}`), resume, SIGNS[side]);
+  if (side) return now("", resume, say(`${KEY}Now.Choosing.${teamOf(side, units)}`));
   if (!isGM) return now(say(`${KEY}Now.Waiting`));
   return now(say(`${KEY}Now.Over`), [stepButton(say, "nextRound", { isMain: true }), ...resume]);
 }
