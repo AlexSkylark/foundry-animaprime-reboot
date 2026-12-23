@@ -263,6 +263,9 @@ A fight with two characters of a player, an ally, five hostile adversities with 
 | P22 | A reaction whose `system.fires` is "allyWounded"; look at it on the sheet and as a basic action in the row of the hotbar; then have an ally wounded | It looks like a card that cannot be used, with "dispara sozinha…" as the reason and what sets it off among its lines. Its card in the chat says "Disparou sozinha: um aliado foi ferido" | WP-038, 027 |
 | P23 | GM: a card with a script before the roll is opened; delete its item; "Encerrar sem rolar" on the card. Again, deleting the token and its actor | The button is there for the GM only, and only then; the card reads as cancelled, nothing comes back | WP-022 |
 | P24 | GM: the sheet of an adversity, pencil, choose "Chefe", close the pencil; open one of its cards, tab "Custo". Then the owner of a friendly adversity with the padlock open | "Chefe" stands beside the name, and the cost has its discount; the owner sees neither word nor choice, and can still change the name | WP-035 |
+| P25 | As the player with the chat at the bottom: a strike with a boost armed, choose and roll. The same after scrolling up by more than a line, and with the chat popped out | "Rolar de novo" and "Aceitar" are in sight without scrolling. Who has scrolled up is not moved | WP-038 |
+| P26 | "Defensive Maneuvers" of a vehicle, from the sheet, the row of the hotbar and a shortcut; once with Cancel | One dialog, "Escolha um número de 0 a 2" with a tile for each. Cancel costs nothing and there is no card; else one card, and the dice go | WP-027 |
+| P27 | A strike with `choose` after the roll, for a unit without rerolls, then for one with a reroll left; close the dialog once | Without rerolls it asks by itself after the roll; closed, the card waits with the same dice and "Aceitar" asks again. With one left it asks at "Aceitar", or by itself after the last reroll | WP-027 |
 
 ## Q. Script editor (WP-042 now)
 

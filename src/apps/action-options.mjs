@@ -18,8 +18,9 @@
  *   to choose. A style with a refusal does not go with what is targeted.
  * @property {{ strikeDice: number, focusDice: number }|null} budget  Most dice of its own, all targets together.
  * @property {Record<string, number>} added  Dice of the owner that are added without being chosen, by kind.
- * @property {{ dice: number, factor: number }[]} gifts  What scripts and an armed boost have added, for each target; one
- *   for a maneuver. `factor` is what the dice of the card are multiplied by.
+ * @property {{ dice: number, factor: number, modifier: number }[]} gifts  What scripts and an armed boost have added, for each target; one
+ *   for a maneuver. `factor` is what the dice of the card are multiplied by, `modifier` how many successes come
+ *   on top. None where they change nothing: a goal that is hampered goes back by the dice alone.
  * @property {TargetOptions[]} targets
  *
  * @typedef {object} TargetOptions
@@ -102,15 +103,18 @@ function addedBy({ card, owner, targets }) {
   return counts;
 }
 
-/** The dice of a script that the rules let into each pool. @param {{ dice: number[], abilityFactor: number[] }|null} given */
+/** What of a script the rules let into each roll. @param {import("../net/scripted-action.mjs").Given|null} given */
 function giftsOf({ card: { type }, owner, targets }, given) {
   if (!given) return [];
-  const { dice, abilityFactor } = given;
-  if (type === "maneuver") return [{ dice: maneuverPool(0, { bonusDice: dice[0] }).rolled.length, factor: 1 }];
+  const { dice, abilityFactor, modifier } = given;
+  if (type === "maneuver")
+    return [{ dice: maneuverPool(0, { bonusDice: dice[0] }).rolled.length, factor: 1, modifier: 0 }];
   return targets.map(({ side }, i) => {
     const added = { abilityDice: 0, bonusDice: dice[i] };
-    if (type === "strike") return { dice: strikePool(added).rolled.length, factor: abilityFactor[i] ?? 1 };
-    return { dice: achievementPool({ ...added, hampering: isHampering(owner.side, side) }).rolled.length, factor: 1 };
+    const isStrike = type === "strike";
+    const hampering = !isStrike && isHampering(owner.side, side);
+    const pool = isStrike ? strikePool(added) : achievementPool({ ...added, hampering });
+    return { dice: pool.rolled.length, factor: isStrike ? abilityFactor[i] : 1, modifier: hampering ? 0 : modifier[i] };
   });
 }
 
@@ -123,8 +127,8 @@ function giftsOf({ card: { type }, owner, targets }, given) {
  *   What is not said is secret.
  * @param {string[]} [reader.images]  Of the targets, from target-reader.mjs.
  * @param {boolean} [reader.isPaid]   The charge is paid already.
- * @param {{ dice: number[], abilityFactor: number[] }|null} [reader.given]  Of an opened card, what its script and the boost
- *   gave the roll, in the order of the targets. All of it stands on the card once it is rolled, so it is no secret.
+ * @param {import("../net/scripted-action.mjs").Given|null} [reader.given]  Of an opened card, what its script and the boost
+ *   gave the roll, in the order of the targets. Only what stands on the card once it is rolled is taken from it.
  * @returns {Options}
  */
 export function optionsOf(action, { isGM = false, known = [], images = [], isPaid = false, given = null } = {}) {

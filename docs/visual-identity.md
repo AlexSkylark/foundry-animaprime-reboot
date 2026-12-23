@@ -431,6 +431,7 @@ Sizes are those of the compact sheet, 1024 x 736, page 1. "Drawn" and "proposed"
   1. three columns of 142 px, 10 px between: strike, focus and bonus dice, each − number +. Focus only for characters. + stops when the shared budget is used up;
   2. extra successes (the modifier; − number +, 142 px; starts at the action's, never below 0) and the damage type (text field, 296 px, starts with the action's);
   3. weakness: a box to tick with its sentence, over the full width. Portuguese fits: the longest label, "SUCESSOS EXTRAS", needs 132 of 142 px; the sentence wraps if needed. **Achievement:** the same without damage type and weakness. Narrower than 440 px: one column.
+- **A choice a script asks for** (WP-027; ours) is the same window: the words of the GM, below them how many to choose, then the options as rows; up to eight numbers as tiles like those of the difficulty, more as a field. Nothing is chosen before the player does.
 - **As built** (WP-037; ours): under the title bar a band in the colour of the card's type (G5) with icon, name, what it costs and what it rolls. A target has the picture of its token, not of its portrait. The total that hits or completes stands at the right of the name. A choice that is refused stays: the reason is a line in the colours of a failure between fields and buttons. A maneuver without styles is rolled at once; a power, boost, reaction or extra is confirmed. The focus starts on the first thing to choose, when deleting on _Cancel_.
 
 ---

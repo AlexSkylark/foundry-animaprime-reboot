@@ -4,9 +4,10 @@ import { vi } from "vitest";
 // element is a set of listeners and whatever `querySelector` is told to find.
 
 export class FakeWindow {
+  static count = 0;
   constructor(options = {}) {
     this.given = options;
-    this.id = "app-1";
+    this.id = `app-${(FakeWindow.count += 1)}`;
     this.isOpen = false;
     this.setPosition = vi.fn();
     this.focused = [];
@@ -71,8 +72,8 @@ export class FakeWindow {
     for (const listener of this.listeners["own input"]) listener({ target });
     await settled();
   }
-  press(key) {
-    const event = { key, preventDefault: vi.fn(), stopPropagation: vi.fn() };
+  press(key, more = {}) {
+    const event = { key, ...more, preventDefault: vi.fn(), stopPropagation: vi.fn() };
     for (const listener of this.listeners["own keydown"]) listener(event);
     return event;
   }
