@@ -65,8 +65,8 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 034 | Goal sheet | interface | gate | [WP-034](packages/WP-033-034-other-sheets.md); built, not yet seen in Foundry (section O of the smoke checklist) |
 | 035 | Item sheets | interface | gate | [WP-035](packages/WP-035-item-sheets.md); built, not yet seen in Foundry (20 steps in the package); fields for the cost and the category are with lead-engine |
 | 036 | Combat tracker | interface | gate | [WP-036](packages/WP-036-combat-tracker.md); built, not yet seen in Foundry (16 steps in the package) |
-| 037 | Roll dialogs | interface | in progress | [WP-037](packages/WP-037-038-dialogs-and-chat-cards.md) |
-| 038 | Chat cards | interface | in progress | [WP-038](packages/WP-037-038-dialogs-and-chat-cards.md); after 037 |
+| 037 | Roll dialogs | interface | gate | [WP-037](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
+| 038 | Chat cards | interface | gate | [WP-038](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
 | 039 | Cards on the hotbar, row of basic actions | interface | done | [WP-039](packages/WP-039-hotbar-actions.md); M1–M10 observed in Foundry; not seen: a second player, a cancelled turn of a character |
 | 040 | GM tools | interface | blocked: 014 |  |
 | 041 | Settings and localization completion | interface | blocked: Phase 3 |  |
