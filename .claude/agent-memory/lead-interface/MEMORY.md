@@ -3,3 +3,4 @@
 - [Partial redraw traps](partial-redraw-traps.md) — what to check live on sheets that redraw only changed parts
 - [Foundry windows in Node](foundry-windows-in-node.md) — run windows on the real ApplicationV2 in jsdom before the browser is free
 - [Testing width and drag](testing-width-and-drag.md) — pretended widths, late clicks, missed drags, tall pictures
+- [Trimming windows](trimming-windows.md) — where bytes go (files, not code) and how to prove the same output
