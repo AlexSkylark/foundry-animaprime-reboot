@@ -26,3 +26,5 @@ Learned in WP-013 (2026-12-22), Foundry 14.371.
 - Never put `python` in a Bash call here: the Windows stub hangs until the timeout.
 
 See also [[driving-foundry-v14]], [[gating-state-machines]].
+
+`modifyDocumentBatch` of 14.371 tests each part alone first (dry run), then writes one by one: parts that only clash with each other pass the test and leave a partial write, and the server then fails before it tells the other pages. Try a linked and an unlinked token of the same actor in one fight: the copy inherits effects, so deleting or creating the same effect on both clashes (WP-029e, 2026-12-23).
