@@ -79,6 +79,17 @@ describe("finishCard", () => {
     expect(chooseOptions.mock.lastCall[0].targets[0]).toMatchObject({ image: "foe.webp" });
   });
 
+  it("tells the dialog what script and boost gave, with those who are gone left out", async () => {
+    message.system.given = { dice: [1, 7, 2], abilityFactor: [1, 1, 3], extraWounds: [0, 0, 4321] };
+    await finishCard(message);
+    const [options] = chooseOptions.mock.lastCall;
+    expect(options.gifts).toEqual([
+      { dice: 1, factor: 1 },
+      { dice: 2, factor: 3 },
+    ]);
+    expect(JSON.stringify(options)).not.toContain("4321");
+  });
+
   it("does not ask for the charge again, which is paid", async () => {
     await finishCard(message);
     const [options, check] = chooseOptions.mock.calls[0];

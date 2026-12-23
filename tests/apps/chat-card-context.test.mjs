@@ -366,6 +366,15 @@ it("leaves room for a button on a card that does not wait, as to take back a boo
   expect(waiting).toMatchObject({ text: "", actions: [{ action: "card.commit" }] });
 });
 
+it("says of a card that fired by itself what set it off, and nothing of one that somebody used", () => {
+  const reaction = { ...card, state: "committed", actionType: "reaction", targets: [target] };
+  const { Card, Fires } = languages.en.ANIMAPRIME;
+  expect(Object.keys(Card.Fired)).toEqual(Object.keys(Fires));
+  for (const fired of Object.keys(Fires))
+    expect(show("action", { ...reaction, fired }).details).toEqual([Card.Fired[fired]]);
+  expect(show("action", reaction).details).toEqual([]);
+});
+
 describe("the buttons of a card that waits", () => {
   it("is one for the choice while a card is open, for whoever owns the unit, and for nobody without it", () => {
     const owner = { type: "adversity", reroll: 0 };

@@ -106,10 +106,17 @@ function needOf({ seen }, say) {
 const listed = (parts, say) => parts.reduce((left, right) => say("ANIMAPRIME.Component.List", { left, right }));
 
 /** What is added without being chosen. */
-function addedText({ type, added, targets }, say) {
+function addedText({ type, added, gifts, targets }, say) {
   const parts = Object.entries(added).map(([kind, count]) => counted(`${KEY}Adds.${kind}`, count, say));
   if (type === "strike") parts.unshift(say(`${KEY}Adds.threat.${targets.length > 1 ? "other" : "one"}`));
   if (type === "achievement" && !targets[0]?.isHampering) parts.unshift(say(`${KEY}Adds.progress`));
+  const given = gifts.map(({ dice, factor }) => [
+    ...(dice ? [counted(`${KEY}Adds.given`, dice, say)] : []),
+    ...(factor > 1 ? [say(`${KEY}Adds.factor`, { factor })] : []),
+  ]);
+  const isSame = given.every((words) => words.join() === given[0].join());
+  const at = (words, i) => words.map((what) => say(`${KEY}Adds.at`, { what, target: targets[i].name }));
+  parts.push(...(isSame ? (given[0] ?? []) : given.flatMap(at)));
   return parts.length ? say(`${KEY}Added`, { list: listed(parts, say) }) : "";
 }
 

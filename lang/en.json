@@ -402,7 +402,21 @@
         "bonus": {
           "one": "{count} die from Supported",
           "other": "{count} dice from Supported"
-        }
+        },
+        "quickened": {
+          "one": "{count} die from Quickened",
+          "other": "{count} dice from Quickened"
+        },
+        "supported": {
+          "one": "{count} die from Supported",
+          "other": "{count} dice from Supported"
+        },
+        "given": {
+          "one": "{count} die from effects",
+          "other": "{count} dice from effects"
+        },
+        "factor": "the card's own dice ×{factor}",
+        "at": "{what} against {target}"
       },
       "Aimed": "Marked: {names}",
       "Mark": {
@@ -446,6 +460,15 @@
       "Unknown": "Unknown",
       "Boosted": "With {name}",
       "Rerolled": "Rerolled: {count}",
+      "Fired": {
+        "turnStart": "Fired by itself: the unit's turn started",
+        "roundEnd": "Fired by itself: the round ended",
+        "struck": "Fired by itself: the unit was struck",
+        "wounded": "Fired by itself: the unit was wounded",
+        "defeated": "Fired by itself: the unit was knocked out by wounds",
+        "allyWounded": "Fired by itself: an ally was wounded",
+        "allyDefeated": "Fired by itself: an ally was knocked out by wounds"
+      },
       "State": {
         "choosing": "Waiting for the choice of dice. Charge paid: {charge}",
         "pending": "Waiting: nothing has been applied yet.",
@@ -1259,6 +1282,7 @@
         "range": "Range"
       },
       "Card": {
+        "Fires": "Fires by itself",
         "Trigger": "Trigger",
         "For": "For",
         "AnyAction": "any action",
