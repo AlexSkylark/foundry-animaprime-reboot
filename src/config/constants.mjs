@@ -19,6 +19,26 @@ export const ACTION_TYPES = /** @type {const} */ ([
 
 export const ITEM_TYPES = /** @type {const} */ (["skill", "resistance", ...ACTION_TYPES]);
 
+/** What drives a character: one of these, by id (docs/rules-spec.md, Q59). Its effect is up to the table, not automatic. */
+export const PASSIONS = /** @type {const} */ ([
+  "anger",
+  "bloodlust",
+  "compassion",
+  "glory",
+  "love",
+  "redemption",
+  "self-loathing",
+  "command",
+  "connoisseur",
+  "cunning",
+  "harmony",
+  "impulsiveness",
+  "meditative",
+  "style",
+  "temperance",
+  "valor",
+]);
+
 /** Default icon per item type, from Foundry's core icon library. */
 export const DEFAULT_ITEM_ICONS = {
   skill: "icons/skills/trades/academics-study-reading-book.webp",

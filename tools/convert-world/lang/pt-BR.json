@@ -1,0 +1,193 @@
+{
+  "command": {
+    "usage": "Converte um mundo do sistema antigo \"animaprime\" para o Anima Prime: REBOOT. O mundo antigo é apenas lido.\n\n  node tools/convert-world/index.mjs <pasta do mundo antigo> <pasta vazia para o resultado>\n\nOpções:\n  --id <id>         id do mundo novo (senão, o do antigo com \"-reboot\" no fim)\n  --one-basic-set   unidades com vários conjuntos de cartas básicas ficam com um só, o atual",
+    "working": "Convertendo. Com um histórico de chat longo, pode levar um minuto.",
+    "done": "Pronto. O mundo novo:\n{world}\n\nLeia o relatório antes de abrir:\n{reports}\n\nDepois feche o Foundry e mova a pasta \"{id}\" para Data/worlds.",
+    "unexpected": "A conversão parou no meio. O mundo antigo não foi alterado e nada ficou em {folder}. Por favor, relate isto:"
+  },
+  "errors": {
+    "noSource": "A pasta {folder} não existe.",
+    "noWorld": "{folder} não é a pasta de um mundo: não tem um world.json legível.",
+    "sameFolder": "O resultado precisa de uma pasta fora da do mundo antigo, e que também não a contenha.",
+    "targetNotEmpty": "{folder} não é uma pasta vazia. Escolha uma vazia, ou uma que ainda não exista.",
+    "alreadyConverted": "Este mundo já é do sistema novo.",
+    "otherSystem": "Este mundo é do sistema \"{system}\", não do Anima Prime antigo.",
+    "tooOld": "Este mundo foi aberto pela última vez por um Foundry anterior à versão 11. Abra uma cópia dele uma vez no Foundry 11 com o sistema antigo, feche e converta essa cópia.",
+    "worldOpen": "O mundo está aberto no Foundry, ou algum programa está gravando na pasta dele. Feche o Foundry e tente de novo.",
+    "badId": "\"{id}\" não pode ser o id de um mundo: use letras sem acento, números, - e _."
+  },
+  "report": {
+    "title": "Conversão de “{title}”",
+    "intro": "O mundo antigo foi apenas lido. O novo é a pasta “{id}”, ao lado deste arquivo. Leia a primeira parte antes de jogar; nada do que está nela impede o mundo de abrir.",
+    "nothing": "Nada.",
+    "documents": "O que foi trazido",
+    "records": "Cada ator com suas cartas, cada cena com seus tokens e assim por diante, contando cada documento separadamente.",
+    "database": "Banco de dados",
+    "count": "Documentos"
+  },
+  "parts": {
+    "look": { "title": "Dê uma olhada nisto" },
+    "lost": { "title": "O que não veio" },
+    "done": { "title": "O que a conversão mudou" }
+  },
+  "slots": { "requirements": "requisitos", "before": "antes da rolagem", "after": "depois da rolagem" },
+  "sides": { "friendly": "do lado dos jogadores", "hostile": "contra os jogadores" },
+  "fields": {
+    "targets": "alvos",
+    "range": "alcance",
+    "sdl": "limite de dados de golpe",
+    "cost": "custo",
+    "rating": "graduação",
+    "powerScale": "escala de poder",
+    "actionDice": "dados de foco",
+    "actionDiceMax": "máximo de foco",
+    "chargeDiceMax": "máximo de carga",
+    "strikeDice": "dados de golpe",
+    "chargeDice": "dados de carga",
+    "threatDice": "dados de ameaça",
+    "progressDice": "dados de progresso",
+    "defense": "defesa",
+    "difficulty": "dificuldade",
+    "health.value": "ferimentos sofridos",
+    "health.max": "máximo de ferimentos",
+    "aditionalEffect": "efeito adicional"
+  },
+  "kinds": {
+    "readAs": {
+      "title": "Valores que agora dizem outra coisa",
+      "text": "Estes campos tinham algo que o sistema novo não consegue guardar, ou que o antigo entendia de um jeito diferente do que está escrito. Ajuste para o que você queria dizer. 99 alvos significa todos.",
+      "entry": "{field}: “{was}” virou “{is}”"
+    },
+    "boostedActions": {
+      "title": "Reforços com lista de ações pouco clara",
+      "text": "O sistema antigo só entendia os nomes exatos em minúsculas. A lista nova tem todas as ações citadas no texto.",
+      "entry": "“{was}” virou: {is}"
+    },
+    "boostsAnything": {
+      "title": "Reforços que agora servem para qualquer ação",
+      "text": "A lista deles não citava nenhuma ação que o sistema conheça, então no antigo eles não serviam para nenhuma. Agora servem para todas, até você escolher.",
+      "entry": "o texto era “{was}”"
+    },
+    "scriptNotRead": {
+      "title": "Scripts de cartas para montar de novo",
+      "text": "Não foi possível traduzir estes scripts com certeza, então a carta não faz nada sozinha. Monte o efeito de novo na carta, com os blocos novos.",
+      "entry": "{slot}: {text}"
+    },
+    "scriptNeverRan": {
+      "title": "Partes de scripts que nunca funcionaram",
+      "text": "O sistema antigo nunca executava esta parte neste tipo de carta. Ela ficou de fora, então a carta faz o que sempre fez na mesa, que pode ser menos do que o autor queria.",
+      "entry": "{slot}: {text}"
+    },
+    "focusMaximum": {
+      "title": "Dois máximos de foco diferentes",
+      "text": "Uma versão mais antiga tinha guardado outro número. Ficou o que a ficha antiga mostrava.",
+      "entry": "número mais antigo: {was}; ficou {is}"
+    },
+    "otherBasicManeuver": {
+      "title": "Manobras básicas com outro nome",
+      "text": "Só a Basic Maneuver do próprio sistema tem estilos (agressivo, ardiloso e assim por diante). Estas manobras estão marcadas como básicas, mas não foram reconhecidas, então ficam sem estilos. “Restaurar ações básicas”, na ficha, dá à unidade as cartas atuais."
+    },
+    "tooManyBasics": {
+      "title": "Unidades com vários conjuntos de cartas básicas",
+      "text": "“Restaurar ações básicas”, na ficha, deixa um conjunto só, o atual. Para fazer isso com todos, converta de novo com --one-basic-set; nesse caso, as mudanças feitas nas cartas básicas deles se perdem.",
+      "entry": "{was} cartas básicas em vez de {is}"
+    },
+    "outdatedBasics": {
+      "title": "Cartas básicas diferentes das do sistema novo",
+      "text": "Cada unidade fica com as cartas que tinha. Algumas mudaram desde então: Ramming, por exemplo, está mais fraca. Se a diferença não é de propósito, “Restaurar ações básicas”, na ficha, traz as atuais.",
+      "entry": "{cards}"
+    },
+    "sideOfToken": {
+      "title": "Tokens que agora lutam do outro lado",
+      "text": "No sistema antigo, todo aliado lutava com os jogadores e toda adversidade contra eles. Agora quem decide é a disposição do token.",
+      "entry": "agora {side}"
+    },
+    "sideOfPrototype": {
+      "title": "Atores cujos novos tokens ficarão do outro lado",
+      "text": "O mesmo vale para os tokens que você colocar daqui em diante.",
+      "entry": "{side}"
+    },
+    "sidesDisagree": {
+      "title": "Atores vinculados com tokens em lados diferentes",
+      "text": "Todos os tokens de um ator vinculado são o mesmo ser. Escolha o lado dele na ficha; isso acerta todos."
+    },
+    "fightReset": {
+      "title": "Lutas em andamento",
+      "text": "Os combatentes continuam lá, com seus números, mas não dá para trazer de quem era a vez. Comece a luta de novo.",
+      "entry": "estava na rodada {round}"
+    },
+    "goals": {
+      "title": "Objetivos",
+      "text": "Todo objetivo está em aberto e pode ser concluído uma vez, com o progresso que tinha. O sistema antigo não guardava quais já tinham sido concluídos: marque esses você mesmo, e também os que podem ser concluídos mais de uma vez."
+    },
+    "macro": {
+      "title": "Macros de script",
+      "text": "Vieram como estavam. Foram escritas para o sistema antigo e para um Foundry mais velho, então teste cada uma antes de precisar dela."
+    },
+    "unknownType": {
+      "title": "Documentos de um tipo que o sistema não tem",
+      "text": "Vieram como estavam, mas o Foundry não vai mostrá-los. Podem ser de um módulo.",
+      "entry": "tipo {type}"
+    },
+    "tokenWithoutActor": {
+      "title": "Tokens sem ator",
+      "text": "O ator deles foi excluído ou só existe em um compêndio. Já era assim antes: são figuras e não podem agir."
+    },
+    "missingFile": {
+      "title": "Arquivos do sistema antigo que o novo não tem",
+      "text": "Estas imagens vão faltar. Escolha outras.",
+      "entry": "{address}"
+    },
+    "remoteFile": {
+      "title": "Imagens e sons em outros sites",
+      "text": "Eles não estão na pasta do mundo; só o endereço está. Se o site ou a conta deixar de existir, eles se perdem. Salve os que importam para você.",
+      "entry": "{address}"
+    },
+    "lostField": {
+      "title": "Campos sem lugar",
+      "text": "O sistema novo não tem esse campo.",
+      "entry": "{field}: “{was}”"
+    },
+    "flags": {
+      "title": "Anotações internas do sistema antigo",
+      "text": "Nada mais lê esses dados.",
+      "entry": "{value}"
+    },
+    "setting": {
+      "title": "Configurações do sistema antigo",
+      "text": "O sistema novo tem as suas próprias."
+    },
+    "damagedRecord": {
+      "title": "Registros danificados",
+      "text": "Não foi possível lê-los. O Foundry também não consegue."
+    },
+    "packNotRead": {
+      "title": "Compêndios em formato antigo",
+      "text": "Nunca foram abertos no Foundry 11. Se precisar deles, abra lá uma cópia do mundo antigo, abra cada compêndio uma vez e converta essa cópia."
+    },
+    "fileNotCopied": {
+      "title": "Arquivos que não foram copiados",
+      "text": "Atalhos para outras pastas e bancos de dados anteriores ao Foundry 11 que nada mais usa."
+    },
+    "scripts": { "title": "Cartas cujo script foi traduzido para blocos" },
+    "basicManeuvers": { "title": "Manobras básicas marcadas, para que tenham estilos" },
+    "basicsRenewed": {
+      "title": "Unidades que receberam um só conjunto, novo, de cartas básicas",
+      "text": "As cartas básicas antigas deles se foram, com qualquer mudança feita nelas.",
+      "entry": "{is} em vez de {was}"
+    },
+    "shielded": { "title": "Unidades protegidas cujo +2 de defesa agora vem da própria condição" },
+    "conditionByName": {
+      "title": "Condições reconhecidas pelo nome",
+      "text": "O efeito só tinha um nome. Agora ele é a condição."
+    },
+    "systemFile": { "title": "Endereços de arquivos do próprio sistema" },
+    "systemPack": { "title": "Links para os compêndios do sistema" },
+    "worldFile": { "title": "Endereços de arquivos da pasta do mundo" },
+    "forgeCore": { "title": "Imagens e sons do próprio Foundry, agora vindos do seu Foundry em vez do The Forge" },
+    "looseFlags": { "title": "Dados ocultos de cartões de chat e lutas antigos, removidos" },
+    "chatButtons": { "title": "Botões de cartões de chat antigos, removidos porque não fazem mais nada" },
+    "sheetChoices": { "title": "Escolhas de fichas do sistema antigo, removidas" },
+    "leftovers": { "title": "Cópias de nomes, imagens e tipos no meio dos números de um documento, removidas" }
+  }
+}

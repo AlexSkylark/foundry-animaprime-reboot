@@ -10,6 +10,7 @@ import {
   stubFoundry,
   stubGame,
   targetOf,
+  warn,
 } from "./sheet-fakes.mjs";
 
 // The sheet of whoever plays a unit, without a page: who may do what, and which parts are drawn again. What the types
@@ -35,11 +36,32 @@ beforeEach(() => {
   useItem.mockReset().mockResolvedValue(null);
   stubGame({ useItem });
   ({ user } = globalThis.game);
-  for (const fake of [create, browse, hooks.onError]) fake.mockClear();
+  for (const fake of [create, browse, hooks.onError, warn]) fake.mockClear();
   sheet = new CharacterSheet({ document: actor });
   sheet.element = { ownerDocument: { activeElement: {}, body: null } };
 });
 afterAll(() => vi.unstubAllGlobals());
+
+describe("the background", () => {
+  const write = (value) => {
+    actor.system._source.background = "Exile";
+    const target = { name: "system.background", value };
+    sheet._onChangeForm({}, { target });
+    return target.value;
+  };
+
+  it("takes two words", () => {
+    expect(write("Royal guard")).toBe("Royal guard");
+    expect(sheet.hasSubmitted).toBe(true);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("refuses three, says why, and shows the one before", () => {
+    expect(write("Guard of kings")).toBe("Exile");
+    expect(sheet.hasSubmitted).toBeUndefined();
+    expect(warn).toHaveBeenCalledOnce();
+  });
+});
 
 describe("a locked sheet", () => {
   it("takes no change from its owner, however it is asked", async () => {

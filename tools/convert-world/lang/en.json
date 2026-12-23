@@ -1,0 +1,193 @@
+{
+  "command": {
+    "usage": "Converts a world of the old system \"animaprime\" into one of Anima Prime: REBOOT. The old world is only read.\n\n  node tools/convert-world/index.mjs <folder of the old world> <empty folder for the result>\n\nOptions:\n  --id <id>         id of the new world (otherwise that of the old one with \"-reboot\" after it)\n  --one-basic-set   units that carry several sets of basic cards get one present set instead",
+    "working": "Converting. With a long chat log this can take a minute.",
+    "done": "Done. The new world:\n{world}\n\nRead the report before you open it:\n{reports}\n\nThen close Foundry and move the folder \"{id}\" into Data/worlds.",
+    "unexpected": "The conversion broke off. The old world is untouched, and nothing was left in {folder}. Please report this:"
+  },
+  "errors": {
+    "noSource": "There is no folder {folder}.",
+    "noWorld": "{folder} is not the folder of a world: it has no readable world.json.",
+    "sameFolder": "The result needs a folder outside that of the old world, and not one that contains it.",
+    "targetNotEmpty": "{folder} is not an empty folder. Choose an empty one, or one that does not exist yet.",
+    "alreadyConverted": "This world is of the new system already.",
+    "otherSystem": "This world belongs to the system \"{system}\", not to the old Anima Prime.",
+    "tooOld": "This world was last opened by a Foundry older than version 11. Open a copy of it in Foundry 11 with the old system once, close it, and convert that copy.",
+    "worldOpen": "The world is open in Foundry, or something is writing to its folder. Close Foundry and try again.",
+    "badId": "\"{id}\" cannot be the id of a world: use letters without accents, digits, - and _."
+  },
+  "report": {
+    "title": "Conversion of “{title}”",
+    "intro": "The old world was only read. The new one is the folder “{id}” next to this file. Read the first part before you play; nothing in it prevents the world from opening.",
+    "nothing": "Nothing.",
+    "documents": "What was taken over",
+    "records": "Every actor with its cards, every scene with its tokens and so on, each document counted by itself.",
+    "database": "Database",
+    "count": "Documents"
+  },
+  "parts": {
+    "look": { "title": "Have a look at these" },
+    "lost": { "title": "Not taken over" },
+    "done": { "title": "Changed by the conversion" }
+  },
+  "slots": { "requirements": "requirements", "before": "before the roll", "after": "after the roll" },
+  "sides": { "friendly": "with the players", "hostile": "against the players" },
+  "fields": {
+    "targets": "targets",
+    "range": "range",
+    "sdl": "strike dice limit",
+    "cost": "cost",
+    "rating": "rating",
+    "powerScale": "power scale",
+    "actionDice": "focus dice",
+    "actionDiceMax": "maximum focus",
+    "chargeDiceMax": "maximum charge",
+    "strikeDice": "strike dice",
+    "chargeDice": "charge dice",
+    "threatDice": "threat dice",
+    "progressDice": "progress dice",
+    "defense": "defense",
+    "difficulty": "difficulty",
+    "health.value": "wounds taken",
+    "health.max": "maximum wounds",
+    "aditionalEffect": "additional effect"
+  },
+  "kinds": {
+    "readAs": {
+      "title": "Values that say something else now",
+      "text": "These fields held something the new system cannot store, or that the old one understood in another way than it reads. Set them to what you meant. 99 targets means all.",
+      "entry": "{field}: “{was}” became “{is}”"
+    },
+    "boostedActions": {
+      "title": "Boosts with an unclear list of actions",
+      "text": "The old system understood only the exact names in lower case. The new list has every action the text names.",
+      "entry": "“{was}” became: {is}"
+    },
+    "boostsAnything": {
+      "title": "Boosts that now help every action",
+      "text": "Their list named no action the system knows, so in the old system they helped none. Now they help all, until you choose.",
+      "entry": "the text was “{was}”"
+    },
+    "scriptNotRead": {
+      "title": "Card scripts to build again",
+      "text": "These scripts could not be translated with certainty, so the card does nothing by itself. Build the effect again on the card with the new blocks.",
+      "entry": "{slot}: {text}"
+    },
+    "scriptNeverRan": {
+      "title": "Script parts that never worked",
+      "text": "The old system never ran this part for this type of card. It was left out, so the card does what it always did at the table, which may be less than its author meant.",
+      "entry": "{slot}: {text}"
+    },
+    "focusMaximum": {
+      "title": "Two different maximums of focus",
+      "text": "An older version had stored another number. The one the old sheet showed was kept.",
+      "entry": "older number {was}, kept {is}"
+    },
+    "otherBasicManeuver": {
+      "title": "Basic maneuvers under another name",
+      "text": "Only the system's own Basic Maneuver has styles (aggressive, cunning and so on). These maneuvers are marked as basic but were not recognised, so they have none. “Restore basic actions” on the sheet gives the unit the present cards."
+    },
+    "tooManyBasics": {
+      "title": "Units with several sets of basic cards",
+      "text": "“Restore basic actions” on the sheet leaves one present set. To do it for all of them, convert again with --one-basic-set; changes made to their basic cards are lost then.",
+      "entry": "{was} basic cards instead of {is}"
+    },
+    "outdatedBasics": {
+      "title": "Basic cards that are not as the new system has them",
+      "text": "Units keep the cards they had. Some have changed since: Ramming, for one, is weaker now. If you did not change them on purpose, “Restore basic actions” on the sheet brings the present ones.",
+      "entry": "{cards}"
+    },
+    "sideOfToken": {
+      "title": "Tokens that fight on the other side now",
+      "text": "In the old system every ally fought with the players and every adversity against them. Now the disposition of the token decides.",
+      "entry": "now {side}"
+    },
+    "sideOfPrototype": {
+      "title": "Actors whose new tokens will be on the other side",
+      "text": "The same for tokens you place from now on.",
+      "entry": "{side}"
+    },
+    "sidesDisagree": {
+      "title": "Linked actors whose tokens are on different sides",
+      "text": "All tokens of a linked actor are the same being. Choose its side on the sheet; that sets them all."
+    },
+    "fightReset": {
+      "title": "Fights that were going on",
+      "text": "The fighters are still there with their numbers, but whose turn it was cannot be taken over. Start the fight again.",
+      "entry": "it was in round {round}"
+    },
+    "goals": {
+      "title": "Goals",
+      "text": "Each goal is open and can be completed once, with the progress it had. The old system did not store which were completed: mark those yourself, and those that can be completed again."
+    },
+    "macro": {
+      "title": "Script macros",
+      "text": "Taken over as they are. They were written for the old system and an older Foundry, so try each one before you need it."
+    },
+    "unknownType": {
+      "title": "Documents of a type the system does not have",
+      "text": "Taken over as they are, but Foundry will not show them. They may belong to a module.",
+      "entry": "type {type}"
+    },
+    "tokenWithoutActor": {
+      "title": "Tokens without an actor",
+      "text": "Their actor was deleted or is only in a compendium. That was so before: they are pictures and cannot act."
+    },
+    "missingFile": {
+      "title": "Files of the old system that the new one does not have",
+      "text": "These pictures will be missing. Choose others.",
+      "entry": "{address}"
+    },
+    "remoteFile": {
+      "title": "Pictures and sounds on other websites",
+      "text": "They are not in the world's folder, only their addresses are. If the website or the account goes away, so do they. Save those that matter to you.",
+      "entry": "{address}"
+    },
+    "lostField": {
+      "title": "Fields without a place",
+      "text": "The new system has no such field.",
+      "entry": "{field}: “{was}”"
+    },
+    "flags": {
+      "title": "Notes the old system kept on documents",
+      "text": "Nothing reads them any more.",
+      "entry": "{value}"
+    },
+    "setting": {
+      "title": "Settings of the old system",
+      "text": "The new system has settings of its own."
+    },
+    "damagedRecord": {
+      "title": "Damaged records",
+      "text": "They could not be read, by Foundry neither."
+    },
+    "packNotRead": {
+      "title": "Compendiums in an old format",
+      "text": "They were never opened in Foundry 11. If you need them, open a copy of the old world there once, open each compendium, and convert that copy."
+    },
+    "fileNotCopied": {
+      "title": "Files that were not copied",
+      "text": "Links to other folders, and databases from before Foundry 11 that nothing uses any more."
+    },
+    "scripts": { "title": "Cards whose script was translated into blocks" },
+    "basicManeuvers": { "title": "Basic maneuvers marked, so that they have styles" },
+    "basicsRenewed": {
+      "title": "Units that got one new set of basic cards",
+      "text": "Their old basic cards are gone, with any change made to them.",
+      "entry": "{is} instead of {was}"
+    },
+    "shielded": { "title": "Shielded units whose +2 defense now comes from the condition itself" },
+    "conditionByName": {
+      "title": "Conditions recognised by their name",
+      "text": "The effect had only a name. Now it is the condition."
+    },
+    "systemFile": { "title": "Addresses of the system's own files" },
+    "systemPack": { "title": "Links to the system's compendiums" },
+    "worldFile": { "title": "Addresses of files in the world's folder" },
+    "forgeCore": { "title": "Foundry's own pictures and sounds, taken from your Foundry instead of The Forge" },
+    "looseFlags": { "title": "Hidden data of old chat cards and fights, removed" },
+    "chatButtons": { "title": "Buttons of old chat cards, removed because nothing is behind them" },
+    "sheetChoices": { "title": "Choices of a sheet of the old system, removed" },
+    "leftovers": { "title": "Copies of names, pictures and types inside the numbers of a document, removed" }
+  }
+}
