@@ -141,7 +141,7 @@
 | `--ap-die-line-success` `--ap-die-ledge-success` | #2F7D68 #5FAE98 | the same, success | as above |
 | `--ap-die-line-six` `--ap-die-ledge-six` | #2F6F92 #66A3C2 | the same, 6 | as above |
 | `--ap-die-line-strike` `--ap-die-ledge-strike` | #A3483C #CF7F70 | the same, a die that gives a strike die | as above |
-| `--ap-die-line-threat` | #C45C0A | outline and lower edge of a success that gives threat | ours, asked by the owner (2026-12-23) |
+| `--ap-die-line-threat` | #AD441C | outline and lower edge of a success that gives threat | ours, asked by the owner (2026-12-23) |
 | `--ap-die-strike` `--ap-die-charge` `--ap-die-focus` `--ap-die-threat` | the `-top` colour of the pool | mark of the kind of a die | values drawn, use ours (G2) |
 | `--ap-die-progress` `--ap-die-other` | #174F4C #876537 | mark of a progress die; of bonus, edge and condition dice | ours, G2 |
 | `--ap-hover-on-dark` `--ap-hover-on-paper` | #243B48 #E8DDC5 | fill under the mouse | ours, G22 |
