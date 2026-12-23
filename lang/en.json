@@ -294,11 +294,19 @@
         "free": "may act",
         "acting": "acting",
         "acted": "has acted",
+        "again": "acts again this round",
         "joined": "acts from the next round on",
         "out": "takes no part",
         "fallen": "knocked out",
         "hidden": "hidden",
         "unseen": "hidden on the map"
+      },
+      "Turns": {
+        "left": "turns left: {count}",
+        "after": "turns after this one: {count}",
+        "extra": "extra turns: {count}",
+        "more": "extra actions this turn: {count}",
+        "lost": "turns it will lose: {count}"
       },
       "Threat": "Threat Dice: {count}",
       "TakeAs": "Take turn: {name}",
@@ -1376,7 +1384,13 @@
         "edge": "Edge",
         "guard": "Guard",
         "counter": "Counter",
-        "boost": "Boost"
+        "boost": "Boost",
+        "turns": "Turns each round"
+      },
+      "Lasts": {
+        "rounds": "Rounds left, this one included: {count}",
+        "turns": "Turns of its own left: {count}",
+        "turnsAfter": "Turns of its own left after this one: {count}"
       },
       "Cell": {
         "cost": "Cost",

@@ -70,12 +70,56 @@ describe("the row of a unit", () => {
   });
 
   it("has every state in words", () => {
-    const states = ["free", "acting", "acted", "joined", "out", "fallen", "hidden", "unseen"];
+    const states = ["free", "acting", "acted", "again", "joined", "out", "fallen", "hidden", "unseen"];
     for (const language of Object.keys(languages)) {
       const { Tracker } = languages[language].ANIMAPRIME;
       expect(Object.keys(Tracker.State).sort()).toEqual(states.toSorted());
       expect(unitRow(unit("a", { states }), GM, sayIn(language)).states).toHaveLength(states.length);
     }
+  });
+
+  describe("with more or fewer turns than usual", () => {
+    const turns = (more) => ({ turns: { left: 0, extra: 0, lost: 0, more: 0, ...more } });
+    const words = (states, more, of = {}) => unitRow(unit("a", { states, ...turns(more), ...of }), PLAYER, say).states;
+
+    it("says nothing of the usual one", () => {
+      expect(words(["free"], { left: 1 })).toEqual(["may act"]);
+      expect(words([], { left: 1 })).toEqual([]);
+      expect(words(["acting"], {})).toEqual(["acting"]);
+      expect(words(["acted"], {})).toEqual(["has acted"]);
+    });
+
+    it("counts those left, and during a turn those after it", () => {
+      expect(words(["free"], { left: 2 })).toEqual(["may act", "turns left: 2"]);
+      expect(words(["acting"], { left: 1 })).toEqual(["acting", "turns after this one: 1"]);
+      expect(words(["again"], { left: 1 })).toEqual(["acts again this round"]);
+      expect(unitRow(unit("a", { states: ["again"], ...turns({ left: 1 }) }), PLAYER, say).hasActed).toBe(false);
+    });
+
+    it("tells what cards gave and took", () => {
+      expect(words(["again"], { left: 1, extra: 1 })).toContain("extra turns: 1");
+      expect(words([], { lost: 2 })).toEqual(["turns it will lose: 2"]);
+      expect(words(["acting"], { more: 1 })).toEqual(["acting", "extra actions this turn: 1"]);
+    });
+
+    it.each(Object.keys(languages))("tells a player of an enemy only what is played openly, in %s", (language) => {
+      const row = (states, more, reader = PLAYER) => unitRow(foe({ states, ...turns(more) }), reader, sayIn(language));
+      // The same words as for an enemy with one turn, until it may take the next.
+      expect(row(["again"], { left: 1 })).toEqual(row(["acted"], {}));
+      expect(row(["free"], { left: 7 })).toEqual(row(["free"], { left: 1 }));
+      expect(row(["acting"], { left: 7 })).toEqual(row(["acting"], {}));
+      expect(row([], { left: 7, extra: 1, lost: 1 }).states).toHaveLength(2);
+      expect(row(["again"], { left: 1 }, GM)).not.toEqual(row(["acted"], {}, GM));
+      expect(JSON.stringify(row(["free"], { left: 7 }, GM).states)).toMatch(/7/);
+    });
+  });
+
+  it("says how long a condition still lasts, but not that of an enemy to a player", () => {
+    const conditions = [{ id: "dazed", icon: "d.svg", time: { kind: "rounds", count: 2 } }];
+    const nameTo = (of, reader) => unitRow({ ...of, conditions }, reader, say).conditions[0].name;
+    expect(nameTo(unit("a"), PLAYER)).toBe("Dazed. Rounds left, this one included: 2");
+    expect(nameTo(foe(), GM)).toBe("Dazed. Rounds left, this one included: 2");
+    expect(nameTo(foe({ isOwner: true }), PLAYER)).toBe("Dazed");
   });
 
   it("offers what Foundry's tracker does for a combatant", () => {

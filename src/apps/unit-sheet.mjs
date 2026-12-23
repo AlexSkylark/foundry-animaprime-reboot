@@ -11,6 +11,7 @@ import { conditionsOf } from "../data/actor-models.mjs";
 import { actingUnitOf, isFallen, sideOnSheet } from "../documents/units.mjs";
 import { ActorWindow, FIGHT_EVENTS, allConditions } from "./actor-window.mjs";
 import { cardCheck } from "./card-check.mjs";
+import { timesOf } from "./lasting.mjs";
 import { request } from "./request.mjs";
 import { COUNTS, PART_CONTENT, POOLS, listOf } from "./unit-parts.mjs";
 import { openWindow } from "./windows.mjs";
@@ -117,6 +118,7 @@ export class UnitSheet extends ActorWindow {
       defense: system.effectiveDefense,
       isFallen: unit ? isFallen(unit) : system.isDefeated,
       conditions: conditionsOf(actor),
+      times: timesOf(actor),
       refusalOf: cardCheck(actor),
       asking: this.#asking,
       isOwner: actor.isOwner,

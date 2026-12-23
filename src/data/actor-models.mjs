@@ -6,6 +6,7 @@
  */
 import { ADVERSITY_CATEGORIES, SYSTEM_ID } from "../config/constants.mjs";
 import { heldConditions } from "../rules/conditions.mjs";
+import { lastingOf } from "../rules/durations.mjs";
 import { hasAllWounds } from "../rules/fallen.mjs";
 import { effectiveDefense } from "../rules/strike.mjs";
 import { migrateCharacter, migrateUnit, migrateVehicle } from "./migrations.mjs";
@@ -27,6 +28,10 @@ export function conditionsOf(actor) {
     actor.appliedEffects.map(({ statuses, flags }) => ({ statuses, strength: flags[SYSTEM_ID]?.strength })),
   );
 }
+
+/** Which of them end by themselves, and when. The effect holds it in the flag `lasts`. @param {Actor} actor */
+export const lastingConditionsOf = (actor) =>
+  lastingOf(actor.appliedEffects.map(({ statuses, flags }) => ({ statuses, lasts: flags[SYSTEM_ID]?.lasts })));
 
 /** Fields shared by every actor that fights. */
 function unitSchema() {

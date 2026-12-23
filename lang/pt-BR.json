@@ -294,11 +294,19 @@
         "free": "pode agir",
         "acting": "agindo",
         "acted": "já agiu",
+        "again": "ainda age nesta rodada",
         "joined": "age a partir da próxima rodada",
         "out": "não participa",
         "fallen": "a nocaute",
         "hidden": "invisível no combate",
         "unseen": "invisível no mapa"
+      },
+      "Turns": {
+        "left": "turnos restantes: {count}",
+        "after": "turnos depois deste: {count}",
+        "extra": "turnos extras: {count}",
+        "more": "ações extras neste turno: {count}",
+        "lost": "turnos que vai perder: {count}"
       },
       "Threat": "Dados de Ameaça: {count}",
       "TakeAs": "Assumir turno: {name}",
@@ -1376,7 +1384,13 @@
         "edge": "Vantagem",
         "guard": "Guarda",
         "counter": "Contador",
-        "boost": "Reforço"
+        "boost": "Reforço",
+        "turns": "Turnos por rodada"
+      },
+      "Lasts": {
+        "rounds": "Rodadas restantes, contando esta: {count}",
+        "turns": "Turnos próprios restantes: {count}",
+        "turnsAfter": "Turnos próprios restantes depois deste: {count}"
       },
       "Cell": {
         "cost": "Custo",

@@ -14,6 +14,7 @@ import {
   takeTurn,
   takeTurnBlocker,
   turnKey,
+  turnsOf,
 } from "../../src/rules/turn-order.mjs";
 
 const unit = (id, faction, extra = {}) => ({
@@ -1055,5 +1056,49 @@ describe("what the caller stores", () => {
     expect([down.turn.side, down.choosing]).toEqual(["friendly", null]);
     const lastFell = new Fight({ ...turn, acting: null }, [pc("a"), foe("x", DOWN)]);
     expect([settle(lastFell.turn, lastFell.units).turn.side, lastFell.choosing]).toEqual(["hostile", null]);
+  });
+});
+
+describe("what there is to tell of a unit's turns", () => {
+  const empty = { side: "friendly", acting: null, acted: [], started: [], joined: [], extra: [], lost: [], more: [] };
+  const of = (turn, more) => turnsOf({ ...empty, ...turn }, pc("a", more));
+
+  it("is one left, then none, for who has one in a round", () => {
+    expect(of({})).toEqual({ taken: 0, left: 1, extra: 0, lost: 0 });
+    expect(of({ acted: ["b", "a"] })).toEqual({ taken: 1, left: 0, extra: 0, lost: 0 });
+  });
+
+  it("counts its own turns first, and then those it was given", () => {
+    const turn = { extra: ["a", "b"] };
+    expect(of(turn, { turns: 2 })).toMatchObject({ left: 3, extra: 1 });
+    expect(of({ ...turn, acted: ["a", "a"] }, { turns: 2 })).toMatchObject({ left: 1, extra: 1 });
+    expect(of({ ...turn, acted: ["a", "a", "a"] }, { turns: 2 })).toMatchObject({ left: 0, extra: 0 });
+  });
+
+  it("leaves out what it will lose, in this round or a later one", () => {
+    expect(of({ lost: ["a"] })).toMatchObject({ taken: 0, left: 0, lost: 1 });
+    expect(of({ lost: ["a"], extra: ["a"] })).toMatchObject({ left: 1, extra: 1, lost: 1 });
+    expect(of({ lost: ["a", "a"], acted: ["a"] })).toMatchObject({ left: 0, lost: 2 });
+  });
+
+  it("is none for who cannot act now", () => {
+    for (const [turn, more] of [
+      [{}, DOWN],
+      [{}, HIDDEN],
+      [{ joined: ["a"] }, {}],
+    ])
+      expect(of({ extra: ["a"], ...turn }, { turns: 2, ...more })).toMatchObject({ left: 0, extra: 0 });
+  });
+
+  it("agrees with who may take a turn, whatever was given, lost and taken", () => {
+    const [none, one, two] = [[], ["a"], ["a", "a"]];
+    for (const turns of [1, 2])
+      for (const acted of [none, one, two])
+        for (const extra of [none, one, two])
+          for (const lost of [none, one, two]) {
+            const turn = { ...empty, acted, extra, lost };
+            const units = [pc("a", { turns })];
+            expect(turnsOf(turn, units[0]).left > 0).toBe(takeTurnBlocker(turn, units, "a") === null);
+          }
   });
 });
