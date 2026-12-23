@@ -57,7 +57,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 027c | Burning, bleeding and poisoned have no time | engine | done | [WP-027c](packages/WP-027c-no-time-for-rolls.md); built after Q68; passes in Foundry |
 | 028 | Recommended cost | engine | done | [WP-028](packages/WP-028-recommended-cost.md); shown by WP-035 and 042; three open points in [the design](../docs/recommended-cost.md) §6 |
 | 029 | A cancelled turn is undone | engine | gate | [WP-029](packages/WP-029-undo-a-turn.md); passed the reading gate; small points go with 027b; N19–N25 left |
-| 029b | The GM goes back to an earlier turn | engine | in progress | Q70: any turn of the round in progress, with all undone from there on; its button goes into the queue of WP-036j |
+| 029b | The GM goes back to an earlier turn | engine | in gate | [WP-029b](packages/WP-029b-rewind.md); built on its branch; reading gate, then its button in the queue of WP-036j |
 
 ## Phase 3 — Interface
 
