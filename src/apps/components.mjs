@@ -26,7 +26,9 @@ import { threatReadout } from "../rules/readouts.mjs";
 
 const KEY = "ANIMAPRIME.Component.";
 const PARTIALS =
-  "button card chat-frame chat-section chip choice die pool portrait reading readouts sign step tabs wounds".split(" ");
+  "button card chat-frame chat-section chip choice defense die pool portrait reading readouts sign step tabs wounds".split(
+    " ",
+  );
 
 /** Partial name to file. The partials name each other this way. */
 export const COMPONENTS = Object.fromEntries(PARTIALS.map((n) => [`ap-${n}`, templatePath(`components/${n}.hbs`)]));
@@ -106,7 +108,8 @@ export function poolCounter({ pool, value, max = null, canEdit }, say) {
 }
 
 /**
- * Wound circles and the defense diamond. Never for an enemy seen by a player: that is `readouts`.
+ * Wound circles and the defense diamond. Of an enemy seen by a player `max` has to be what it has suffered, and
+ * `label` is not shown (brief-parts.mjs).
  * @param {object} input
  * @param {number} input.wounds  Taken.
  * @param {number} input.max     That the unit can take.

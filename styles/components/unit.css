@@ -10,6 +10,13 @@
       display: inline-flex;
       align-items: center;
       max-inline-size: 100%;
+      /* At the right too where it takes a line of its own. */
+      margin-inline-start: auto;
+
+      /* The number beside circles without a box. */
+      > b {
+        margin-inline-start: var(--ap-space-gap);
+      }
     }
 
     .ap-wounds--defense {
@@ -18,6 +25,12 @@
 
       .ap-wounds__box {
         padding-inline-end: calc(var(--half) + var(--ap-space-1));
+      }
+
+      .ap-defense {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-end: 0;
       }
     }
 
@@ -117,10 +130,10 @@
       white-space: nowrap;
     }
 
+    /* At the end of the wounds, or by itself. */
     .ap-defense {
-      position: absolute;
-      inset-block-start: 0;
-      inset-inline-end: 0;
+      position: relative;
+      flex: none;
       inline-size: var(--ap-box-defense);
       block-size: var(--ap-box-defense);
       background: var(--ap-line);

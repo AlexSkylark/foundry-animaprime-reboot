@@ -225,11 +225,11 @@ describe("what the page never tells a player", () => {
 
   it("draws a red circle for each wound an enemy has suffered, with the number, and none it could still take", async () => {
     const enemy = (value, max) => healthOf({ value, max }, { disposition: -1 });
+    const circles = Array(5).fill({ isTaken: true });
     expect(await enemy(5, 7)).toEqual({
-      ...{ id: "health", label: "Wounds", word: "5 wounds" },
-      ...{ count: "5", circles: [true, true, true, true, true], isSmall: false },
+      ...{ id: "health", label: "Wounds", word: "", spoken: "5 wounds", count: "5", circles, isSmall: false },
     });
-    expect(await enemy(0, 7)).toMatchObject({ word: "No wounds", count: "0", circles: [] });
+    expect(await enemy(0, 7)).toMatchObject({ spoken: "No wounds", count: "0", circles: [] });
     expect(await enemy(9, 12)).toMatchObject({ count: "9", isSmall: true, circles: { length: 9 } });
     expect(await enemy(10, 12)).toMatchObject({ count: "10", circles: [] });
     // Whatever it can take, the line is the same.
@@ -237,9 +237,27 @@ describe("what the page never tells a player", () => {
   });
 
   it("draws those a friend can still take too, and beyond nine both numbers without a circle", async () => {
-    const { track } = await healthOf({ value: 1, max: 3 });
-    expect(track).toMatchObject({ circles: [{ isTaken: true }, { isTaken: false }, { isTaken: false }], total: "1" });
-    expect((await healthOf({ value: 3, max: 12 })).track).toMatchObject({ circles: [], total: "3 / 12" });
+    const circles = [{ isTaken: true }, { isTaken: false }, { isTaken: false }];
+    expect(await healthOf({ value: 1, max: 3 })).toEqual({
+      ...{ id: "health", label: "Wounds", word: "", spoken: "Wounds: 1 of 3", count: "1", circles, isSmall: false },
+    });
+    expect(await healthOf({ value: 3, max: 12 })).toMatchObject({ circles: [], count: "3 / 12" });
+    expect(await healthOf({ value: 3, max: 3 }, { statuses: new Set(["dead"]) })).toMatchObject({
+      ...{ word: "Knocked out", count: "3" },
+    });
+  });
+
+  it.each(FIGHTERS)("has the defense of a friend beside its threat dice, not with its wounds: %s", async (type) => {
+    const system = { threatDice: 14, defense: 10, effectiveDefense: 12 };
+    const actor = makeActor({ type, level: LEVEL.limited, system });
+    const { described } = await new BriefSheet({ document: actor })._prepareContext({});
+    expect(described.threat).toMatchObject({
+      word: "14",
+      hasDefense: true,
+      defense: "12",
+      defenseLabel: "Defense: 12",
+    });
+    expect(JSON.stringify(described.health)).not.toMatch(/defense/i);
   });
 
   it("has for an enemy's threat the word and its colour, and no more", async () => {
