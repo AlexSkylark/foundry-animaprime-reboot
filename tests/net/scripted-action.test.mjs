@@ -167,7 +167,12 @@ describe("requirements", () => {
       const name = `The ${card.type}`;
       const { refused, forGM } = play(card, slots, { targets: [unit("foe", { type: "adversity" })] });
       expect(refused).toEqual({ key: "ANIMAPRIME.Refusal.BrokenScript", data: { name } });
-      const data = { name, reason: "ANIMAPRIME.Script.Problem.unknownType", path: "after › 0" };
+      const place = { key: "ANIMAPRIME.Script.Slot.after.label" };
+      const path = {
+        key: "ANIMAPRIME.Action.ScriptPlace",
+        data: { place, number: 1, label: { key: "ANIMAPRIME.ScriptEditor.Unknown" } },
+      };
+      const data = { name, reason: { key: "ANIMAPRIME.Script.Problem.unknownType" }, path };
       expect(forGM).toEqual([{ key: "ANIMAPRIME.Action.ScriptStopped", data }]);
     }
   });
@@ -270,7 +275,7 @@ describe("before the roll", () => {
     const slots = { before: [pool("self", "add", 1, "strike"), t.repeat(101, note("a"))] };
     const { refused, forGM } = play(strikeCard({ cost: 1 }), slots, { targets: [foe] });
     expect(refused.key).toBe("ANIMAPRIME.Refusal.BrokenScript");
-    expect(forGM[0].data.reason).toBe("ANIMAPRIME.Script.Result.tooManyRepeats");
+    expect(forGM[0].data.reason).toEqual({ key: "ANIMAPRIME.Script.Result.tooManyRepeats" });
   });
 
   it("cannot be left out by a request that does not open the card", () => {
@@ -554,8 +559,8 @@ describe("after the roll", () => {
       const cardGone = commitCard({ ...waiting, scripts: null });
       expect(poolsOf(cardGone, "foe")).toMatchObject({ wounds: 1 });
       expect(cardGone.notices).toEqual([leftOut]);
-      expect(cardGone.forGM[0].data.reason).toBe("ANIMAPRIME.Refusal.CardGone");
-      expect(commitCard({ ...waiting, owner: null }).forGM[0].data.reason).toBe("ANIMAPRIME.Refusal.OwnerGone");
+      expect(cardGone.forGM[0].data.reason.key).toBe("ANIMAPRIME.Refusal.CardGone");
+      expect(commitCard({ ...waiting, owner: null }).forGM[0].data.reason.key).toBe("ANIMAPRIME.Refusal.OwnerGone");
     });
   });
 });

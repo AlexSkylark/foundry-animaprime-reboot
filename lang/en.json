@@ -386,6 +386,7 @@
       "Decided": "Somebody else has accepted this roll already, so your choice did not count.",
       "ScriptLeftOut": "Something that {name} does by itself was left out. The Gamemaster knows why.",
       "ScriptStopped": "The script of {name} was not run: {reason} (At: {path})",
+      "ScriptPlace": "{place}, block {number}: {label}",
       "ScriptSkipped": "The script of {name} had something for {unit} that does not apply to it, and left that out.",
       "NotesCut": "{count} notes of a script were left out, because the card in the chat is full.",
       "ChainCut": "{name} was about to fire, but {count} cards had already set each other off, so the chain ends here.",

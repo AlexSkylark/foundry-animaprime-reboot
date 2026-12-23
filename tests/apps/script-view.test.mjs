@@ -158,6 +158,36 @@ describe("a script on the screen", () => {
     expect(fields({ ...daze, change: "remove", strength: n(1) })).not.toContain("strength");
   });
 
+  it("draws a sign over the list beside a number, whose own words are not to be seen", () => {
+    const [value] = read("templates/scripts/parts.hbs").match(/<span class="script-from".*?<\/span>/);
+    expect(value).toContain('data-tooltip-text="{{node.kinds.label}}"');
+    expect(value).toMatch(
+      /node\.kinds does="kind".*<i class="fa-solid fa-calculator" aria-hidden="true">.*fa-caret-down/,
+    );
+    // Chromium draws the arrow of a list in the colour of its words: with the one the other is gone.
+    const css = read("styles/windows/script-editor.css");
+    const hidden = css.split("{").filter((rule) => /[^-]color: transparent/.test(rule));
+    expect(hidden).toHaveLength(1);
+    expect(hidden[0]).toContain("appearance: none");
+  });
+
+  it("puts no quotes around a box to write in, but keeps them in the words", () => {
+    const card = { actionType: "strike" };
+    const note = script({ after: [{ type: "note", text: "O chão treme." }] });
+    for (const language of Object.keys(languages)) {
+      const say = sayIn(language);
+      const { parts } = collect(draw(note, "strike", say)).blocks.get('["after",0]').rows[0];
+      expect(parts.map(({ text }) => text ?? "[]").join("")).toMatch(/^[^"]*\[\]$/);
+      expect(view.wordsOf(note, card, say).join()).toContain('"O chão treme."');
+    }
+  });
+
+  it("puts what can be done with a block in pairs that belong together", () => {
+    const { actions } = view.asideView({ script: script({}), card: {}, at: ["after"], ways: [], canEdit: true }, pt);
+    const ways = actions.map(({ way }) => way);
+    expect(ways).toEqual(["up", "down", "in", "out", "duplicate", "copy", "paste", "remove"]);
+  });
+
   it("shows every problem somewhere, whatever is damaged", () => {
     const places = (drawn) => [
       ...drawn.others,
@@ -291,7 +321,7 @@ describe("a choice", () => {
   it("reads as its question, then each option with its name and what it does", () => {
     const rows = rowsOf(value);
     expect(rows.map((row) => (row.parts ? wordsIn(row) : row.list ? row.list.path : row.more.word))).toEqual([
-      'O usuário escolhe "E aí?" (no mínimo 1, no máximo 1): ',
+      "O usuário escolhe E aí? (no mínimo 1, no máximo 1): ",
       "Opção 1: Tributo",
       '["after",0,"branches",0,"blocks"]',
       "Opção 2: ",

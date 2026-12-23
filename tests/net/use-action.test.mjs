@@ -988,6 +988,35 @@ describe("a card with a script", () => {
     expect(warnings[0]).toContain(TEXTS.Script.Problem.unknownType);
   });
 
+  it("says where a mistake is in the words of the editor, never by names of the code", async () => {
+    const text = TEXTS.Refusal.BrokenScript.replace("{name}", "slash");
+    const wrong = t.pool("target", "add", 5000, "threat");
+    const { Block, Slot } = TEXTS.Script;
+    const broken = {
+      [`${Slot.before.label}, block 1: ${Block.forEachTarget.label}, block 2: ${Block.addDice.label}`]: {
+        before: [forEach({ type: "addDice", amount: t.n(1) }, { type: "addDice", amount: t.n(5000) })],
+      },
+      // The case of an `if` and its test have a number too, but are no blocks.
+      [`${Slot.after.label}, block 2: ${Block.if.label}, block 1: ${Block.changePool.label}`]: {
+        after: [{ type: "stop" }, when(t.always, [wrong])],
+      },
+      [`${Slot.after.label}, block 1: ${Block.if.label})`]: {
+        after: [when({ type: "all", tests: [t.always, { type: "gone" }] }, [])],
+      },
+      [`${Slot.requirements.label}, block 1: ${TEXTS.ScriptEditor.Unknown}`]: { requirements: [{ type: "gone" }] },
+      [`(At: ${TEXTS.Item.Tab.script})`]: { sometime: [] },
+    };
+    for (const [place, slots] of Object.entries(broken)) {
+      const item = addScript(addStrike(hero, { cost: 1 }), slots);
+      warnings.length = 0;
+      await expectRefusal(ask("useAction", opening(strikeAt(item, foeToken))), text);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).toContain(place);
+      expect(warnings[0]).not.toMatch(/›|\bblocks\b|\bamount\b|undefined|object/);
+      hero.items.splice(hero.items.indexOf(item), 1);
+    }
+  });
+
   it("does nothing when what runs scripts cannot be loaded, and tries again the next time", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const slash = addScript(addStrike(hero, { cost: 1 }), { after: [pool("self", "add", 1, "edge")] });

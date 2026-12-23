@@ -5,7 +5,7 @@
     <button type="button" class="ap-bare script-tab" data-action="showTab" data-tab-id="examples" aria-pressed="{{#if isExamples}}true{{else}}false{{/if}}">{{localize "ANIMAPRIME.ScriptEditor.Tab.examples"}}</button>
   </div>
   <input type="search" class="script-input" data-change="search" value="{{query}}" placeholder="{{localize "ANIMAPRIME.ScriptEditor.Search"}}" aria-label="{{localize "ANIMAPRIME.ScriptEditor.Search"}}">
-  <p class="script-place">{{#unless canEdit}}{{localize "ANIMAPRIME.ScriptEditor.ReadOnly"}}{{else if isExamples}}{{localize "ANIMAPRIME.ScriptEditor.ExamplePlace"}}{{else}}{{localize "ANIMAPRIME.ScriptEditor.AddingTo" place=place}}{{/unless}}</p>
+  <p class="script-hint">{{#unless canEdit}}{{localize "ANIMAPRIME.ScriptEditor.ReadOnly"}}{{else if isExamples}}{{localize "ANIMAPRIME.ScriptEditor.ExamplePlace"}}{{else}}{{localize "ANIMAPRIME.ScriptEditor.AddingTo" place=place}}{{/unless}}</p>
   {{#each groups}}
   <section data-group="{{id}}">
     {{#if items}}<h3>{{#if ../isExamples}}{{localize "ANIMAPRIME.ScriptEditor.Tab.examples"}}{{else}}{{localize (concat "ANIMAPRIME.ScriptEditor.Group." id)}}{{/if}}</h3>{{/if}}
