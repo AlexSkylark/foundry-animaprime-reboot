@@ -12,8 +12,10 @@
 import { SYSTEM_ID, templatePath } from "../config/constants.mjs";
 import { emptyScript } from "../scripting/registry.mjs";
 import { validateScript } from "../scripting/validate.mjs";
+import { findWarnings } from "../scripting/warnings.mjs";
 import { isOff } from "./components.mjs";
 import { morph, tidy } from "./morph.mjs";
+import { watchPress } from "./press.mjs";
 import { ScriptDraft, isSame, placeAfter } from "./script-draft.mjs";
 import { loadExamples } from "./script-examples.mjs";
 import {
@@ -67,6 +69,8 @@ const TEMPLATES = Object.fromEntries(
 /** For `openWindow`: with these there is an editor. */
 export const prepare = () => foundry.applications.handlebars.loadTemplates(TEMPLATES);
 
+/** What of the draft says whether there is a step back or forth. */
+const STEPS = { undo: "canUndo", redo: "canRedo" };
 const WAYS = { ArrowUp: "up", ArrowDown: "down", ArrowRight: "in", ArrowLeft: "out" };
 
 /**
@@ -89,10 +93,15 @@ export class ScriptEditor {
   /** Null until it is mounted. */
   #root = null;
   #drawing = Promise.resolve();
+  /** See press.mjs. */
+  #afterPress;
   /** What each part was last drawn from. */
   #drawn = new Map();
   /** The last drawing of the script, which is much and seldom changes. */
   #scriptView = { of: null };
+
+  /** Where the last press of "next problem" went. The focus was on that button by then. */
+  #visited = null;
 
   /** The chosen block, or the list that was asked to take the next one. @type {Path} */
   #at;
@@ -191,6 +200,7 @@ export class ScriptEditor {
     if (this.#root && host.contains(this.#root)) return;
     if (!this.#root) {
       this.#root = await this.#build("layout", {});
+      this.#afterPress = watchPress(this.#root);
       this.#listen();
     }
     host.replaceChildren(this.#root);
@@ -220,7 +230,12 @@ export class ScriptEditor {
 
   /** One after another, each as things are when it is its turn. Only what says something else is drawn. */
   #draw() {
-    if (this.#root) this.#drawing = this.#drawing.catch(() => {}).then(() => this.#drawNow());
+    const released = () => new Promise((go) => this.#afterPress(go));
+    if (this.#root)
+      this.#drawing = this.#drawing
+        .catch(() => {})
+        .then(released)
+        .then(() => this.#drawNow());
     return this.#drawing;
   }
 
@@ -243,6 +258,10 @@ export class ScriptEditor {
       }
       this.#drawn.set(name, view);
     }
+    // Typed and undone before it was drawn: the drawing is the same as the last one, but the field is not.
+    for (const field of this.#all(".script-rows :is(input, textarea)"))
+      if (field.value !== field.defaultValue && field !== root.ownerDocument.activeElement)
+        field.value = field.defaultValue;
     this.#mark();
     // What had it is gone: without this the keyboard would start again from the top of the page.
     if (hadFocus && !hasFocus()) this.#focus(this.#at);
@@ -251,9 +270,15 @@ export class ScriptEditor {
   #describe() {
     const { script } = this;
     const about = { script, card: this.#card, canEdit: this.#canEdit };
-    if (this.#scriptView.of !== script)
-      this.#scriptView = { of: script, view: scriptView(about, say), count: this.problems.length };
-    const { view, count } = this.#scriptView;
+    if (this.#scriptView.of !== script) {
+      const wrong = this.problems.length;
+      const count = wrong || findWarnings(script, this.#card).length;
+      const kind = wrong ? "Problem" : "Warning";
+      const told = { isFaulty: wrong > 0, told: word(count ? `${kind}s` : "NoProblem", { count }) };
+      const next = count ? word(`Next${kind}`) : "";
+      this.#scriptView = { of: script, view: scriptView(about, say), status: { ...told, next } };
+    }
+    const { view, status } = this.#scriptView;
     const canEdit = this.#canEdit;
     return {
       notice: { isConflict: this.hasConflict },
@@ -263,7 +288,10 @@ export class ScriptEditor {
         { ...about, at: this.#at, about: this.#about, ways: this.#ways(), hasCopied: copied !== null },
         say,
       ),
-      status: { count, message: this.#message, canEdit, canUndo: this.#draft.canUndo, canRedo: this.#draft.canRedo },
+      status: {
+        ...{ ...status, message: this.#message, canEdit },
+        ...{ canUndo: this.#draft.canUndo, canRedo: this.#draft.canRedo },
+      },
     };
   }
 
@@ -449,6 +477,7 @@ export class ScriptEditor {
   };
 
   async #go(way) {
+    if (!this.#draft[STEPS[way]]) return;
     const { at } = this.#draft;
     this.#draft[way]();
     this.#message = word(way === "undo" ? "Undone" : "Redone");
@@ -463,13 +492,20 @@ export class ScriptEditor {
     return this.#draw();
   }
 
+  /** To the control that a problem or a warning is about, or else to the handle of its block. Both say the reason. */
   #nextProblem() {
-    const places = this.#all(".script-problems > li").map((line) => {
-      const holder = line.closest(".script-block, .script-slot") ?? this.#part("script");
-      return holder.querySelector("[aria-invalid]") ?? holder.querySelector(".script-grip, .script-add");
+    const controls = this.#all("[aria-description]:not(:disabled)");
+    const found = this.#all(".script-problems > li").map((line) => {
+      const holder = line.closest(".script-block, .script-slot") ?? this.#root;
+      return (
+        controls.find(({ dataset }) => dataset.path === line.dataset.at) ??
+        holder.querySelector(":scope > .script-grip, :scope > .script-list > .script-add") ??
+        this.#all(".script-grip, .script-add")[0]
+      );
     });
-    const { activeElement } = this.#root.ownerDocument;
-    places[(places.indexOf(activeElement) + 1) % places.length]?.focus();
+    const places = [...new Set(found)];
+    this.#visited = places[(places.indexOf(this.#visited) + 1) % places.length];
+    this.#visited?.focus();
   }
 
   /* -------------------------------------------- */
@@ -510,7 +546,8 @@ export class ScriptEditor {
 
   #act(target) {
     const { action, path, ...data } = target.dataset;
-    if (isOff(target)) return;
+    // What was typed as this was pressed may have made something to undo, and is not drawn yet.
+    if (isOff(target) && !(action in STEPS)) return;
     if (path) data.path = JSON.parse(path);
     this.#actions[action]?.(data);
   }

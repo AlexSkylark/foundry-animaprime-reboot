@@ -162,9 +162,12 @@ describe("what the page never tells a player", () => {
   const SECRET = {
     ...{ health: { value: 1711, max: 1733 }, defense: 1747, effectiveDefense: 1759, powerScale: 1777 },
     ...{ strikeDice: 1783, chargeDice: 1787, threatDice: 1789, reroll: 1801, edgeDice: 1811, guardDice: 1823 },
-    counter: { value: 1831, name: "Fury" },
+    ...{ counter: { value: 1831, name: "Fury" }, turns: 1867 },
   };
-  const burning = { statuses: new Set(["burning"]), flags: { "animaprime-reboot": { strength: 1847 } } };
+  const dazed = {
+    statuses: new Set(["dazed"]),
+    flags: { "animaprime-reboot": { strength: 1847, lasts: { rounds: 1871 } } },
+  };
   const cases = ["en", "pt-BR"].flatMap((language) =>
     [...FIGHTERS, "goal"].flatMap((type) =>
       ["hostile", "undecided"].flatMap((side) =>
@@ -179,7 +182,7 @@ describe("what the page never tells a player", () => {
     const of = { type, level: LEVEL[reader], disposition: -1, tokens: isSplit ? "split" : "linked" };
     const system =
       type === "goal" ? { difficulty: 1709, progressDice: 427, completions: 1861, repeatable: true } : SECRET;
-    const actor = makeActor({ ...of, system, items: makeItems(), appliedEffects: [burning], name: "Secret name" });
+    const actor = makeActor({ ...of, system, items: makeItems(), appliedEffects: [dazed], name: "Secret name" });
     const Sheet = viewOf(actor) === "brief" ? BriefSheet : SHEETS[type];
     const sheet = new Sheet({ document: actor });
     const context = await sheet._prepareContext({});
@@ -188,8 +191,11 @@ describe("what the page never tells a player", () => {
       expect(page.match(/\d+/g)).toEqual(["24", "24"]);
       expect(page).toContain("24%");
     } else {
-      expect(page.replace(/"icon":"[^"]*"/g, "")).not.toMatch(/\d/);
+      // How long a condition lasts they may know, how strong it is not (rules-spec Q67, Q46).
+      expect(new Set(page.replace(/"icon":"[^"]*"/g, "").match(/\d+/g))).toEqual(new Set(["1871"]));
       expect(page).toContain("Fury");
+      // Its name without a number would tell that there is more than one.
+      expect(page).not.toContain(globalThis.game.i18n.localize("ANIMAPRIME.Component.Chip.turns"));
     }
     // The token's name is what they know it by.
     expect(page).toContain("Masked");
@@ -200,9 +206,9 @@ describe("what the page never tells a player", () => {
   });
 
   it.each(FIGHTERS)("the numbers of a friendly one it does: %s", async (type) => {
-    const actor = makeActor({ type, level: LEVEL.limited, system: SECRET, appliedEffects: [burning] });
+    const actor = makeActor({ type, level: LEVEL.limited, system: SECRET, appliedEffects: [dazed] });
     const page = JSON.stringify(await new BriefSheet({ document: actor })._prepareContext({}));
-    for (const number of [1711, 1733, 1759, 1789, 1777, 1847]) expect(page).toContain(String(number));
+    for (const number of [1711, 1733, 1759, 1789, 1777, 1847, 1867, 1871]) expect(page).toContain(String(number));
     // What it holds for its own actions is for whoever plays it.
     for (const number of [1783, 1787, 1801]) expect(page).not.toContain(String(number));
   });
@@ -363,7 +369,8 @@ describe("one change draws only its part", () => {
     const by = (of, values) => change(BriefSheet, of, system(values));
     expect(await by(friend, { threatDice: 2 })).toEqual(["threat"]);
     expect(await by(friend, { health: { value: 2, max: 3 } })).toEqual(["health"]);
-    expect(await by(enemy, { strikeDice: 9, chargeDice: 3, defense: 5 })).toEqual([]);
+    expect(await by(enemy, { strikeDice: 9, chargeDice: 3, defense: 5, turns: 2 })).toEqual([]);
+    expect(await by(friend, { turns: 2 })).toEqual(["chips"]);
   });
 
   it("of a goal", async () => {

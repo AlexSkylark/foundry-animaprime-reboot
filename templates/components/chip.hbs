@@ -3,5 +3,6 @@
   {{#if icon}}<img class="ap-chip__icon" src="{{icon}}" alt="" width="14" height="14">{{/if}}
   <span>{{name}}</span>
   {{#if value}}<b class="ap-chip__value">{{value}}</b>{{/if}}
+  {{#with time}}<span class="ap-chip__time" data-tooltip-text="{{label}}"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i><span aria-hidden="true">{{count}}</span><span class="ap-sr">{{label}}</span></span>{{/with}}
   {{#if more}}{{> ap-step more}}{{/if}}
 </span>

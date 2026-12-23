@@ -258,7 +258,12 @@ async function open(viewed = fight, user = PLAYER) {
   await tracker.render();
   return tracker;
 }
-const rows = (list) => page.querySelector(`[data-list="${list}"]`).children.map(({ html }) => JSON.parse(html));
+/** As they were drawn, with all that each says of where the unit stands as `states`. */
+const rows = (list) =>
+  page.querySelector(`[data-list="${list}"]`).children.map(({ html }) => {
+    const row = JSON.parse(html);
+    return { ...row, states: row.standing?.label.split(" · ") ?? [] };
+  });
 const names = (list) => rows(list).map(({ name, divider }) => name ?? divider);
 const press = (action, combatant) => {
   const row = { dataset: { combatantId: combatant?.id } };
@@ -301,7 +306,11 @@ describe("what a player's page gets", () => {
     const goal = addToken(addActor("Trap", "goal"), { hidden: true });
     const [one, two] = [addCombatant(fight, unseen), addCombatant(fight, covered, { hidden: true })];
     const ids = [one.id, two.id, goal.uuid, unseen.uuid];
-    const states = [{}, { acted: [hero.actor.uuid], side: "hostile" }, { acting: unseen.actor.uuid, side: "hostile" }];
+    const states = [
+      {},
+      { acted: [hero.actor.uuid], side: "hostile" },
+      { acted: [unseen.actor.uuid], acting: unseen.actor.uuid, side: "hostile" },
+    ];
     const check = () => {
       expect(pageText).not.toMatch(/Lurker|Shade|Trap/);
       for (const id of ids) expect(pageText).not.toContain(`"${id}"`);
@@ -357,7 +366,9 @@ describe("what a player's page gets", () => {
     addToken(gate);
     await open();
     expect(names("goals")).toEqual(["Gate"]);
-    expect(rows("goals")[0]).toMatchObject({ countdown: "Rounds left: 2", progress: "Progress: 25%" });
+    expect(rows("goals")[0]).toMatchObject({
+      ...{ countdown: { label: "Rounds left: 2" }, progress: { label: "Progress: 25%" } },
+    });
   });
 
   it("knows a goal by its token on any scene of the fight, and by none on another", async () => {
@@ -421,13 +432,108 @@ describe("the rows", () => {
     addCombatant(fight, out);
     await open();
     const words = Object.fromEntries(rows("friendly").map(({ name, states }) => [name, states]));
-    expect(words).toMatchObject({ Hero: [], Fallen: ["knocked out"], Late: ["takes no part"] });
+    expect(words).toMatchObject({ Hero: ["Scale +88"], Fallen: ["knocked out"], Late: ["takes no part"] });
     expect(words.Newcomer).toEqual(["acts from the next round on"]);
     expect(rows("friendly")[0].take).not.toBeNull();
     begin(fight, { acted: [hero.actor.uuid], acting: null, side: "hostile" });
     await open();
     expect(rows("friendly")[0].states).toEqual(["has acted"]);
     expect(rows("hostile")[0].states).toEqual(["may act"]);
+  });
+
+  it("tell of who has more than one turn", async () => {
+    const id = hero.actor.uuid;
+    hero.actor._source.system.turns = 2;
+    begin(fight, { acted: [id], acting: id });
+    await open();
+    expect(rows("friendly")[0].states).toEqual(["acting", "turns after this one: 1"]);
+    begin(fight, { acting: null, side: "hostile" });
+    await open();
+    expect(rows("friendly")[0]).toMatchObject({ states: ["acts again this round"], hasActed: false, take: null });
+    begin(fight, { acted: [id, foe.actor.uuid], side: "friendly" });
+    await open();
+    expect(rows("friendly")[0]).toMatchObject({ states: ["Scale +88"], hasActed: false });
+    expect(rows("friendly")[0].take).not.toBeNull();
+    begin(fight, { acted: [id, foe.actor.uuid, id], side: "hostile", extra: [], lost: [id] });
+    await open();
+    expect(rows("friendly")[0]).toMatchObject({ states: ["has acted", "turns it will lose: 1"], hasActed: true });
+  });
+
+  it("tell of turns and actions that a card gave, of an enemy too", async () => {
+    const id = foe.actor.uuid;
+    begin(fight, { acted: [id], acting: id, side: "hostile", extra: [id], more: [id] });
+    await open();
+    expect(rows("hostile")[0].states).toEqual(["acting", "extra turns: 1", "extra actions this turn: 1"]);
+    // It stays in the record of the round, and is over with the turn.
+    begin(fight, { acted: [id, id], acting: id });
+    await open();
+    expect(rows("hostile")[0].states).toEqual(["acting"]);
+  });
+
+  it("do not tell a player that an enemy has more turns by itself", async () => {
+    const id = foe.actor.uuid;
+    const pageOf = async (turns) => {
+      foe.actor.system.turns = turns;
+      const pages = [];
+      for (const turn of [
+        { acted: [] },
+        { acted: [id], acting: id },
+        { acted: [id], acting: null, side: "friendly" },
+      ]) {
+        begin(fight, { acting: null, ...turn });
+        await open();
+        pages.push(pageText);
+      }
+      return pages;
+    };
+    expect(await pageOf(3)).toEqual(await pageOf(1));
+  });
+
+  it("say how long a condition still lasts, and whether the turn in progress counts", async () => {
+    const id = hero.actor.uuid;
+    begin(fight, { acted: [id], acting: id });
+    const { mark } = fight.turnOf();
+    const lasting = (status, lasts) => ({
+      statuses: new Set([status]),
+      flags: { "animaprime-reboot": { lasts } },
+    });
+    hero.actor.appliedEffects = [
+      lasting("dazed", { turns: 1, last: mark }),
+      lasting("hexed", { turns: 1, last: "an earlier one" }),
+      lasting("marked", { rounds: 2 }),
+    ];
+    await open();
+    expect(rows("friendly")[0].conditions.map(({ name }) => name)).toEqual([
+      "Dazed. Turns of its own left after this one: 1",
+      "Hexed. Turns of its own left: 1",
+      "Marked. Rounds left, this one included: 2",
+    ]);
+  });
+
+  it("do not say that a unit takes no part before the GM's client could let it in", async () => {
+    vi.useFakeTimers();
+    try {
+      begin(fight);
+      await open();
+      const late = addCombatant(fight, addToken(addActor("Late", "ally", { disposition: 1 })));
+      run("createCombatant", late);
+      await tracker.render();
+      expect(rows("friendly").at(-1)).toMatchObject({ name: "Late", states: [] });
+      fight.system.members.push(late.actor.uuid);
+      fight.system.turn.joined = [late.actor.uuid];
+      await tracker.render();
+      expect(rows("friendly").at(-1).states).toEqual(["acts from the next round on"]);
+
+      const refused = addCombatant(fight, addToken(addActor("Refused", "ally", { disposition: 1 })));
+      run("createCombatant", refused);
+      await tracker.render();
+      expect(rows("friendly").at(-1).states).toEqual([]);
+      await vi.advanceTimersByTimeAsync(3_000);
+      await tracker.render();
+      expect(rows("friendly").at(-1)).toMatchObject({ name: "Refused", states: ["takes no part"] });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("are there without a fight, and without one that has begun", async () => {
@@ -474,7 +580,7 @@ describe("drawing again", () => {
     expect(look()).toEqual({ drawn: ["Third"], moves: 1 });
     third.disposition = 1;
     await tracker.render();
-    expect(names("friendly")).toEqual(["Hero", "after the players", "Third"]);
+    expect(names("friendly")).toEqual(["Hero", "Allies", "Third"]);
     expect(names("hostile")).toEqual(["Foe"]);
     look();
     fight.combatants.splice(fight.combatants.indexOf(combatant), 1);
@@ -483,7 +589,7 @@ describe("drawing again", () => {
     expect(look()).toEqual({ drawn: [], moves: 0 });
     fight.combatants.push(combatant);
     await tracker.render();
-    expect(names("friendly")).toEqual(["Hero", "after the players", "Third"]);
+    expect(names("friendly")).toEqual(["Hero", "Allies", "Third"]);
   });
 
   it("follows what Foundry does not tell its tracker, once for many changes, and not a token that walks", async () => {
@@ -491,8 +597,13 @@ describe("drawing again", () => {
     const render = vi.spyOn(tracker, "render").mockResolvedValue(tracker);
     run("updateToken", foe, { x: 100, y: 200 });
     run("updateActor", hero.actor, {});
+    run("updateScene", {}, { name: "New" });
     await Promise.resolve();
     expect(render).not.toHaveBeenCalled();
+    run("updateScene", {}, { flags: { "animaprime-reboot": { approved: {} } } });
+    await Promise.resolve();
+    expect(render).toHaveBeenCalledOnce();
+    render.mockClear();
     run("updateToken", foe, { hidden: true });
     run("updateToken", hero, { name: "New" });
     run("updateActor", addActor("Gate", "goal"), {});
@@ -642,6 +753,23 @@ describe("the stand-in", () => {
     expect(fight.activate).not.toHaveBeenCalled();
     await vi.waitFor(() => expect(globalThis.ui.combat).toBeInstanceOf(AnimaPrimeCombatTracker));
     expect(globalThis.ui.combat.viewed).toBeNull();
+  });
+
+  it("tries again at a click on its tab, also when that is open, and tells a failure once", async () => {
+    openWindow.mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValue(module);
+    const button = new EventTarget();
+    const first = standIn();
+    globalThis.ui.sidebar = { element: { querySelector: () => button } };
+    await Promise.all([first.render({ force: true }), first.render({})]);
+    expect(openWindow).toHaveBeenCalledOnce();
+    button.dispatchEvent(new Event("click"));
+    // Foundry tells of it as well, when another tab was open.
+    first._onActivate();
+    await vi.waitFor(() => expect(openWindow).toHaveBeenCalledTimes(2));
+    await first.render({});
+    expect(globalThis.ui.combat).toBeInstanceOf(AnimaPrimeCombatTracker);
+    const { length } = openWindow.mock.calls;
+    expect(length).toBe(3);
   });
 
   it("stays when the file cannot be loaded, and tries again", async () => {

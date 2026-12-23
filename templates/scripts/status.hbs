@@ -1,6 +1,6 @@
 <div>
-  <p role="status"{{#if count}} data-faulty{{/if}}>{{message}} {{#if count}}{{localize "ANIMAPRIME.ScriptEditor.Problems" count=count}}{{else}}{{localize "ANIMAPRIME.ScriptEditor.NoProblem"}}{{/if}}</p>
-  <span class="script-spacer">{{#if count}}<button type="button" class="ap-bare script-link" data-action="nextProblem">{{localize "ANIMAPRIME.ScriptEditor.NextProblem"}}</button>{{/if}}</span>
+  <p role="status"{{#if isFaulty}} data-faulty{{/if}}>{{message}} {{told}}</p>
+  <span class="script-spacer">{{#if next}}<button type="button" class="ap-bare script-link" data-action="nextProblem">{{next}}</button>{{/if}}</span>
   {{#if canEdit}}
   <button type="button" class="ap-bare script-button" data-action="undo"{{#unless canUndo}} aria-disabled="true"{{/unless}}>{{localize "ANIMAPRIME.ScriptEditor.Do.undo"}}</button>
   <button type="button" class="ap-bare script-button" data-action="redo"{{#unless canRedo}} aria-disabled="true"{{/unless}}>{{localize "ANIMAPRIME.ScriptEditor.Do.redo"}}</button>

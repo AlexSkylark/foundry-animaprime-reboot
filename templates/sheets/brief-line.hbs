@@ -1,7 +1,6 @@
-<div class="small-sheet__line ap-readout" data-readout="{{id}}">
+<div class="small-sheet__line">
   <span class="small-sheet__label">{{label}}</span>
   {{#if sign}}{{> ap-sign sign=sign}}{{/if}}
-  {{#if word}}<b>{{word}}</b>{{/if}}
-  {{#if diamonds}}<span class="ap-readout__diamonds" aria-hidden="true">{{#each diamonds}}<i class="ap-diamond"{{#if this}} data-full{{/if}}></i>{{/each}}</span>{{/if}}
+  {{#if marks}}<b class="ap-sr">{{word}}</b>{{> ap-reading}}{{else if word}}<b>{{word}}</b>{{/if}}
   {{#if track}}{{> ap-wounds track}}{{/if}}
 </div>

@@ -1,5 +1,5 @@
-<li class="script-block" data-path="{{path}}" data-group="{{group}}" data-about="{{about}}"{{#if problems}} data-faulty{{/if}}>
-  <span role="button" tabindex="0" class="script-grip" draggable="{{canEdit}}" data-action="choose" data-path="{{path}}" data-keyboard-focus aria-label="{{grip}}"></span>
+<li class="script-block" data-path="{{path}}" data-group="{{group}}" data-about="{{about}}"{{#if isFaulty}} data-faulty{{/if}}>
+  <span role="button" tabindex="0" class="script-grip" draggable="{{canEdit}}" data-action="choose" data-path="{{path}}" data-keyboard-focus aria-label="{{grip}}"{{#if said}} aria-description="{{said}}"{{/if}}></span>
   <div class="script-rows" role="group" aria-label="{{label}}">
     {{#each rows}}
     {{#if parts}}<div class="script-row">{{> ap-script-parts}}</div>

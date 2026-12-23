@@ -45,7 +45,7 @@ The script and exact steps are in `work/packages/WP-016-combat-documents.md`.
 | --- | --- | --- | --- |
 | C1 | `wp016.rounds()` as GM, with `wp016.watch()` on every page | The rows of the package's table; `wp016.watched` ends the same on every page | WP-016 |
 | C2 | The same with a second GM connected, and once more after the active GM left | One card, one start of turn, one countdown for each; the numbers as in C1 | WP-016 |
-| C3 | Tracker as a player: "Take turn", end and cancel one's own turn; another's; the first of a round | The button stands only at units that may go and are one's own; refusals with a text, nothing written | WP-016, 036 |
+| C3 | Tracker as a player: "Take", end and cancel one's own turn; another's; the first of a round | The button stands only at units that may go and are one's own; refusals with a text, nothing written | WP-016, 036 |
 | C4 | A card outside a fight and out of turn, a reaction in and out of a turn, a limited card once too often, in both languages | Refused before the dialog, with the reason; charge and uses as before | WP-016, 039 |
 | C5 | A hidden adversity takes its turn with _doomed_; look at tracker and chat as a player | Neither its name nor a card; the GM has both. A refusal does not name it | WP-016, 036 |
 | C6 | Reload a player's and the GM's page in a running turn; ask for the last step again under its old id | The turn, the order and the uses are as before; the repeat changes nothing | WP-016 |
@@ -54,9 +54,17 @@ The script and exact steps are in `work/packages/WP-016-combat-documents.md`.
 | C9 | End the fight with Foundry's button | It asks; then pools 0, conditions gone, an effect without a duration stays, the fight is gone, in one request | WP-016 |
 | C10 | A unit with all wounds: its own cards, cards aimed at it, one with `raisesFallen`, a roll that waits while it falls, in both languages | Refused before the dialog, with the reason; the one card goes through; the roll says that the unit took nothing more | WP-016, 022 |
 | C11 | A player takes the own unit out of the fight (`wp016.leave()`) and uses cards; then a GM does | For the player nothing changes: out of turn is refused, limits count. After the GM the unit is out: no card at all | WP-016 |
-| C12 | A player unlinks the own token in a running fight (`actorLink: false`), takes its combatant out and adds it again, links it again; the same with another actor of theirs. Then the GM takes it out and adds it | No second turn, no card, no "Take turn", with the reason; the GM reads who takes no part. Linked again it is who it was. Whom the GM adds acts from the next round on | WP-016 |
+| C12 | A player unlinks the own token in a running fight (`actorLink: false`), takes its combatant out and adds it again, links it again; the same with another actor of theirs. Then the GM takes it out and adds it | No second turn, no card, no "Take", with the reason; the GM reads who takes no part. Linked again it is who it was. Whom the GM adds acts from the next round on | WP-016 |
 | C13 | A player adds the own unit to a second running fight and takes it out | Nothing changes in the first fight, where it can go on using cards. The GM reads that it takes no part in the second | WP-016 |
 | C14 | A player adds an own unit to a running fight, in the middle of a round; in both languages | Without a GM's doing it takes part: it can be aimed at, but takes no turn and uses no card, reactions included, with the reason. From the next round on it is like the others. A unit new to the fight has the dice of a beginning at once; taken out and added again, by a player or a GM, it gets none. Of two tokens of one actor, one of them unlinked, only the first joins, in either order, and the GM reads so; a GM can add the second | WP-016 |
+| C15 | GM: an adversity and a character at 2 turns each round; play a round, with the page of a player open | The character: "2 left", in its first turn "then: 1", then "acts again", and "has acted" only after the second; in full in the tooltip. The GM reads the same of the adversity. The player reads of it "has acted" after the first turn, and "may act" when it may go again | WP-036c, 036d |
+| C16 | A card that gives a turn, one that takes the next, one that gives one more action; at a friend and at a visible enemy, then at a hidden one | "turns +1", "turns −1", "actions +1" on both pages, in full in the tooltip, gone when used up; nothing of the hidden one on the player's | WP-036c, 036d |
+| C17 | Fight with units of one turn each | Nothing of turns but "may act", "acting" and "has acted" | WP-036c |
+| C18 | Add a unit to a running fight, as GM and as a player; again one that is not let in (C12) | Never "takes no part" before "acts from the next round on"; the one that is not let in reads "takes no part" after 3 seconds | WP-036c |
+| C19 | Take `windows/combat-tracker.mjs` away, reload with the combat tab open, put it back, click the tab. Again with another tab open | One message each time it fails; the tracker appears at the click | WP-036c |
+| C20 | C15 and C16 in Portuguese, with long names, four conditions, scale, 7 wounds and threat of two digits; as GM and as a player; popped out too | Every unit is two lines high and no button is cut; what is shortened ends in an ellipsis and is whole in the tooltip | WP-036c, 036d |
+| C21 | A fight with characters, allies and adversities; one with allies alone against adversities; both languages | "Principal", "Aliados", "Adversários", no empty heading and nowhere a blue or red team; the tooltip of "Aliados" says when they act | WP-036d |
+| C22 | An enemy with defense 10 and 0, 2, 6, 8, 11 and 12 threat dice, looked at by the GM and by a player, in the tracker and in the reduced window | Six bands, each with its word, marks and colour, the last in a red box; for the player no number, in the page's source either; for the GM the marks beside the number | WP-036d |
 
 ## D. Conditions (WP-016, 019)
 
@@ -81,10 +89,18 @@ The character sheet (WP-032). Later sheets repeat these steps. Details in `work/
 | E9 ✔ | Watch the page while one pool, a wound, a condition, experience and the prototype token change | One part each; nothing for the last two | WP-032 |
 | E10 ✔ | 720 × 560, 1024 × 736 and 1560 wide, both languages, locked and editing | No text leaves its box, nothing scrolls sideways | WP-032 |
 | E11 | The production build: open the sheet, use a card, pop out | As the development build | WP-051 |
+| E12 | GM: edit each of the four kinds of unit, change "Turns each round" with − and +, also by keyboard; stop editing | Not below 1. Outside editing only there when it is not 1. On a player's open sheet it is without buttons | WP-036c |
+| E13 | Give conditions for rounds and for turns of the bearer, in its own turn and outside it; end turns and rounds; look at the sheet, the reduced window, the GM's list and the tracker | An hourglass with the number, in words in the tooltip; the number goes down as the time does; in the turn in which it was given it says "after this one" | WP-036c |
+| E14 | The cost of a card of an adversity, with 1 and with 2 turns each round | With 2 it counts as the category below | WP-036c |
 
 ## F. Information asymmetry (WP-033, 034, 036, 038)
 
 As a player, for hostile units and goals: only coarse readouts are visible; search the page DOM for the exact threat / health / progress numbers and confirm they are absent (`document.body.innerHTML.includes(...)`), on sheets, tracker, chat cards and tooltips.
+
+| # | Step | Expect | Run by |
+| --- | --- | --- | --- |
+| F1 | As a player, before and after its first turn, search the page for the turns of an enemy that has 2 each round, in the tracker and in the reduced window | Neither the number nor the words "Turns each round" | WP-036c |
+| F2 | As a player, an enemy with _shielded_ at strength 4 for 2 rounds, in the tracker and in the reduced window | How long it lasts is there (an hourglass and 2 on the chip, in words in the tooltips); its strength is nowhere (Q46, Q67) | WP-036d |
 
 ## G. Multi-client and authority (WP-013, 014, 016)
 
@@ -318,3 +334,9 @@ In the tab "Automação" of a card's window. GM and player in two browsers, Port
 | Q16 | A power with the example "Escolher entre dois efeitos": name a third option, put a block in it, save, use the card | Each option stands with its name and its blocks; the question shows the three names, and only the chosen one is done | WP-042, 027, 037 |
 | Q17 | Put "Rolar dados" before the choice; then move the choice up. Then set the card off by "A unidade é atacada" | Marked with the reason, and fine again; with the event, the choice is marked and not offered at the left | WP-042, 027 |
 | Q18 | In both themes of Foundry: ticks in a card's window, the foot in the window of a trait, "Pode ser concluído mais de uma vez" on a goal's sheet | An empty tick is a white box; "Cancelar" and "Salvar" stand on one line at the right; the diamond is hollow, and filled when ticked | WP-042 |
+| Q19 | A power with "Dar ou tirar turnos e ações": you, 1 "a mais nesta rodada"; watch the tab "Custo"; then "a perder" for the target, then "ação a mais no turno em andamento". Save and use each in a fight | The cost follows each change before saving (3 for the first and the last on a power); the sentence at the right says the same; the turns change as told | WP-042d, 027 |
+| Q20 | "Escolher um número", "no máximo" the defense of the target; then "Ir ao próximo aviso"; save; the same with a screen reader | "Aviso:" with the reason, a broken line, no red; the button goes to that control, whose reason is spoken; it is saved without a question and the card can be used | WP-042d |
+| Q21 | Two options without a name, then "Ir ao próximo problema" several times, by mouse and by keyboard | From one name to the other and round again, with the reason spoken | WP-042d |
+| Q22 | Type in the name of a card, click an empty spot of the window, Esc, "Continuar editando". Again with the tab "Automação" open | Only the question, no main menu; the window stays with what was typed. With the cursor in a field Esc does nothing: that is Foundry's | WP-042d |
+| Q23 | Tab "Custo": type a number and click a tick at once; type and click a link, a list and "Somar algo à mão" at once. Tab "Automação": type a wrong number and click "Desfazer" at once; name an option and click "+ Outra opção" at once | Every first click counts | WP-042d |
+| Q24 | "Usar custo" with the keyboard, then Tab. Then pop the window out, type something and close it with its ×, "Continuar editando" | The focus is on the tab "Custo"; the question stands in the popped-out window | WP-042d |

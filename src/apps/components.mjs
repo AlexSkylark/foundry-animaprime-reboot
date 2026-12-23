@@ -26,7 +26,7 @@ import { healthReadout, threatReadout } from "../rules/readouts.mjs";
 
 const KEY = "ANIMAPRIME.Component.";
 const PARTIALS =
-  "button card chat-frame chat-section chip choice die pool portrait readouts sign step tabs wounds".split(" ");
+  "button card chat-frame chat-section chip choice die pool portrait reading readouts sign step tabs wounds".split(" ");
 
 /** Partial name to file. The partials name each other this way. */
 export const COMPONENTS = Object.fromEntries(PARTIALS.map((n) => [`ap-${n}`, templatePath(`components/${n}.hbs`)]));
@@ -103,12 +103,13 @@ export function poolCounter({ pool, value, max = null, canEdit }, say) {
  * @param {number} input.max     That the unit can take.
  * @param {number|null} [input.defense]  With conditions counted. None, no diamond.
  * @param {boolean} [input.canEdit]
+ * @param {number} [input.most]  So many circles have room.
  * @param {Say} say
  */
-export function woundTrack({ wounds, max, defense = null, canEdit }, say) {
+export function woundTrack({ wounds, max, defense = null, canEdit, most = 9 }, say) {
   const isDefeated = healthReadout(wounds, max) === null;
-  const isMany = max > 9;
-  // From 10 wounds: one circle, red when there are any, and the numbers. Who may change them heals with it, and gets an empty
+  const isMany = max > most;
+  // With more wounds: one circle, red when there are any, and the numbers. Who may change them heals with it, and gets an empty
   // one to take another.
   const length = isMany ? (canEdit ? 2 : 1) : max;
   const circles = Array.from({ length }, (_, i) => {
@@ -135,39 +136,47 @@ export function woundTrack({ wounds, max, defense = null, canEdit }, say) {
 }
 
 /**
- * What players see of an enemy instead of its numbers: words and diamonds, none of the four numbers.
+ * What players see of an enemy instead of its numbers: words and marks, none of the four numbers. `band` is the key of the
+ * word, and gives the colour.
  * @param {{ threat: number, defense: number, wounds: number, maxWounds: number }} numbers
  * @param {Say} say
- * @returns {{ lines: { id: "health"|"threat", label: string, word: string, diamonds: boolean[] }[] }}
+ * @returns {{ lines: { id: "health"|"threat", isHealth: boolean, label: string, word: string, band: string, marks: boolean[] }[] }}
  */
 export function readouts({ threat, defense, wounds, maxWounds }, say) {
   const health = healthReadout(wounds, maxWounds);
   const exposure = threatReadout(threat, defense);
-  const line = (id, word, level, length) => ({
-    id,
-    label: say(`${KEY}Readout.${id}`),
-    word,
-    diamonds: Array.from({ length }, (_, i) => i < level),
+  const line = (id, word, { key, level }, length) => ({
+    ...{ id, isHealth: id === "health", label: say(`${KEY}Readout.${id}`), word, band: key },
+    marks: Array.from({ length }, (_, i) => i < level),
   });
   return {
     lines: [
-      line("health", say(KEY + (health ? `Health.${health.key}` : "Defeated")), health?.level ?? 4, 4),
-      line("threat", say(`${KEY}Threat.${exposure.key}`), exposure.level, 5),
+      line(
+        "health",
+        say(KEY + (health ? `Health.${health.key}` : "Defeated")),
+        health ?? { key: "critical", level: 4 },
+        4,
+      ),
+      line("threat", say(`${KEY}Threat.${exposure.key}`), exposure, 5),
     ],
   };
 }
 
 const HELPFUL = ["supported", "shielded", "quickened", "empowered"];
 
+/** How long a condition still lasts, in words. @param {import("./lasting.mjs").Time} time  @param {Say} say */
+export const timeText = ({ kind, count }, say) => say(`${KEY}Lasts.${kind}`, { count });
+
 /**
  * @param {object} input
  * @param {string} input.id  Of the condition.
  * @param {true|number|null} [input.strength]  Shown only when it is not the rules' own, and never to a hostile reader.
  * @param {string} input.icon  Path.
+ * @param {import("./lasting.mjs").Time|null} [input.time]  How long it still lasts, for everybody (rules-spec Q67).
  * @param {boolean} [input.isHostileToReader]  The unit is an enemy of who looks.
  * @param {Say} say
  */
-export function conditionChip({ id, strength = null, icon, isHostileToReader }, say) {
+export function conditionChip({ id, strength = null, icon, time = null, isHostileToReader }, say) {
   const value = conditionStrength(id, strength ?? true);
   const isShown = !isHostileToReader && value !== conditionStrength(id, true);
   return {
@@ -176,13 +185,14 @@ export function conditionChip({ id, strength = null, icon, isHostileToReader }, 
     icon,
     isHelpful: HELPFUL.includes(id),
     value: isShown ? String(value) : "",
+    time: time ? { count: String(time.count), label: timeText(time, say) } : null,
   };
 }
 
 /**
- * Edge dice, guard dice, the GM's counter or an armed boost.
+ * Edge dice, guard dice, the GM's counter, an armed boost or the turns in a round.
  * @param {object} input
- * @param {"edge"|"guard"|"counter"|"boost"} input.kind
+ * @param {"edge"|"guard"|"counter"|"boost"|"turns"} input.kind
  * @param {number|null} [input.value]
  * @param {string} [input.name]  The counter's or the boost's own.
  * @param {boolean} [input.canEdit]

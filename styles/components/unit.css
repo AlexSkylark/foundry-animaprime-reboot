@@ -260,27 +260,78 @@
       flex-wrap: wrap;
       gap: var(--ap-space-1) var(--ap-space-4);
       margin: 0;
+    }
 
-      dd {
-        display: flex;
-        align-items: center;
-        gap: var(--ap-space-2);
+    /* The sign, what it says, and marks that fill up. Word and marks tell the level, the colour comes on top. */
+    .ap-reading {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--ap-line-width-glyph);
+      font-weight: 600;
+      white-space: nowrap;
+
+      &[data-band="untouched"],
+      &[data-band="guarded"] {
+        --level: var(--ap-level-0);
+      }
+
+      &[data-band="grazed"],
+      &[data-band="cautious"] {
+        --level: var(--ap-level-1);
+      }
+
+      &[data-band="injured"],
+      &[data-band="exposed"] {
+        --level: var(--ap-level-2);
+      }
+
+      &[data-band="wounded"],
+      &[data-band="vulnerable"] {
+        --level: var(--ap-level-3);
+      }
+
+      &[data-band="critical"],
+      &[data-band="defenseless"] {
+        --level: var(--ap-level-4);
+      }
+
+      > i {
+        inline-size: var(--ap-box-sign);
+        --level: var(--ap-wound-line);
+      }
+
+      > .ap-sign {
+        --level: var(--ap-pool-threat);
+      }
+
+      > * {
+        color: color-mix(in srgb, var(--level, currentColor) var(--ap-level-part), currentColor);
+      }
+
+      /* The worst: a box of its colour. */
+      &[data-band="fatalOpening"] {
+        padding-inline: var(--ap-space-1);
+        background: var(--ap-level-5);
+
+        > * {
+          color: var(--ap-surface-base);
+        }
       }
     }
 
-    .ap-readout[data-readout="health"] {
-      --mark: var(--ap-mark-wound);
-      --mark-fill: var(--ap-wound);
-    }
-
-    .ap-readout[data-readout="threat"] {
-      --mark: var(--ap-mark-threat);
-    }
-
-    /* 9 px every 13. */
-    .ap-readout__diamonds {
+    .ap-reading__marks {
       display: inline-flex;
-      gap: var(--ap-space-1);
+      gap: var(--ap-line-width);
+
+      > i {
+        inline-size: var(--ap-space-1);
+        block-size: var(--ap-space-gap);
+        border: var(--ap-line-width) solid;
+
+        &[data-full] {
+          background: currentColor;
+        }
+      }
     }
   }
 }

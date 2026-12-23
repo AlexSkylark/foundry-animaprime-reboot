@@ -6,13 +6,14 @@
  * Rows are no parts of Foundry's, which are fixed: they are drawn one by one here, and a row that stays the same is not
  * touched.
  */
-import { assetPath, templatePath } from "../config/constants.mjs";
+import { assetPath, SYSTEM_ID, templatePath } from "../config/constants.mjs";
 import { conditionsOf } from "../data/actor-models.mjs";
 import { goalTokensInFight, nameOf, turnUnits, unitOfCombatant } from "../documents/units.mjs";
 import { CONDITIONS } from "../rules/conditions.mjs";
-import { cancelTurn } from "../rules/turn-order.mjs";
+import { actionsAllowed, cancelTurn, turnsOf } from "../rules/turn-order.mjs";
 import { loadComponents } from "./components.mjs";
 import { DrawsChanges, selectorOf } from "./draw-changes.mjs";
+import { timesOf } from "./lasting.mjs";
 import { bandPart, footerPart, headerPart, lists, nowPart } from "./tracker-parts.mjs";
 
 const { CombatTracker } = foundry.applications.sidebar.tabs;
@@ -32,27 +33,36 @@ const withoutInitiative = (entries) => entries.filter(({ label }) => !INITIATIVE
 /* -------------------------------------------- */
 
 /**
+ * Combatants that somebody has just added. The GM's client lets their units into a running fight a moment later, and only
+ * then is it true that who is not on record takes no part.
+ */
+const arriving = new WeakSet();
+const ARRIVAL_MS = 3_000;
+
+/**
  * Where the units stand in the round. Nothing else in the tracker asks the record of the fight about a unit.
  * @param {Combat} fight
- * @returns {(id: string) => string[]}  For a unit, keys of `ANIMAPRIME.Tracker.State`.
+ * @returns {(id: string, combatants: Combatant[]) => { states: string[], turns: import("./tracker-parts.mjs").Turns|null }}  For a unit, keys of
+ *   `ANIMAPRIME.Tracker.State`, and its turns if it has any.
  */
 function standingsIn(fight) {
   const { hasBegun, turn } = fight.system;
   const known = new Map(turnUnits(fight).map((unit) => [unit.id, unit]));
   const acting = fight.actingUnit?.id;
   const free = new Set(fight.unitsToGo);
-  return (id) => {
+  return (id, combatants) => {
     const unit = known.get(id);
-    if (!unit) return ["out"];
-    const states = [unit.hidden && "hidden", unit.defeated && "fallen"];
-    if (hasBegun) {
-      if (id === acting) states.push("acting");
-      else if (turn.acted.includes(id)) states.push("acted");
-      // Rules-spec Q51.
-      else if (turn.joined.includes(id)) states.push("joined");
-      else if (free.has(id)) states.push("free");
-    }
-    return states.filter(Boolean);
+    if (!unit) return { states: combatants.some((one) => arriving.has(one)) ? [] : ["out"], turns: null };
+    const states = [unit.hidden && "hidden", unit.defeated && "fallen"].filter(Boolean);
+    if (!hasBegun) return { states, turns: null };
+    const { taken, left, extra, lost } = turnsOf(turn, unit);
+    const isActing = id === acting;
+    if (isActing) states.push("acting");
+    else if (free.has(id)) states.push("free");
+    else if (taken) states.push(left ? "again" : "acted");
+    // Rules-spec Q51.
+    else if (turn.joined.includes(id)) states.push("joined");
+    return { states, turns: { left, extra, lost, more: isActing ? actionsAllowed(turn) - 1 : 0 } };
   };
 }
 
@@ -89,12 +99,13 @@ function unitsIn(fight) {
     if (role === "goal") continue;
     const { system, statuses } = actor;
     const stored = system._source;
-    const states = standingOf(id);
+    const { states, turns } = standingOf(id, combatants);
     const isHidden = combatants.every(({ hidden }) => hidden);
     if (game.user.isGM && !isHidden && !combatants.some(isShownToAll)) states.push("unseen");
     const conditions = conditionsOf(actor);
+    const times = timesOf(actor);
     entries.push({
-      ...{ id: combatant.id, name: nameOf({ token, actor }), side, states, isHidden },
+      ...{ id: combatant.id, name: nameOf({ token, actor }), side, states, turns, isHidden },
       // Foundry makes a picture of a token that is a video, see `_prepareContext`.
       img: combatant.img ?? combatant._thumb ?? CONST.DEFAULT_TOKEN,
       isAlly: role === "ally",
@@ -106,6 +117,7 @@ function unitsIn(fight) {
       conditions: CONDITIONS.filter((one) => one.id in conditions).map((one) => ({
         id: one.id,
         icon: assetPath(`icons/${one.icon}`),
+        time: times[one.id] ?? null,
       })),
     });
   }
@@ -147,7 +159,16 @@ function watch(redraw) {
   };
   const fields = ["name", "disposition", "hidden", "texture", "actorId", "actorLink"];
   Hooks.on("updateToken", (_token, changed) => fields.some((field) => field in changed) && redrawSoon());
+  // A GM has said that the turns of a token are right (src/documents/trust.mjs).
+  Hooks.on("updateScene", (_scene, changed) => changed.flags?.[SYSTEM_ID] && redrawSoon());
   for (const event of ["createToken", "deleteToken", "deleteActor"]) Hooks.on(event, redrawSoon);
+  Hooks.on("createCombatant", (combatant) => {
+    arriving.add(combatant);
+    setTimeout(() => {
+      arriving.delete(combatant);
+      redrawSoon();
+    }, ARRIVAL_MS);
+  });
   // The goals, and who fights without a token.
   const isAlone = (actor) => actor && (actor.type === "goal" || !actor.getDependentTokens().length);
   Hooks.on("updateActor", (actor) => isAlone(actor) && redrawSoon());

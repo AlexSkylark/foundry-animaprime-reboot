@@ -119,7 +119,7 @@ The tests use a small fake of Foundry's tracker and page. They do not show that 
 | 5 | The hidden enemy's token is made visible, then hidden again | Its row comes and goes for the player |
 | 6 | The GM takes a turn with an enemy whose token is hidden | GM: "invisível no mapa". Player: waiting for the GM |
 | 7 | Add a unit to the running fight | "acts from the next round on", no button until the next round (needs `main`) |
-| 8 | All have acted | GM: next round and resume. Player: waiting for the GM |
+| 8 | The last unit that can act ends its turn. In another round, hide it or let it fall while its side is choosing (Q27) | The next round begins by itself. In the other case nobody can act: the GM has next round and resume, a player waits for the GM |
 | 9 | Wounds, threat, condition, name and side change | Only that row changes (watch the elements) |
 | 10 | Click, double click, hover on row and token, right click | Pan and select, sheet, both light up, menu without initiative |
 | 11 | Settings of the fight and of a combatant | Nothing about initiative |
