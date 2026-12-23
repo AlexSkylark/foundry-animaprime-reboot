@@ -57,6 +57,14 @@ export class AnimaPrimeCombat extends foundry.documents.Combat {
   }
 
   /**
+   * Whose turn it is in a state of this fight, and what tells that turn from all others. Null between turns.
+   * @param {{ round: number, turn: import("../rules/turn-order.mjs").TurnState }} [state]
+   */
+  turnOf({ round, turn: { acting } } = this.system) {
+    return acting && { unit: acting, mark: `${this.id} ${round} ${acting}` };
+  }
+
+  /**
    * What Foundry's `round` and `turn` must be for a state.
    * @param {{ round: number, turn: import("../rules/turn-order.mjs").TurnState }} state
    * @returns {{ round: number, turn: number|null }}

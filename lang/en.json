@@ -219,7 +219,8 @@
       "HasBegun": "The fight has already begun.",
       "OnlyGM": "Only a Gamemaster can do this now.",
       "Looming": "The goal {name} is looming. Rounds left: {count}.",
-      "Expired": "The looming goal {name} has expired."
+      "Expired": "The looming goal {name} has expired.",
+      "FiresAlone": "{name} fires by itself when its moment comes, so nobody uses it."
     },
     "Boost": {
       "OnlyOne": "{name} is armed already. A unit has one boost at a time: use it, or take it back first.",
@@ -329,7 +330,9 @@
       "ScriptLeftOut": "What {name} does after the roll was left out. The Gamemaster knows why.",
       "ScriptStopped": "The script of {name} was not run: {reason} (At: {path})",
       "ScriptSkipped": "The script of {name} had something for {unit} that does not apply to it, and left that out.",
-      "NotesCut": "{count} notes of a script were left out, because the card in the chat is full."
+      "NotesCut": "{count} notes of a script were left out, because the card in the chat is full.",
+      "ChainCut": "{name} was about to fire, but {count} cards had already set each other off, so the chain ends here.",
+      "TooLate": "{name} was cancelled: its fight is over, or its unit was knocked out."
     },
     "Card": {
       "NotByGM": "Not shown: only a GM can make a card.",
@@ -597,8 +600,10 @@
         },
         "changeCondition": {
           "label": "Change a condition",
-          "summary": "the {who}'s conditions: {change} {condition}{strength}",
-          "strength": " (strength: {strength})"
+          "summary": "the {who}'s conditions: {change} {condition}{strength}{lasts}{length}",
+          "strength": " (strength: {strength})",
+          "length": ": {length})",
+          "lasts": " (ends after {lasts}"
         },
         "note": {
           "label": "Show a note on the card",
@@ -666,6 +671,10 @@
         "pick": {
           "label": "Smaller or larger of two",
           "summary": "the {operator} of ({left}, {right})"
+        },
+        "eventWounds": {
+          "label": "Wounds just taken",
+          "summary": "wounds just taken"
         }
       },
       "Test": {
@@ -736,12 +745,15 @@
         "dice": "How many",
         "sides": "Sides",
         "face": "Face",
-        "readout": "Looks at least"
+        "readout": "Looks at least",
+        "length": "How many",
+        "lasts": "Ends by itself after"
       },
       "Who": {
         "self": "user",
         "target": "target",
-        "unit": "unit in question"
+        "unit": "unit in question",
+        "cause": "instigator"
       },
       "PoolChange": {
         "add": "gain",
@@ -810,14 +822,16 @@
         "wrongActionType": "This does not apply to this type of action.",
         "tooDeep": "Too many blocks inside one another.",
         "tooLarge": "The script is too large.",
-        "wrongUnit": "This can only be used inside \"For each unit\"."
+        "wrongUnit": "This can only be used inside \"For each unit\".",
+        "wrongTrigger": "What sets this card off has no such thing."
       },
       "Result": {
         "requirementNotMet": "The requirements of this action are not met.",
         "noTarget": "This action needs a target.",
         "tooManyRepeats": "This action's script repeats too many times, so it was not applied.",
         "tooManySteps": "This action's script takes too many steps, so it was not applied.",
-        "tooManyDice": "This action's script rolls too many dice, so it was not applied."
+        "tooManyDice": "This action's script rolls too many dice, so it was not applied.",
+        "noCause": "Nobody has set this card off."
       },
       "Phrase": {
         "nothing": "do nothing",
@@ -858,6 +872,10 @@
       "Pick": {
         "smaller": "smaller",
         "larger": "larger"
+      },
+      "Lasts": {
+        "rounds": "rounds, this one included",
+        "turns": "turns of its own, without the one it is in"
       }
     },
     "Component": {
@@ -979,6 +997,15 @@
       "Reactions": "Reactions",
       "Notes": "Notes",
       "LongTab": "Actions Shared by the Whole Group"
+    },
+    "Fires": {
+      "turnStart": "The unit's turn starts",
+      "roundEnd": "The round ends",
+      "struck": "The unit is struck",
+      "wounded": "The unit is wounded",
+      "defeated": "The unit is knocked out by wounds",
+      "allyWounded": "An ally is wounded",
+      "allyDefeated": "An ally is knocked out by wounds"
     },
     "Item": {
       "Preview": "How it looks on the sheet",

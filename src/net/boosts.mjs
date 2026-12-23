@@ -84,7 +84,8 @@ export function partsOf({ scriptsOf, item, unit, boost, roll, describe }) {
   const combatants = fights.flatMap((fight) => Array.from(fight.combatants));
   const fighters = distinctUnits(combatants.map(unitOfCombatant)).filter(({ role }) => role !== "goal");
   const [round] = fights.map(({ system: { round: now } }) => now);
-  const scripts = scriptsOf({ parts, gone, roll, fighters: fighters.map(describe), round });
+  const turn = fights.map((fight) => fight.turnOf()).find(Boolean);
+  const scripts = scriptsOf({ parts, gone, roll, fighters: fighters.map(describe), round, turn });
   return { scripts, fighters, boost: onCard };
 }
 

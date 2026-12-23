@@ -48,10 +48,12 @@ const FIELDS = {
 };
 const NUMBERS = ["cost", "sdl", "targets"];
 
-it("lets only a GM say which card is the basic maneuver, which can bring back the knocked out, and write scripts", () => {
+it("lets only a GM say which card is the basic maneuver, which can bring back the knocked out or fire alone, and write scripts", () => {
   const manifest = JSON.parse(fs.readFileSync(new URL("../../system.json", import.meta.url), "utf8"));
   for (const type of ACTION_TYPES) {
-    const marks = type === "maneuver" ? ["basicManeuver", "raisesFallen"] : ["raisesFallen"];
+    // Without a roll and without a card of its own to go with.
+    const canFire = ["power", "reaction", "extra"].includes(type);
+    const marks = [...(type === "maneuver" ? ["basicManeuver"] : []), ...(canFire ? ["fires"] : []), "raisesFallen"];
     const scripts = ["script", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"];
     expect(manifest.documentTypes.Item[type].gmOnlyFields, type).toEqual([...marks, ...scripts]);
   }
