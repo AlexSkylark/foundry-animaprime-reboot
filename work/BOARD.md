@@ -39,10 +39,10 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 013 | Query layer | engine | done | [WP-013](packages/WP-013-query-layer.md) |
 | 014 | Action pipeline, reroll, commit | engine | done | [WP-014](packages/WP-014-action-pipeline.md); K1–K17 pass in Foundry but K7, which waits for WP-044 |
 | 015 | Chat message sub-types | engine | done | [WP-015](packages/WP-015-chat-message-types.md); J1–J5 observed |
-| 016 | Combat and Combatant documents | engine | gate | [WP-016](packages/WP-016-combat-documents.md); all of the owner's answers built (`7b4416f`), gate of the additions running; C1–C14 left |
+| 016 | Combat and Combatant documents | engine | gate | [WP-016](packages/WP-016-combat-documents.md); all of the owner's answers built (`7b4416f`), gate of the additions running; C1 and C3–C14 observed; C2 needs a second GM user |
 | 017 | Actor and token lifecycle | engine | gate | [WP-017](packages/WP-017-actor-token-lifecycle.md); built (`7b4416f`), gate of the additions running; L1–L8 left |
 | 018 | Script blocks: format, interpreter, converter | engine | done | [WP-018](packages/WP-018-script-blocks.md) |
-| 019 | Boosts and condition effects | engine | gate | [WP-019](packages/WP-019-boosts.md); built, not yet seen in Foundry (N10–N14) |
+| 019 | Boosts and condition effects | engine | gate | [WP-019](packages/WP-019-boosts.md); built, N10–N14 observed |
 | 020 | Apply the owner's turn-order decisions | engine | done | [WP-020](packages/WP-020-owner-turn-order-decisions.md) |
 | 021 | Apply the owner's strike decisions | engine | done | [WP-021](packages/WP-021-owner-strike-decisions.md) |
 | 022 | Scripts in the action pipeline | engine | gate | [WP-022](packages/WP-022-scripts-in-the-pipeline.md); built (`7b4416f`); N1–N9 left |

@@ -20,6 +20,7 @@ Tried on made-up worlds, with Foundry 14.371's own database classes run in Node:
 - **It has no rules of its own about fields.** It reads the fields and migrations from `src/data`, the script patterns from `src/scripting/convert.mjs`, the sides and conditions from `src/rules`, the names of the passions from `lang`, and the cards from `packs-src`.
 - **What it cannot take over it reports by document name**, in a page in English and one in Portuguese. They lie beside the new world, not in it: Foundry serves the files of a world to every player. The console shows only counts.
 - **Units with several sets of basic cards get one present set** (owner, 2026-12-22). What was changed on their basic cards is lost. The report names the units, and the cards that have no successor; `--keep-basic-sets` keeps them all.
+- **An unlinked token without a delta gets an empty one.** Foundry 14's update leaves such a token as it is, and its server then loses the first change of the token's actor (seen on the server, and in Node with its classes).
 - **Pictures on other websites are not fetched** (owner, 2026-12-22). The report lists their addresses.
 - **`world.json` is written last.** Foundry does not see a world that was not finished. After an error the unfinished folder is removed.
 - Converting again, from the original into another empty folder, gives the same world. A document that was converted already passes through unchanged; a converted world is refused.

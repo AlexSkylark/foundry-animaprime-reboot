@@ -11,7 +11,7 @@ export const PARTS = {
   ],
   lost: ["basicsGone", "lostField", "flags", "setting", "damagedRecord", "packNotRead", "fileNotCopied"],
   done: [
-    ...["scripts", "basicManeuvers", "shielded", "conditionByName", "passions"],
+    ...["scripts", "basicManeuvers", "shielded", "conditionByName", "passions", "deltas"],
     ...["systemFile", "systemPack", "worldFile", "forgeCore"],
     ...["looseFlags", "chatButtons", "sheetChoices", "leftovers"],
   ],
