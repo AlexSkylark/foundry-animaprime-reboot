@@ -153,7 +153,7 @@ A GM and a player in two browsers, Portuguese, a character of the player with a 
 | 2 | Type name, dice, limit, range, damage | The card beside follows; the cursor does not jump; "Ainda não foi salvo." at the foot |
 | 3 | Dice "2x", leave the field; then Save | Told below the field, spoken; the window stays open and the field gets the focus; nothing stored |
 | 4 | Correct it, press Enter | Stored, window closed; open again: all there |
-| 5 | Type something, press Esc | Question; "Continuar editando" keeps window and text, "Descartar" closes |
+| 5 | Type something, click an empty spot, press Esc | Question, and no main menu of Foundry; "Continuar editando" keeps window and text, "Descartar" closes. With the cursor in a field Esc does nothing: that is Foundry's |
 | 6 | Maneuver: click faces, then Tab and Space | Nada, Golpe, Carga in turn; focus stays on the face; its name is spoken with the result |
 | 7 | Boost: tick two types; power, reaction, achievement, extra: look | Every field of the type, none of another |
 | 8 | Tab Custo of a card with a card script | Lines with points, sum, guesses marked; same number as in the box beside the card |

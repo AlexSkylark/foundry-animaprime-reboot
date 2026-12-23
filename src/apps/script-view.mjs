@@ -8,6 +8,7 @@
 import { BLOCKS, LIMITS, SLOTS, defaultOf, isOffered, matters } from "../scripting/registry.mjs";
 import { PHRASES, summarize } from "../scripting/summarize.mjs";
 import { validateScript } from "../scripting/validate.mjs";
+import { findWarnings } from "../scripting/warnings.mjs";
 import {
   ENTRIES,
   asList,
@@ -36,6 +37,7 @@ export const slotsFor = (script, card) =>
 /** Whether there are slots to show at all. */
 export const isReadable = (script) => isRecord(script) && script.version === 1;
 
+const spoken = (told) => told.map(({ text }) => text).join(" ");
 const holdsBlocks = ({ kind }) => kind === "blocks" || kind === "branches";
 /** Whether the branches of a field are options the user of the card chooses from, not cases with a test. */
 const areOptions = ({ fields }) => !fields.some(({ kind }) => kind === "test");
@@ -71,9 +73,12 @@ export function scriptView({ script, card, canEdit }, say) {
   const problems = validateScript(script, card);
   if (!isReadable(script)) return { unreadable: problems.map(({ reason }) => say(reason)), canEdit };
 
-  /** Those not shown yet. Blocks are drawn from the inside out, so each problem stands at the innermost one. */
-  let open = problems.map((problem) => ({ ...problem, at: pathText(problem.path) }));
-  const faulty = new Set(open.map(({ at }) => at));
+  // There are warnings only when nothing is wrong. They are told like problems, but stand in the way of nothing.
+  const isWarning = !problems.length;
+  /** Those not shown yet. Blocks are drawn from the inside out, so each stands at the innermost one. */
+  let open = (isWarning ? findWarnings(script, card) : problems).map((each) => ({ ...each, at: pathText(each.path) }));
+  /** The reason by path, for whoever hears the control it is about. */
+  const reasons = new Map(open.map(({ at, reason }) => [at, say(reason)]));
   const take = (path) => {
     const taken = open.filter((problem) => isWithin(problem.path, path));
     open = open.filter((problem) => !taken.includes(problem));
@@ -84,16 +89,18 @@ export function scriptView({ script, card, canEdit }, say) {
       const reason = say(problem.reason);
       return {
         text: name ? say(`${KEY}ProblemAt`, { name, reason }) : reason,
-        repair: canEdit && canRepair(script, problem) ? pathText(problem.path) : "",
+        at: problem.at,
+        isWarning,
+        repair: canEdit && canRepair(script, problem) ? problem.at : "",
         reason: problem.reason,
       };
     });
   };
 
-  /** What every control has: where it writes, its spoken name, whether something is wrong with it. */
+  /** What every control has: where it writes, its spoken name, what is wrong with it or should be known. */
   const base = (path, label) => {
     const at = pathText(path);
-    return { path: at, label, isFaulty: faulty.has(at), isOff: !canEdit };
+    return { path: at, label, isFaulty: !isWarning && reasons.has(at), said: reasons.get(at) ?? "", isOff: !canEdit };
   };
 
   /** Options that fit here, and the one that is chosen even if it does not. */
@@ -227,6 +234,7 @@ export function scriptView({ script, card, canEdit }, say) {
     const entry = entryOf("block", value);
     const label = entry ? say(entry.label) : say(`${KEY}Unknown`);
     const rows = entry ? rowsOf(entry, value, path) : [{ parts: [{ text: JSON.stringify(value) }] }];
+    const told = take(path);
     return {
       path: pathText(path),
       group: entry ? groupOf(entry) : "unknown",
@@ -235,16 +243,17 @@ export function scriptView({ script, card, canEdit }, say) {
       grip: say(`${KEY}Grip`, { label, number: path.at(-1) + 1, count: length }),
       canEdit,
       rows,
-      problems: take(path),
+      isFaulty: !isWarning && told.length > 0,
+      said: spoken(told),
+      problems: told,
     };
   };
 
-  const slots = slotsFor(script, card).map(({ id, label }) => ({
-    id,
-    label: say(label),
-    list: list([id]),
-    problems: take([id]),
-  }));
+  const slots = slotsFor(script, card).map(({ id, label }) => {
+    const inside = list([id]);
+    const told = take([id]);
+    return { id, label: say(label), list: { ...inside, said: spoken(told) }, problems: told };
+  });
   return { slots, others: take([]), canEdit };
 }
 

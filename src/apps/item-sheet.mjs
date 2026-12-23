@@ -16,6 +16,7 @@ import { actionCard, loadComponents } from "./components.mjs";
 import { DrawsChanges } from "./draw-changes.mjs";
 import { Draft, read, textOf } from "./item-draft.mjs";
 import { faceView, factsOf, fieldRows, firesField, nextGain } from "./item-fields.mjs";
+import { watchPress } from "./press.mjs";
 import { openWindow } from "./windows.mjs";
 
 const { DialogV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -75,6 +76,8 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
   #isSaving = false;
   #isAsking = false;
   #isDrawing = false;
+  /** See press.mjs. */
+  #afterPress;
 
   constructor(options) {
     super(options);
@@ -192,6 +195,7 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
   /** @inheritDoc */
   async _onFirstRender(context, options) {
     await super._onFirstRender(context, options);
+    this.#afterPress = watchPress(this.element);
     this.element.addEventListener("input", (event) => this.#onInput(event));
     this.element.addEventListener("change", (event) => this.#onChange(event));
     // The padlock is the actor's: this window is drawn again when that changes.
@@ -233,14 +237,18 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
     if (this.tabGroups.primary === "script" && !this.#editor) ItemWindow.#loadScript.call(this);
   }
 
-  /** Soon, and once: not within the event of a control, as the browser moves the keyboard focus only after it. */
+  /**
+   * Soon, and once: not within the event of a control, as the browser moves the keyboard focus only after it, and not while
+   * a control is pressed.
+   */
   #drawSoon() {
     if (this.#isDrawing) return;
     this.#isDrawing = true;
-    this.element.ownerDocument.defaultView.requestAnimationFrame(() => {
+    const draw = () => {
       this.#isDrawing = false;
       if (this.rendered) this.render();
-    });
+    };
+    this.#afterPress(() => this.element?.ownerDocument.defaultView.requestAnimationFrame(draw));
   }
 
   /** Writes what is typed or stored into the fields. A field that says it already is left alone, with its cursor. */
@@ -347,12 +355,18 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
 
   static #openCost() {
     this.changeTab("cost", "primary");
+    this.#focusCostTab();
+  }
+
+  #focusCostTab() {
     this.element.querySelector('.tabs [data-tab="cost"]')?.focus();
   }
 
   static #useCost(_event, target) {
     if (!this.isEditable) return;
     this.#draft.type("system.cost", target.dataset.cost);
+    // The button goes away.
+    this.#focusCostTab();
     this.#drawSoon();
   }
 
@@ -494,10 +508,14 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
     this.#open.clear();
   }
 
-  /** Asks when something typed would be lost, but not when the item is gone or the browser window it stood in. */
+  /**
+   * Asks when something typed would be lost, but not when the item is gone or the browser window it stood in. Escape closes
+   * all windows, and Foundry then opens its main menu when none has closed: a window that stays never answers that.
+   */
   async close(options = {}) {
     const isGone = options.renderContext?.startsWith("delete") || !this.element?.ownerDocument.defaultView;
-    if (this.rendered && this.#hasTyped && !isGone && !(await this.#mayForget())) return this;
+    if (this.rendered && this.#hasTyped && !isGone && !(await this.#mayForget()))
+      return options.closeKey ? new Promise(() => {}) : this;
     return super.close(options);
   }
 
@@ -506,11 +524,14 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
     this.#isAsking = true;
     try {
       const { escapeHTML } = foundry.utils;
+      const { windowId } = this.window;
       return await DialogV2.confirm({
         window: { title: `${KEY}Forget.Title` },
         content: `<p>${escapeHTML(word("Forget.Text", { name: this.document.name }))}</p>`,
         yes: { label: `${KEY}Forget.Yes` },
         no: { label: `${KEY}Forget.No` },
+        // Beside this window when it is popped out.
+        ...(windowId && { renderOptions: { window: { windowId } } }),
       });
     } finally {
       this.#isAsking = false;
