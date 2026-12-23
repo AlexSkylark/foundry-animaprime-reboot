@@ -110,6 +110,8 @@ export class ActorWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry
   async #handOver(view) {
     const { actor, position, rendered } = this;
     const { left, top } = position;
+    // In a browser window of its own the position says nothing about the page, where the other one opens.
+    const keepsPlace = rendered && !this.window.windowId;
     try {
       await this.close({ animate: false });
       // Without one, Foundry makes the sheet that is registered, which is the full one.
@@ -119,7 +121,7 @@ export class ActorWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry
         if (!module) return this;
         actor._sheet = new module.BriefSheet({ document: actor });
       }
-      await actor.sheet.render({ force: true, ...(rendered && { position: { left, top } }) });
+      await actor.sheet.render({ force: true, ...(keepsPlace && { position: { left, top } }) });
       return actor.sheet;
     } finally {
       this.#successor = null;

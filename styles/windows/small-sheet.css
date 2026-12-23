@@ -85,6 +85,11 @@
       font-weight: 700;
       line-height: 28px;
       overflow-wrap: anywhere;
+
+      /* A field cuts off what is taller than its line. */
+      &.ap-field {
+        line-height: 32px;
+      }
     }
 
     .small-sheet__pencil {

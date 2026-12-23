@@ -240,7 +240,7 @@ One adversity, ally, vehicle and goal on each side, one with two linked tokens o
 | O5 | Popped out: O3 and O4 again | The same, without errors. Where the new window opens is to be noted | WP-033 |
 | O6 | Drop a trait and a resistance on a vehicle | A text; the resistance is there | WP-033 |
 | O7 | "Restore basic actions" on an adversity and on a vehicle | The cards of its kind | WP-033 |
-| O8 | A goal: every −/+, both ticks of "more than once", side, completed, reopen, name and picture | Each at once on the player's page; one part drawn again; `Enter` and Space on the tick work | WP-034 |
+| O8 | A goal: every −/+, both ticks of "more than once", side, completed, reopen, name and picture | Each at once on the player's page; one part drawn again; Space on the tick works (`Enter` does nothing on a tick, as in every browser) | WP-034 |
 | O9 | A round ends with a goal at 2 rounds, and at 1; an achievement completes one, and a repeatable one | "1 round left", then none; "Completed", and no more a target; the count rises | WP-034 |
 | O10 | 720 × 560, 1024 × 736 and 1560 wide; the small windows at 320 and 420; words of 48 letters in name, race, background, personality, counter | No text leaves its box, nothing scrolls sideways | WP-033, 034 |
 | O11 | Take `templates/sheets/brief-line.hbs` away and open a reduced window for the first time; put it back and click again | The text that it could not be loaded; then it opens | WP-033 |
