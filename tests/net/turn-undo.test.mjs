@@ -334,6 +334,48 @@ describe("going back to a turn", () => {
       expect(state()).toEqual(before);
     });
 
+    const flags = () => hero.effects[0].flags["animaprime-reboot"];
+
+    it("keeps the strength that a GM has given it after it came back, and undoes what the turns did to its time", async () => {
+      flags().strength = 5;
+      await rewind(0);
+      expect(hero.effects[0].id).toBe(supported.id);
+      expect(flags()).toEqual({ strength: 5, lasts: { turns: 3 } });
+    });
+
+    it("keeps the time that a GM has given it", async () => {
+      flags().lasts = { turns: 9 };
+      await rewind(0);
+      expect(flags()).toEqual({ strength: 2, lasts: { turns: 9 } });
+    });
+
+    it("undoes what later turns did to it, too", async () => {
+      flags().strength = 5;
+      // Another turn of the hero in this round makes it shorter once more.
+      hero.system.turns = 2;
+      await take(tokens.a1);
+      await end();
+      await take(tokens.h1);
+      const { lasts } = copy(flags());
+      await end();
+      expect(flags().lasts.turns).toBe(lasts.turns - 1);
+      await rewind(2);
+      expect(flags()).toEqual({ strength: 5, lasts });
+      await end();
+      await rewind(0);
+      expect(flags()).toEqual({ strength: 5, lasts: { turns: 3 } });
+    });
+
+    it("gives it back with the strength of the GM when a later card has ended it once more", async () => {
+      flags().strength = 5;
+      await take(tokens.a1);
+      await strike(tokens.a1, tokens.a1.actor.items.at(-1), tokens.h1);
+      expect(hero.effects).toEqual([]);
+      await rewind(0);
+      expect(hero.effects.map(({ id }) => id)).toEqual([supported.id]);
+      expect(flags()).toEqual({ strength: 5, lasts: { turns: 3 } });
+    });
+
     it("does not give a condition again that a GM has ended after it came back", async () => {
       hero.effects = [];
       await rewind(0);
@@ -674,8 +716,13 @@ describe("random rounds", () => {
   const seen = {};
   const count = (what) => (seen[what] = (seen[what] ?? 0) + 1);
 
-  it.each(Array.from({ length: 80 }, (_, i) => i + 1))("go back to any turn, and on again: %i", async (seed) => {
-    const random = randomOf(seed + 1000);
+  const seeds = (length) => Array.from({ length }, (_, i) => i + 1);
+
+  it.each([
+    ...seeds(80).map((seed) => ["go back to any turn, and on again", seed, false]),
+    ...seeds(40).map((seed) => ["go back to any turn, and leave what a GM changed in conditions", seed, true]),
+  ])("%s: %i", async (_what, seed, isByHand) => {
+    const random = randomOf(seed + (isByHand ? 5560 : 1000));
     const { one, slots } = dealer(random);
     const rolls = (many) => faces.splice(0, faces.length, ...Array.from({ length: many }, () => 1 + random(6)));
     table.hasOneAction = random(2) > 0;
@@ -708,7 +755,27 @@ describe("random rounds", () => {
           });
       for (const status of IDS) if (!random(3)) addEffect(actor, status, random(3));
       if (random(2)) addEffect(actor, "poisoned");
+      // Conditions that are there from the start, end by cards, and come back with cancelled turns.
+      if (isByHand) {
+        cards.get(token)[5] = addItem(actor, `${id} Drop`, "reaction", {
+          slots: { after: [t.forEach(...IDS.map((status) => t.condition("target", "remove", status)))] },
+        });
+        for (const { flags } of actor.effects)
+          flags["animaprime-reboot"] = {
+            strength: 1 + random(3),
+            ...(random(2) && { lasts: { turns: 2 + random(3) } }),
+          };
+      }
     }
+    /** What a GM changed: in which effect, after how many deeds, and to what. */
+    const byHand = [];
+    const changeByHand = () => {
+      const effect = one(one(units).actor.effects.filter(({ flags }) => flags["animaprime-reboot"]));
+      if (!effect) return;
+      const strength = 5 + random(90);
+      effect.flags["animaprime-reboot"].strength = strength;
+      byHand.push({ id: effect.id, after: done.length, strength });
+    };
 
     /** By the number of the entry each turn begins with. */
     const snapshots = new Map();
@@ -748,6 +815,7 @@ describe("random rounds", () => {
       endTurn(fight.system.turn, turnUnits(fight)).effects.some(({ type }) => type === "roundEnded") ||
       !fight.actingUnit;
     const act = async (op) => {
+      if (isByHand && random(2)) changeByHand();
       const result = await run(op);
       if (result === "last") return false;
       answers[done.length] = result?.answer;
@@ -765,7 +833,8 @@ describe("random rounds", () => {
       if (kind < 3 && old.length) return { what: kind ? "commit" : "reroll", card: one(old) };
       const acting = tokenOf(fight.actingUnit?.id);
       const token = acting && random(4) ? acting : one(units);
-      return { what: "play", token, place: token === acting ? random(7) : 5, aim: targets() };
+      const place = token === acting && !(isByHand && random(2)) ? random(7) : 5;
+      return { what: "play", token, place, aim: targets() };
     };
     rolls(600);
     for (let round = 0; round < 7; round += 1) {
@@ -774,7 +843,7 @@ describe("random rounds", () => {
       if (!ids.length) break;
       await act({ what: "take", id: one(ids) });
       for (let i = random(4); i >= 0; i -= 1) await act(deed());
-      const how = random(8);
+      const how = isByHand && random(2) ? 0 : random(8);
       if (how === 0) await act({ what: "step", choice: "cancelTurn" });
       else if (!(await act({ what: "step", choice: "endTurn" }))) break;
       else if (how === 1) {
@@ -801,10 +870,20 @@ describe("random rounds", () => {
       const { start } = all[place];
       expect(start).not.toBeNull();
       const snapshot = snapshots.get(start);
+      for (const [, , effects] of snapshot.state.actors)
+        for (const [i, text] of effects.entries()) {
+          const [id, statuses, flags] = JSON.parse(text);
+          const change = byHand.findLast((hand) => hand.id === id && hand.after >= snapshot.ops);
+          if (!change) continue;
+          flags["animaprime-reboot"].strength = change.strength;
+          effects[i] = JSON.stringify([id, statuses, flags]);
+          count("kept");
+        }
       const end = { state: state(), says: done.slice(snapshot.ops).map((one) => one.says) };
       await rewind(place);
       count("rewind");
       isAsAt(snapshot);
+      if (isByHand) break;
       if (random(2)) {
         // The same once more: the same dice, and it ends the same.
         const again = done.splice(snapshot.ops);
@@ -834,6 +913,7 @@ describe("random rounds", () => {
   it("did enough of everything", () => {
     expect(seen.rewind).toBeGreaterThan(120);
     expect(seen.replay).toBeGreaterThan(50);
+    expect(seen.kept).toBeGreaterThan(20);
     for (const what of ["play", "commit", "reroll"]) expect(seen[what]).toBeGreaterThan(30);
   });
 });

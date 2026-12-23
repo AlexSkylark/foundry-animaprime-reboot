@@ -61,7 +61,7 @@ export function without(list, other) {
 }
 
 /** An effect without what Foundry notes about it, and writes anew. */
-function sourceOf(effect) {
+export function sourceOf(effect) {
   const source = effect.toObject();
   delete source._stats;
   return source;
