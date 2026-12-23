@@ -53,7 +53,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 026 | Recovering from a lost connection | engine | done | [WP-026](packages/WP-026-connection-recovery.md); third gate passed; not tried on The Forge |
 | 027 | Cards that fire by themselves, last, ask, or change turns | engine | in progress | [WP-027](packages/WP-027-triggers-durations-choices-turns.md); steps 1 to 3 are in main, not run in Foundry; 4 (turn order) follows |
 | 028 | Recommended cost | engine | done | [WP-028](packages/WP-028-recommended-cost.md); shown by WP-035 and 042; three open points in [the design](../docs/recommended-cost.md) §6 |
-| 029 | A cancelled turn is undone | engine | in progress | [WP-029](packages/WP-029-undo-a-turn.md); built (Q55, Q62, Q63, Q65), being joined with main |
+| 029 | A cancelled turn is undone | engine | gate | [WP-029](packages/WP-029-undo-a-turn.md); built (Q55, Q62, Q63, Q65); not run in Foundry (N19–N25) |
 
 ## Phase 3 — Interface
 
