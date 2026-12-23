@@ -64,8 +64,20 @@ export const asDocument = (documentName, uuid, data) => {
   documents.set(uuid, document);
   return document;
 };
+/** The keys that `keyed` fields of src/data/combat-models.mjs take. */
+const KEYS = { dice: /^[a-zA-Z0-9]{16}$/, states: /^\d{1,4}$/ };
+/** As Foundry does: what the model does not have is left out. Here only fights and actors have all their fields. */
 class Cleaning {
-  static cleanData = (update) => update;
+  static cleanData(update, _options, { model }) {
+    const isKnown = (path) => {
+      const keys = path.split(".");
+      const last = keys.pop();
+      if (model.documentName === "Combat" && keys.length === 2) return KEYS[keys[1]]?.test(last) ?? true;
+      if (!["Combat", "Actor"].includes(model.documentName)) return true;
+      return last in (keys.length ? readPath(model, keys.join(".")) : model);
+    };
+    return Object.fromEntries(Object.entries(update).filter(([path]) => isKnown(path)));
+  }
 }
 
 const applyTo = (document, update) => applyUpdate(document, update, json);

@@ -60,7 +60,9 @@ describe("the dice of a round", () => {
   it("that wait are not for what follows on another card of the same kind", () => {
     const back = asUsed(three(), () => null);
     expect(rollsFor(back, use("old"))).toEqual({});
-    expect(withRolls(back, use("old"), rolls([5]))).toEqual({ old: { ...use("old"), rolls: rolls([5]) } });
+    expect(withRolls(back, { ...use("old"), isNew: false }, rolls([5]))).toEqual({
+      old: { ...use("old"), rolls: rolls([5]) },
+    });
   });
 
   it("that were only drawn since for a card that stays come again for it", () => {

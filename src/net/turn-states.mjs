@@ -3,7 +3,7 @@
  * kept as each turn is taken, and put back whole. A cancelled turn is one step back as well. GM's client only.
  *
  * It asks nobody who changed what: what was changed by hand since goes back with the rest. What is gone from the world is
- * passed over.
+ * passed over, and so is a unit that was not there yet.
  *
  * @typedef {import("../rules/turn-states.mjs").State} State  By uuid, each with the values of its fields by path. The dice go by
  *   "dice" and their key.
@@ -25,9 +25,11 @@ const isUuid = (name) => !name.startsWith(DICE);
 
 const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+/** Not what stands for it now: the copy an unlinked token had is gone once the token is linked. */
 function find(uuid) {
   try {
-    return foundry.utils.fromUuidSync(uuid);
+    const found = foundry.utils.fromUuidSync(uuid);
+    return found?.uuid === uuid ? found : null;
   } catch {
     return null;
   }
@@ -93,10 +95,10 @@ const upTo = (states, last) => Object.fromEntries(Object.entries(states).filter(
  * nothing left to go forward to.
  */
 export function rememberTurn(fight) {
-  const { states, turn } = fight.system;
-  const { length } = turn.acted;
-  const earlier = upTo(readStates(states), length - 1);
-  return { ...keep(fight, { ...earlier, [length]: stateOf(fight, earlier) }), "system.cards": [] };
+  const { length } = fight.system.turn.acted;
+  const states = readStates(fight.system.states);
+  // The later ones know cards too that are still there.
+  return { ...keep(fight, { ...upTo(states, length - 1), [length]: stateOf(fight, states) }), "system.cards": [] };
 }
 
 /** What to write in a fight when something new is played. */
@@ -164,7 +166,8 @@ export function stepTo(fight, by, keepsDice) {
       if (!isSame(values, now[uuid])) changes.push({ document, update: changesTo(values, now[uuid]) });
     } else if (document?.documentName === "ChatMessage")
       changes.push({ document, update: { "system.state": "cancelled" } });
-    else if (isEffect && document) others.push({ ...effectsOf(document.parent, "delete"), ids: [document.id] });
+    else if (isEffect && document && actor in state)
+      others.push({ ...effectsOf(document.parent, "delete"), ids: [document.id] });
     else if (isEffect && values && find(actor))
       others.push({ ...effectsOf(find(actor), "create"), data: [values], keepId: true });
   }

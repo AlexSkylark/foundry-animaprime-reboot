@@ -27,7 +27,7 @@ export const packDice = (dice) => mapRolls(dice, (rolls) => JSON.stringify(rolls
 /** Where the dice of this use are: its own, or for a new one the first that wait for the same card. */
 const placeOf = (dice, { unit, item, card, isNew }) =>
   Object.keys(dice).find((key) => dice[key].card === card) ??
-  (isNew && Object.keys(dice).find((key) => !dice[key].card && dice[key].unit === unit && dice[key].item === item)) ??
+  Object.keys(dice).find((key) => isNew && !dice[key].card && dice[key].unit === unit && dice[key].item === item) ??
   card;
 
 /**
