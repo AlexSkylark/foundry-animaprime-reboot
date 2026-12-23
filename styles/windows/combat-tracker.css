@@ -10,7 +10,8 @@
     }
 
     .combat-tracker-header {
-      padding-block-end: var(--ap-space-2);
+      gap: var(--ap-space-1);
+      padding: var(--ap-space-1) var(--ap-space-2);
     }
 
     .encounters {
@@ -18,18 +19,35 @@
     }
 
     .encounter-title {
-      text-align: center;
+      margin-inline: auto;
     }
 
     [aria-busy] {
       opacity: 0.6;
     }
+
+    .ap-button {
+      --cut: var(--ap-cut-step);
+      --inset: 2px;
+
+      min-inline-size: 0;
+      min-block-size: var(--ap-box-step);
+    }
+
+    .ap-button__face {
+      padding: 0 var(--ap-space-1);
+    }
+  }
+
+  .ap-now,
+  .ap-tracker__steps:not([hidden]) {
+    flex: none;
+    padding: var(--ap-space-1) var(--ap-space-2);
+    border-block-start: var(--ap-line-width) solid var(--ap-line);
   }
 
   .ap-now {
-    flex: none;
-    padding: var(--ap-space-2) var(--ap-space-3);
-    border-block: var(--ap-line-width) solid var(--ap-line);
+    border-block-end: var(--ap-line-width) solid var(--ap-line);
     background: var(--ap-selection);
 
     &:focus-visible {
@@ -38,27 +56,21 @@
     }
 
     .ap-buttons {
-      margin-block-start: var(--ap-space-2);
+      margin-block-start: var(--ap-space-1);
     }
   }
 
   .ap-now__text {
     margin: 0;
-    font-size: var(--ap-size-value);
     font-weight: 700;
-    overflow-wrap: anywhere;
     text-align: center;
   }
 
-  /* Two buttons share the narrow sidebar. */
-  :is(.ap-now, .ap-tracker__steps) .ap-button {
-    min-inline-size: 0;
-  }
-
-  .ap-tracker__steps:not([hidden]) {
-    flex: none;
-    padding: var(--ap-space-2) var(--ap-space-3);
-    border-block-start: var(--ap-line-width) solid var(--ap-line);
+  /* One line, whole in the tooltip. */
+  :is(.ap-now__text, .ap-unit__name > span, .ap-unit__standing) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .ap-tracker {
@@ -75,29 +87,28 @@
     }
 
     .ap-label {
-      padding: var(--ap-space-3) var(--ap-space-2) var(--ap-space-1);
+      padding: var(--ap-space-1) var(--ap-box-mark) 0;
       border: 0;
     }
   }
 
-  /* It stays in sight while its team is scrolled. */
+  /* It stays in sight while its side is scrolled. */
   .ap-band {
     position: sticky;
     z-index: 1;
     inset-block-start: 0;
     display: flex;
-    flex-wrap: wrap;
     align-items: baseline;
-    gap: 0 var(--ap-space-2);
+    gap: var(--ap-space-2);
     margin: 0;
-    padding: var(--ap-space-1) var(--ap-space-2);
+    padding: 0 var(--ap-box-mark);
     border: var(--ap-line-width-glyph) solid transparent;
     background: var(--ap-card-maneuver) border-box;
     color: var(--ap-text-on-dark);
     font-family: var(--ap-font-display);
-    font-size: var(--ap-size-title);
+    font-size: var(--ap-size-window);
     font-weight: 700;
-    line-height: 1.2;
+    line-height: 1.1;
     text-shadow: none;
 
     &[data-application-part="hostile"] {
@@ -119,13 +130,13 @@
     font-size: var(--ap-size-note);
   }
 
+  /* 44 px with its two lines, 27 for a goal. */
   .ap-unit {
     display: flex;
-    align-items: flex-start;
-    gap: var(--ap-space-2);
-    min-block-size: 48px;
+    align-items: center;
+    gap: var(--ap-box-mark);
     margin: 0;
-    padding: var(--ap-space-1) var(--ap-space-2);
+    padding: var(--ap-line-width) var(--ap-box-mark);
     border-block-end: var(--ap-line-width) solid var(--ap-line-on-dark);
     border-radius: 0;
     color: var(--ap-text-on-dark);
@@ -147,6 +158,10 @@
       }
     }
 
+    &[data-acted] .ap-unit__picture > img {
+      filter: brightness(0.5);
+    }
+
     &[data-fallen] .ap-unit__picture > img {
       filter: grayscale(1);
     }
@@ -154,29 +169,22 @@
 
   .ap-unit__divider {
     margin: 0;
-    padding: var(--ap-space-1) var(--ap-space-2);
+    padding-inline: var(--ap-box-mark);
     border-block-end: var(--ap-line-width) solid var(--ap-line);
-    color: var(--ap-muted);
+    color: var(--ap-label);
     font-size: var(--ap-size-note);
+    font-weight: 700;
   }
 
   .ap-unit__picture {
-    --cut: var(--ap-cut-box);
+    --cut: var(--ap-cut-step);
 
-    inline-size: 36px;
-    block-size: 36px;
-    margin-block-start: var(--ap-line-width-glyph);
+    inline-size: var(--ap-box-die);
+    block-size: var(--ap-box-die);
 
     > img {
       object-position: top;
     }
-  }
-
-  .ap-unit__side {
-    flex: none;
-    inline-size: 36px;
-    line-height: var(--ap-leading-body);
-    text-align: center;
   }
 
   .ap-unit__body {
@@ -184,14 +192,26 @@
     min-inline-size: 0;
   }
 
+  .ap-unit__line {
+    display: flex;
+    align-items: center;
+    gap: var(--ap-box-mark);
+    white-space: nowrap;
+
+    /* The numbers, or a goal: as high as a button. */
+    &:last-child {
+      gap: var(--ap-space-1);
+      min-block-size: var(--ap-box-chip);
+    }
+  }
+
+  /* What stands beside it may take as much as leaves the first letters of the name. */
   .ap-unit__name {
+    flex: 1;
     justify-content: flex-start;
-    max-inline-size: 100%;
+    min-inline-size: 5em;
     font-size: var(--ap-size-body);
     font-weight: 700;
-    line-height: var(--ap-leading-body);
-    overflow-wrap: anywhere;
-    text-align: start;
 
     [data-acted] & {
       color: var(--ap-muted);
@@ -200,42 +220,33 @@
     [data-fallen] & {
       text-decoration: line-through;
     }
-  }
 
-  .ap-unit__line {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--ap-space-1) var(--ap-space-2);
-    padding-block: var(--ap-line-width-glyph);
-
-    .ap-readouts {
-      gap: 0 var(--ap-space-3);
-    }
-
-    .ap-button {
-      --cut: var(--ap-cut-step);
-      --inset: 2px;
-
-      min-inline-size: 0;
-      min-block-size: 26px;
-      margin-inline-start: auto;
-    }
-
-    .ap-button__face {
-      padding-block: 0;
+    &:focus-visible {
+      outline-offset: calc(-1 * var(--ap-line-width-glyph));
     }
   }
 
-  /* Circles of 10 px every 13. */
+  .ap-unit__standing {
+    color: var(--ap-muted);
+  }
+
+  /* Circles of 10 px every 12, from the fifth on 8 every 9. */
   .ap-unit__wounds {
+    --circle: var(--ap-space-gap);
+
     display: inline-flex;
     align-items: center;
-    gap: 3px;
+    gap: var(--ap-line-width-glyph);
+
+    &:has(> :nth-child(6)) {
+      --circle: var(--ap-space-2);
+
+      gap: var(--ap-line-width);
+    }
 
     > i {
-      inline-size: var(--ap-space-gap);
-      block-size: var(--ap-space-gap);
+      inline-size: var(--circle);
+      block-size: var(--circle);
       border: var(--ap-line-width) solid var(--ap-accent);
       border-radius: 50%;
       background: var(--ap-wound-empty);
@@ -247,21 +258,6 @@
     }
   }
 
-  .ap-unit__threat {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--ap-space-1);
-    font-weight: 700;
-
-    > .ap-sign {
-      color: var(--ap-pool-threat);
-    }
-  }
-
-  .ap-unit__state {
-    color: var(--ap-muted);
-  }
-
   .ap-unit__countdown {
     padding-inline: var(--ap-space-1);
     background: var(--ap-outcome-failure);
@@ -269,13 +265,18 @@
   }
 
   .ap-unit__controls {
-    display: inline-flex;
+    display: flex;
     margin-inline-start: auto;
 
-    > button {
-      inline-size: 24px;
-      block-size: 24px;
+    > .ap-bare {
+      inline-size: var(--ap-box-chip);
+      block-size: var(--ap-box-chip);
       color: var(--ap-muted);
+
+      /* The sign, not the place to click, ends where the words above it end. */
+      &:last-child {
+        margin-inline-end: calc(-1 * var(--ap-space-1));
+      }
 
       &:is(:hover, [aria-pressed]) {
         color: var(--ap-accent);
@@ -284,6 +285,12 @@
       &:focus-visible {
         outline-offset: calc(-1 * var(--ap-line-width-glyph));
       }
+    }
+
+    > .ap-button.ap-cut {
+      min-block-size: var(--ap-box-chip);
+      margin-inline-start: var(--ap-space-1);
+      font-size: var(--ap-size-note);
     }
   }
 }
