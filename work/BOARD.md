@@ -67,7 +67,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 036 | Combat tracker | interface | gate | [WP-036](packages/WP-036-combat-tracker.md); built, not yet seen in Foundry (16 steps in the package) |
 | 037 | Roll dialogs | interface | in progress | [WP-037](packages/WP-037-038-dialogs-and-chat-cards.md) |
 | 038 | Chat cards | interface | in progress | [WP-038](packages/WP-037-038-dialogs-and-chat-cards.md); after 037 |
-| 039 | Cards on the hotbar, row of basic actions | interface | in progress | [WP-039](packages/WP-039-hotbar-actions.md); built (`abd7cad`), being tried in Foundry (M1–M10) |
+| 039 | Cards on the hotbar, row of basic actions | interface | done | [WP-039](packages/WP-039-hotbar-actions.md); M1–M10 observed in Foundry; not seen: a second player, a cancelled turn of a character |
 | 040 | GM tools | interface | blocked: 014 |  |
 | 041 | Settings and localization completion | interface | blocked: Phase 3 |  |
 | 042 | Visual script editor | interface | in progress | brief on branch `wp/042-script-editor` |
@@ -80,7 +80,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 050 | Smoke suite and playtest script | quality | blocked: G2 |  |
 | 051 | Budget and API-hygiene audit | quality | blocked: G3 |  |
 | 052 | CI and release pipeline | quality | blocked: O8 | Draft workflows exist, never run |
-| 053 | Legacy world conversion and rehearsal | engine, quality | in progress | brief on branch `wp/053-world-converter`; converter first, rehearsal after G2 |
+| 053 | World converter | engine | gate | [WP-053](packages/WP-053-world-converter.md); built, ADR-0010; the rehearsal in Foundry and the packaging for GMs are left |
 | 054 | User documentation | interface | blocked: G3 |  |
 
 ## Gates
