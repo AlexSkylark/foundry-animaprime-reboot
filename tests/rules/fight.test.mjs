@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { POOLS_AT_END, isUsedUp, poolsAtStart, withoutTurn } from "../../src/rules/index.mjs";
+import { POOLS_AT_END, isUsedUp, poolsAtStart } from "../../src/rules/index.mjs";
 
 describe("the pools at the start of a fight", () => {
   it("fill the focus of characters and the charge of vehicles, and empty strike and threat dice", () => {
@@ -39,9 +39,5 @@ describe("the use limit of a card", () => {
 
   it("is none without a number", () => {
     expect(isUsedUp(limit(null, "turn"), uses, use("a", 2, "x"))).toBe(false);
-  });
-
-  it("gives back what was used in a cancelled turn, and only that", () => {
-    expect(withoutTurn(uses, { round: 2, turn: "x" })).toEqual([use("a", 1, "x"), use("a", 1, "y")]);
   });
 });

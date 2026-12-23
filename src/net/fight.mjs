@@ -5,7 +5,7 @@
  *
  * All but `takeTurn` name the step they were asked at (`step` of the fight): who looks at an older state is refused, and
  * ends nobody else's turn. `takeTurn` needs no such thing, for a unit that may not go is refused anyway. `retractBoost` moves
- * nothing: it is here because a cancelled turn takes a boost back in the same way.
+ * nothing: it is here because it belongs to the turn in which the boost was armed.
  *
  * @typedef {{ notices: import("./action-checks.mjs").Notice[] }} FightAnswer
  */
@@ -23,14 +23,14 @@ import {
 import { resolveTurnStart, turnStartDice } from "../rules/conditions.mjs";
 import { POOLS_AT_END, poolsAtStart } from "../rules/fight.mjs";
 import { loomingAfterRound } from "../rules/goals.mjs";
+import { afterTurn } from "../rules/known-dice.mjs";
 import { updateRoster } from "../rules/roster.mjs";
 import { cancelTurn, endTurn, join, nextRound, settle, start, takeTurn } from "../rules/turn-order.mjs";
-import { withoutTurn } from "../rules/use-limits.mjs";
 import { describeBeing } from "./beings.mjs";
 import { endBoosts, endCard, findArmed, giveBack } from "./boosts.mjs";
 import { applyChanges, findDocument, requireOwner } from "./documents.mjs";
 import { QueryRefusal } from "./queries.mjs";
-import { armedBoostOf } from "./turn-gate.mjs";
+import { forgetCard, takeBack } from "./turn-log.mjs";
 import { rollDice, speakerOf } from "./use-action.mjs";
 import { writesFor } from "./writes.mjs";
 
@@ -92,12 +92,25 @@ class Writes {
     this.others.push(...others);
   }
 
-  /** Brings the fight to a new state, Foundry's own numbers included. */
-  move(fight, { round = fight.system.round, turn, roster }, requestId) {
+  /**
+   * Brings the fight to a new state, Foundry's own numbers included. A turn that is left in any other way than by undoing
+   * it cannot be undone any more.
+   */
+  move(fight, { round = fight.system.round, turn, roster, isUndone = false }, requestId) {
     const update = { "system.round": round, "system.turn": turn, "system.step": requestId };
     if (roster) Object.assign(update, rosterUpdate(roster));
+    if (!isUndone) Object.assign(update, afterThisTurn(fight, round));
     this.add({ changes: [{ document: fight, update: { ...update, ...fight.mirrorOf({ round, turn }) } }] });
   }
+}
+
+/** The turn in progress is over, if there is one: what it did stays, and its dice are forgotten, with the round all of them. */
+function afterThisTurn({ system: { log, dice, round, turn } }, next = round) {
+  const left = next !== round ? [] : turn.acting ? afterTurn(dice, turn.acting) : dice;
+  return {
+    ...(log.length && { "system.log": [] }),
+    ...(left.length < dice.length && { "system.dice": left }),
+  };
 }
 
 /** The new values of those pools a being has, for `writesFor`. */
@@ -278,17 +291,14 @@ export const fightQueries = {
     if (!fight) return DONE;
     requireBegun(fight);
     requireActing(fight, context);
-    const { round, uses } = fight.system;
-    const acting = fight.actingUnit;
+    const isUndone = fight.actingUnit !== null;
     const { turn, rejected } = cancelTurn(fight.system.turn, turnUnits(fight));
     if (rejected) refuse(rejected);
     const writes = new Writes();
-    writes.move(fight, { turn }, context.requestId);
-    if (acting) {
-      const left = withoutTurn(uses, { round, turn: acting.id });
-      writes.add({ changes: giveBack(armedBoostOf(acting), { fight, uses: left }) });
-    }
-    await applyChanges(writes.changes);
+    writes.move(fight, { turn, isUndone }, context.requestId);
+    // A turn that is only taken up again goes on from where it ended.
+    if (isUndone) writes.add(takeBack(fight));
+    await applyChanges(writes.changes, writes.others);
     return DONE;
   },
 
@@ -305,7 +315,7 @@ export const fightQueries = {
     if (unit) requireOwner(context.user, unit.actor);
     else requireGM(context);
     if (armed) {
-      await applyChanges(giveBack(armed));
+      await applyChanges([...giveBack(armed), ...forgetCard(armed.id)]);
       return DONE;
     }
     if (card.system.state === "cancelled") return DONE;
@@ -375,6 +385,7 @@ export const fightQueries = {
     const update = { ...fight.mirrorOf({ round, turn }), ...rosterUpdate(roster), "system.turn": turn };
     // Who looks at the fight as it was may still end this turn, unless it is another one.
     if (settled !== before) update["system.step"] = context.requestId;
+    if (settled.acting !== before.acting) Object.assign(update, afterThisTurn(fight));
     const { changes, others } = poolsFor(beingsIn(fight).filter(({ id }) => roster.fresh.includes(id)));
     await applyChanges([{ document: fight, update }, ...changes], others);
     return DONE;

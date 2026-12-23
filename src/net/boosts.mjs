@@ -115,18 +115,15 @@ export function boostsAfter({ changes, system }, used = null, { unit, item, id }
 
 /**
  * As though the boost had never been used: its charge comes back (Q6), and its use, when the GM has limited them.
- * @param {ArmedBoost|null} boost
- * @param {{ fight: Combat, uses: import("../rules/use-limits.mjs").CardUse[] }} [cancelled]  Of a cancelled turn, the uses
- *   that are left without it.
+ * @param {ArmedBoost} boost
  * @returns {Changes}
  */
-export function giveBack(boost, cancelled) {
-  const changes = boost ? [...takeOut(({ id }) => (id === boost.id ? "cancelled" : null)), ...refund(boost)] : [];
+export function giveBack(boost) {
+  const changes = [...takeOut(({ id }) => (id === boost.id ? "cancelled" : null)), ...refund(boost)];
   for (const fight of everyFight()) {
     const { boosts, uses } = fight.system;
-    const here = boosts.find(({ id }) => id === boost?.id);
-    const kept = fight === cancelled?.fight ? cancelled.uses : uses;
-    const left = here ? withoutUse(kept, { item: here.item, round: here.round, turn: here.unit }) : kept;
+    const here = boosts.find(({ id }) => id === boost.id);
+    const left = here ? withoutUse(uses, { item: here.item, round: here.round, turn: here.unit }) : uses;
     if (left.length < uses.length) changes.push({ document: fight, update: { "system.uses": left } });
   }
   return changes;

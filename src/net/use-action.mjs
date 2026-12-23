@@ -52,6 +52,7 @@ export function actionQueries({ mayActNow = () => null, recordUse = () => [] } =
       const known = answerIfKnown(context);
       if (known) return known;
       if (data?.message !== undefined) return rollOpened(data, context);
+      await loadTurnLog();
       if (needsScripting(findPlayed(data, context.user))) await loadScripting();
       // From here on without waiting: what is read now is still true when it is written.
       const { unit, item } = findPlayed(data, context.user);
@@ -62,7 +63,9 @@ export function actionQueries({ mayActNow = () => null, recordUse = () => [] } =
       refuseIf(mayActNow(unit, item));
 
       const armed = armedBoostOf(unit);
-      const { scripts, fighters, boost = null } = scriptsOf(item, unit, armed);
+      const card = { card: context.requestId, unit, item: item.uuid };
+      const followed = turnLog.followCard({ ...card, isNew: true, roll: rollDice });
+      const { scripts, fighters, boost = null } = scriptsOf(item, unit, armed, followed);
       const action = {
         card: describeCard(item),
         owner: describeBeing(unit),
@@ -79,10 +82,11 @@ export function actionQueries({ mayActNow = () => null, recordUse = () => [] } =
       if (data.open === true) {
         refuseIf(checkUse(action));
         if (!mustOpen(action)) return { message: null, state: null, notices: [] };
-        return post(scripting.openCard(action), units, context, data.mode, extra, alongside);
+        return post(scripting.openCard(action), units, context, data.mode, extra, alongside, followed);
       }
-      const rolled = roll(prepareAction({ ...action, choices: { style: data.style, targets: choices } }), nameOf(unit));
-      return post(rolled, units, context, data.mode, extra, alongside);
+      const prepared = prepareAction({ ...action, choices: { style: data.style, targets: choices } });
+      const rolled = roll(prepared, nameOf(unit), followed.dice);
+      return post(rolled, units, context, data.mode, extra, alongside, followed);
     },
 
     /**
@@ -90,11 +94,12 @@ export function actionQueries({ mayActNow = () => null, recordUse = () => [] } =
      * @returns {Promise<ActionAnswer>}
      */
     async rerollCard(data, { user }) {
-      const { message, waiting, units } = await readCard(data, user);
+      const { message, waiting, units, followed } = await readCard(data, user);
       // Asked for before, by this request or by somebody else who saw the same roll.
       if (waiting.system.rerolls > data.rerolls) return answerFor(message);
       requirePending(waiting, data.rerolls);
-      return update(message, roll(prepareReroll(waiting), waiting.system.name), units);
+      const again = (purpose) => followed.dice(`again ${data.rerolls + 1} ${purpose}`);
+      return update(message, roll(prepareReroll(waiting), waiting.system.name, again), units, followed);
     },
 
     /**
@@ -102,10 +107,10 @@ export function actionQueries({ mayActNow = () => null, recordUse = () => [] } =
      * @returns {Promise<ActionAnswer>}
      */
     async commitCard(data, { user }) {
-      const { message, waiting, units } = await readCard(data, user);
+      const { message, waiting, units, followed } = await readCard(data, user);
       if (waiting.system.state === "committed") return answerFor(message);
       requirePending(waiting, data.rerolls);
-      return update(message, commitCard(waiting), units);
+      return update(message, commitCard(waiting), units, followed);
     },
   };
 }
@@ -115,13 +120,14 @@ export function actionQueries({ mayActNow = () => null, recordUse = () => [] } =
  * who has paid may roll, like one who has rolled may commit.
  */
 async function rollOpened(data, { user }) {
-  const { message, waiting, units, item } = await readCard(data, user);
+  const { message, waiting, units, item, followed } = await readCard(data, user);
   // Asked for before, by this request or in another window.
   if (waiting.system.state !== "choosing") return answerFor(message);
   if (!item) throw new QueryRefusal("ANIMAPRIME.Refusal.CardGone");
   const targets = Array.isArray(data.targets) ? data.targets : [];
   const chosen = { card: describeCard(item), choices: { style: data.style, targets } };
-  return update(message, roll(scripting.prepareChosen(waiting, chosen), waiting.system.name), units);
+  const rolled = roll(scripting.prepareChosen(waiting, chosen), waiting.system.name, followed.dice);
+  return update(message, rolled, units, followed);
 }
 
 /* -------------------------------------------- */
@@ -196,16 +202,26 @@ function findTargets(asked = [], user) {
 /** scripted-action.mjs, once it is there. A second copy of this file loads the same one again, which costs nothing. */
 let scripting = null;
 
-/** What runs scripts is a file of its own, which only the GM's client loads, and only when a script is to run. */
-async function loadScripting() {
-  if (scripting) return;
+/** turn-log.mjs, in the same way. */
+let turnLog = null;
+
+async function load(loading, what) {
   try {
-    const loading = import("./scripted-action.mjs");
-    scripting = await withDeadline(loading, LOAD_TIMEOUT_MS, new Error("Loading took too long"));
+    return await withDeadline(loading, LOAD_TIMEOUT_MS, new Error("Loading took too long"));
   } catch (error) {
-    console.error(`${SYSTEM_ID} | Could not load what runs scripts.`, error);
+    console.error(`${SYSTEM_ID} | Could not load ${what}.`, error);
     throw new QueryRefusal("ANIMAPRIME.Query.NotLoaded");
   }
+}
+
+/** What runs scripts is a file of its own, which only the GM's client loads, and only when a script is to run. */
+async function loadScripting() {
+  scripting ??= await load(import("./scripted-action.mjs"), "what runs scripts");
+}
+
+/** What a card did in a turn that may be cancelled is written down with it, or the card is not used. */
+async function loadTurnLog() {
+  turnLog ??= await load(import("./turn-log.mjs"), "what a turn is cancelled with");
 }
 
 /** Whether scripting is needed to use this card: what arms a boost, and what it adds, is there too. */
@@ -213,8 +229,8 @@ const needsScripting = ({ unit, item }) =>
   Boolean(item?.system.hasScripts || item?.type === "boost" || armedBoostOf(unit));
 
 /** What the scripts of an action need, see `gatherScripts` in boosts.mjs. Without scripting there are none. */
-const scriptsOf = (item, unit, boost) =>
-  scripting?.gatherScripts({ item, unit, boost, roll: rollDice, describe: describeBeing }) ?? NO_SCRIPTS;
+const scriptsOf = (item, unit, boost, { dice }) =>
+  scripting?.gatherScripts({ item, unit, boost, roll: dice("script"), describe: describeBeing }) ?? NO_SCRIPTS;
 const NO_SCRIPTS = { scripts: null, fighters: [] };
 
 /* ---- Cards in the chat ---- */
@@ -242,12 +258,14 @@ function findCard(data, user) {
   const aimed = (system.aimed ?? []).map(unitOfCard);
   const item = type === "skill" ? null : itemOf(system);
   const isScripted = Boolean(system.scripted) || system.state === "choosing";
-  const { scripts, fighters } = isScripted && unit && item ? scriptsOf(item, unit, system.boost) : NO_SCRIPTS;
+  const followed = turnLog.followCard({ card: message.id, unit, item: system.item, roll: rollDice });
+  const { scripts, fighters } = isScripted && unit && item ? scriptsOf(item, unit, system.boost, followed) : NO_SCRIPTS;
   const describe = (one) => one && describeBeing(one);
   return {
     message,
     isScripted,
     item,
+    followed,
     waiting: {
       type,
       system,
@@ -262,6 +280,7 @@ function findCard(data, user) {
 
 /** `findCard`, with what runs scripts loaded when the card has a script. What was read before the wait is read again. */
 async function readCard(data, user) {
+  await loadTurnLog();
   const found = findCard(data, user);
   if (!found.isScripted || scripting) return found;
   await loadScripting();
@@ -291,15 +310,21 @@ export const rollDice = (count, sides = 6) => {
   return Array.from({ length: count }, () => die.randomFace());
 };
 
-/** Rolls what was prepared, here on the GM's client, and says so when the technical limit left dice out. */
-export function roll(prepared, name) {
+/**
+ * Rolls what was prepared, here on the GM's client, and says so when the technical limit left dice out.
+ * @param {(purpose: string) => typeof rollDice} [diceFor]  Dice for one target, by its place.
+ */
+export function roll(prepared, name, diceFor = () => rollDice) {
   refuseIf(prepared);
   const { dice, cut, finish } = prepared.roll;
-  const result = finish(dice.map((count) => rollDice(count)));
+  const result = finish(dice.map((count, i) => diceFor(`target ${i}`)(count)));
   refuseIf(result);
   if (cut) ui.notifications.warn(game.i18n.localize("ANIMAPRIME.Action.DiceCut", { name, count: cut }));
   return { ...result, isRolled: dice.length > 0 };
 }
+
+const apply = (changes, others, followed) =>
+  applyChanges([...changes, ...(followed?.log(changes, others) ?? [])], others);
 
 /** @returns {ActionAnswer} */
 const answerFor = (message, notices = []) => ({ message: message.uuid, state: message.system.state, notices });
@@ -332,8 +357,11 @@ export function speakerOf(unit) {
   return unit.token ? foundry.documents.ChatMessage.getSpeaker({ token: unit.token }) : { alias: nameOf(unit) };
 }
 
-/** Writes a new card together with all it changes, and with what `alongside` answers, changes to other documents. */
-export async function post(result, units, { user, requestId }, mode, extra, alongside = () => []) {
+/**
+ * Writes a new card together with all it changes, and with what `alongside` answers, changes to other documents. What is
+ * `followed` is written down for the turn, see turn-log.mjs.
+ */
+export async function post(result, units, { user, requestId }, mode, extra, alongside = () => [], followed = null) {
   refuseIf(result);
   const [unit] = units;
   const { type, system, changes, notices, forGM, isRolled } = result;
@@ -348,7 +376,7 @@ export async function post(result, units, { user, requestId }, mode, extra, alon
   };
   const create = { action: "create", documentName: "ChatMessage", parent: null, data: [data], keepId: true };
   const writes = writesFor(changes, units);
-  await applyChanges([...writes.changes, ...alongside(result)], [...writes.others, create]);
+  await apply([...writes.changes, ...alongside(result)], [...writes.others, create], followed);
   tellGM(forGM);
   // The asker's page shows nothing at all of a blind card.
   if (data.blind && !user.isGM) notices.push({ key: "ANIMAPRIME.Action.Blind" });
@@ -356,14 +384,12 @@ export async function post(result, units, { user, requestId }, mode, extra, alon
 }
 
 /** Writes what changes in a card together with all it changes elsewhere. */
-async function update(message, result, units) {
+async function update(message, result, units, followed) {
   const { system, changes, notices, forGM } = result;
   const fields = Object.fromEntries(Object.entries(system).map(([field, value]) => [`system.${field}`, value]));
   const writes = writesFor(changes, units);
-  await applyChanges(
-    [...writes.changes, ...(scripting?.boostsAfter(result) ?? []), { document: message, update: fields }],
-    writes.others,
-  );
+  const all = [...writes.changes, ...(scripting?.boostsAfter(result) ?? []), { document: message, update: fields }];
+  await apply(all, writes.others, followed);
   tellGM(forGM);
   return answerFor(message, notices);
 }

@@ -70,13 +70,13 @@ function applyTo(document, update) {
     if (path === "_id") continue;
     const keys = path.split(".");
     const last = keys.pop();
-    (keys.length ? readPath(document, keys.join(".")) : document)[last] =
-      typeof value === "object" ? json(value) : value;
+    const parent = keys.length ? readPath(document, keys.join(".")) : document;
+    parent[last] = parent[last] instanceof Set ? new Set(value) : typeof value === "object" ? json(value) : value;
   }
 }
 
 const POOLS = { strikeDice: 5, chargeDice: 6, threatDice: 0, edgeDice: 0, guardDice: 0, reroll: 0 };
-function addActor(id, type, { uuid = `Actor.${id}`, owners = [], system, ...more } = {}) {
+export function addActor(id, type, { uuid = `Actor.${id}`, owners = [], system, ...more } = {}) {
   const actor = asDocument("Actor", uuid, {
     ...{ name: id, type, owners, isToken: false, items: [], effects: [] },
     prototypeToken: { disposition: type === "character" ? 1 : -1, actorLink: true },
@@ -141,10 +141,15 @@ export function addItem(actor, name, type, { slots, actionTypes = [], ...system 
   return item;
 }
 
-export function addEffect(actor, id, strength) {
-  const effect = asDocument("ActiveEffect", `${actor.uuid}.ActiveEffect.${newId()}`, {
-    ...{ parent: actor, active: true, statuses: new Set([id]) },
-    flags: strength ? { "animaprime-reboot": { strength } } : {},
+export function addEffect(actor, id, strength, _id = newId()) {
+  const flags = strength ? { "animaprime-reboot": { strength } } : {};
+  return addEffectFrom(actor, { _id, name: id, statuses: [id], flags });
+}
+/** @param {object} source  As the server keeps it. */
+export function addEffectFrom(actor, source) {
+  const effect = asDocument("ActiveEffect", `${actor.uuid}.ActiveEffect.${source._id}`, {
+    ...{ ...source, parent: actor, active: !source.disabled, statuses: new Set(source.statuses) },
+    toObject: () => ({ ...json(source), statuses: [...effect.statuses], flags: json(effect.flags), _stats: {} }),
   });
   actor.effects.push(effect);
   return effect;
@@ -158,7 +163,7 @@ export function addFight(id, tokens) {
   const fight = asDocument("Combat", `Combat.${id}`, Object.assign(new COMBAT.AnimaPrimeCombat(), { combatants }));
   Object.assign(fight, {
     system: {
-      ...{ round: 0, uses: [], boosts: [], step: "", members: [], tokens: [], entered: [] },
+      ...{ round: 0, uses: [], boosts: [], log: [], dice: [], step: "", members: [], tokens: [], entered: [] },
       turn: { side: "friendly", acting: null, acted: [], started: [], joined: [] },
       get hasBegun() {
         return this.round > 0;
@@ -177,10 +182,9 @@ async function modifyBatch(operations) {
   return operations.map(({ action, documentName, parent, updates, data, ids }) => {
     if (action === "create")
       return data.map((source) => {
-        if (documentName === "ActiveEffect")
-          return addEffect(parent, source.statuses[0], source.flags?.["animaprime-reboot"].strength);
+        if (documentName === "ActiveEffect") return addEffectFrom(parent, { flags: {}, _id: newId(), ...json(source) });
         const { _id, author, ...message } = source;
-        const system = { rerolls: 0, ...json(message.system) };
+        const system = { rerolls: 0, ...(message.type === "strike" && { targets: [] }), ...json(message.system) };
         Object.defineProperty(system, "toObject", { value: () => json(system) });
         const user = [GM, PLAYER, OTHER].find(({ id }) => id === author);
         const known = { ...message, author: user, system, owners: [] };
@@ -264,6 +268,7 @@ export async function setUp() {
       randomID: newId,
       fromUuidSync: (uuid) => documents.get(uuid) ?? null,
       getProperty: readPath,
+      setProperty: (object, path, value) => applyTo(object, { [path]: value }),
       hasProperty: (object, path) => path in object,
       isEmpty: (object) => !Object.keys(object).length,
       deepClone: json,

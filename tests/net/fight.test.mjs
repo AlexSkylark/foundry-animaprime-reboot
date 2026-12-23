@@ -146,7 +146,7 @@ function addFight(id = "f") {
   });
   const turn = { side: "friendly", acting: null, acted: [], started: [], joined: [] };
   const system = {
-    ...{ round: 0, turn, uses: [], boosts: [], step: "", members: [], tokens: [], entered: [] },
+    ...{ round: 0, turn, uses: [], boosts: [], log: [], dice: [], step: "", members: [], tokens: [], entered: [] },
     get hasBegun() {
       return this.round > 0;
     },
@@ -843,7 +843,7 @@ describe("using a card in a fight", () => {
     expect(all()).toEqual([null, null]);
   });
 
-  it("counts up to the limit, and a cancelled turn gives its uses back", async () => {
+  it("counts up to the limit", async () => {
     await ask("startFight");
     await take(heroIn);
     const [limited, reaction] = [card(hero, "power", 1, "fight"), card(mate, "reaction", 1, "round")];
@@ -851,13 +851,8 @@ describe("using a card in a fight", () => {
     use(mateIn, reaction);
     const usedUp = { key: "ANIMAPRIME.Turn.UsedUp.fight", data: { name: "power", times: 1 } };
     expect(may(heroIn, limited)).toEqual(usedUp);
-    await ask("cancelTurn");
-    expect(fight.system.uses).toEqual([]);
-    await take(heroIn);
-    use(heroIn, limited);
     await ask("endTurn");
     await take(foeIn);
-    use(mateIn, reaction);
     expect(may(mateIn, reaction)).toMatchObject({ key: "ANIMAPRIME.Turn.UsedUp.round" });
     await ask("nextRound");
     await take(mateIn);

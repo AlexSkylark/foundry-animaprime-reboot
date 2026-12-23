@@ -322,11 +322,10 @@ describe("the next action", () => {
       expect(warnings.at(-1)).toContain("Power Strike");
     });
 
-    it("gives nothing back when the turn is cancelled: the boost was used", async () => {
+    it("is taken back with the boost, when both were used in the cancelled turn", async () => {
       await step("cancelTurn");
-      expect(hero.system.chargeDice).toBe(4);
-      await commit();
-      expect(hero.system.guardDice).toBe(4);
+      expect([hero.system.chargeDice, hero.system.guardDice, waiting.system.state]).toEqual([6, 0, "cancelled"]);
+      await expectRefusal(commit(), "Refusal.NotPending");
     });
   });
 });
@@ -367,7 +366,7 @@ describe("whose boost it is", () => {
     written.length = 0;
     expect(cardOf(await use(parry, { unit: tokens.m1, as: OTHER })).system.boost).toBeNull();
     // And its fight is not written to, for all to draw again.
-    expect(JSON.stringify(written)).not.toContain("system.boosts");
+    expect(JSON.stringify(written)).not.toContain('"system.boosts"');
     expect(fight.system.boosts).toHaveLength(1);
     expect(poolOf(await play(slash, { targets: [tokens.a1] })).bonus).toBe(2);
   });
@@ -469,11 +468,12 @@ describe("taking a boost back", () => {
     expect(armedId()).toBe(id);
   });
 
-  it("happens with a cancelled turn also when it was armed in a round before", async () => {
+  it("does not happen with a turn that only found it armed", async () => {
     await step("nextRound");
     await take(tokens.h1);
     await step("cancelTurn");
-    isBack();
+    expect([hero.system.chargeDice, armedId()]).toEqual([4, id]);
+    expect(documents.get(`ChatMessage.${id}`).system.state).toBe("pending");
   });
 
   it("gives its limited use back, in every fight, but no other", async () => {
@@ -494,7 +494,7 @@ describe("taking a boost back", () => {
     await expect(use(power)).rejects.toMatchObject({ code: "refused" });
 
     await step("cancelTurn", second);
-    expect([fight.system.uses.length, second.system.uses]).toEqual([2, []]);
+    expect([fight.system.uses, second.system.uses]).toEqual([[], []]);
   });
 
   it("is refused once it was used, and to who names what is no boost", async () => {
@@ -687,7 +687,7 @@ describe("in two fights at once", () => {
     await use(power);
     await step("cancelTurn", second);
     expect([armedId(), armedId(second)]).toEqual([undefined, undefined]);
-    expect(hero.system.chargeDice).toBe(4);
+    expect(hero.system.chargeDice).toBe(6);
   });
 
   it("it goes on in the one that is left", async () => {
