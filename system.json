@@ -46,7 +46,14 @@
       "skill": {},
       "resistance": {},
       "maneuver": {
-        "gmOnlyFields": ["basicManeuver", "raisesFallen", "script", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
+        "gmOnlyFields": [
+          "basicManeuver",
+          "raisesFallen",
+          "script",
+          "scriptValidations",
+          "scriptBeforeResolve",
+          "scriptAfterResolve"
+        ]
       },
       "strike": {
         "gmOnlyFields": ["raisesFallen", "script", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
@@ -55,16 +62,37 @@
         "gmOnlyFields": ["raisesFallen", "script", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
       },
       "power": {
-        "gmOnlyFields": ["raisesFallen", "script", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
+        "gmOnlyFields": [
+          "fires",
+          "raisesFallen",
+          "script",
+          "scriptValidations",
+          "scriptBeforeResolve",
+          "scriptAfterResolve"
+        ]
       },
       "boost": {
         "gmOnlyFields": ["raisesFallen", "script", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
       },
       "reaction": {
-        "gmOnlyFields": ["raisesFallen", "script", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
+        "gmOnlyFields": [
+          "fires",
+          "raisesFallen",
+          "script",
+          "scriptValidations",
+          "scriptBeforeResolve",
+          "scriptAfterResolve"
+        ]
       },
       "extra": {
-        "gmOnlyFields": ["raisesFallen", "script", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
+        "gmOnlyFields": [
+          "fires",
+          "raisesFallen",
+          "script",
+          "scriptValidations",
+          "scriptBeforeResolve",
+          "scriptAfterResolve"
+        ]
       }
     },
     "ChatMessage": {

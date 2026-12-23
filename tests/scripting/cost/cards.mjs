@@ -47,7 +47,6 @@ export const SHIPPED_SCRIPTS = {
   "Defensive Maneuvers": power([
     repeat(2, when(isAtLeast("self", "strike", 1), [lose("self", "strike"), lose("self", "threat")])),
   ]),
-  "Supercharge Engine": boost([forEach(bonus(2))]),
 };
 export const scriptOfShipped = ({ name, system }) => SHIPPED_SCRIPTS[name]?.script ?? system.script ?? script();
 
@@ -253,7 +252,7 @@ export const CATALOGUE = {
     power([when(has("target", "poisoned"), [forEach(inflict("poisoned"))])], targetsAtMost(3)),
   ],
   "C1 Unguarded": [4, power([inflict("unguarded")], oneTarget)],
-  "C1 Flash": [2, byHand(power([inflict("dazed"), inflict("weakened")], oneTarget), { ticked: ["oneTurn"] })],
+  "C1 Flash": [2, power([inflict("dazed"), inflict("weakened")].map(forOneTurn), oneTarget)],
   "C2 Cash In": [
     3,
     byHand(
@@ -424,4 +423,7 @@ function returning(ids) {
 }
 function wrath(after) {
   return strike("2d+1", { requirements: [need(isAtLeast("self", "threat", 4))], after }, { sdl: 4 });
+}
+function forOneTurn(block) {
+  return { ...block, lasts: "turns" };
 }

@@ -56,7 +56,7 @@ The script and exact steps are in `work/packages/WP-016-combat-documents.md`.
 | C11 | A player takes the own unit out of the fight (`wp016.leave()`) and uses cards; then a GM does | For the player nothing changes: out of turn is refused, limits count. After the GM the unit is out: no card at all | WP-016 |
 | C12 | A player unlinks the own token in a running fight (`actorLink: false`), takes its combatant out and adds it again, links it again; the same with another actor of theirs. Then the GM takes it out and adds it | No second turn, no card, no "Take turn", with the reason; the GM reads who takes no part. Linked again it is who it was. Whom the GM adds acts from the next round on | WP-016 |
 | C13 | A player adds the own unit to a second running fight and takes it out | Nothing changes in the first fight, where it can go on using cards. The GM reads that it takes no part in the second | WP-016 |
-| C14 | A player adds an own unit to a running fight, in the middle of a round; in both languages | Without a GM's doing it takes part: it can be aimed at, but takes no turn and uses no card, reactions included, with the reason. From the next round on it is like the others. A unit new to the fight has the dice of a beginning at once; taken out and added again, by a player or a GM, it gets none | WP-016 |
+| C14 | A player adds an own unit to a running fight, in the middle of a round; in both languages | Without a GM's doing it takes part: it can be aimed at, but takes no turn and uses no card, reactions included, with the reason. From the next round on it is like the others. A unit new to the fight has the dice of a beginning at once; taken out and added again, by a player or a GM, it gets none. Of two tokens of one actor, one of them unlinked, only the first joins, in either order, and the GM reads so; a GM can add the second | WP-016 |
 
 ## D. Conditions (WP-016, 019)
 
@@ -194,7 +194,7 @@ As GM and as a player, in both languages. What to measure is in `work/packages/W
 | M9 | Tab into the row, use a card, close its dialog | Ring, name and text; focus comes back; after a click with the mouse the number keys still work | WP-039 |
 | M10 | Change pages of the bar and drop a macro while the row is there; change other actors | The row stays; it is not drawn again | WP-039 |
 
-## N. Scripts (WP-022 now; then WP-019, 027)
+## N. Scripts and boosts (WP-022, WP-019; then WP-027)
 
 The script, the exact steps and the expected output are in `work/packages/WP-022-scripts-in-the-pipeline.md`.
 
@@ -209,6 +209,11 @@ The script, the exact steps and the expected output are in `work/packages/WP-022
 | N7 | As a player: use "broken", "all", and "before" with the chat set to blind | The GM reads the reason and the player only that it has a mistake; no page of a player names the hidden unit; the player may choose for the blind card but not see it | WP-022 |
 | N8 | Which page loads `scripted-action.mjs`, `gm-fights.mjs`, `gm-actors.mjs`, `windows/playing.mjs`; take the first away, reload the GM, use a card with a script and one without | The first three on the GM's page only, the first one with the first script; refused with nothing spent; the other card works | WP-022 |
 | N9 | The cards in both languages, at the width of the sidebar: one that waits for a choice, one with ten notes, one with 40 dice of a script | Readable, nothing cut; the notes show `<b>` as text | WP-022, 038 |
+| N10 | `wp019.run()` as GM, with fixed dice. The script and the output are in `work/packages/WP-019-boosts.md` | The package's table, line by line; every page shows the same cards | WP-019 |
+| N11 | As a player, through the interface: arm Power Strike, try a maneuver, reload, strike two targets | The refusal names the boost; after the reload it is still armed; one roll with two more dice against each target; the boost's card no longer waits | WP-019 |
+| N12 | As a player: arm Power Strike and press "Take the boost back" on its card, on two pages at once. Again in somebody else's turn. Look for the button as another player | The charge is back once; the other player has no button | WP-019 |
+| N13 | Arm Power Strike, then cancel the turn as GM. Arm it again, strike, then cancel | The charge is back the first time only | WP-019 |
+| N14 | `wp019.rights()` as a player with a boost armed | A refusal, or nothing changed, in every line | WP-019 |
 
 ## O. Sheets of the other actors (WP-033 and WP-034 now)
 
@@ -228,22 +233,24 @@ One adversity, ally, vehicle and goal on each side, one with two linked tokens o
 | O10 | 720 × 560, 1024 × 736 and 1560 wide; the small windows at 320 and 420; words of 48 letters in name, race, background, personality, counter | No text leaves its box, nothing scrolls sideways | WP-033, 034 |
 | O11 | Take `templates/sheets/brief-line.hbs` away and open a reduced window for the first time; put it back and click again | The text that it could not be loaded; then it opens | WP-033 |
 
-## P. Script editor (WP-042 now)
+## Q. Script editor (WP-042 now)
 
 In the tab "Automação" of a card's window. GM and player in two browsers, Portuguese. The words to look for are in `work/packages/WP-042-script-editor.md`.
 
 | # | Step | Expect | From |
 | --- | --- | --- | --- |
-| P1 | Open a boost without a script, then the tab | The window grows to 1120 × 800 or to the page; three columns; the file `script-editor` is loaded only now | WP-042 |
-| P2 | Build _Power Strike_ by the package's walk, "Salvar carta", reload, open again; play the card | The same script; two bonus dice for each target | WP-042 |
-| P3 | P2 with the keyboard only | The focus is always visible and never lost; Enter in a field of the script does not save the card | WP-042 |
-| P4 | Drag blocks from the left, by their handle, into a loop and out, with Ctrl, and to where they do not fit; also in Firefox | A line shows the place; Ctrl copies; elsewhere no line | WP-042 |
-| P5 | Change script and cost, change tabs, let somebody rename the card meanwhile, then save | Nothing is lost by the tab or the drawing; one Save stores both | WP-042 |
-| P6 | Change the script here and on another GM's page; change the cost here; save | The question stands above the script and at the foot; the cost is stored, the script is not, and the window stays open at the question. Either answer can be undone | WP-042 |
-| P7 | Take away a needed value, "Ir ao próximo problema", save, play the card | Marked at its control; stored with a warning; the card refuses, nothing is spent | WP-042, 022 |
-| P8 | Close with changes; then "Cancelar" | The first asks, the second does not | WP-042 |
-| P9 | "Exemplos": patterns and shipped cards; add one | Told in words; it goes behind what is there | WP-042 |
-| P10 | A card in a locked compendium | Tabs, search and the handles of blocks work; nothing can be changed | WP-042 |
-| P11 | A script of 65 blocks: type numbers, add blocks | A number does not lag; note how long adding takes | WP-042 |
-| P12 | Window at 860 and 1120 px, popped out, both themes | Nothing cut off, no text over another; dragging works popped out | WP-042 |
-| P13 | A player opens a card of their own | No tab, no file `script-editor` | WP-042 |
+| Q1 | Open a boost without a script, then the tab | The window grows to 1120 × 800 or to the page; three columns; the file `script-editor` is loaded only now | WP-042 |
+| Q2 | Build _Power Strike_ by the package's walk, "Salvar carta", reload, open again; play the card | The same script; two bonus dice for each target | WP-042 |
+| Q3 | Q2 with the keyboard only | The focus is always visible and never lost; Enter in a field of the script does not save the card | WP-042 |
+| Q4 | Drag blocks from the left, by their handle, into a loop and out, with Ctrl, and to where they do not fit; also in Firefox | A line shows the place; Ctrl copies; elsewhere no line | WP-042 |
+| Q5 | Change script and cost, change tabs, let somebody rename the card meanwhile, then save | Nothing is lost by the tab or the drawing; one Save stores both | WP-042 |
+| Q6 | Change the script here and on another GM's page; change the cost here; save | The question stands above the script and at the foot; the cost is stored, the script is not, and the window stays open at the question. Either answer can be undone | WP-042 |
+| Q7 | Take away a needed value, "Ir ao próximo problema", save, play the card | Marked at its control; stored with a warning; the card refuses, nothing is spent | WP-042, 022 |
+| Q8 | Close with changes; then "Cancelar" | The first asks, the second does not | WP-042 |
+| Q9 | "Exemplos": patterns and shipped cards; add one | Told in words; it goes behind what is there | WP-042 |
+| Q10 | A card in a locked compendium | Tabs, search and the handles of blocks work; nothing can be changed | WP-042 |
+| Q11 | A script of 65 blocks: type numbers, add blocks | A number does not lag; note how long adding takes | WP-042 |
+| Q12 | Window at 860 and 1120 px, popped out, both themes | Nothing cut off, no text over another; dragging works popped out | WP-042 |
+| Q13 | A player opens a card of their own | No tab, no file `script-editor` | WP-042 |
+| Q14 | A reaction of a unit in a fight: "O que dispara esta carta" to "A unidade é atacada", add the example "Espinhos", save; strike the unit | The blocks offer "causador" at once; one update; the card fires, the attacker has 1 threat more; by hand it is refused | WP-042, 027 |
+| Q15 | Then set it to "A rodada termina" without touching the blocks; and give a condition "Termina sozinha depois de", 1 turn of its own | "causador" is marked with the reason, saving warns; the condition is gone after the next turn of its bearer | WP-042, 027 |

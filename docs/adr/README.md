@@ -15,3 +15,4 @@ Add a record when you choose between real alternatives and someone later would o
 | [0007](0007-chat-cards.md) | Chat cards are ChatMessage sub-types holding ids and outcomes | accepted |
 | [0008](0008-gm-rolls-and-owns-the-record.md) | The GM client rolls the dice and owns the record | accepted |
 | [0009](0009-windows-load-on-demand.md) | Each window is loaded when it is first opened | accepted |
+| [0010](0010-converting-old-worlds.md) | A world of the old system is converted as a folder, before the new Foundry opens it | accepted |

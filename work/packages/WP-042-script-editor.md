@@ -73,6 +73,10 @@ The mockup shows the fields of the chosen block a second time at the right. Here
 4. Find out why a change in 65 blocks is slow, and mend what is ours.
 5. `visual-identity.md` G32, a section in the smoke checklist, sizes in `architecture.md` §6.
 
+## Third step, 2026-12-22
+
+`main` at `986d73f` was merged in, with cards that fire by themselves and conditions that end by themselves (WP-027). Asked for: the field `fires` in this tab, the new values and durations with their sentences, the shipped cards as examples.
+
 ## Result
 
 Built and checked without a browser: **ready to look**. Nothing here has been seen on a screen yet. The boxes left open above need Foundry.
@@ -83,7 +87,9 @@ Built and checked without a browser: **ready to look**. Nothing here has been se
 - **In the card's window** (`src/apps/item-sheet.mjs`): loaded when a GM first opens the tab, which also makes the window 1120 × 800 where the page has room. The editor stands in the layout beside the part `script`, so no drawing of the window touches it. "Salvar carta" stores fields and script in one update, and closes.
 - **Changed elsewhere meanwhile:** taken over with a message when nothing was changed here. Otherwise the GM is asked above the script and told at the foot; Save then stores the other fields only and stays open at the question. Whichever is chosen can be undone.
 - **Who may only read** (a locked compendium) can use tabs, search, examples, handles and the list of keys. Blocks can be copied from there into another card.
-- **Examples:** 15 patterns of the guide, and every shipped card that has a script, read from the compendia.
+- **What sets a card off** (`fires`): a list above the editor, for powers, reactions and extras. It is a field like all others, with the same Save and the same word about somebody else's change. The editor follows it at once: "causador" and "Ferimentos recém-sofridos" are offered only where the event has them, "alvo" not at the start of a turn or the end of a round. What does not fit any more stays, marked with the reason.
+- **Durations** needed no code: "+ Termina sozinha depois de" stands in the block that gives a condition.
+- **Examples:** 17 patterns, two of them new ("Espinhos", which needs an event, and a condition for a short time), and every shipped card that has a script, read from the compendia. Only those that can run on the card are shown.
 - **No line for new blocks.** A block, value or test added to the registry needs only texts: its label and summary, and one sentence under `ANIMAPRIME.ScriptEditor.About` in both languages. A test fails when that is missing.
 - `ScriptWindow`, `openScriptEditor`, `storeScript`, their templates and texts are gone. What went with them: a Save that leaves the window open. Save of a card always closes.
 
@@ -98,9 +104,9 @@ One change of a number with 65 blocks in the script, in jsdom, until the page st
 | Within the card's window, waiting for a frame included | not measured | 57 to 182 ms, by how busy the computer was |
 | Adding a block at the end                              | 340 ms       | 355 ms                                     |
 
-The reason: every change made the page for the whole script anew, about 130 kB with 65 lists of choices, to change one number. Making the description of the script takes 5 ms and checking it 0.1 ms, so those were not it. Now only the blocks that say something else are drawn (`changedBlocks`). 480 random steps over the saved scripts gave the same page as a new drawing each time.
+The reason: every change made the page for the whole script anew, about 130 kB with 65 lists of choices, to change one number. Making the description of the script takes 5 ms and checking it 0.1 ms, so those were not it. Now only the blocks that say something else are drawn (`changedBlocks`). 600 random steps over the saved scripts gave the same page as a new drawing each time.
 
-Adding, moving and removing still draw the whole list, because every handle says "bloco 3 de 65" and each block carries its place. Most of that time is jsdom's own; whether it can be felt in a browser is to be measured (P11). If it can, leaving out "de 65" is the way.
+Adding, moving and removing still draw the whole list, because every handle says "bloco 3 de 65" and each block carries its place. Most of that time is jsdom's own; whether it can be felt in a browser is to be measured (Q11). If it can, leaving out "de 65" is the way.
 
 ### Power Strike from nothing
 
@@ -121,9 +127,9 @@ The script is the shipped one, with the default `what: "dice"` written out. The 
 | `npm run check` | Passes |
 | Whole registry, saved scripts, limits, undo, what is drawn again, no other file of `src` names the modules of the editor | Unit tests |
 | One Save, conflict before and during Save, refused, problem, Cancel, locked, not loaded, opened again, player | Unit tests of the card's window with a stand-in for the editor that uses its real draft |
-| The tests themselves | 19 faults put in on purpose in this step; the first run missed 7, all are caught now. 20 in the first step |
+| The tests themselves | Faults put in on purpose: 20 in the first step, 19 in the second, 9 in the third. Those that slipped through got tests, and all are caught now |
 | Drawing, keyboard, focus, search, dragging, cutting and pasting, problems, examples, read only | jsdom with the real templates and Foundry's Handlebars, in Portuguese |
-| The tab: loading, changing tabs, drawing again, focus, conflict, Save, Enter, closing, locked, player | jsdom with **Foundry's own window classes** of 14.371 and the real templates; its server, menus, file picker and drags are stand-ins |
+| The tab: loading, changing tabs, drawing again, focus, conflict, Save, Enter, closing, locked, player, what sets the card off | jsdom with **Foundry's own window classes** of 14.371, the real templates and the shipped cards; its server, menus, file picker and drags are stand-ins |
 
 The jsdom runs are not in the repository, as jsdom is no dependency of the project.
 
@@ -133,18 +139,18 @@ The jsdom runs are not in the repository, as jsdom is no dependency of the proje
 | ------------------ | ---------------------------------- | ------------- |
 | Own code, minified | 23.0 kB                            | 25 kB         |
 | Own styles         | 5.6 kB                             | 6 kB          |
-| Entry              | 53.4 kB, the same with and without | nothing added |
-| Back office        | 51.4 kB code, 13.7 kB styles       | 60 kB, 15 kB  |
+| Entry              | 54.8 kB, the same with and without | nothing added |
+| Back office        | 51.8 kB code, 13.6 kB styles       | 60 kB, 15 kB  |
 
 ### Not verified
 
 - Anything in a browser: the look, whether long Portuguese texts fit at 860 and 1120 px, contrast, real dragging and scrolling, popped out, a screen reader, speed.
 - Storing on a real server, and what the card then does.
-- Shipped cards as examples: the compendia of this copy hold no scripts yet.
+- A card that fires, in a real fight.
 
 ### Steps for Foundry
 
-Section P of `work/smoke-checklist.md`, P1 to P13; screenshots in Portuguese go to `.local/wp-042/`.
+Section Q of `work/smoke-checklist.md`, Q1 to Q15; screenshots in Portuguese go to `.local/wp-042/`.
 
 ### For the owner: our readings
 
@@ -154,9 +160,10 @@ Section P of `work/smoke-checklist.md`, P1 to P13; screenshots in Portuguese go 
 - A new block goes behind the chosen one, or into the one just added. At the start it goes to "Depois da rolagem".
 - A card with a problem in its script may be saved, with a warning that it cannot be used until then.
 - An example is added behind what the card already does and replaces nothing.
-- The names and texts of the 15 patterns are ours.
+- What sets the card off stands in the tab "Automação", not with the fields of the card, as the blocks depend on it.
+- The names and texts of the 17 patterns are ours.
 
 ### Follow-ups for others
 
-- WP-027 and any later block: the `About` sentence in both languages.
+- WP-027 (choices, turn order) and any later block: the `About` sentence in both languages.
 - WP-053: the tab says that an old script is stored; it could offer to convert it there.

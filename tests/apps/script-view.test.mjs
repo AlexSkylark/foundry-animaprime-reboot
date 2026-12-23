@@ -19,8 +19,8 @@ const sayIn = (language) => (key, data) => {
 };
 const pt = sayIn("pt-BR");
 const examples = patternsIn(JSON.parse(read("templates/scripts/examples.json")), pt);
-const draw = (value, actionType = "strike", say = pt, canEdit = true) =>
-  view.scriptView({ script: value, actionType, canEdit }, say);
+const draw = (value, actionType = "strike", say = pt, canEdit = true, fires = undefined) =>
+  view.scriptView({ script: value, card: { actionType, fires }, canEdit }, say);
 
 /** Every block that is drawn, and every control with what it shows, by path. */
 function collect(drawn) {
@@ -187,10 +187,49 @@ describe("a script on the screen", () => {
   });
 
   it("shows only the parts a card has, and one it lacks when there is something in it", () => {
-    const slots = (value, type) => view.slotsFor(value, type).map(({ id }) => id);
+    const slots = (value, type) => view.slotsFor(value, { actionType: type }).map(({ id }) => id);
     expect(slots(script({}), "strike")).toEqual(["requirements", "before", "after"]);
     expect(slots(script({}), "power")).toEqual(["requirements", "after"]);
     expect(slots(script({ before: [{ type: "stop" }] }), "power")).toEqual(["requirements", "before", "after"]);
+  });
+});
+
+describe("a card that fires by itself", () => {
+  const value = script({ after: [pool("cause", "add", { type: "eventWounds" }, "threat")] });
+  const whoOf = (fires) => {
+    const { controls } = collect(draw(value, "reaction", pt, true, fires));
+    const { options, isFaulty } = controls.find(({ kind, path }) => kind === "select" && path.endsWith('"who"]'));
+    return { offered: options.map(({ id }) => id), isFaulty };
+  };
+  it("offers what its event has: who caused it, a target, the wounds", () => {
+    expect(whoOf("wounded")).toEqual({ offered: ["self", "target", "cause"], isFaulty: false });
+    // What is chosen stays to be seen, and is marked.
+    expect(whoOf("")).toEqual({ offered: ["cause", "self", "target"], isFaulty: true });
+    expect(whoOf("roundEnd")).toEqual({ offered: ["cause", "self"], isFaulty: true });
+  });
+  it("has a new block with what fits, and may take one that can be put right there", () => {
+    const card = { actionType: "reaction", fires: "turnStart" };
+    const added = tree.put(
+      script({}),
+      { list: ["after"], index: 0 },
+      [tree.newBlock(script({}), "changePool", ["after"], card)],
+      card,
+    );
+    expect(validateScript(added.script, card)).toEqual([]);
+    expect(tree.whyNot(script({}), ["after"], value.after, card)).toBeNull();
+  });
+  it("says for how long a condition is given, once it is asked for", () => {
+    const card = { actionType: "power" };
+    let next = script({ after: [tree.newBlock(script({}), "changeCondition", ["after"], card)] });
+    const at = ["after", 0, "lasts"];
+    const parts = () => collect(draw(next, "power")).controls.map(({ kind, path }) => [kind, path]);
+    expect(parts()).toContainEqual(["add", view.pathText(at)]);
+    expect(parts().some(([, path]) => path.includes("length"))).toBe(false);
+    next = tree.write(next, at, tree.wanted(tree.fieldAt(next, at), tree.placeOf(next, at, card)));
+    expect(parts()).toContainEqual(["drop", view.pathText(at)]);
+    expect(parts().some(([, path]) => path.includes("length"))).toBe(true);
+    expect(validateScript(next, card)).toEqual([]);
+    expect(view.wordsOf(next, card, pt)[0]).toContain("termina depois de rodadas, contando esta: 1)");
   });
 });
 
@@ -245,6 +284,11 @@ describe("what is drawn again", () => {
 
 describe("a block added to the registry", () => {
   afterEach(() => delete BLOCKS.trial);
+  it("is refused where what sets the card off does not have it", () => {
+    BLOCKS.trial = { id: "trial", label: "x", summary: "x", fields: [], events: ["struck"] };
+    const why = (fires) => tree.whyNot(script({}), ["after"], [{ type: "trial" }], { actionType: "extra", fires });
+    expect([why("struck"), why("")]).toEqual([null, "ANIMAPRIME.Script.Problem.wrongTrigger"]);
+  });
   it("is drawn, offered and explained without a line here", () => {
     const texts = {
       label: "Trial",
@@ -277,7 +321,10 @@ describe("a block added to the registry", () => {
       ["amount.number", 3],
     ]);
     expect(blocks.get('["after",0]').rows[0].parts[0].text).toBe("Try ");
-    const { groups } = view.paletteView({ script: value, actionType: "strike", at: ["after"], query: "trial" }, say);
+    const { groups } = view.paletteView(
+      { script: value, card: { actionType: "strike" }, at: ["after"], query: "trial" },
+      say,
+    );
     expect(groups.flatMap(({ items }) => items)).toEqual([
       { id: "trial", group: "flow", label: "Trial", about: "What it does.", elsewhere: "" },
     ]);
@@ -294,16 +341,16 @@ describe("the texts", () => {
 
 describe("what may be added", () => {
   const palette = (more) =>
-    view.paletteView({ script: script({}), actionType: "strike", at: ["after"], query: "", ...more }, pt);
+    view.paletteView({ script: script({}), card: { actionType: "strike" }, at: ["after"], query: "", ...more }, pt);
   const items = (more) => palette(more).groups.flatMap((group) => group.items);
 
   it("is what the registry offers this card, and says where it goes", () => {
     for (const actionType of ACTION_TYPES)
       for (const slot of Object.values(SLOTS)) {
         if (!isOffered(slot, { actionType })) continue;
-        for (const { id, elsewhere } of items({ actionType, at: [slot.id] })) {
-          const target = view.targetOf(id, script({}), [slot.id], actionType);
-          expect(tree.whyNot(script({}), target, [{ type: id }], actionType)).toBeNull();
+        for (const { id, elsewhere } of items({ card: { actionType }, at: [slot.id] })) {
+          const target = view.targetOf(id, script({}), [slot.id], { actionType });
+          expect(tree.whyNot(script({}), target, [{ type: id }], { actionType })).toBeNull();
           expect(Boolean(elsewhere)).toBe(target[0] !== slot.id);
         }
         const offered = Object.values(BLOCKS).filter((entry) =>
@@ -311,9 +358,9 @@ describe("what may be added", () => {
             (each) => isOffered(each, { actionType }) && isOffered(entry, { slot: each.id, actionType }),
           ),
         );
-        expect(items({ actionType, at: [slot.id] })).toHaveLength(offered.length);
+        expect(items({ card: { actionType }, at: [slot.id] })).toHaveLength(offered.length);
       }
-    expect(items({ actionType: "power" }).map(({ id }) => id)).not.toContain("addDice");
+    expect(items({ card: { actionType: "power" } }).map(({ id }) => id)).not.toContain("addDice");
   });
   it("can be searched, without accents and in the explanations too", () => {
     const found = (query) => items({ query }).map(({ id }) => id);
@@ -334,14 +381,18 @@ describe("what may be added", () => {
     expect(place(["after", 0, "branches", 0, "blocks", 0, "blocks"])).toBe("Para cada alvo");
   });
   it("offers the examples that run on this card, told in words", () => {
-    const offered = (actionType, query = "") =>
-      view.examplesView(examples, { actionType, query }, pt).groups[0].items.map(({ label }) => label);
-    expect(offered("strike")).toHaveLength(examples.length);
+    const offered = (actionType, query = "", fires = "") =>
+      view.examplesView(examples, { card: { actionType, fires }, query }, pt).groups[0].items.map(({ label }) => label);
+    expect(offered("strike")).toHaveLength(examples.length - 1);
+    // It asks who set the card off.
+    const spikes = "Espinhos: quem ataca ganha ameaça";
+    expect(offered("reaction")).not.toContain(spikes);
+    expect(offered("reaction", "", "struck")).toContain(spikes);
     expect(offered("power")).not.toContain("Dados de bônus contra cada alvo");
     expect(offered("power")).toContain("Curar um ferimento");
     expect(offered("strike", "ultimo suspiro")).toEqual(["Último Suspiro"]);
     const shipped = [{ name: "Empty", script: script({}) }, { name: "Old" }, saved[1]];
-    expect(view.examplesView(shipped, { actionType: "boost", query: "" }, pt).groups[0].items).toEqual([
+    expect(view.examplesView(shipped, { card: { actionType: "boost" }, query: "" }, pt).groups[0].items).toEqual([
       {
         index: 2,
         label: "Power Strike",
@@ -354,15 +405,16 @@ describe("what may be added", () => {
 describe("in words", () => {
   it("tells each part that does something, and which one has a problem", () => {
     const value = script({ requirements: [need(always)], after: [pool("self", "add", 5000, "threat")] });
-    expect(view.wordsOf(value, "strike", pt)).toEqual([
+    expect(view.wordsOf(value, { actionType: "strike" }, pt)).toEqual([
       "Antes de usar a ação: exigir: 1 = 1.",
       "Depois da rolagem: corrija os problemas para ler isto em palavras.",
     ]);
-    expect(view.wordsOf(script({}), "strike", pt)).toEqual([]);
+    expect(view.wordsOf(script({}), { actionType: "strike" }, pt)).toEqual([]);
   });
   it("explains the chosen block, or the value the focus is in", () => {
     const value = script({ after: [when(compare(n(1), "less", n(2)), [])] });
-    const chosen = (more) => view.asideView({ script: value, ways: [], canEdit: true, ...more }, pt).chosen?.label;
+    const chosen = (more) =>
+      view.asideView({ script: value, card: {}, ways: [], canEdit: true, ...more }, pt).chosen?.label;
     expect(chosen({ at: ["after", 0] })).toBe("Se … senão");
     expect(chosen({ at: ["after", 0], about: ["test", "compare"] })).toBe("Comparar números");
     expect(chosen({ at: ["after"] })).toBeUndefined();
@@ -371,24 +423,24 @@ describe("in words", () => {
 
 // The clicks themselves need a page: everything between them is what the page says and what a click does.
 it("lets a GM build Power Strike from nothing by what is on the screen", () => {
-  const actionType = "boost";
+  const card = { actionType: "boost" };
   let value = script({});
   let at = ["after"];
-  const says = () => view.paletteView({ script: value, actionType, at, query: "" }, pt).place;
+  const says = () => view.paletteView({ script: value, card, at, query: "" }, pt).place;
   const add = (label) => {
-    const { groups } = view.paletteView({ script: value, actionType, at, query: "" }, pt);
+    const { groups } = view.paletteView({ script: value, card, at, query: "" }, pt);
     const offer = groups.flatMap(({ items }) => items).find((item) => item.label === label);
-    const spot = tree.spotAt(value, view.targetOf(offer.id, value, at, actionType));
-    ({ script: value, path: at } = tree.put(value, spot, [tree.newBlock(value, offer.id, spot.list, actionType)]));
+    const spot = tree.spotAt(value, view.targetOf(offer.id, value, at, card));
+    ({ script: value, path: at } = tree.put(value, spot, [tree.newBlock(value, offer.id, spot.list, card)]));
   };
 
   // "+ Adicionar bloco" below "Antes da rolagem".
-  at = JSON.parse(draw(value, actionType).slots.find(({ label }) => label === "Antes da rolagem").list.path);
+  at = JSON.parse(draw(value, card.actionType).slots.find(({ label }) => label === "Antes da rolagem").list.path);
   expect(says()).toBe("Antes da rolagem");
   add("Para cada alvo");
   expect(says()).toBe("Para cada alvo");
   add("Alterar esta rolagem");
-  const { blocks, controls } = collect(draw(value, actionType));
+  const { blocks, controls } = collect(draw(value, card.actionType));
   /** As it is read: the words, and what the controls between them show. */
   const reads = (part) => {
     const [[kind, it]] = Object.entries(part);
@@ -401,13 +453,11 @@ it("lets a GM build Power Strike from nothing by what is on the screen", () => {
   expect([amount.value, others]).toEqual([1, []]);
   value = tree.write(value, JSON.parse(amount.path), 2);
 
-  expect(view.wordsOf(value, actionType, pt)).toEqual([
-    "Antes da rolagem: para cada alvo, adicionar dados de bônus: 2.",
-  ]);
-  expect(validateScript(value, { actionType })).toEqual([]);
+  expect(view.wordsOf(value, card, pt)).toEqual(["Antes da rolagem: para cada alvo, adicionar dados de bônus: 2."]);
+  expect(validateScript(value, card)).toEqual([]);
   const shipped = saved.find(({ name }) => name === "Power Strike");
-  const words = view.wordsOf(shipped.script, shipped.actionType, pt);
-  expect(view.wordsOf(value, actionType, pt)).toEqual(words);
+  const words = view.wordsOf(shipped.script, { actionType: shipped.actionType }, pt);
+  expect(view.wordsOf(value, card, pt)).toEqual(words);
   expect(value.before[0].blocks[0]).toEqual({ what: "dice", ...shipped.script.before[0].blocks[0] });
 });
 

@@ -164,7 +164,7 @@ describe("the whole registry", () => {
   const holders = { value: (node) => when(compare(node, "equal", n(1)), []), test: (node) => when(node, []) };
   /** Every way to fill in the choices of a node, one at a time. */
   function* filled(value, path, actionType) {
-    const place = tree.placeOf(value, [...path, "?"], actionType);
+    const place = tree.placeOf(value, [...path, "?"], { actionType });
     const kind = tree.fieldAt(value, path).kind;
     for (const { name, options = [] } of tree.entryOf(kind, tree.read(value, path)).fields)
       for (const option of options) if (isOffered(option, place)) yield tree.write(value, [...path, name], option.id);
@@ -193,7 +193,7 @@ describe("the whole registry", () => {
           if (!isOffered(entry, { slot, actionType })) continue;
           const path = kind === "value" ? [...inUnit, "left"] : inUnit;
           const start = script({ [slot]: [forEachUnit("enemies", holders[kind](n(1)))] });
-          const node = tree.retype(undefined, kind, entry.id, tree.placeOf(start, path, actionType));
+          const node = tree.retype(undefined, kind, entry.id, tree.placeOf(start, path, { actionType }));
           check(tree.write(start, path, node), path);
         }
     }
@@ -225,7 +225,7 @@ describe("repairing what needs no choice", () => {
     for (let i = 0; i < 9; i++) {
       const problem = validateScript(next, { actionType }).find((each) => tree.canRepair(next, each));
       if (!problem) break;
-      next = tree.repair(next, problem, actionType);
+      next = tree.repair(next, problem, { actionType });
     }
     return next;
   };

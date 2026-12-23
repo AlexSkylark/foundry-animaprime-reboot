@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ScriptDraft } from "../../src/apps/script-draft.mjs";
+import { TRIGGER_IDS } from "../../src/rules/triggers.mjs";
 import { validateScript } from "../../src/scripting/validate.mjs";
 import { sayIn } from "./language.mjs";
 import { makeItem } from "./item-models.mjs";
@@ -367,7 +368,7 @@ describe("the script", () => {
       return this.conflict !== null;
     }
     get problems() {
-      return validateScript(this.script, { actionType: this.options.actionType });
+      return validateScript(this.script, this.card ?? this.options.card);
     }
     put(next) {
       this.change(next);
@@ -389,8 +390,8 @@ describe("the script", () => {
   const loads = () => load.mock.calls.filter(([name]) => name === "script-editor").length;
   /** Foundry draws after every update of the document. */
   const drawn = () => sheet._onRender({}, {});
-  const open = async (more) => {
-    await makeSheet("strike", more);
+  const open = async (more, kind = "strike") => {
+    await makeSheet(kind, more);
     sheet.changeTab("script", "primary");
     await vi.waitFor(() => expect(editor).toBeTruthy());
     await drawn();
@@ -568,6 +569,55 @@ describe("the script", () => {
     sheet.changeTab("script", "primary");
     await vi.waitFor(() => expect(editor).not.toBe(first));
     expect(editor.isChanged).toBe(false);
+  });
+
+  const pay = { type: "changePool", who: "cause", change: "add", pool: "threat" };
+  const blame = script({ ...pay, amount: { type: "number", number: 1 } });
+
+  it("stands with what sets the card off, for the types that can fire by themselves", async () => {
+    for (const kind of ["power", "reaction", "extra"]) {
+      await makeSheet(kind);
+      const [{ fields }] = (await described()).script.rows;
+      expect(fields[0].options.map(({ value }) => value)).toEqual(["", ...TRIGGER_IDS]);
+      expect(fields[0].is).toEqual({ choice: true });
+    }
+    for (const kind of ["strike", "maneuver", "boost", "achievement"]) {
+      await makeSheet(kind);
+      expect((await described()).script).not.toHaveProperty("rows");
+    }
+  });
+
+  it("knows at once what sets the card off, and is stored with it", async () => {
+    await open({}, "reaction");
+    expect(editor.card).toEqual({ actionType: "reaction", fires: "" });
+    type("system.fires", "struck");
+    await drawn();
+    expect(editor.card).toEqual({ actionType: "reaction", fires: "struck" });
+    editor.put(blame);
+    await submit();
+    expect(item.update.mock.calls).toEqual([[{ "system.fires": "struck", [SCRIPT]: blame }]]);
+    expect([sheet.rendered, warn.mock.calls]).toEqual([false, []]);
+  });
+
+  it("is told to have a problem when only what sets the card off was changed", async () => {
+    await open({ system: { fires: "struck", script: blame } }, "reaction");
+    type("system.fires", "roundEnd");
+    await drawn();
+    await submit();
+    expect(item.update.mock.calls).toEqual([[{ "system.fires": "roundEnd" }]]);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(sayIn("en")("ANIMAPRIME.Item.Script.Faulty", { name: "Card" }));
+  });
+
+  it("says what sets the card off to who may only read", async () => {
+    for (const [fires, text] of [
+      ["struck", "Fires.struck"],
+      ["", "Item.ByHand"],
+    ]) {
+      await makeSheet("extra", { pack: "a.pack", system: { fires } });
+      const view = (await described()).script;
+      expect(view).not.toHaveProperty("rows");
+      expect(view.facts.map((fact) => fact.text)).toEqual([sayIn("en")(`ANIMAPRIME.${text}`)]);
+    }
   });
 
   it("is nothing a player can load", async () => {

@@ -46,6 +46,16 @@ describe("characters", () => {
     expect(migrateCharacter(source).actionDiceMax).toBe(2);
   });
 
+  it.each([
+    ["Glory", "glory"],
+    [" self loathing ", "self-loathing"],
+    ["valor", "valor"],
+    ["Glory and fame", "Glory and fame"],
+    ["", ""],
+  ])("takes the passion %j for %j", (passion, expected) => {
+    expect(migrateCharacter({ passion })).toEqual({ passion: expected });
+  });
+
   it("repairs what every unit has too", () => {
     expect(migrateCharacter({ powerScale: "1" })).toEqual({ powerScale: 1 });
   });

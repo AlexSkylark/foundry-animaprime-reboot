@@ -1,4 +1,6 @@
 <div class="item-sheet__notes">
+  {{#if rows}}{{> "systems/animaprime-reboot/templates/items/fields.hbs"}}{{/if}}
+  {{#if facts}}{{> "systems/animaprime-reboot/templates/items/fields.hbs"}}{{/if}}
   {{#if hasOld}}<p class="office__mark">{{localize "ANIMAPRIME.Item.Script.Old"}}</p>{{/if}}
   {{#if hasFailed}}
   <p>{{localize "ANIMAPRIME.Window.NotLoaded"}}</p>

@@ -30,6 +30,8 @@ export class FightModel extends TypeDataModel {
       entered: new ArrayField(id()),
       /** Each use of a card with a limit, see `CardUse` in rules/use-limits.mjs. */
       uses: new ArrayField(new SchemaField({ item: id(), round: count(), turn: id() })),
+      /** One for each unit that has a boost armed: `ArmedBoost` in src/net/turn-gate.mjs. */
+      boosts: new ArrayField(new SchemaField({ id: id(), unit: id(), item: id(), charge: count(), round: count() })),
       /**
        * The request that last changed the turn order. A repeat of it is recognised, and one made while looking at an older
        * state is refused.

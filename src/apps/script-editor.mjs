@@ -4,7 +4,7 @@
  * tells of each change. Storing it is up to whoever holds it.
  *
  *     const { ScriptEditor } = await openWindow("script-editor");
- *     const editor = new ScriptEditor({ script, actionType: item.type, onChange: () => this.render() });
+ *     const editor = new ScriptEditor({ script, card: { actionType, fires }, onChange: () => this.render() });
  *     await editor.mount(host);
  *     await editor.receive(storedNow);   // whenever the card was updated
  *     if (!editor.hasConflict) await store(editor.send());
@@ -14,7 +14,7 @@ import { emptyScript } from "../scripting/registry.mjs";
 import { validateScript } from "../scripting/validate.mjs";
 import { isOff } from "./components.mjs";
 import { morph, tidy } from "./morph.mjs";
-import { ScriptDraft } from "./script-draft.mjs";
+import { ScriptDraft, isSame } from "./script-draft.mjs";
 import { loadExamples } from "./script-examples.mjs";
 import {
   asList,
@@ -82,7 +82,7 @@ let dragged = null;
 
 export class ScriptEditor {
   #draft;
-  #actionType;
+  #card;
   #canEdit;
   #onChange;
 
@@ -107,16 +107,16 @@ export class ScriptEditor {
   /**
    * @param {object} options
    * @param {object} options.script          As it is stored. Never changed.
-   * @param {string} options.actionType      The type of the card.
+   * @param {import("./script-tree.mjs").Card} options.card
    * @param {boolean} [options.canEdit]
    * @param {() => void} [options.onChange]  After every change of the script, and when a conflict comes or goes.
    */
-  constructor({ script, actionType, canEdit = true, onChange = () => {} }) {
+  constructor({ script, card, canEdit = true, onChange = () => {} }) {
     this.#draft = new ScriptDraft(script);
-    this.#actionType = actionType;
+    this.#card = card;
     this.#canEdit = canEdit;
     this.#onChange = onChange;
-    this.#at = [slotsFor(this.script, actionType).at(-1)?.id ?? "after"];
+    this.#at = [slotsFor(this.script, card).at(-1)?.id ?? "after"];
   }
 
   /* -------------------------------------------- */
@@ -139,7 +139,7 @@ export class ScriptEditor {
 
   /** A script with a problem may be stored, but the card cannot be used. */
   get problems() {
-    return validateScript(this.script, { actionType: this.#actionType });
+    return validateScript(this.script, this.#card);
   }
 
   /** The script to be stored now. */
@@ -159,6 +159,17 @@ export class ScriptEditor {
   set canEdit(canEdit) {
     if (canEdit === this.#canEdit) return;
     this.#canEdit = canEdit;
+    this.#drawAnew();
+  }
+
+  /** Set it when the card has changed: what fits is another matter then, and what is there may have a problem. */
+  set card(card) {
+    if (isSame(card, this.#card)) return;
+    this.#card = card;
+    this.#drawAnew();
+  }
+
+  #drawAnew() {
     this.#scriptView = { of: null };
     this.#draw();
   }
@@ -188,7 +199,7 @@ export class ScriptEditor {
   }
 
   #placeOf(path) {
-    return placeOf(this.script, path, this.#actionType);
+    return placeOf(this.script, path, this.#card);
   }
 
   #part(name) {
@@ -227,7 +238,7 @@ export class ScriptEditor {
 
   #describe() {
     const { script } = this;
-    const about = { script, actionType: this.#actionType, canEdit: this.#canEdit };
+    const about = { script, card: this.#card, canEdit: this.#canEdit };
     if (this.#scriptView.of !== script)
       this.#scriptView = { of: script, view: scriptView(about, say), count: this.problems.length };
     const { view, count } = this.#scriptView;
@@ -245,7 +256,7 @@ export class ScriptEditor {
   }
 
   #describePalette() {
-    const input = { script: this.script, actionType: this.#actionType, at: this.#at, query: this.#query };
+    const input = { script: this.script, card: this.#card, at: this.#at, query: this.#query };
     const isExamples = this.#tab === "examples";
     const view = isExamples ? examplesView(this.#examples ?? [], input, say) : paletteView(input, say);
     return { ...view, isExamples, query: this.#query, canEdit: this.#canEdit };
@@ -257,12 +268,12 @@ export class ScriptEditor {
     if (!block) return [];
     return Object.values(WAYS).filter((way) => {
       const spot = this.#stepOf(way);
-      return spot && !whyNot(this.script, spot.list, [block], this.#actionType, this.#at);
+      return spot && !whyNot(this.script, spot.list, [block], this.#card, this.#at);
     });
   }
 
   #stepOf(way) {
-    const slots = slotsFor(this.script, this.#actionType).map(({ id }) => id);
+    const slots = slotsFor(this.script, this.#card).map(({ id }) => id);
     return step(this.script, this.#at, way, slots);
   }
 
@@ -321,12 +332,12 @@ export class ScriptEditor {
 
   /** Puts blocks at a spot, or says why not. */
   #insert(spot, blocks) {
-    const { refused, ...changed } = put(this.script, spot, blocks, this.#actionType);
+    const { refused, ...changed } = put(this.script, spot, blocks, this.#card);
     return refused ? ui.notifications.warn(say(refused)) : this.#put(changed);
   }
 
   #move(from, spot) {
-    const refused = whyNot(this.script, spot.list, [read(this.script, from)], this.#actionType, from);
+    const refused = whyNot(this.script, spot.list, [read(this.script, from)], this.#card, from);
     if (refused) return ui.notifications.warn(say(refused));
     const moved = move(this.script, from, spot);
     const place = placeName(moved.script, moved.path.slice(0, -1), say);
@@ -344,8 +355,8 @@ export class ScriptEditor {
       return this.#draw();
     },
     add: ({ block }) => {
-      const spot = spotAt(this.script, targetOf(block, this.script, this.#at, this.#actionType));
-      return this.#insert(spot, [newBlock(this.script, block, spot.list, this.#actionType)]);
+      const spot = spotAt(this.script, targetOf(block, this.script, this.#at, this.#card));
+      return this.#insert(spot, [newBlock(this.script, block, spot.list, this.#card)]);
     },
     addExample: ({ index }) => {
       const { script: example } = this.#examples[index];
@@ -354,7 +365,7 @@ export class ScriptEditor {
       for (const slot of Object.keys(emptyScript())) {
         const blocks = asList(example[slot]);
         if (!blocks.length) continue;
-        const refused = whyNot(next, [slot], blocks, this.#actionType);
+        const refused = whyNot(next, [slot], blocks, this.#card);
         if (refused) return ui.notifications.warn(say(refused));
         const { script, path } = insert(next, spotAt(next, [slot]), blocks);
         next = script;
@@ -385,7 +396,7 @@ export class ScriptEditor {
     redo: () => this.#go("redo"),
     repair: ({ path, reason }) =>
       this.#put(
-        { script: repair(this.script, { path, reason }, this.#actionType), path: this.#at },
+        { script: repair(this.script, { path, reason }, this.#card), path: this.#at },
         { focus: nearest(this.script, path) },
       ),
     addField: ({ path }) => {
@@ -601,8 +612,8 @@ export class ScriptEditor {
     const path = JSON.parse(list.dataset.list);
     const from = dragged.editor === this && !ctrlKey ? dragged.from : null;
     const spot = { list: path, index: index < 0 ? items.length : index };
-    const blocks = [dragged.node ?? newBlock(this.script, dragged.id, path, this.#actionType)];
-    const refused = whyNot(this.script, path, blocks, this.#actionType, from ?? undefined);
+    const blocks = [dragged.node ?? newBlock(this.script, dragged.id, path, this.#card)];
+    const refused = whyNot(this.script, path, blocks, this.#card, from ?? undefined);
     return { spot, from, blocks, refused, mark: items[spot.index] ?? list.lastElementChild };
   }
 

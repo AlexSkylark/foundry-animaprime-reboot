@@ -871,5 +871,75 @@
         }
       ]
     }
+  },
+  {
+    "name": "A card that fires when its owner is struck",
+    "actionType": "reaction",
+    "fires": "struck",
+    "script": {
+      "version": 1,
+      "requirements": [
+        {
+          "type": "require",
+          "test": {
+            "type": "compare",
+            "left": {
+              "type": "eventWounds"
+            },
+            "operator": "equal",
+            "right": {
+              "type": "number",
+              "number": 0
+            }
+          }
+        }
+      ],
+      "before": [],
+      "after": [
+        {
+          "type": "changePool",
+          "who": "cause",
+          "change": "add",
+          "amount": {
+            "type": "number",
+            "number": 1
+          },
+          "pool": "threat"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Conditions for a time",
+    "actionType": "power",
+    "script": {
+      "version": 1,
+      "requirements": [],
+      "before": [],
+      "after": [
+        {
+          "type": "changeCondition",
+          "who": "target",
+          "change": "add",
+          "condition": "dazed",
+          "lasts": "turns"
+        },
+        {
+          "type": "changeCondition",
+          "who": "self",
+          "change": "add",
+          "condition": "shielded",
+          "strength": {
+            "type": "number",
+            "number": 3
+          },
+          "lasts": "rounds",
+          "length": {
+            "type": "number",
+            "number": 2
+          }
+        }
+      ]
+    }
   }
 ]

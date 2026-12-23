@@ -30,8 +30,8 @@ const KEY = "ANIMAPRIME.ScriptEditor.";
 export const pathText = (path) => JSON.stringify(path);
 
 /** The slots to show: those the card has, and one it lacks but that holds blocks, so that they can be taken out. */
-export const slotsFor = (script, actionType) =>
-  Object.values(SLOTS).filter((slot) => isOffered(slot, { actionType }) || asList(script?.[slot.id]).length);
+export const slotsFor = (script, card) =>
+  Object.values(SLOTS).filter((slot) => isOffered(slot, card) || asList(script?.[slot.id]).length);
 
 /** Whether there are slots to show at all. */
 export const isReadable = (script) => isRecord(script) && script.version === 1;
@@ -55,12 +55,12 @@ export function placeName(script, list, say) {
 /**
  * @param {object} input
  * @param {import("./script-tree.mjs").Script} input.script
- * @param {string} [input.actionType]
+ * @param {import("./script-tree.mjs").Card} input.card
  * @param {boolean} input.canEdit
  * @param {(key: string, data?: object) => string} say
  */
-export function scriptView({ script, actionType, canEdit }, say) {
-  const problems = validateScript(script, { actionType });
+export function scriptView({ script, card, canEdit }, say) {
+  const problems = validateScript(script, card);
   if (!isReadable(script)) return { unreadable: problems.map(({ reason }) => say(reason)), canEdit };
 
   /** Those not shown yet. Blocks are drawn from the inside out, so each problem stands at the innermost one. */
@@ -122,7 +122,7 @@ export function scriptView({ script, actionType, canEdit }, say) {
       const plain = { ...field, clause: undefined, initial: undefined };
       return [...sentence(clause, [plain], record, outer, trail), ...drop];
     }
-    const place = placeOf(script, path, actionType);
+    const place = placeOf(script, path, card);
     const value = isMissing && optional ? defaultOf(field, place) : record[name];
     switch (kind) {
       case "choice": {
@@ -144,7 +144,7 @@ export function scriptView({ script, actionType, canEdit }, say) {
 
   const node = (kind, value, path, label) => {
     const entry = entryOf(kind, value);
-    const place = placeOf(script, path, actionType);
+    const place = placeOf(script, path, card);
     const all = Object.values(ENTRIES[kind]);
     const offered = all.filter((each) => isOffered(each, place));
     const parts = entry
@@ -224,7 +224,7 @@ export function scriptView({ script, actionType, canEdit }, say) {
     };
   };
 
-  const slots = slotsFor(script, actionType).map(({ id, label }) => ({
+  const slots = slotsFor(script, card).map(({ id, label }) => ({
     id,
     label: say(label),
     list: list([id]),
@@ -286,20 +286,20 @@ function search(items, query) {
  * which it does. Null when this card has none.
  * @returns {Path|null}
  */
-export function targetOf(id, script, at, actionType) {
+export function targetOf(id, script, at, card) {
   const entry = BLOCKS[id];
   const { list } = spotAt(script, at);
-  const fits = (slot) => isOffered(entry, { slot, actionType }) && isOffered(SLOTS[slot], { actionType });
+  const fits = (slot) => isOffered(entry, { slot, ...card }) && isOffered(SLOTS[slot], card);
   if (fits(list[0])) return at;
   const other = Object.keys(SLOTS).find(fits);
   return other ? [other] : null;
 }
 
-/** @param {{ script: object, actionType?: string, at: Path, query: string }} input */
-export function paletteView({ script, actionType, at, query }, say) {
+/** @param {{ script: object, card: import("./script-tree.mjs").Card, at: Path, query: string }} input */
+export function paletteView({ script, card, at, query }, say) {
   const place = placeName(script, spotAt(script, at).list, say);
   const items = Object.values(BLOCKS).flatMap((entry) => {
-    const target = targetOf(entry.id, script, at, actionType);
+    const target = targetOf(entry.id, script, at, card);
     const label = say(entry.label);
     const about = say(`${KEY}About.block.${entry.id}`);
     if (!target) return [];
@@ -312,10 +312,10 @@ export function paletteView({ script, actionType, at, query }, say) {
 }
 
 /** @param {{ name: string, script: object }[]} examples  Only those that can run on this card are offered. */
-export function examplesView(examples, { actionType, query }, say) {
+export function examplesView(examples, { card, query }, say) {
   const items = examples.flatMap(({ name, script }, index) => {
-    if (validateScript(script, { actionType }).length) return [];
-    const about = wordsOf(script, actionType, say).join(" ");
+    if (validateScript(script, card).length) return [];
+    const about = wordsOf(script, card, say).join(" ");
     return about ? [{ index, label: name, about }] : [];
   });
   const found = search(items, query);
@@ -327,9 +327,9 @@ export function examplesView(examples, { actionType, query }, say) {
 /* -------------------------------------------- */
 
 /** A sentence for each slot that does something. A slot with a problem has none. */
-export function wordsOf(script, actionType, say) {
-  const faulty = new Set(validateScript(script, { actionType }).map(({ path }) => path[0]));
-  const filled = slotsFor(script, actionType).filter(({ id }) => asList(script[id]).length);
+export function wordsOf(script, card, say) {
+  const faulty = new Set(validateScript(script, card).map(({ path }) => path[0]));
+  const filled = slotsFor(script, card).filter(({ id }) => asList(script[id]).length);
   return filled.map(({ id, label }) => {
     if (faulty.has(id)) return say(`${KEY}NoWords`, { slot: say(label) });
     const words = summarize(script, id, say);
@@ -346,9 +346,9 @@ const WAYS = ["up", "down", "in", "out"];
  * @param {string[]} input.ways    Where the chosen block can go.
  * @param {boolean} input.hasCopied
  */
-export function asideView({ script, actionType, at, about, ways, hasCopied, canEdit }, say) {
+export function asideView({ script, card, at, about, ways, hasCopied, canEdit }, say) {
   if (!isReadable(script)) return {};
-  const words = wordsOf(script, actionType, say);
+  const words = wordsOf(script, card, say);
   const isBlock = typeof at.at(-1) === "number";
   const block = isBlock ? entryOf("block", read(script, at)) : null;
   const [kind, id] = about ?? (block ? ["block", block.id] : []);

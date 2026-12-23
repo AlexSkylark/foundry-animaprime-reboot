@@ -26,6 +26,7 @@
  * @property {boolean} isInPack         In a compendium: on no side, and without a client that could restore its cards.
  * @property {boolean} [isSecret]       The reader may not know its numbers. Only in the reduced window.
  */
+import { PASSIONS } from "../config/constants.mjs";
 import { conditionChip, countChip, actionCard, poolCounter, woundTrack } from "./components.mjs";
 
 const KEY = "ANIMAPRIME.Sheet.";
@@ -116,7 +117,33 @@ export function headerPart(view, say) {
 }
 
 /** @param {SheetView} view */
-export const passionPart = ({ stored, isEditing }) => ({ passion: stored.passion, isEditing });
+export function passionPart({ stored: { passion }, isEditing }, say) {
+  const word = (id, key) => say(`ANIMAPRIME.Passion.${id}.${key}`);
+  const isListed = PASSIONS.includes(passion);
+  const name = isListed ? word(passion, "Name") : passion;
+  const listed = PASSIONS.map((id) => ({ value: id, label: word(id, "Name") }));
+  const options = [
+    { value: "", label: say(`${KEY}None`) },
+    // Of an old sheet. It is there until another one is chosen.
+    ...(passion && !isListed ? [{ value: passion, label: passion }] : []),
+    ...listed.sort((a, b) => a.label.localeCompare(b.label)),
+  ].map((option) => ({ ...option, isChosen: option.value === passion }));
+  return {
+    passion: name,
+    about: isListed
+      ? {
+          label: say("ANIMAPRIME.Passion.About", { passion: name }),
+          description: word(passion, "Description"),
+          trigger: say("ANIMAPRIME.Passion.Trigger", { trigger: word(passion, "Trigger") }),
+        }
+      : null,
+    options: isEditing ? options : [],
+    isEditing,
+  };
+}
+
+/** Whether it is short enough for a background: two words. */
+export const isBackground = (text) => text.trim().split(/\s+/).length <= 2;
 
 /** @param {SheetView} view */
 export function backgroundPart({ stored, isEditing }) {

@@ -14,11 +14,11 @@ const isRecord = (value) => typeof value === "object" && value !== null && !Arra
 /**
  * Every problem of a script; none means that it can run. Any plain data may be given.
  * @param {unknown} script
- * @param {{ actionType?: string }} [options]  The type of the card that holds it. Without it, blocks that make no
- *   sense for the card pass.
+ * @param {{ actionType?: string, fires?: string }} [options]  The type of the card that holds it, and what sets it off.
+ *   Without them, blocks that make no sense for the card pass.
  * @returns {Problem[]}
  */
-export function validateScript(script, { actionType } = {}) {
+export function validateScript(script, { actionType, fires } = {}) {
   /** @type {Problem[]} */
   const problems = [];
   let size = 0;
@@ -58,6 +58,7 @@ export function validateScript(script, { actionType } = {}) {
       case "choice": {
         const option = field.options.find(({ id }) => id === value);
         if (!option) report(path, "badChoice");
+        else if (!isOffered(option, { fires })) report(path, "wrongTrigger");
         else if (!isOffered(option, place)) report(path, option.inside ? "wrongUnit" : "wrongActionType");
         return;
       }
@@ -93,6 +94,7 @@ export function validateScript(script, { actionType } = {}) {
     const entry = entries[type];
     if (!isOffered(entry, { slot: place.slot })) report(path, "wrongSlot");
     else if (!isOffered(entry, { actionType })) report(path, "wrongActionType");
+    else if (!isOffered(entry, { fires })) report(path, "wrongTrigger");
     checkFields(node, entry.fields, path, depth + 1, { ...place, inside: [...place.inside, type] }, ["type"]);
   };
 

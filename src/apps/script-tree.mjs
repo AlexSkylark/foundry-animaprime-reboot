@@ -9,6 +9,8 @@ import { validateScript } from "../scripting/validate.mjs";
  * @typedef {(string|number)[]} Path
  * @typedef {import("../scripting/registry.mjs").Script} Script
  * @typedef {import("../scripting/registry.mjs").Node} Node
+ * @typedef {{ actionType?: string, fires?: string }} Card  What of the card that holds the script decides what fits: its
+ *   type, and what sets it off, "" when it is used by hand. Without them everything fits.
  * @typedef {{ script: Script, path: Path }} Changed  The new script, and where what was changed stands now.
  */
 
@@ -61,9 +63,9 @@ export function fieldAt(script, [slot, ...rest]) {
 }
 
 /** @returns {import("../scripting/registry.mjs").Place} of what stands at the path. */
-export function placeOf(script, path, actionType) {
+export function placeOf(script, path, card) {
   const around = path.slice(1).map((_key, i) => read(script, path.slice(0, i + 1))?.type);
-  return { slot: path[0], actionType, inside: around.filter((type) => typeof type === "string") };
+  return { slot: path[0], ...card, inside: around.filter((type) => typeof type === "string") };
 }
 
 /** Paths of the lists of blocks right inside a block. */
@@ -158,37 +160,37 @@ export function step(script, path, way, slots) {
  * @param {Script} script
  * @param {Path} list
  * @param {Node[]} blocks
- * @param {string} [actionType]
+ * @param {Card} [card]
  * @param {Path} [from]  Of the one block that is moved.
  * @returns {string|null}  Localization key.
  */
-export function whyNot(script, list, blocks, actionType, from) {
+export function whyNot(script, list, blocks, card = {}, from = undefined) {
   const KEY = "ANIMAPRIME.Script.Problem.";
   if (from && isWithin(list, from)) return "ANIMAPRIME.ScriptEditor.IntoItself";
   if (from?.[0] !== list[0])
     for (const block of blocks) {
       const entry = entryOf("block", block);
       if (entry && !isOffered(entry, { slot: list[0] })) return `${KEY}wrongSlot`;
-      if (entry && !isOffered(entry, { actionType })) return `${KEY}wrongActionType`;
+      if (entry && !isOffered(entry, { actionType: card.actionType })) return `${KEY}wrongActionType`;
+      if (entry && !isOffered(entry, { fires: card.fires })) return `${KEY}wrongTrigger`;
     }
   const spot = spotAt(script, list);
   const next = from ? move(script, from, spot) : insert(script, spot, blocks);
-  const count = (it, reason) => validateScript(it, { actionType }).filter((each) => each.reason === reason).length;
+  const count = (it, reason) => validateScript(it, card).filter((each) => each.reason === reason).length;
   if (count(next.script, `${KEY}tooDeep`) > count(script, `${KEY}tooDeep`)) return `${KEY}tooDeep`;
   return !from && count(next.script, `${KEY}tooLarge`) ? `${KEY}tooLarge` : null;
 }
 
 /** A new block as it fits a list. */
-export const newBlock = (script, id, list, actionType) =>
-  createNode(BLOCKS[id], placeOf(script, [...list, 0], actionType));
+export const newBlock = (script, id, list, card) => createNode(BLOCKS[id], placeOf(script, [...list, 0], card));
 
 /**
  * Puts blocks at a spot.
  * @returns {Changed|{ refused: string }}  The path is where one goes on: one block that can hold others is about to be
  *   filled. `refused` as `whyNot` says it.
  */
-export function put(script, spot, blocks, actionType) {
-  const refused = whyNot(script, spot.list, blocks, actionType);
+export function put(script, spot, blocks, card) {
+  const refused = whyNot(script, spot.list, blocks, card);
   if (refused) return { refused };
   const { script: next, path } = insert(script, spot, blocks);
   const [inner] = blocks.length === 1 ? listsIn(blocks[0], path) : [];
@@ -242,11 +244,11 @@ export const canRepair = (script, { path, reason }) => {
 };
 
 /** @returns {Script} */
-export function repair(script, { path, reason }, actionType) {
+export function repair(script, { path, reason }, card) {
   if (reason.endsWith("unknownField")) return write(script, path, undefined);
   const field = fieldAt(script, path);
   if (path.length === 1) return write(script, path, emptyScript()[path[0]] ?? []);
   // An item of a list that is no node at all: nothing in it can be kept.
   if (typeof path.at(-1) === "number") return write(script, path, undefined);
-  return write(script, path, wanted(field, placeOf(script, path, actionType)));
+  return write(script, path, wanted(field, placeOf(script, path, card)));
 }

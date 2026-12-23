@@ -60,6 +60,7 @@ export const pick = (operator, left, right) => ({ type: "pick", operator, left, 
 export const faces = (face) => ({ type: "rollFaces", face: n(face) });
 export const roundNumber = { type: "round" };
 export const total = { type: "dice" };
+export const eventWounds = { type: "eventWounds" };
 export const has = (who, id) => ({ type: "hasCondition", who, condition: id });
 export const lookAt = (who, readout) => ({ type: "threatReads", who, readout });
 export const need = (test) => ({ type: "require", test });

@@ -15,7 +15,7 @@ import { ACTION_TYPES, templatePath } from "../config/constants.mjs";
 import { actionCard, loadComponents } from "./components.mjs";
 import { DrawsChanges } from "./draw-changes.mjs";
 import { Draft, read, textOf } from "./item-draft.mjs";
-import { faceView, factsOf, fieldRows, nextGain } from "./item-fields.mjs";
+import { faceView, factsOf, fieldRows, firesField, nextGain } from "./item-fields.mjs";
 import { openWindow } from "./windows.mjs";
 
 const { DialogV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -23,6 +23,7 @@ const { DialogV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const KEY = "ANIMAPRIME.Item.";
 const COSTING = "system.costing";
 const SCRIPT = "system.script";
+const FIRES = "system.fires";
 /** The script editor needs more room than a card. */
 const SCRIPT_SIZE = { width: 1120, height: 800 };
 const FACES = [1, 2, 3, 4, 5, 6].map((face) => `system.gain.r${face}`);
@@ -145,8 +146,21 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
     const missing = { isMissing: true, hasFailed: this.#hasNoCost };
     return {
       tabs: ["card", "script", "cost"].map((id) => ({ id, label: word(`Tab.${id}`) })),
-      script: { hasOld: old.some((key) => system[key]), hasFailed: this.#hasNoEditor },
+      script: {
+        ...{ id: this.id, hasOld: old.some((key) => system[key]), hasFailed: this.#hasNoEditor },
+        ...this.#describeFires(system, canEdit),
+      },
       ...(this.#cost?.costView({ type, system }, owner, view, say) ?? { summary: missing, cost: missing }),
+    };
+  }
+
+  /** What sets the card off: a field, or its words for who may only read. */
+  #describeFires({ fires }, canEdit) {
+    const field = firesField((path) => this.#fieldAt(path), say);
+    if (!field) return {};
+    if (canEdit) return { rows: [{ fields: [field] }] };
+    return {
+      facts: [{ label: field.label, text: field.options.find(({ value }) => value === fires)?.label ?? fires }],
     };
   }
 
@@ -194,6 +208,7 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
     if (this.#editor) {
       await this.#editor.mount(this.element.querySelector(".item-sheet__editor"));
       this.#editor.canEdit = isEditable;
+      this.#editor.card = this.#card;
       await this.#editor.receive(this.#storedScript);
     }
     if (!isEditable) return;
@@ -370,6 +385,11 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
     return read(this.document._source, SCRIPT);
   }
 
+  /** What of the card decides which blocks fit. */
+  get #card() {
+    return { actionType: this.document.type, fires: this.#draft.typed(FIRES) ?? "" };
+  }
+
   static async #loadScript() {
     const module = await openWindow("script-editor");
     if (!this.rendered || this.#editor) return;
@@ -377,7 +397,7 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
     if (module) {
       this.#editor = new module.ScriptEditor({
         script: this.#storedScript,
-        actionType: this.document.type,
+        card: this.#card,
         canEdit: this.isEditable,
         onChange: () => {
           this.#takeScript();
@@ -437,7 +457,7 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
         await editor.receive(this.#storedScript);
         this.#takeScript();
       }
-      if (changes[SCRIPT] && !editor.isChanged && editor.problems.length)
+      if (editor && (SCRIPT in changes || FIRES in changes) && !editor.isChanged && editor.problems.length)
         ui.notifications.warn(word("Script.Faulty", { name: this.document.name }));
     } finally {
       this.#isSaving = false;

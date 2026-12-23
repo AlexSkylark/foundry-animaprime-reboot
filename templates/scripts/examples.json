@@ -407,5 +407,39 @@
         "else": []
       }
     ]
+  },
+  "spikes": {
+    "after": [
+      {
+        "type": "changePool",
+        "who": "cause",
+        "change": "add",
+        "amount": {
+          "type": "number",
+          "number": 1
+        },
+        "pool": "threat"
+      }
+    ]
+  },
+  "shortCondition": {
+    "after": [
+      {
+        "type": "forEachTarget",
+        "blocks": [
+          {
+            "type": "changeCondition",
+            "who": "target",
+            "change": "add",
+            "condition": "marked",
+            "lasts": "turns",
+            "length": {
+              "type": "number",
+              "number": 1
+            }
+          }
+        ]
+      }
+    ]
   }
 }
