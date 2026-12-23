@@ -888,6 +888,10 @@
           "summary": "{pool} do {who}: {change} {amount}{keep}",
           "keep": " (um ferimento {keep})"
         },
+        "transferPool": {
+          "label": "Transferir recurso",
+          "summary": "transferir {pool} do {from} para o {to}: até {amount}"
+        },
         "addDice": {
           "label": "Alterar esta rolagem",
           "summary": "{what}: {amount}"
@@ -1038,6 +1042,8 @@
         "times": "Vezes",
         "message": "Mensagem ao recusar",
         "who": "Quem",
+        "from": "De",
+        "to": "Para",
         "change": "Alteração",
         "amount": "Quantidade",
         "pool": "Reserva",
@@ -1324,6 +1330,7 @@
           "stop": "Encerra esta parte aqui. O que já foi feito continua valendo.",
           "require": "Só deixa usar a carta se o teste for verdadeiro. Senão, ela é recusada com a sua mensagem e nada é gasto.",
           "changePool": "Dá, tira ou muda dados de golpe, carga, ameaça, foco, ferimentos e outros números de alguém. Curar é perder ferimentos.",
+          "transferPool": "Passa dados de golpe, carga, ameaça, foco e outros números de uma unidade para outra. Só vai o que quem cede tem: se restar 1, pedir 2 passa 1.",
           "addDice": "Dá dados de bônus à rolagem da carta, soma um número fixo ou ignora resistência. Dentro de “Para cada alvo”, vale para a rolagem contra aquele alvo.",
           "rollDice": "Rola dados à parte, que não contam para a rolagem da carta. Depois você usa o total deles num teste ou numa quantidade.",
           "changeCondition": "Dá ou tira uma condição, como Marcado ou Em Chamas. A que é dada pode terminar sozinha depois de algumas rodadas ou turnos. Em Chamas, Sangrando e Envenenado não têm prazo: terminam na rolagem do começo do turno.",
@@ -1380,7 +1387,8 @@
         "spikes": "Espinhos: quem ataca ganha ameaça",
         "shortCondition": "Uma condição por pouco tempo",
         "eitherOr": "Escolher entre dois efeitos",
-        "spendFocus": "Trocar foco por dados de golpe"
+        "spendFocus": "Trocar foco por dados de golpe",
+        "steal": "Roubar dados de golpe do alvo"
       },
       "Refuse": {
         "payFocus": "Você precisa de um dado de foco para usar esta carta.",

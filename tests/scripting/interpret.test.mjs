@@ -575,6 +575,46 @@ describe("disarmBoost", () => {
   });
 });
 
+describe("transferPool", () => {
+  const { transfer } = t;
+  const poor = { targets: [unit("a", { strikeDice: 1 })] };
+
+  it("moves the amount, or as much of it as the giver has", () => {
+    expect(values(after([transfer("target", "self", 2, "strike")]))).toEqual({
+      "a system.strikeDice": 1,
+      "self system.strikeDice": 5,
+    });
+    expect(values(after([transfer("target", "self", 2, "strike")], poor))).toEqual({
+      "a system.strikeDice": 0,
+      "self system.strikeDice": 4,
+    });
+    expect(values(after([transfer("self", "target", 9, "threat")]))).toEqual({
+      "self system.threatDice": 0,
+      "a system.threatDice": 6,
+    });
+    const every = [forEach(transfer("target", "self", 2, "strike"))];
+    const targets = [unit("a", { strikeDice: 1 }), unit("b", { strikeDice: 5 })];
+    expect(values(after(every, { targets }))["self system.strikeDice"]).toBe(6);
+  });
+  it("moves nothing for nothing: no amount, one below 0, a giver without any, a unit to itself", () => {
+    const none = { targets: [unit("a", { strikeDice: 0 })] };
+    for (const amount of [0, -2]) expect(after([transfer("target", "self", amount, "strike")]).changes).toEqual([]);
+    expect(after([transfer("target", "self", 2, "strike")], none).changes).toEqual([]);
+    expect(after([transfer("self", "self", 2, "strike")]).changes).toEqual([]);
+  });
+  it("takes nothing from the giver when the other has no such number", () => {
+    const goal = { targets: [{ id: "goal", type: "goal", conditions: [], system: { progressDice: 0 } }] };
+    const result = after([transfer("self", "target", 2, "strike")], goal);
+    expect([result.changes, result.skipped.map((each) => each.unit)]).toEqual([[], ["goal"]]);
+    const back = after([transfer("target", "self", 2, "strike")], goal);
+    expect([back.changes, back.skipped.map((each) => each.unit)]).toEqual([[], ["goal"]]);
+  });
+  it("needs a target when one of the two is it, which a card without any is refused for", () => {
+    for (const block of [transfer("target", "self", 1, "strike"), transfer("self", "target", 1, "strike")])
+      expect(runScript(script({ after: [block] }), "requirements", context({ targets: [] })).status).toBe("refused");
+  });
+});
+
 describe("changeTurns", () => {
   const { changeTurns } = t;
 

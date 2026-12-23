@@ -50,7 +50,17 @@ describe("registry", () => {
     expect(Object.keys(SLOTS)).toEqual(["requirements", "before", "after"]);
     expect(Object.keys(BLOCKS)).toEqual([
       ...["if", "forEachTarget", "forEachUnit", "repeat", "stop", "choose", "chooseNumber"],
-      ...["require", "changePool", "addDice", "rollDice", "changeCondition", "disarmBoost", "changeTurns", "note"],
+      ...[
+        "require",
+        "changePool",
+        "transferPool",
+        "addDice",
+        "rollDice",
+        "changeCondition",
+        "disarmBoost",
+        "changeTurns",
+        "note",
+      ],
     ]);
     expect(Object.keys(VALUES)).toEqual([
       ...["number", "stat", "targetCount", "unitCount", "round", "conditionStrength"],

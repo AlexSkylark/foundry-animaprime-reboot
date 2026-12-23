@@ -301,6 +301,13 @@ export const BLOCK_READERS = {
     const isTypical = change === "set" || !isTyped(amount);
     return [this.item(place, { who, kind: "pool", name: pool, amount: by * place.times, isTypical })];
   },
+  /** A loss and a gain. What the giver lacks cannot be told here. */
+  transferPool({ from, to, amount, pool }, place) {
+    if (from === to) return [];
+    const by = Math.max(0, estimate(amount, this.average) ?? 0) * place.times;
+    const part = (who, sign) => ({ who, kind: "pool", name: pool, amount: sign * by, isTypical: !isTyped(amount) });
+    return [this.item(place, part(from, -1)), this.item(place, part(to, 1))];
+  },
   addDice({ what, amount }, place) {
     const value = estimate(amount, this.average) ?? 0;
     const by = what === "abilityFactor" ? Math.max(1, value) - 1 : value * place.times;

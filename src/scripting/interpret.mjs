@@ -323,6 +323,8 @@ class Run {
         throw new End("refused", "requirementNotMet", path, { message: block.message.trim() });
       case "changePool":
         return this.changePool(block, path);
+      case "transferPool":
+        return this.transferPool(block, path);
       case "addDice":
         return this.changeRoll(block.what, this.value(block.amount, path) ?? 0);
       case "rollDice":
@@ -404,6 +406,19 @@ class Run {
     unit.numbers.set(pool, after);
     if (pool === "wounds" && after > before) this.applyWound(unit, keep);
     if (isRaising && !this.hasAllWounds(unit)) this.raise(unit);
+  }
+
+  /** What the giver does not have, nobody gets. */
+  transferPool({ from, to, amount, pool }, path) {
+    const [giver, taker] = [this.unit(from, path), this.unit(to, path)];
+    const [held, own] = [this.read(giver, pool), this.read(taker, pool)];
+    const wanted = this.value(amount, path);
+    if (held === null || wanted === null) return this.skip(giver, path);
+    if (own === null) return this.skip(taker, path);
+    const moved = clamp(wanted, 0, Math.max(0, Math.min(held, LIMITS.result - own)));
+    if (giver === taker) return;
+    giver.numbers.set(pool, held - moved);
+    taker.numbers.set(pool, own + moved);
   }
 
   raise(unit) {

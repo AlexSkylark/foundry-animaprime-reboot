@@ -78,4 +78,8 @@ export const changeTurns = (who, change, amount = 1) => ({
   ...{ type: "changeTurns", who, change },
   amount: typeof amount === "number" ? n(amount) : amount,
 });
+export const transfer = (from, to, amount, name) => ({
+  ...{ type: "transferPool", from, to },
+  ...{ amount: typeof amount === "number" ? n(amount) : amount, pool: name },
+});
 export const chosen = { type: "chosen" };

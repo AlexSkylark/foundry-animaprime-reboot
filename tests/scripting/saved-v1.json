@@ -1048,5 +1048,36 @@
         }
       ]
     }
+  },
+  {
+    "name": "Transfer",
+    "actionType": "extra",
+    "script": {
+      "version": 1,
+      "requirements": [],
+      "before": [],
+      "after": [
+        {
+          "type": "transferPool",
+          "from": "target",
+          "to": "self",
+          "amount": {
+            "type": "number",
+            "number": 2
+          },
+          "pool": "strike"
+        },
+        {
+          "type": "transferPool",
+          "from": "self",
+          "to": "target",
+          "amount": {
+            "type": "number",
+            "number": 1
+          },
+          "pool": "threat"
+        }
+      ]
+    }
   }
 ]

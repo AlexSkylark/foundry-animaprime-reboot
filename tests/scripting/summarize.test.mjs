@@ -78,6 +78,12 @@ describe("how sentences are put together", () => {
     ]);
     expect(both(bare, "after")).toEqual(["After the roll: do nothing", "Depois da rolagem: não fazer nada"]);
   });
+  it("says of a transfer that it is up to the amount", () => {
+    expect(both(script({ after: [t.transfer("target", "self", 2, "strike")] }), "after")).toEqual([
+      "After the roll: transfer strike dice from the target to the user: up to 2",
+      "Depois da rolagem: transferir dados de golpe do alvo para o usuário: até 2",
+    ]);
+  });
   it("shows what stands inside a block, whatever follows", () => {
     const [a, b] = [note("a"), note("b")];
     expect(after(forEach(a), b)).toBe('for each target, show a note: "a"; show a note: "b"');
