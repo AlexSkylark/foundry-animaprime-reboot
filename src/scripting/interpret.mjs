@@ -49,7 +49,8 @@ import { validateScript } from "./validate.mjs";
  *   same result.
  *
  * @typedef {object} RunResult
- * @property {"done"|"refused"|"failed"|"needsRoll"} status  `refused`: the script says no, or needs a target and there is none.
+ * @property {"done"|"refused"|"failed"|"needsRoll"} status  `refused`: the requirements say no, or need a target and there is
+ *   none. Nothing else does: once a card has begun, a block that finds no target does nothing.
  *   `failed`: the script is invalid or ran into a limit. `needsRoll`: roll what `roll` says, put the faces in
  *   `faces[roll.index]` and run it again. None of these returns any change, die or note.
  * @property {string|null} message      Why, when not done: what the GM wrote, or else a localization key.
@@ -72,6 +73,7 @@ import { validateScript } from "./validate.mjs";
  * @property {{ path: (string|number)[], unit: string }[]} skipped  Pool changes left out because the unit does not
  *   have that pool, or the amount depends on a number that does not exist, or a healing left out because the unit is
  *   knocked out and the card cannot bring it back.
+ * @property {boolean} lacksTarget      A block did nothing because there is no target.
  */
 
 const KEY = "ANIMAPRIME.Script.Result.";
@@ -116,9 +118,10 @@ export function runScript(script, slot, context) {
     if (end.roll) return { ...ended("needsRoll", null, end.path), roll: end.roll };
     if (end.status !== "done") return ended(end.status, end.text || KEY + end.reason, end.path);
   }
-  // A card that will need a target is refused before anything is spent. A boost's blocks run with the action it boosts,
-  // which has targets of its own.
-  if (slot === "requirements" && !context.targets.length && context.actionType !== "boost") {
+  // A card that will need a target is refused before anything is spent. A boost that is only being armed has no targets yet:
+  // those of the action it is used with are asked for then.
+  const isArming = context.actionType === "boost" && !context.boosted;
+  if (slot === "requirements" && !context.targets.length && !isArming) {
     for (const later of ["before", "after"]) {
       const index = findTargetNeed(blocksOf(later));
       if (index >= 0) return ended("refused", `${KEY}noTarget`, [later, index]);
@@ -130,7 +133,7 @@ export function runScript(script, slot, context) {
 /** A result without any effect. */
 const ended = (status, message, path, problems = []) => ({
   ...{ status, message, path, problems, roll: null },
-  ...{ changes: [], conditions: [], notes: [], skipped: [], disarmed: [], raised: [] },
+  ...{ changes: [], conditions: [], notes: [], skipped: [], disarmed: [], raised: [], lacksTarget: false },
   ...Object.fromEntries(ROLL_CHANGES.map(({ id }) => [id, []])),
 });
 
@@ -205,6 +208,7 @@ class Run {
     this.total = null;
     this.notes = [];
     this.skipped = [];
+    this.lacksTarget = false;
     this.disarmed = new Set();
     this.raised = new Set();
   }
@@ -217,6 +221,17 @@ class Run {
 
   block(block, path) {
     this.step(path);
+    try {
+      this.execute(block, path);
+    } catch (end) {
+      // Refused after a die, a card would cost nothing and could be tried until the die is good.
+      if (end.reason !== "noTarget" || this.slot === "requirements") throw end;
+      this.lacksTarget = true;
+      if (block.type === "rollDice") this.total = null;
+    }
+  }
+
+  execute(block, path) {
     switch (block.type) {
       case "if": {
         const taken = block.branches.findIndex(({ test }) => this.test(test, path));
@@ -531,6 +546,7 @@ class Run {
         skipped: this.skipped,
         disarmed: [...this.disarmed],
         raised: [...this.raised],
+        lacksTarget: this.lacksTarget,
       },
       ...Object.fromEntries(rollChanges),
     };

@@ -72,15 +72,17 @@ export async function rollOpened({ uuid, item, unit, targets, known = [], choice
 }
 
 /**
- * Goes on with a card in the chat, after a reload or a closed dialog.
+ * Goes on with a card in the chat, after a reload or a closed dialog. For a GM this ends one whose unit or item is gone.
  * @param {ChatMessage} message
  * @param {{ choices?: object }} [options]  As for `rollOpened`.
  */
 export async function finishCard({ uuid, system }, { choices } = {}) {
   if (system.state !== "choosing") return tell("warn", "Refusal.NotPending");
   const [unit, item] = [unitOfCard(system), foundry.utils.fromUuidSync(system.item)];
-  if (!unit) return tell("warn", "Refusal.OwnerGone");
-  if (!item) return tell("warn", "Refusal.CardGone");
+  if (!unit || !item) {
+    tell("warn", unit ? "Refusal.CardGone" : "Refusal.OwnerGone");
+    return game.user.isGM ? request("commitCard", { message: uuid, rerolls: system.rerolls }) : null;
+  }
   const targets = system.aimed.map(unitOfCard);
   const known = system.aimed.map((being, i) => ({
     name: nameOnCard(being),

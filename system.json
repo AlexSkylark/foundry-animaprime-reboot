@@ -32,7 +32,7 @@
         "gmOnlyFields": ["enableEdit"]
       },
       "adversity": {
-        "gmOnlyFields": ["enableEdit"]
+        "gmOnlyFields": ["enableEdit", "category"]
       },
       "ally": {
         "gmOnlyFields": ["enableEdit"]
@@ -50,35 +50,59 @@
           "basicManeuver",
           "raisesFallen",
           "script",
+          "costing",
           "scriptValidations",
           "scriptBeforeResolve",
           "scriptAfterResolve"
         ]
       },
       "strike": {
-        "gmOnlyFields": ["raisesFallen", "script", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
+        "gmOnlyFields": [
+          "raisesFallen",
+          "script",
+          "costing",
+          "scriptValidations",
+          "scriptBeforeResolve",
+          "scriptAfterResolve"
+        ]
       },
       "achievement": {
-        "gmOnlyFields": ["raisesFallen", "script", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
+        "gmOnlyFields": [
+          "raisesFallen",
+          "script",
+          "costing",
+          "scriptValidations",
+          "scriptBeforeResolve",
+          "scriptAfterResolve"
+        ]
       },
       "power": {
         "gmOnlyFields": [
           "fires",
           "raisesFallen",
           "script",
+          "costing",
           "scriptValidations",
           "scriptBeforeResolve",
           "scriptAfterResolve"
         ]
       },
       "boost": {
-        "gmOnlyFields": ["raisesFallen", "script", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
+        "gmOnlyFields": [
+          "raisesFallen",
+          "script",
+          "costing",
+          "scriptValidations",
+          "scriptBeforeResolve",
+          "scriptAfterResolve"
+        ]
       },
       "reaction": {
         "gmOnlyFields": [
           "fires",
           "raisesFallen",
           "script",
+          "costing",
           "scriptValidations",
           "scriptBeforeResolve",
           "scriptAfterResolve"
@@ -89,6 +113,7 @@
           "fires",
           "raisesFallen",
           "script",
+          "costing",
           "scriptValidations",
           "scriptBeforeResolve",
           "scriptAfterResolve"

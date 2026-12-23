@@ -41,7 +41,7 @@ beforeEach(() => {
   message = {
     uuid: "ChatMessage.a",
     visible: true,
-    system: { state: "choosing", unit: "hero", item: "Item.a", aimed },
+    system: { state: "choosing", rerolls: 0, unit: "hero", item: "Item.a", aimed },
   };
   told = [];
   const tell = (text) => told.push(text.replace("ANIMAPRIME.", ""));
@@ -117,6 +117,17 @@ describe("finishCard", () => {
     for (const { ANIMAPRIME: texts } of Object.values(languages))
       for (const key of told) expect(texts.Refusal[key.split(".")[1]]).toBeTruthy();
     expect([chooseOptions, request].map(({ mock }) => mock.calls.length)).toEqual([0, 0]);
+  });
+});
+
+describe("finishCard, for a GM", () => {
+  it.each(["OwnerGone", "CardGone"])("ends a card nobody can choose for any more, and says why: %s", async (why) => {
+    globalThis.game.user.isGM = true;
+    if (why === "OwnerGone") message.system.unit = "gone";
+    else item = null;
+    expect(await finishCard(message)).toBe(ANSWER);
+    expect(request).toHaveBeenCalledExactlyOnceWith("commitCard", { message: message.uuid, rerolls: 0 });
+    expect([chooseOptions.mock.calls.length, told]).toEqual([0, [`Refusal.${why}`]]);
   });
 });
 

@@ -1,4 +1,4 @@
-/** The models of items with stand-ins for Foundry's fields, for tests that go by what a model has. */
+/** The models of documents with stand-ins for Foundry's fields, for tests that go by what a model has. */
 import { vi } from "vitest";
 
 class Field {
@@ -40,15 +40,19 @@ const fields = { AnyField, ArrayField, BooleanField, NumberField, StringField, S
 const before = globalThis.foundry;
 vi.stubGlobal("foundry", { abstract: { TypeDataModel: class {} }, data: { fields } });
 const { itemModels } = await import("../../src/data/item-models.mjs");
+const { actorModels } = await import("../../src/data/actor-models.mjs");
 vi.stubGlobal("foundry", before);
 
 export const TYPES = Object.keys(itemModels);
+
+/** The schema of a type of actor or item, with what a new document of it holds as `first`. */
+export const schemaOf = (type) => new SchemaField({ ...actorModels, ...itemModels }[type].defineSchema());
 
 const own = { name: new StringField({ blank: false }), img: new StringField() };
 
 /** The document of an item: what the windows read of it. */
 export function makeItem(type, { name = "Card", system = {}, ...more } = {}) {
-  const schema = new SchemaField(itemModels[type].defineSchema());
+  const schema = schemaOf(type);
   const source = { name, img: "card.svg", type, system: { ...schema.first, ...system } };
   return {
     ...{ type, name, img: source.img, _source: source },

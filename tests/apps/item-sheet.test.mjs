@@ -342,14 +342,36 @@ describe("the cost", () => {
   });
 
   it("does not take a number that makes no sense, and does not store the card with it", async () => {
-    // The model has no place for it yet, so it is no reason to ask or to store.
-    say("ticked|notSelf", "on");
-    expect((await described()).foot.info).toBe("");
     say("targets", "none");
     expect((await described()).foot.info).toBeTruthy();
     await submit();
     expect(item.update).not.toHaveBeenCalled();
     expect(sheet.changeTab).toHaveBeenCalledWith("cost", "primary");
+  });
+
+  it("keeps what the GM says about it with the card", async () => {
+    const { isNotKept } = (await described()).cost;
+    expect(isNotKept).toBe(false);
+    say("ticked|notSelf", "on");
+    click("addLine");
+    say("added|0|amount", "1,5");
+    say("added|0|note", " a word of mine ");
+    expect((await described()).foot.info).toBeTruthy();
+    await submit();
+    const [added] = item._source.system.costing.added;
+    expect(item._source.system.costing).toMatchObject({ ticked: ["notSelf"], corrected: [], targets: null });
+    expect(added).toMatchObject({ amount: 1.5, note: " a word of mine " });
+    expect(sheet.rendered).toBe(false);
+  });
+
+  it("is that of an adversity of its category", async () => {
+    const parent = { type: "adversity", system: { category: "majorBoss" }, apps: {} };
+    const costing = { added: [{ effect: "threat", amount: 8 }] };
+    await makeSheet("strike", { parent, system: { costing } });
+    await vi.waitFor(() => expect(sheet.render).toHaveBeenCalled());
+    const ofBoss = Number((await described()).cost.cost);
+    parent.system.category = "common";
+    expect(Number((await described()).cost.cost)).toBe(ofBoss + 3);
   });
 });
 

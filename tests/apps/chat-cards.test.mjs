@@ -196,9 +196,22 @@ describe("a card", () => {
   it("that was opened goes back to the dialog", async () => {
     unitOfCard.mockReturnValue(mine);
     const opened = message({ state: "choosing", charge: 0, given: {}, aimed: [] });
+    globalThis.foundry.utils.fromUuidSync = () => ({ system: {} });
     await drawCard(opened);
     await drawn.buttons[0].press();
     expect(finishCard).toHaveBeenCalledExactlyOnceWith(opened);
+  });
+
+  it("that nobody can choose for any more is ended by a GM", async () => {
+    unitOfCard.mockReturnValue(mine);
+    globalThis.game.user.isGM = true;
+    const stuck = rolled({ state: "choosing", charge: 1, given: {}, aimed: [], item: "Item.gone" });
+    await drawCard(stuck);
+    await drawn.buttons[0].press();
+    expect(request).toHaveBeenCalledExactlyOnceWith("commitCard", { message: "ChatMessage.a", rerolls: 3 });
+    globalThis.foundry.utils.fromUuidSync = () => ({ system: {} });
+    await drawCard(stuck);
+    expect(drawn.buttons.map(({ dataset }) => dataset.action)).toEqual(["card.choose"]);
   });
 
   it("has no buttons for others, and does not look for its unit once it is done", async () => {

@@ -46,11 +46,14 @@ export async function rerollCard(data, { user }) {
 
 /**
  * @param {{ message: string, rerolls: number }} data  As for `rerollCard`: nobody commits a roll they have not seen.
+ *   Of a card that waits for its choice and has lost its unit or its item, a GM ends the wait. What it took and did stays.
  * @returns {Promise<ActionAnswer>}
  */
 export async function commitCard(data, { user }) {
-  const { message, waiting, units } = await readCard(data, user);
+  const { message, waiting, units, item } = await readCard(data, user);
   if (waiting.system.state === "committed") return answerFor(message);
+  if (waiting.system.state === "choosing" && user.isGM && !(waiting.owner && item))
+    return update(message, { system: { state: "cancelled" }, changes: [], notices: [] }, units, waiting);
   requirePending(waiting, data.rerolls);
   return update(message, applyWaiting(waiting), units, waiting);
 }

@@ -186,8 +186,7 @@ function addActor(name, type, { disposition = -1, isOwned = false, statuses = []
     ...{ name, type, uuid: `Actor.${name}`, isToken: false, prototypeToken: { disposition } },
     ...{ system: { ...data, _source: data }, statuses: new Set(statuses), toggleStatusEffect: vi.fn() },
     appliedEffects: statuses.map((status) => ({ statuses: new Set([status]), flags: {} })),
-    getDependentTokens: ({ scenes } = {}) =>
-      scene.tokens.filter((one) => one.actor === actor && (!scenes || one.parent === scenes)),
+    getDependentTokens: () => scene.tokens.filter((one) => one.actor === actor),
     get isOwner() {
       return globalThis.game.user.isGM || isOwned;
     },
@@ -354,6 +353,26 @@ describe("what a player's page gets", () => {
     await open();
     expect(names("goals")).toEqual(["Gate"]);
     expect(rows("goals")[0]).toMatchObject({ countdown: "Rounds left: 2", progress: "Progress: 25%" });
+  });
+
+  it("knows a goal by its token on any scene of the fight, and by none on another", async () => {
+    const gate = addActor("Gate", "goal");
+    addToken(gate, { name: "Secret gate", hidden: true });
+    const tower = { id: "tower", tokens: [], isView: false };
+    // `addToken` puts everything on the one scene.
+    const moved = (token) => {
+      scene.tokens.splice(scene.tokens.indexOf(token), 1);
+      tower.tokens.push(Object.assign(token, { parent: tower }));
+      return token;
+    };
+    moved(addToken(gate, { name: "Open gate" }));
+    await open();
+    expect(names("goals")).toEqual([]);
+    addCombatant(fight, moved(addToken(addActor("Guard", "adversity"))));
+    await open();
+    expect(names("goals")).toEqual(["Open gate"]);
+    await open(fight, GM);
+    expect(names("goals")).toEqual(["Secret gate"]);
   });
 });
 

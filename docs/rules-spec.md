@@ -118,9 +118,13 @@ Example: a weakened owner rolls ability dice 5, 5, 1 at equal scale and does not
 
 So a unit wounded in its own action, or while its roll is pending, loses what it kept and gained until then, owes nothing for what it had spent, and keeps what it gains afterwards. The dice that a script rolls by itself are rolled when it runs, shown on the card, and never again: a reroll is about the dice of the roll.
 
-A card whose script does something _before_ the roll is paid, used up and applied as far as that when it is used. It then waits in the chat until its player has chosen, however long that takes; closing the dialog gives nothing back and loses nothing. Whether the unit may act is not asked again. Targets that are gone by then are left out, and with none left the card is cancelled without a refund. These two are the plainest reading, for the owner to confirm (Result of WP-022). ✅ `src/net/scripted-action.mjs`
+A card whose script does something _before_ the roll is paid, used up and applied as far as that when it is used. It then waits in the chat until its player has chosen, however long that takes; closing the dialog gives nothing back and loses nothing. Whether the unit may act is not asked again. Targets that are gone by then are left out; with none left the card is cancelled and its charge comes back (Q58). It is also cancelled when its fight ends or its unit is knocked out (Q57). ✅ `src/net/scripted-action.mjs`, `src/net/waiting-cards.mjs`
 
 A script that says no, or has a mistake in it, stops the whole action before anything is spent. After a roll the roll stands, and only what the script would have done _after_ it is left out.
+
+Nothing is refused after a die, whatever the reason, the dice of scripts included: refused and unpaid, a card could be tried until the die is good. What can be known before is refused before, also that the armed boost of an action without a target needs one. After that, a part of a script that needs a target and finds none does nothing; the card goes on, is paid and says so.
+
+A card that waits for its choice can no longer be rolled once its unit or its item is gone. A GM can end it. The basic actions of an actor are not restored while one of them waits.
 
 **An enemy's defense is always secret** (owner, 2026-12-22). No player ever sees the defense of a hostile unit, nor the total needed to hit it: not in dialogs, chat cards, tooltips, the tracker or a sheet, and it is not stored in the chat message. The GM may see both. It goes by the side alone (Q34): an adversity that turned friendly shows its defense, an ally or vehicle that turned hostile hides it. While a defense is secret, health and threat stay coarse readouts too: exact threat next to a coarse readout would give it away. One exception (owner, 2026-12-22): a strike card shows every die rolled, the target's threat dice among them, though they can be counted. Chat cards also go on telling the threat a unit gains, from a strike or a condition, and the dice its guard or resistance removed, for enemies too. Known limit: a player's browser still receives the number, and the console can show it (ADR-0008).
 
@@ -209,7 +213,7 @@ What players see of **hostile** units is a coarse readout, not numbers:
 - Health by wounds remaining: untouched; then grazed / injured (3 left) / wounded (2) / critical (1), compressed for units with only 2 or 3 wounds.
 - Hostile goals show progress as a percentage of difficulty only. The progress dice a roll adds to one or takes from it stay visible on the chat card, one by one (owner, 2026-12-22; Q45), though both together give the difficulty away.
 
-## 9. Rerolls ✅ `rerolls.mjs`, `src/net/action-logic.mjs`
+## 9. Rerolls ✅ `rerolls.mjs`, `src/net/waiting-logic.mjs`
 
 - A character or vehicle with `reroll > 0` resolves rolls in two steps: the roll is shown, then the player either **commits** it or spends a reroll to roll again with the same choices. No result is applied before the commit; what the roll cost is paid already (§4).
 - A reroll rolls the same pool again, as it was fixed at the first roll, against the defense or difficulty of now (§4, step 4). The dice in it stay paid and are not paid again (§4, Q9).

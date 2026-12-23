@@ -26,7 +26,7 @@
  * @property {boolean} isInPack         In a compendium: on no side, and without a client that could restore its cards.
  * @property {boolean} [isSecret]       The reader may not know its numbers. Only in the reduced window.
  */
-import { PASSIONS } from "../config/constants.mjs";
+import { ADVERSITY_CATEGORIES, PASSIONS } from "../config/constants.mjs";
 import { conditionChip, countChip, actionCard, poolCounter, woundTrack } from "./components.mjs";
 
 const KEY = "ANIMAPRIME.Sheet.";
@@ -91,6 +91,15 @@ export function sidePart({ side, isGM, isInPack }, say) {
   };
 }
 
+/** The category of an adversity: the GM's alone, by name or, while the sheet is edited, as a choice. */
+function categoryPart({ type, stored, isGM, isEditing }, say) {
+  if (type !== "adversity" || !isGM) return null;
+  const options = ADVERSITY_CATEGORIES.map((value) => ({
+    ...{ value, label: say(`ANIMAPRIME.Cost.Category.${value}`), isChosen: value === stored.category },
+  }));
+  return { name: options.find(({ isChosen }) => isChosen)?.label, options: isEditing ? options : [] };
+}
+
 /** @param {SheetView} view */
 export function headerPart(view, say) {
   const { name, type, system, stored, isGM, mayChange, isEditing } = view;
@@ -102,6 +111,7 @@ export function headerPart(view, say) {
     kind: isCharacter ? "" : say(`TYPES.Actor.${type}`),
     // Characters never change sides.
     side: isCharacter ? null : sidePart(view, say),
+    category: categoryPart(view, say),
     race: stored.race,
     profession: stored.profession,
     isEditing,

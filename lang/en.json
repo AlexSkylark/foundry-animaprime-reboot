@@ -64,6 +64,7 @@
       "Untrained": "Generic Roll",
       "Luck": "Roll Luck",
       "Scale": "Scale {scale}",
+      "Category": "Category",
       "Tab": {
         "own": "Character Actions",
         "main": "Main Actions",
@@ -167,7 +168,8 @@
     "Basics": {
       "Locked": "Only a Gamemaster may restore the basic actions, unless they unlock this sheet for you.",
       "None": "This kind of actor has no basic actions.",
-      "Changed": "The basic actions of this actor have changed in the meantime, so nothing was replaced. Look again."
+      "Changed": "The basic actions of this actor have changed in the meantime, so nothing was replaced. Look again.",
+      "Waiting": "One of these actions is waiting in the chat for a choice of dice. Roll it before you restore them."
     },
     "NumbersChanged": "{player} changed {unit}: {changes}",
     "Range": {
@@ -320,7 +322,7 @@
       "Blind": "Blind roll: only the Gamemaster sees the card and decides about it.",
       "DiceCut": "{name}: {count} dice were left out, because no roll has more than 200 at one target.",
       "Waits": "The card is waiting in the chat. What it cost and did before the roll is done; choose the dice there to roll it.",
-      "ScriptLeftOut": "What {name} does after the roll was left out. The Gamemaster knows why.",
+      "ScriptLeftOut": "Something that {name} does by itself was left out. The Gamemaster knows why.",
       "ScriptStopped": "The script of {name} was not run: {reason} (At: {path})",
       "ScriptSkipped": "The script of {name} had something for {unit} that does not apply to it, and left that out.",
       "NotesCut": "{count} notes of a script were left out, because the card in the chat is full.",
@@ -477,6 +479,7 @@
       },
       "Action": {
         "choose": "Choose dice and roll",
+        "end": "End without rolling",
         "reroll": "Roll again ({left} left)",
         "commit": "Accept",
         "retract": "Take the boost back"
@@ -590,6 +593,7 @@
         "dazed": "lost, dazed",
         "defensive": "given up, defensive style"
       },
+      "NoTarget": "Part of this needed a target. There was none, so that part was left out.",
       "ScriptDie": "Die of the card, d{sides}: {face}",
       "Joined": "{left} · {right}",
       "Text": "Text of the card",

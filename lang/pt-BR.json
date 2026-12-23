@@ -64,6 +64,7 @@
       "Untrained": "Rolagem genérica",
       "Luck": "Sorte",
       "Scale": "Escala {scale}",
+      "Category": "Categoria",
       "Tab": {
         "own": "Ações do Personagem",
         "main": "Ações Principais",
@@ -167,7 +168,8 @@
     "Basics": {
       "Locked": "Só um Mestre pode restaurar as ações básicas, a não ser que libere esta ficha para você.",
       "None": "Este tipo de ator não tem ações básicas.",
-      "Changed": "As ações básicas deste ator mudaram nesse meio-tempo, por isso nada foi substituído. Confira de novo."
+      "Changed": "As ações básicas deste ator mudaram nesse meio-tempo, por isso nada foi substituído. Confira de novo.",
+      "Waiting": "Uma destas ações está esperando no chat pela escolha dos dados. Role-a antes de restaurar."
     },
     "NumbersChanged": "{player} alterou {unit}: {changes}",
     "Range": {
@@ -292,7 +294,7 @@
       "BadRoll": "Não dá para ler a rolagem escrita em \"{name}\". Ela deve ser como 2d+1.",
       "Style": "Só um personagem usando a manobra básica pode escolher um estilo.",
       "GoalsDoNotAct": "Um objetivo não pode agir.",
-      "NotItsCard": "Este cartão não é da unidade que está agindo.",
+      "NotItsCard": "Esta carta não é da unidade que está agindo.",
       "NoReroll": "Esta unidade não tem mais rerrolagens.",
       "NotPending": "Esta rolagem não está mais em espera.",
       "RolledAgain": "Os dados foram rolados de novo nesse meio-tempo. Veja antes a nova rolagem.",
@@ -301,8 +303,8 @@
       "NoAction": "Isto não é uma ação.",
       "ByScript": "{text}",
       "BrokenScript": "Há um erro no script de {name}, então nada foi feito e nada foi gasto. O Mestre foi avisado.",
-      "CardChanged": "Este cartão mudou nesse meio-tempo, então nada foi feito. Use-o de novo.",
-      "CardGone": "O cartão de onde isto veio não existe mais."
+      "CardChanged": "Esta carta mudou nesse meio-tempo, então nada foi feito. Use-a de novo.",
+      "CardGone": "A carta de onde isto veio não existe mais."
     },
     "Action": {
       "Damage": "Tipo de dano",
@@ -320,7 +322,7 @@
       "Blind": "Rolagem às cegas: só o Mestre vê o cartão e decide sobre ele.",
       "DiceCut": "{name}: {count} dados ficaram de fora, porque nenhuma rolagem passa de 200 contra um alvo.",
       "Waits": "O cartão está esperando no chat. O que ele custa e faz antes da rolagem já foi feito; escolha os dados por lá para rolar.",
-      "ScriptLeftOut": "O que {name} faz depois da rolagem ficou de fora. O Mestre sabe por quê.",
+      "ScriptLeftOut": "Algo que {name} faz por conta própria ficou de fora. O Mestre sabe por quê.",
       "ScriptStopped": "O script de {name} não foi executado: {reason} (Em: {path})",
       "ScriptSkipped": "O script de {name} tinha algo para {unit} que não se aplica, e isso ficou de fora.",
       "NotesCut": "{count} notas de um script ficaram de fora, porque o cartão no chat está cheio.",
@@ -477,6 +479,7 @@
       },
       "Action": {
         "choose": "Escolher dados e rolar",
+        "end": "Encerrar sem rolar",
         "reroll": "Rolar de novo (restam {left})",
         "commit": "Aceitar",
         "retract": "Retirar o reforço"
@@ -590,7 +593,8 @@
         "dazed": "perdido, atordoado",
         "defensive": "cedido, estilo defensivo"
       },
-      "ScriptDie": "Dado do cartão, d{sides}: {face}",
+      "NoTarget": "Uma parte disto precisava de um alvo. Como não havia nenhum, essa parte ficou de fora.",
+      "ScriptDie": "Dado da carta, d{sides}: {face}",
       "Joined": "{left} · {right}",
       "Text": "Texto da carta",
       "Aimed": {

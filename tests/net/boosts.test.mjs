@@ -280,6 +280,19 @@ describe("the next action", () => {
     expect(tokens.a1.actor.system.threatDice).toBe(1);
   });
 
+  it("without a target is refused before anything is rolled when the boost needs one, before the roll or after it", async () => {
+    power.system.actionTypes = new Set(["maneuver"]);
+    const needs = [t.pool("target", "add", 1, "threat")];
+    const push = addItem(hero, "Push", "maneuver", { cost: 1 });
+    const armed = await use(power).then(() => structuredClone(fight.system.boosts));
+    for (const slots of [{ before: needs }, { after: [t.rollDice(1, 6), ...needs] }]) {
+      power.system.script = t.script(slots);
+      await expectRefusal(use(push, { style: "regular" }), "Script.Result.noTarget");
+      await expectRefusal(use(push, { open: true }), "Script.Result.noTarget");
+    }
+    expect([hero.system.chargeDice, structuredClone(fight.system.boosts)]).toEqual([4, armed]);
+  });
+
   describe("that waits for a reroll", () => {
     let waiting;
     const commit = () => ask("commitCard", { message: waiting.uuid, rerolls: waiting.system.rerolls });
