@@ -273,7 +273,6 @@
         "Choosing": {
           "friendly": "Principal escolhe quem age",
           "allies": "Aliados escolhem quem age",
-          "mixed": "Principal e aliados escolhem quem age",
           "hostile": "Adversários escolhem quem age"
         },
         "Over": "Ninguém mais pode agir nesta rodada.",
@@ -317,7 +316,6 @@
         "lost": "turnos que vai perder: {count}"
       },
       "Short": {
-        "free": "pode agir",
         "again": "age de novo",
         "joined": "próxima rodada",
         "out": "não participa",

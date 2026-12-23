@@ -176,8 +176,10 @@ function watch(redraw) {
       redrawSoon();
     }, ARRIVAL_MS);
   });
-  // The goals, and who fights without a token.
-  const isAlone = (actor) => actor && (actor.type === "goal" || !actor.getDependentTokens().length);
+  // The goals, and who fights without a token, whatever tokens its actor has elsewhere.
+  const fights = (actor) =>
+    game.combats.contents.some(({ combatants }) => combatants.some((one) => !one.token && one.actor === actor));
+  const isAlone = (actor) => actor && (actor.type === "goal" || fights(actor));
   Hooks.on("updateActor", (actor, changed) => {
     if (changed.img) renewPictures((one) => one.actor === actor);
     if (isAlone(actor)) redrawSoon();
@@ -274,6 +276,23 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
     const combatants = this.viewed?.combatants.contents ?? [];
     await Promise.all(combatants.map((one) => this._getCombatantThumbnail(one)));
     return super._prepareContext(options);
+  }
+
+  /**
+   * The still of a video takes a moment. When the token has got another picture by then, Foundry would keep the old one for
+   * good; and when no still can be made, as of a file that is gone, it would not draw the tracker at all. @inheritDoc
+   */
+  async _getCombatantThumbnail(combatant) {
+    const video = combatant._videoSrc;
+    let picture;
+    try {
+      picture = await super._getCombatantThumbnail(combatant);
+    } catch {
+      picture = combatant._thumb = CONST.DEFAULT_TOKEN;
+    }
+    if (combatant._videoSrc === video) return picture;
+    combatant._thumb = null;
+    return this._getCombatantThumbnail(combatant);
   }
 
   /** @inheritDoc */

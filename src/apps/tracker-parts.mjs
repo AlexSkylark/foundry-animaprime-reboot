@@ -79,15 +79,11 @@ const stepButton = (say, action, { isMain = false, label = action } = {}) => ({
 
 const isFree = ({ states }) => states.includes("free");
 
+/** Whose heading a unit stands under, and so its colour. An ally of the adversaries is one of them. */
+const tintOf = ({ side, isAlly }) => (side === "friendly" && isAlly ? "allies" : side);
+
 /** Marks the heading of units one of which may go, in words. */
 const choice = (units, say) => (units.some(isFree) ? say(`${KEY}Chooses`) : "");
-
-/** Who stands in the list of a side, as far as the reader sees it: a key of `Now.Choosing`. */
-function teamOf(side, units, reader) {
-  const own = units.filter((unit) => unit.side === side && isWaiting(reader, unit));
-  if (side === "hostile" || !own.some(({ isAlly }) => isAlly)) return side;
-  return own.every(({ isAlly }) => isAlly) ? "allies" : "mixed";
-}
 
 /** Choosing among fights is the GM's, and so is what is done with a fight as a whole. */
 export function headerPart(fight, fights, { isGM }, say) {
@@ -128,17 +124,16 @@ export function nowPart(fight, units, reader, say) {
     return now("", buttons, say(`${KEY}Now.Acting`, { name: acting.name }));
   }
   const redo = !isGM && fight.canRedo ? [stepButton(say, "goForward", { label: "Redo" })] : [];
-  const side = units.find(isFree)?.side;
-  if (side) return now("", redo, say(`${KEY}Now.Choosing.${teamOf(side, units, reader)}`));
+  // Any of those who may go: an ally may not while a character still can (rules-spec Q24).
+  const next = units.find(isFree);
+  if (next) return now("", redo, say(`${KEY}Now.Choosing.${tintOf(next)}`));
   return isGM ? now("", [], say(`${KEY}Now.Over`)) : now(say(`${KEY}Now.Waiting`), redo);
 }
 
-/** Whose colour a unit has. An ally of the adversaries is one of them. */
-const tintOf = ({ side, isAlly }) => (side === "friendly" && isAlly ? "allies" : side);
-
 /** The heading of the units of a side. When allies are all there is, it is their own lower heading, without a sign. */
 export function bandPart(side, units, reader, say) {
-  const tint = teamOf(side, units, reader) === "allies" ? "allies" : side;
+  const tints = new Set(units.filter((unit) => unit.side === side && isWaiting(reader, unit)).map(tintOf));
+  const tint = tints.has("allies") && tints.size === 1 ? "allies" : side;
   const own = units.filter((unit) => unit.side === side && (tint !== "friendly" || !unit.isAlly));
   const sign = tint === "allies" ? "" : SIGNS[side];
   return { tint, sign, name: say(`${KEY}Team.${tint}`), note: choice(own, say) };
@@ -305,8 +300,9 @@ export function unitRow(unit, reader, say) {
     (reader.isGM && band === "fatalOpening");
   // The button says that the unit may act.
   const told = states.filter((state) => state !== "free" || !canTake);
-  // The ground of the row tells who acts, and its place who has acted, so the name has the room of the word.
-  const isSpare = (state) => ["acting", "acted"].includes(state);
+  // The border of the row tells who acts, its place who has acted, and the lit heading above it who may act, so the name has
+  // the room of the word.
+  const isSpare = (state) => ["acting", "acted", "free"].includes(state);
   const words = told.map((state) => ({ state, label: say(`${KEY}State.${state}`) }));
   const spare = words.filter(({ state }) => isSpare(state));
   const standing = words
