@@ -299,8 +299,7 @@ const rows = (list) =>
   page.querySelector(`[data-list="${list}"]`).children.map(({ html }) => {
     const row = JSON.parse(html);
     const told = [row.spare && { label: row.spare }, row.standing, row.above ?? row.below].filter(Boolean);
-    const words = told.flatMap(({ label }) => label.split(" · "));
-    return { ...row, states: words.filter((word) => !word.startsWith("Scale")) };
+    return { ...row, states: told.flatMap(({ label }) => label.split(" · ")) };
   });
 const names = (list) => rows(list).map(({ name, divider }) => name ?? divider);
 const press = (action, combatant, data, ownerDocument = {}) => {
@@ -329,14 +328,15 @@ afterAll(() => {
 });
 
 describe("what a player's page gets", () => {
-  it("has no number of an enemy and not its power scale", async () => {
+  it("has of the numbers of an enemy only its power scale (Q46)", async () => {
     begin(fight);
     await open();
     expect(names("hostile")).toEqual(["Foe"]);
-    expect(JSON.stringify(rows("hostile"))).not.toMatch(/77|88|99/);
+    expect(JSON.stringify(rows("hostile"))).not.toMatch(/77|99/);
+    expect(rows("hostile")[0].scale).toEqual({ value: "+88", label: "Power scale +88" });
     expect(JSON.stringify(rows("friendly"))).toMatch(/77/);
     await open(fight, GM);
-    expect(JSON.stringify(rows("hostile"))).toMatch(/77.*88/);
+    expect(JSON.stringify(rows("hostile"))).toMatch(/88.*77/);
   });
 
   it("has nothing of a hidden unit: by its combatant or its token, before the fight, waiting, acting and acted", async () => {
@@ -1057,7 +1057,7 @@ it("scrolls the queue and each side by itself, and leaves the goals their place"
   const styles = read(STYLES);
   const [, tracker] = styles.match(/\n {2}\.ap-tracker \{(.*?)\n {2}\}/s);
   expect(tracker).toMatch(/\n {4}section \{\s+overflow: hidden auto;/);
-  expect(tracker).toMatch(/> section \{\s+flex: none;\s+max-block-size: 31%;/);
+  expect(tracker).toMatch(/> section \{[^}]*flex: none;\s+max-block-size: 31%;/);
   const [, units] = styles.match(/\n {2}\.ap-tracker__units \{([^}]*)/);
   expect(units).toMatch(/grid-template-rows: repeat\(3, minmax\(0, max-content\)\);\s+min-block-size: 0;/);
   // The lists and what scrolls them are in a part without anything that changes: how far they are scrolled is not lost.

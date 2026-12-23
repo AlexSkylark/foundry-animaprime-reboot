@@ -45,6 +45,9 @@ export const isOff = (target) => target.getAttribute("aria-disabled") === "true"
 /** The words for one of something and for several: a text with `one` and `other`. */
 export const counted = (key, count, say) => say(`${key}.${count === 1 ? "one" : "other"}`, { count });
 
+/** A power scale, "+1" or "−1", and nothing for the ordinary one. */
+export const signedScale = (scale) => (scale ? (scale > 0 ? `+${scale}` : `−${-scale}`) : "");
+
 /** "a, b, c", and no rule for each language: the parts stand side by side. */
 export const listed = (parts, say) => parts.reduce((left, right) => say(`${KEY}List`, { left, right }));
 

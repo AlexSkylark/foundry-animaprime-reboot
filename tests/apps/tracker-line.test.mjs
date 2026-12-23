@@ -68,7 +68,7 @@ const [, ...PORTRAIT] = css.match(
 );
 const ROOM = 300 - 8 - found(/--end: calc\((\d+)px/) - PORTRAIT.reduce((sum, part) => sum + Number(part), 8);
 const DROP = 13.3;
-const TRIANGLE = 12;
+const TRIANGLE = 11;
 /** The figures of the threat have one width: bold at 13 px, and plain at 12. */
 const DIGIT = 8.41;
 const SMALL_DIGIT = 7.79;
@@ -105,25 +105,13 @@ function* lines(reader, language) {
       for (let wounds = 0; wounds < maxWounds; wounds++)
         for (const defense of [5, 10, 13])
           for (const threat of [0, 2, defense - 2, defense, defense + 1, defense + 2, 28])
-            for (const scale of [0, 2])
-              for (const turn of turns)
-                for (const states of [[], ["acting"], ["free"]]) {
-                  const entry = {
-                    id: "a",
-                    name: "A",
-                    img: "",
-                    side,
-                    wounds,
-                    maxWounds,
-                    threat,
-                    defense,
-                    scale,
-                    states,
-                  };
-                  const more = { turns: turn, conditions: [], places: [], isAlly: false, isOnScene: true };
-                  const isOwner = states[0] === "free";
-                  yield [entry, unitRow({ ...entry, ...more, isOwner }, reader, sayIn(language))];
-                }
+            for (const turn of turns)
+              for (const states of [[], ["acting"], ["free"]]) {
+                const entry = { id: "a", name: "A", img: "", side, wounds, maxWounds, threat, defense, states };
+                const more = { scale: 2, turns: turn, conditions: [], places: [], isAlly: false, isOnScene: true };
+                const isOwner = states[0] === "free";
+                yield [entry, unitRow({ ...entry, ...more, isOwner }, reader, sayIn(language))];
+              }
 }
 
 describe.each(Object.keys(languages))("the lower line of a unit in the tracker, in %s", (language) => {
@@ -139,6 +127,12 @@ describe.each(Object.keys(languages))("the lower line of a unit in the tracker, 
     }
     expect(widest[0], JSON.stringify(widest[1])).toBeLessThanOrEqual(ROOM);
   });
+});
+
+it("has on the portrait room for a power scale of two digits, and the picture is still seen", () => {
+  const [, side, line] = css.match(/\.ap-unit__scale \{[^}]*padding: 1px (\d+)px 0;\s+border: (\d+)px/s).map(Number);
+  for (const value of ["+10", "−10"])
+    expect(widthOf(value, BOLD) + 2 * (side + line)).toBeLessThan(Number(PORTRAIT[0]) - 5);
 });
 
 it("leaves the circles far enough apart to be counted", () => {
@@ -163,21 +157,20 @@ describe.each(Object.keys(languages))("the first line of a turn in the queue, in
   function* firstLines(reader) {
     const none = { left: 0, extra: 0, lost: 0, more: 0 };
     for (const count of [0, 1, 2, 3, 4, 24])
-      for (const scale of [0, 2, -1, 10])
-        for (const turns of [none, ...["left", "extra", "more"].map((key) => ({ ...none, [key]: 3 }))])
-          for (const [wounds, threat] of [
-            [0, 0],
-            [9, 28],
-          ])
-            for (const states of [["acting"], ["acted"], ["again"], ["hidden", "acted"]]) {
-              const entry = {
-                ...{ id: "a", name: "A", img: "", side: "friendly", isAlly: false, isOwner: false, isOnScene: true },
-                ...{ wounds, maxWounds: 12, threat, defense: 5, scale, states, turns, places: [0] },
-                conditions: Array.from({ length: count }, () => ({ id: "dazed", icon: "" })),
-              };
-              const [row] = lists([entry], [], reader, say).turns;
-              yield [[count, scale, turns, wounds, states], row];
-            }
+      for (const turns of [none, ...["left", "extra", "more"].map((key) => ({ ...none, [key]: 3 }))])
+        for (const [wounds, threat] of [
+          [0, 0],
+          [9, 28],
+        ])
+          for (const states of [["acting"], ["acted"], ["again"], ["hidden", "acted"]]) {
+            const entry = {
+              ...{ id: "a", name: "A", img: "", side: "friendly", isAlly: false, isOwner: false, isOnScene: true },
+              ...{ wounds, maxWounds: 12, threat, defense: 5, scale: 2, states, turns, places: [0] },
+              conditions: Array.from({ length: count }, () => ({ id: "dazed", icon: "" })),
+            };
+            const [row] = lists([entry], [], reader, say).turns;
+            yield [[count, turns, wounds, states], row];
+          }
   }
 
   it.each([

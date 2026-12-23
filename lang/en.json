@@ -344,12 +344,12 @@
           "one": "−{count} turn",
           "other": "−{count} turns"
         },
-        "scale": "Sc. {scale}",
         "take": "Take"
       },
       "Wounds": "Wounds suffered: {count}",
       "ThreatOf": "Threat {threat}, defense {defense}",
       "Exposure": "Threat: {word}",
+      "Scale": "Power scale {scale}",
       "Threat": "Threat Dice: {count}",
       "TakeAs": "Take turn: {name}",
       "Control": {

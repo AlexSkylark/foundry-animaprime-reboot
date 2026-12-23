@@ -41,10 +41,9 @@ const goal = (more, side = "hostile") => ({
 const running = { name: "", round: 2 };
 /** All that a row says of where the unit stands, in full, and what is seen of it. */
 const told = ({ standing, above, below }) => [standing, above, below].filter(Boolean);
-const withoutScale = (words) => words.filter((word) => word && !word.startsWith("Sc"));
 const said = (row) =>
-  withoutScale([...told(row).map(({ label }) => label), row.spare].flatMap((all) => all?.split(" · ")));
-const seen = (row) => withoutScale(told(row).flatMap(({ value }) => value.split(" · ")));
+  [...told(row).map(({ label }) => label), row.spare].flatMap((all) => all?.split(" · ") ?? []).filter(Boolean);
+const seen = (row) => told(row).flatMap(({ value }) => value.split(" · "));
 const actions = ({ buttons }) => buttons.map(({ action }) => action);
 
 /** Taken and not taken. */
@@ -112,15 +111,15 @@ describe("the row of a unit", () => {
   });
 
   it.each(Object.keys(languages))(
-    "tells a player of an enemy, owner or not, no number but the wounds suffered, in %s",
+    "tells a player of an enemy, owner or not, no number but its power scale and the wounds suffered, in %s",
     (language) => {
       for (const isOwner of [false, true])
         for (let wounds = 20; wounds <= 24; wounds++)
           for (let threat = 0; threat <= 12; threat++) {
-            const more = { id: "foe", wounds, threat, maxWounds: 24, scale: -1, isOwner, states: ["free"] };
+            const more = { id: "foe", wounds, threat, maxWounds: 24, scale: -30, isOwner, states: ["free"] };
             const text = JSON.stringify(unitRow(foe(more), PLAYER, sayIn(language)));
             // All its wounds are all it can take, so of a fallen one not even they, also before the fight counts it as such.
-            expect(text.match(/\d+/g) ?? []).toEqual(wounds < 24 ? [`${wounds}`, `${wounds}`] : []);
+            expect(text.match(/\d+/g) ?? []).toEqual(["30", "30", ...(wounds < 24 ? [`${wounds}`, `${wounds}`] : [])]);
           }
     },
   );
@@ -129,7 +128,7 @@ describe("the row of a unit", () => {
     const statesOf = (states, more) => unitRow(unit("a", { states, ...more }), PLAYER, say);
     expect(said(statesOf(["free"]))).toEqual(["may act"]);
     expect(statesOf(["free"]).take).toBeNull();
-    expect(statesOf(["free"], { isOwner: true, scale: 0 })).toMatchObject({
+    expect(statesOf(["free"], { isOwner: true })).toMatchObject({
       ...{ standing: null, above: null, below: null },
       take: { label: "Take", spoken: "Take turn: Unit a" },
     });
@@ -142,7 +141,7 @@ describe("the row of a unit", () => {
   });
 
   it("has for the GM the word of the threat beside the button too, which is a sign then (Q69)", () => {
-    const of = (reader) => unitRow(unit("a", { states: ["free"], isOwner: true, threat: 99, scale: 0 }), reader, say);
+    const of = (reader) => unitRow(unit("a", { states: ["free"], isOwner: true, threat: 99 }), reader, say);
     expect(of(GM)).toMatchObject({
       ...{ numbers: { threat: { word: "Fatal Opening" } }, below: null },
       take: { label: "", spoken: "Take turn: Unit a" },
@@ -150,41 +149,55 @@ describe("the row of a unit", () => {
     expect(of(PLAYER).take.label).toBe("Take");
   });
 
-  it("has scale and turns in words below, or shortened above where the second line is full", () => {
+  it("has its power scale beside the portrait, for everybody, and never in the lines (Q46)", () => {
+    const turns = { left: 0, extra: 1, lost: 0, more: 0 };
+    const signs = [
+      [2, "+2"],
+      [10, "+10"],
+      [-1, "−1"],
+    ];
+    for (const [language, word] of [
+      ["en", "Power scale"],
+      ["pt-BR", "Escala de poder"],
+    ])
+      for (const of of [unit, foe])
+        for (const reader of [GM, PLAYER])
+          for (const states of [["free"], ["acting"], ["fallen"]]) {
+            const row = (scale) => unitRow({ ...of("a"), turns, states, scale }, reader, sayIn(language));
+            for (const [scale, value] of signs) {
+              expect(row(scale).scale).toEqual({ value, label: `${word} ${value}` });
+              expect({ ...row(scale), scale: "" }).toEqual(row(0));
+            }
+          }
+  });
+
+  it("has the turns in words below, or shortened above where the second line is full", () => {
     const turns = { left: 0, extra: 2, lost: 1, more: 0 };
-    const label = "Scale +2 · extra turns: 2 · turns it will lose: 1";
+    const label = "extra turns: 2 · turns it will lose: 1";
     const of = (more, reader = PLAYER) => unitRow(unit("a", { turns, threat: 1, ...more }), reader, say);
     expect(of({}).above).toBeNull();
     expect(of({}).below).toMatchObject({
       label,
-      notes: [{ value: "Sc. +2" }, { value: "+2 turns" }, { value: "−1 turn" }],
+      notes: [{ value: "+2 turns" }, { value: "−1 turn" }],
     });
-    const short = { label, value: "Sc. +2 · +2", icon: "rotate-right" };
+    const short = { label, value: "+2", icon: "rotate-right" };
     // Beside the button, and with both or the longest word beside the numbers of the GM.
-    const full = [of({ states: ["free"], isOwner: true }), of({}, GM), of({ scale: 0, threat: 99 }, GM)];
+    const one = { ...turns, extra: 0 };
+    const full = [of({ states: ["free"], isOwner: true }), of({}, GM), of({ turns: one, threat: 99 }, GM)];
     expect(full.map(({ below }) => below)).toEqual([null, null, null]);
     expect(full[0].above).toEqual(short);
-    expect(full[2].above.value).toBe("+2");
-    expect(of({ scale: 0, turns: { ...turns, extra: 0, lost: 0 } }).below).toBeNull();
-    expect(of({ scale: 2, turns: null }, GM).below.notes).toMatchObject([{ value: "Sc. +2" }]);
+    expect(full[2].above.value).toBe("−1");
+    expect(of({ turns: one }, GM).below.notes).toMatchObject([{ value: "−1 turn" }]);
+    expect(of({ turns: { ...one, lost: 0 } }).below).toBeNull();
   });
 
   it("leaves to the ground who acts, and to the queue who has acted, but says both", () => {
     const turns = { left: 0, extra: 1, lost: 0, more: 0 };
     const of = (states, more) => unitRow(unit("a", { states, turns, ...more }), GM, say);
-    const label = (word) => ({ label: `Scale +2 · extra turns: 1 · ${word}` });
-    expect(of(["acted"])).toMatchObject({ standing: null, spare: "", above: label("has acted") });
-    expect(of(["acting"])).toMatchObject({ standing: null, spare: "", above: label("acting"), isActing: true });
-    expect(unitRow(unit("a", { states: ["acting"] }), PLAYER, say)).toMatchObject({ standing: null, spare: "acting" });
-    // Its place would only show half of it.
-    expect(of(["again"])).toMatchObject({ standing: null, spare: "", above: label("acts again this round") });
-    expect(of(["again"], { scale: 0 })).toMatchObject({ standing: { value: "acts again" }, spare: "" });
-    const longest = of(["again"], { threat: 99, turns: { ...turns, extra: 0 } });
-    expect(longest).toMatchObject({
-      standing: null,
-      above: { value: "Sc. +2", label: "Scale +2 · acts again this round" },
-    });
-    const two = of(["acted", "unseen"], { scale: 0 });
+    expect(of(["acted"])).toMatchObject({ standing: null, spare: "has acted", below: { label: "extra turns: 1" } });
+    expect(of(["acting"])).toMatchObject({ standing: null, spare: "acting", isActing: true });
+    expect(of(["again"])).toMatchObject({ standing: { value: "acts again" }, spare: "" });
+    const two = of(["acted", "unseen"]);
     expect(two).toMatchObject({ standing: { value: "hidden on the map" }, spare: "has acted" });
   });
 
@@ -233,7 +246,7 @@ describe("the row of a unit", () => {
     for (const language of Object.keys(languages)) {
       const { Tracker } = languages[language].ANIMAPRIME;
       expect(Object.keys(Tracker.State).sort()).toEqual(states.toSorted());
-      const row = unitRow(unit("a", { states, scale: 0 }), GM, sayIn(language));
+      const row = unitRow(unit("a", { states }), GM, sayIn(language));
       expect(said(row)).toHaveLength(states.length);
       // Who acts and who has acted is only spoken.
       expect(seen(row)).toHaveLength(states.length - 2);
@@ -283,7 +296,7 @@ describe("the row of a unit", () => {
       expect(row(["acting"], { left: 7 })).toEqual(row(["acting"], {}));
       expect(said(row([], { left: 7, extra: 1, lost: 1 }))).toHaveLength(2);
       expect(row(["again"], { left: 1 }, GM)).not.toEqual(row(["acted"], {}, GM));
-      expect(JSON.stringify(row(["free"], { left: 7 }, GM).above)).toMatch(/7/);
+      expect(row(["free"], { left: 7 }, GM).below.notes[0].value).toMatch(/7/);
     });
   });
 

@@ -344,12 +344,12 @@
           "one": "−{count} turno",
           "other": "−{count} turnos"
         },
-        "scale": "Esc. {scale}",
         "take": "Assumir"
       },
       "Wounds": "Ferimentos sofridos: {count}",
       "ThreatOf": "Ameaça {threat}, defesa {defense}",
       "Exposure": "Ameaça: {word}",
+      "Scale": "Escala de poder {scale}",
       "Threat": "Dados de Ameaça: {count}",
       "TakeAs": "Assumir turno: {name}",
       "Control": {

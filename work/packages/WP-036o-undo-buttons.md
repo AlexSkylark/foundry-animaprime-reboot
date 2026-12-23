@@ -126,23 +126,37 @@ The cut corners stay. Mirrored left to right and top to bottom, the new buttons 
 
 **All buttons at the bottom** (owner, the same day, who took our proposal). The GM's buttons of the turn stand above "Encerrar combate" and "Próxima rodada"; the kept empty strip on top is gone.
 
-- The place stays free when it has no button, 47 px of plain ground, so that nothing moves: the arrows, the lists and the row of the fight stand at the same height in every state, at 900 and 560 px.
-- The two rows are told apart by their ground: the turn lit, the fight quiet.
+- The place stays free when it has no button, plain ground, so that nothing moves: the arrows, the lists and the row of the fight stand at the same height in every state, at 900 and 560 px.
+- The two rows were told apart by their ground; the owner then asked for one zone, see below.
 - **"Próxima rodada" has one place.** With nobody left it came to the strip, in the place of "Encerrar turno"; now it becomes golden where it is.
 - **A double click does one step** (ours): its second click does nothing on the buttons of the turn and of the fight. It could begin a second round, which cannot be taken back. The arrows are as before.
 - "Não há nenhum combate" and "O combate ainda não começou" with its button stay on top: at the bottom the second click on "Começar combate" would meet the buttons of the fight.
 
-**"À mercê"** instead of "Totalmente aberto" (owner, the same day), in both places and in the help of the script editor; English is the same. The word was the reason why a unit at that stage had only 4 circles beside its button; now it has 6 like the others, and so has an enemy whose turn a player may take. What stays is that scale and turns stand in the first line at that stage: "Fatal Opening" with one of them would be 1.4 px too long. The accents are whole; nothing between the word and its list cuts.
+**"À mercê"** instead of "Totalmente aberto" (owner, the same day), in both places and in the help of the script editor; English is the same. The word was the reason why a unit at that stage had only 4 circles beside its button; now it has 6 like the others, and so has an enemy whose turn a player may take. What stays is that the turns stand in the first line at that stage: "Fatal Opening" with one of them has no room. The accents are whole; nothing between the word and its list cuts.
+
+**The power scale on the portrait** (owner, the same day: "take the power scale out of the cell, put only a +X in the corner of the picture, in a way that goes well with the layout").
+
+- A plate in the lower right corner, built from the frame of the portrait: its line, its cut, the ground of the row. It reads on any picture, also a grey one. "+10" has room. On the 20 px rows of the queue the plate is as high as the picture.
+- Tooltip of the portrait and spoken after the name: "Escala de poder +2". Nothing at 0; "−1" with a real minus sign.
+- The lines are free of it: the name has its room, "age de novo" is told in words again beside a scale, and three conditions stand there where there were two.
+
+**Players see an enemy's scale** (owner, the same day, who changed Q46). In the tracker the plate is the same for all. Defense, total needed, maximum of wounds, threat as a number and the strength of conditions stay secret, and a hidden unit is not in the page at all. Where the scale is still withheld from players, for the owner to decide:
+
+- the reduced window (`brief-parts.mjs`, `headerPart`): the condition `isSecret` goes, and its test; the label is there already;
+- the strike dialog (`action-options.mjs`): an enemy's factor is not given, and `options-view.mjs` tells it only behind the total needed, which stays secret; it needs a line of its own and probably a string;
+- chat cards: nothing to do, they tell everyone that scale changed a strike.
+
+**One zone at the bottom** (owner, the same day): the lit ground is behind both rows, one line above, 8 px above, between and below the buttons, 4 in a low window. Without a turn we let the zone be only behind the lower row, its line coming down to it: a lit empty field would look as if something were missing there. No button moves: they stand at the same height in every state, at 900 and 560 px. The lists have 10 px more.
 
 | `npm run build:prod`        | WP-036p | WP-036q | Limit  | Left  |
 | --------------------------- | ------- | ------- | ------ | ----- |
-| Windows of a player, code   | 86,795  | 86,786  | 87,000 | 214   |
-| Windows of a player, styles | 32,967  | 32,903  | 33,000 | 97    |
+| Windows of a player, code   | 86,795  | 86,595  | 87,000 | 405   |
+| Windows of a player, styles | 32,967  | 32,994  | 33,000 | 6     |
 | Entry, code                 | 56,680  | 56,680  | 60,000 | 3,320 |
 | Entry, styles               | 39,789  | 39,961  | 40,000 | 39    |
 
-The code of the entry is that of the branch with the engine's fixes. Step 1 gave some styles back, but the heights in low windows and the borders of the buttons took them.
+The code of the entry is that of the branch with the engine's fixes. Step 1 gave some styles back, but the heights in low windows and the borders of the buttons took them. The plate and the zone were paid for in the styles of the tracker itself; seen of that is only that the triangle stands 2 px before its number instead of 3 and the icons of conditions are no longer 10% transparent.
 
 **Checked** in headless Edge on Foundry's own `CombatTracker`, with a stand-in for fight and server: the blocks at 900 and 500 px, GM and player, at rest, choosing and acting; one whole unit in each list and three goals at 500; the arrows at one place in every state; the right edge at 900, 760 and 560; the lower lines of 48,720 rows in each language; the keyboard on the arrows. The buttons on a page of their own, before and after, in all kinds and sizes, at 1x, 1.25x, 1.5x and 2x in browsers started at that scale; pressed with the mouse at 1x and 1.5x; and once with round corners, as a browser without `corner-shape` would draw them.
 
-**Not checked:** nothing of this in Foundry, C51, C52, C60, C66 and C71 to C74. The buttons of dialogs, sheets and card windows were seen only on that page, not in their windows. Not tried: popped out, a real Firefox, touch, another interface scale, a screen reader.
+**Not checked:** nothing of this in Foundry, C51, C52, C60, C66 and C71 to C76. The buttons of dialogs, sheets and card windows were seen only on that page, not in their windows. Not tried: popped out, a real Firefox, touch, another interface scale, a screen reader.

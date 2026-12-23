@@ -3,7 +3,8 @@
  * here; words come through `say(key, data)`.
  *
  * What a player must not know ends here at the latest. Hidden units and goals are not among the entries at all, and the row
- * of an enemy holds words instead of its numbers, but for the wounds it has suffered (rules-spec §8, Q69).
+ * of an enemy holds words instead of its numbers, but for the wounds it has suffered and its power scale (rules-spec §8, Q69
+ * and Q46).
  *
  * @typedef {(key: string, data?: object) => string} Say
  *
@@ -52,7 +53,7 @@
 import { hasAllWounds } from "../rules/fallen.mjs";
 import { threatReadout } from "../rules/readouts.mjs";
 import { hasSecretDefense } from "../rules/sides.mjs";
-import { counted, timeText } from "./components.mjs";
+import { counted, signedScale, timeText } from "./components.mjs";
 
 const KEY = "ANIMAPRIME.Tracker.";
 
@@ -163,7 +164,7 @@ export function footerPart(fight, units, { isGM }, say) {
  */
 const MOST_WOUNDS = { player: 9, full: 6 };
 
-/** Beside more there is no room for scale and turns. */
+/** Beside more there is no room for the turns. */
 const FEW_WOUNDS = 3;
 
 /** Whose circles are drawn. For a player nothing may depend on how many wounds the unit can take. */
@@ -248,12 +249,6 @@ function turnNotes({ states, turns }, isSecret) {
 
 const SIGN_OF = { extra: "+", more: "+", lost: "−" };
 
-/** Scale and turns in the room of a few letters: the scale, and the first of what is told of the turns with its icon. */
-const shortened = (scaled, [first]) => ({
-  value: [scaled?.value, first?.sign].filter(Boolean).join(" · "),
-  icon: first?.icon,
-});
-
 /** So many icons stand beside a name. Of more, the last place says how many. */
 const MOST_ICONS = 3;
 
@@ -263,18 +258,23 @@ function conditionView({ id, icon, time }, say) {
   return { icon, name: time ? `${name}. ${timeText(time, say)}` : name };
 }
 
-/** Who it is, and how much threat it has, unless it is out of the fight. */
-function headOf(unit) {
+/** Who it is, its power scale unless that is the ordinary one, and how much threat it has, unless it is out of the fight. */
+function headOf(unit, say) {
   const { id, name, img, states, threat, defense } = unit;
   const isFallen = states.includes("fallen");
-  return { id, name, img, isFallen, band: isFallen ? "" : threatReadout(threat, defense).key, tint: tintOf(unit) };
+  const signed = signedScale(unit.scale);
+  return {
+    ...{ id, name, img, isFallen, tint: tintOf(unit) },
+    band: isFallen ? "" : threatReadout(threat, defense).key,
+    scale: signed && brief(signed, say(`${KEY}Scale`, { scale: signed })),
+  };
 }
 
 /** One line for a turn of a unit whose own row stands elsewhere: one that it took, or as its 0th those ahead of it. */
 function turnRow(unit, nth, say) {
   const word = (kind, state) => say(`${KEY}${kind}.${state}`);
   return {
-    ...{ key: `${unit.id}#${nth}`, isShort: true, ...headOf(unit) },
+    ...{ key: `${unit.id}#${nth}`, isShort: true, ...headOf(unit, say) },
     ...(nth ? { spare: word("State", "acted") } : { standing: brief(word("Short", "again"), word("State", "again")) }),
   };
 }
@@ -285,44 +285,35 @@ function turnRow(unit, nth, say) {
  * @param {Say} say
  */
 export function unitRow(unit, reader, say) {
-  const { name, isOwner, scale, conditions } = unit;
+  const { name, isOwner, conditions } = unit;
   const isSecret = isSecretTo(reader, unit);
   const states = unit.states.map((state) => (isSecret && state === "again" ? "acted" : state));
-  const head = headOf(unit);
+  const head = headOf(unit, say);
   const { isFallen, band } = head;
   const canTake = isOwner && states.includes("free");
-  const signed = scale > 0 ? `+${scale}` : `−${-scale}`;
-  const scaled =
-    scale && !isSecret
-      ? brief(say(`${KEY}Short.scale`, { scale: signed }), say("ANIMAPRIME.Sheet.Scale", { scale: signed }))
-      : null;
   const turns = turnNotes(unit, isSecret).map(([key, count]) => ({
     ...brief(counted(`${KEY}Short.${key}`, count, say), say(`${KEY}Turns.${key}`, { count })),
     // Where the words have no room.
     sign: (SIGN_OF[key] ?? "") + count,
     icon: key === "more" ? "bolt" : "rotate-right",
   }));
-  const context = [...(scaled ? [scaled] : []), ...turns];
-  // In the second line scale and turns have the room that the button, the circles, and numbers or word leave.
+  // In the second line the turns have the room that the button, the circles, and numbers or word leave.
   const isAbove =
     canTake ||
     woundsFor(reader, unit) > FEW_WOUNDS ||
-    (context.length > 1 && (reader.isGM || isSecret)) ||
+    (turns.length > 1 && (reader.isGM || isSecret)) ||
     (reader.isGM && band === "fatalOpening");
-  // Beside the scale there is no room for a word then: the place of the unit says that it acts again.
-  const isFull = Boolean(isAbove && scaled);
   // The button says that the unit may act.
   const told = states.filter((state) => state !== "free" || !canTake);
   // The ground of the row tells who acts, and its place who has acted, so the name has the room of the word.
-  const isSpare = (state) => ["acting", "acted"].includes(state) || (state === "again" && isFull);
+  const isSpare = (state) => ["acting", "acted"].includes(state);
   const words = told.map((state) => ({ state, label: say(`${KEY}State.${state}`) }));
   const spare = words.filter(({ state }) => isSpare(state));
   const standing = words
     .filter(({ state }) => !isSpare(state))
     .map(({ state, label }) => brief(say(`${KEY}Short.${state}`), label));
   const icons = conditions.map((one) => conditionView(one, say));
-  const most = isFull && turns.length ? 2 : MOST_ICONS;
-  const rest = icons.length > most ? icons.splice(most - 1) : [];
+  const rest = icons.length > MOST_ICONS ? icons.splice(MOST_ICONS - 1) : [];
   return {
     ...head,
     isActing: states.includes("acting"),
@@ -336,15 +327,12 @@ export function unitRow(unit, reader, say) {
             { isGM: reader.isGM, isSecret, canTake },
             say,
           ),
-    // With what has no room beside it, for the tooltip.
-    above:
-      isAbove && context.length
-        ? { ...joined([...context, ...(isFull ? spare : [])]), ...shortened(scaled, turns) }
-        : null,
-    below: !isAbove && context.length ? { ...joined(context), notes: context } : null,
+    // The first of them with its icon, and all in the tooltip.
+    above: isAbove && turns.length ? { ...joined(turns), value: turns[0].sign, icon: turns[0].icon } : null,
+    below: !isAbove && turns.length ? { ...joined(turns), notes: turns } : null,
     standing: joined(standing),
     // Only spoken.
-    spare: (!isFull && joined(spare)?.label) || "",
+    spare: joined(spare)?.label ?? "",
     conditions: icons,
     more: rest.length ? brief(`+${rest.length}`, rest.map((one) => one.name).join(" · ")) : null,
     controls: controlsOf(unit, reader, say),

@@ -6,6 +6,8 @@
   .animaprime.combat-sidebar {
     /* The buttons of both strips, 30 px high. Less in a low window, where each list needs the room for a whole unit. */
     --step: clamp(26px, 15vh - 49px, 30px);
+    /* 8 px above and below, 4 in a low window. */
+    --pad: calc(var(--step) - 22px);
 
     &:not(.sidebar-popout),
     > .window-content {
@@ -47,26 +49,34 @@
   .ap-now,
   .ap-tracker__steps {
     flex: none;
-    /* 8 px above and below, 4 in a low window. */
-    padding: calc(var(--step) - 22px) var(--ap-space-2);
-    border-block-start: var(--ap-line-width) solid var(--ap-line);
+    padding: var(--pad) var(--ap-space-2);
+    background: var(--ap-selection);
+    /* The line above takes no room. */
+    box-shadow: inset 0 1px var(--ap-line);
+  }
+
+  /* One zone for the turn and the fight, with as much between the buttons as around them. Without a turn it begins here. */
+  .ap-now + .ap-tracker__steps {
+    margin-block-start: calc(-1 * var(--pad));
   }
 
   .ap-now {
+    /* Over the line of the fight. */
+    z-index: 1;
     /* As high without buttons as with them. */
-    min-block-size: calc(3 * var(--step) - 43px);
+    min-block-size: calc(3 * var(--step) - 44px);
     align-content: center;
-    background: var(--ap-selection);
     text-align: center;
 
     > strong + .ap-buttons {
       margin-block-start: var(--ap-space-1);
     }
 
-    /* Then it is only the ground of the panel. */
+    /* Then it is only the ground of the panel, below the zone. */
     &[data-empty] {
-      border-color: transparent;
+      z-index: auto;
       background: var(--ap-surface-base);
+      box-shadow: none;
     }
   }
 
@@ -82,6 +92,7 @@
 
   :is(.ap-unit__number, .ap-unit__threat) {
     display: flex;
+    flex: none;
     align-items: baseline;
   }
 
@@ -99,6 +110,7 @@
     --end: calc(14px + 100% - 100cqi);
     /* The goals have the ground of the panel, all others that of their side. */
     --rest: var(--ap-surface-panel);
+    --edge: var(--ap-line);
     /* Above and below the word of a heading. Less in a low window, where each list needs the room for a whole unit. */
     --head: min(14px, 2.4vh);
 
@@ -126,11 +138,13 @@
         inset-block-end: 0;
         display: block;
         margin-block-start: -1px;
-        border-block-end: var(--ap-line-width) solid var(--rule, var(--edge, var(--ap-line-on-dark)));
+        border-block-end: var(--ap-line-width) solid var(--rule, var(--edge));
       }
     }
 
     > section {
+      --rule: var(--ap-line-on-dark);
+
       flex: none;
       max-block-size: 31%;
     }
@@ -182,13 +196,13 @@
   .ap-tracker .ap-label {
     --gap: var(--ap-space-gap);
     --ap-label: var(--lit, var(--ap-accent));
-    --ap-rule: var(--edge, var(--ap-line));
+    --ap-rule: var(--edge);
 
     position: sticky;
     z-index: 2;
     inset-block-start: 0;
     padding: calc(var(--head) - 5px) var(--end) 5px var(--ap-space-2);
-    border-block-start: var(--ap-line-width) solid var(--rule, var(--edge, var(--ap-line-on-dark)));
+    border-block-start: var(--ap-line-width) solid var(--rule, var(--edge));
     background: var(--rest);
 
     &::after {
@@ -274,8 +288,7 @@
     cursor: var(--cursor-pointer);
 
     /* In the colour of the side, between two rows, darker than the borders of the block. */
-    border-block-end: var(--ap-line-width) solid
-      color-mix(in srgb, var(--rule, var(--edge, var(--ap-line-on-dark))) 60%, transparent);
+    border-block-end: var(--ap-line-width) solid color-mix(in srgb, var(--rule, var(--edge)) 60%, transparent);
 
     &:is(:last-child, :has(+ .ap-unit__divider)) {
       border: 0;
@@ -292,7 +305,7 @@
     &.active {
       /* The lit border alone, on the ground of the others. It takes no room, and covers the line below the row or its block. */
       z-index: 1;
-      outline: var(--ap-line-width-glyph) solid var(--lit);
+      outline: 2px solid var(--lit);
 
       &::before {
         content: none;
@@ -303,29 +316,29 @@
       background: color-mix(in srgb, var(--ap-text-on-dark) 6%, var(--rest));
     }
 
-    &[data-fallen] .ap-unit__picture > img {
+    &[data-fallen] img {
       filter: grayscale(1);
     }
 
     .ap-chip__icon {
-      inline-size: var(--ap-space-4);
-      block-size: var(--ap-space-4);
-      opacity: 0.9;
+      inline-size: 16px;
+      block-size: 16px;
     }
+  }
 
-    > i {
-      color: var(--ap-text-on-dark);
-    }
+  :is(.ap-unit > i, .ap-unit__scale, .ap-unit__name, .ap-unit__wounds) {
+    color: var(--ap-text-on-dark);
   }
 
   .ap-unit__picture {
     --cut: var(--ap-cut-step);
 
     /* Its line has the colour of the side. */
+    position: relative;
     inline-size: 40px;
     aspect-ratio: 1;
     margin-inline: -2px -4px;
-    padding: var(--ap-line-width-glyph);
+    padding: 2px;
     background: var(--edge);
 
     [data-short] & {
@@ -336,6 +349,24 @@
       --c: 4px;
 
       object-position: top;
+    }
+  }
+
+  /* The power scale, on a plate in the corner of the frame: its line is that of the frame, its ground that of the row. */
+  .ap-unit__scale {
+    position: absolute;
+    inset: auto 0 0 auto;
+    padding: 1px 3px 0;
+    border: 2px solid var(--edge);
+    border-radius: 5px 0;
+    corner-shape: bevel;
+    background: var(--rest);
+    line-height: 1;
+
+    /* As high as the picture there, with all its cuts. */
+    [data-short] & {
+      border-radius: 5px;
+      line-height: 15px;
     }
   }
 
@@ -364,15 +395,8 @@
     flex: 1 1e4 auto;
     justify-content: flex-start;
     min-inline-size: 3.2em;
-    color: var(--ap-text-on-dark);
-    font-family: var(--ap-font-display);
-    font-size: var(--ap-size-window);
-    font-weight: 700;
-
-    /* Room for what hangs below the line. */
-    > span {
-      line-height: var(--ap-box-chip);
-    }
+    /* As high as the line, with room for what hangs below. */
+    font: 700 var(--ap-size-window) / var(--ap-box-chip) var(--ap-font-display);
 
     :is([data-done], [data-fallen]) & {
       color: var(--ap-muted);
@@ -385,7 +409,7 @@
 
   /* Drop and triangle. */
   :is(.ap-unit__wounds, .ap-unit__number) > i {
-    margin-inline-end: var(--ap-line-width-glyph);
+    margin-inline-end: 2px;
     font-size: var(--ap-box-sign);
   }
 
@@ -395,7 +419,6 @@
     /* Up to three circles have one width, so that the threat stands in a column. More of them push it on. */
     flex: 0 1e8 max(55px, 17px + var(--count) * 12px);
     align-items: center;
-    color: var(--ap-text-on-dark);
 
     > i {
       flex: none;
@@ -429,13 +452,11 @@
 
   /* Sign and number, each kind in a column of its own. */
   .ap-unit__number {
-    flex: none;
     block-size: var(--ap-leading-body);
     font-variant-numeric: tabular-nums;
 
     > i {
       align-self: center;
-      margin-inline-end: 3px;
     }
 
     > b {
@@ -444,7 +465,6 @@
   }
 
   .ap-unit__threat {
-    flex: none;
     gap: var(--ap-space-1);
   }
 
