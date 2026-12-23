@@ -13,6 +13,7 @@
  */
 import { ACTION_TYPES, templatePath } from "../config/constants.mjs";
 import { trustedValue } from "../documents/trust.mjs";
+import { UNTRAINED_DICE } from "../rules/skill.mjs";
 import { actionCard, loadComponents, say } from "./components.mjs";
 import { DrawsChanges } from "./draw-changes.mjs";
 import { Draft, read, textOf } from "./item-draft.mjs";
@@ -26,6 +27,9 @@ const KEY = "ANIMAPRIME.Item.";
 const COSTING = "system.costing";
 const SCRIPT = "system.script";
 const FIRES = "system.fires";
+const RATING = "system.rating";
+/** The field of a trait: the draft holds its level, the item its dice. */
+const LEVEL = { integer: true, min: -UNTRAINED_DICE };
 /** The script editor needs more room than a card. */
 const SCRIPT_SIZE = { width: 1120, height: 800 };
 const FACES = [1, 2, 3, 4, 5, 6].map((face) => `system.gain.r${face}`);
@@ -58,8 +62,11 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
   };
 
   #draft = new Draft(
-    (path) => read(this.document._source, path),
-    (path) => this.#fieldAt(path),
+    (path) => {
+      const stored = read(this.document._source, path);
+      return this.#isLevel(path) ? stored - UNTRAINED_DICE : stored;
+    },
+    (path) => (this.#isLevel(path) ? LEVEL : this.#fieldAt(path)),
   );
 
   /** card-cost.mjs, once it is there. */
@@ -133,6 +140,10 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
       ...(isCard && { preview: { canEdit, card: actionCard({ name, img, type, system }, say) } }),
       ...(isCard && isGM && this.#describeForGM(type, system, canEdit)),
     };
+  }
+
+  #isLevel(path) {
+    return path === RATING && this.document.type === "skill";
   }
 
   /** The field of the model. Undefined for what the model does not have. */
@@ -435,6 +446,7 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
   /** What to store. Not the script while the GM has to choose between two of them. */
   #changes() {
     const changes = this.#draft.changes();
+    if (RATING in changes && this.#isLevel(RATING)) changes[RATING] += UNTRAINED_DICE;
     if (this.#editor?.hasConflict) delete changes[SCRIPT];
     // All its parts are in it, so nothing of the old one stays.
     else if (changes[SCRIPT]) changes[SCRIPT] = structuredClone(this.#editor.send());

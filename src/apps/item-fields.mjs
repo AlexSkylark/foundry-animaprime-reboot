@@ -69,7 +69,7 @@ function optionsOf(choices, say) {
  * @param {(path: string) => object|undefined} fieldAt  The field of the model.
  * @param {boolean} isGM
  * @param {(key: string, data?: object) => string} say
- * @param {string} [type]  Of the item. The sheet shows the level of a trait, the field its dice: the label says so.
+ * @param {string} [type]  Of the item. A trait has a level where a resistance has a rating.
  * @returns {{ fields: FieldView[] }[]}
  */
 export function fieldRows(fieldAt, isGM, say, type) {
@@ -77,7 +77,11 @@ export function fieldRows(fieldAt, isGM, say, type) {
     fields: row
       .filter(({ path, isForGM }) => fieldAt(path) && (isGM || !isForGM))
       .map((one) => viewOf(one, fieldAt(one.path), say))
-      .map((view) => (type === "skill" && view.id === "rating" ? { ...view, label: say(`${KEY}Field.dice`) } : view)),
+      .map((view) =>
+        type === "skill" && view.id === "rating"
+          ? { ...view, label: say(`${KEY}Field.level`), hint: say(`${KEY}Hint.level`) }
+          : view,
+      ),
   })).filter(({ fields }) => fields.length);
 }
 
@@ -127,7 +131,7 @@ export function faceView(face, gain, say) {
  */
 export function factsOf(type, { rating, basic, key, useLimit }, say) {
   const label = (id) => say(`${KEY}Field.${id}`);
-  if (type === "skill") return [{ label: label("rating"), text: traitLevel(rating) }];
+  if (type === "skill") return [{ label: label("level"), text: traitLevel(rating) }];
   if (!ACTION_TYPES.includes(type)) return [{ label: label("rating"), text: String(rating) }];
   const per = useLimit?.times && say(`ANIMAPRIME.UseLimit.${useLimit.per}`);
   return [

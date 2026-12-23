@@ -17,6 +17,8 @@ export const textOf = (value) => (value === null || value === undefined ? "" : S
 
 /** What fits into a number field here. It is far above anything in play, and keeps typing errors out. */
 const DIGITS = /^\d{1,6}$/;
+/** Where a number may be below 0, it may also be written with its sign. */
+const SIGNED = /^[+-]?\d{1,6}$/;
 
 /**
  * What a typed value means.
@@ -41,7 +43,8 @@ export function understood(path, typed, field) {
   if (!field.integer) return { value: text };
   if (!text && field.nullable) return { value: null };
   const least = field.min ?? 0;
-  if (DIGITS.test(text) && Number(text) >= least) return { value: Number(text) };
+  const number = text.replace("−", "-");
+  if ((least < 0 ? SIGNED : DIGITS).test(number) && Number(number) >= least) return { value: Number(number) };
   return { problem: { key: field.nullable ? "NumberOrNone" : "Number", data: { least } } };
 }
 

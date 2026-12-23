@@ -55,15 +55,15 @@ describe.each(Object.keys(languages))("in %s", (language) => {
   });
 });
 
-it("says of a trait its level, and that the field holds its dice", () => {
+it("says and asks the level of a trait, and the rating of a resistance", () => {
   const say = sayIn("en");
-  expect(factsOf("skill", { rating: 3 }, say)).toEqual([{ label: "Rating", text: "+1" }]);
+  expect(factsOf("skill", { rating: 3 }, say)).toEqual([{ label: "Level", text: "+1" }]);
   expect(factsOf("resistance", { rating: 3 }, say)).toEqual([{ label: "Rating", text: "3" }]);
   const labelOf = (type) => {
     const rows = fieldRows(fieldAtOf(makeItem(type)), true, say, type);
     return rows.flatMap(({ fields }) => fields).find(({ id }) => id === "rating").label;
   };
-  expect([labelOf("skill"), labelOf("resistance")]).toEqual(["Dice rolled (2 + level)", "Rating"]);
+  expect([labelOf("skill"), labelOf("resistance")]).toEqual(["Level", "Rating"]);
 });
 
 it("turns a face from nothing to strike, to charge and back", () => {

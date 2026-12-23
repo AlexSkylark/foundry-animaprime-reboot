@@ -248,6 +248,37 @@ describe("storing", () => {
     expect(confirm).not.toHaveBeenCalled();
   });
 
+  it("takes the level of a trait and stores its dice", async () => {
+    const stored = async (typed, kind = "skill") => {
+      await makeSheet(kind, { system: { rating: 3 } });
+      type("system.rating", typed);
+      await submit();
+      return item.update.mock.calls[0]?.[0]["system.rating"];
+    };
+    expect(await stored("2")).toBe(4);
+    expect(await stored("+3")).toBe(5);
+    expect(await stored("0")).toBe(2);
+    expect(await stored("-1")).toBe(1);
+    expect(await stored("−2")).toBe(0);
+    // Already so, and less than no dice.
+    for (const typed of ["1", "+1", "-3", "", "x"]) expect(await stored(typed)).toBeUndefined();
+    expect(await stored("2", "resistance")).toBe(2);
+    expect(await stored("-1", "resistance")).toBeUndefined();
+  });
+
+  it("shows the level of a trait in its field", async () => {
+    await makeSheet("skill", { system: { rating: 3 } });
+    const input = { value: "" };
+    const box = {
+      dataset: { field: "system.rating" },
+      querySelector: (selector) => (selector.startsWith(".") ? { firstElementChild: {}, textContent: "" } : input),
+      querySelectorAll: () => [input],
+    };
+    sheet.element.querySelectorAll = (selector) => (selector === "[data-field]" ? [box] : []);
+    await sheet._onRender({}, {});
+    expect(input.value).toBe("1");
+  });
+
   it("stores nothing while something is wrong, and goes there", async () => {
     type("system.cost", "4");
     type("system.roll", "two");
