@@ -79,6 +79,7 @@ describe("every block, value and test", () => {
     stop: [{ after: [pool("self", "add", 1, "guard"), stop, pool("self", "add", 1, "guard")] }, 1],
     require: [{ requirements: [need(t.always)], ...later(n(1)) }, 1],
     changePool: [{ after: [pool("self", "set", 4, "guard")] }, 4],
+    transferPool: [{ after: [pool("target", "set", 1, "guard"), t.transfer("target", "self", 2, "guard")] }, 1],
     // The two of the card and two more: four fives.
     addDice: [{ before: [changeRoll("dice", 2)], ...later({ type: "roll", result: "successes" }) }, 4],
     rollDice: [{ after: [rollDice(2, 6), pool("self", "add", t.total, "guard")] }, 10],

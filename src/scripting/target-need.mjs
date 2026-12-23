@@ -97,7 +97,7 @@ function usesTarget(entries, node) {
     if (node[name] === null) return false;
     if (kind === "value") return usesTarget(VALUES, node[name]);
     if (kind === "test") return usesTarget(TESTS, node[name]);
-    return name === "who" && node[name] === "target";
+    return ["who", "from", "to"].includes(name) && node[name] === "target";
   });
 }
 

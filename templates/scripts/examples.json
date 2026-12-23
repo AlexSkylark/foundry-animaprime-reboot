@@ -523,5 +523,19 @@
         "pool": "strike"
       }
     ]
+  },
+  "steal": {
+    "after": [
+      {
+        "type": "transferPool",
+        "from": "target",
+        "to": "self",
+        "amount": {
+          "type": "number",
+          "number": 2
+        },
+        "pool": "strike"
+      }
+    ]
   }
 }

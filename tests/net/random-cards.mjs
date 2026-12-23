@@ -26,7 +26,9 @@ export function dealer(random) {
         ? t.condition(who, one(["add", "remove"]), one(IDS), one([null, t.n(2), t.n(3)]))
         : random(2)
           ? lasting(who, one(IDS), one(["turns", "rounds"]), 1 + random(2))
-          : t.changeTurns(who, one(["extra", "lost", "more"]), t.n(1 + random(2)));
+          : random(3) === 0
+            ? t.transfer(who, one(["self", who]), random(4), one(NAMES.filter((name) => name !== "wounds")))
+            : t.changeTurns(who, one(["extra", "lost", "more"]), t.n(1 + random(2)));
   const slots = () => ({
     before: random(3) ? [] : [block("self"), t.changeRoll("dice", random(3)), ...(random(2) ? [t.rollDice(1, 6)] : [])],
     after: random(3) ? [t.forEach(block("target"), block("self")), t.forEachUnit("everyone", block("unit"))] : [],

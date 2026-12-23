@@ -69,6 +69,12 @@ const packs = ["basic-actions", "basic-vehicle-actions"].flatMap((pack) => {
   return readdirSync(folder).map((file) => JSON.parse(readFileSync(new URL(file, folder), "utf8")));
 });
 
+it("counts a transfer as a loss of the one and a gain of the other", () => {
+  const moved = power(t.transfer("target", "self", 2, "strike"));
+  expect(points(moved)).toBe(points(power(lose("target", "strike", 2), gain("self", "strike", 2))));
+  expect(points(power(t.transfer("self", "self", 2, "strike")))).toBe(points(power()));
+});
+
 describe("what the user of the card chooses", () => {
   const strikes = pool("target", "remove", 2, "strike");
   const threat = pool("target", "add", 3, "threat");

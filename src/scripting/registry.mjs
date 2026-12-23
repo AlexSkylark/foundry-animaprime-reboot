@@ -159,6 +159,10 @@ const ACTOR_TYPE_OPTIONS = ACTOR_TYPES.map((id) => ({ id, label: `TYPES.Actor.${
 const field = (kind, name, more = {}) => ({ name, kind, label: `${KEY}Field.${name}`, ...more });
 const choice = (name, list) => field("choice", name, { options: list });
 const who = choice("who", WHO);
+/** Whoever gives something away is the target first, where there is one. */
+const FROM = [WHO[1], WHO[0], ...WHO.slice(2)];
+/** What one unit can hand to another: not wounds, and not what only a goal has. */
+const TRANSFERABLE = ["strike", "charge", "threat", "focus", "rerolls", "edge", "guard", "counter"];
 /** Units in the fight: a group, or those of it under a condition. */
 const units = [
   choice("group", options("Group", ["enemies", "allies", "side", "everyone"])),
@@ -345,6 +349,19 @@ export const BLOCKS = describe("Block", {
         when: { pool: ["wounds"], change: ["add", "set"] },
         clause: `${KEY}Block.changePool.keep`,
       }),
+    ],
+  },
+  /** Only what the giver has: owed two and holding one, it hands over one. `changePool` twice would give the full amount. */
+  transferPool: {
+    slots: ["before", "after"],
+    fields: [
+      choice("from", FROM),
+      choice("to", WHO),
+      field("value", "amount"),
+      choice(
+        "pool",
+        STATS.filter(({ id }) => TRANSFERABLE.includes(id)),
+      ),
     ],
   },
   addDice: {

@@ -888,6 +888,10 @@
           "summary": "the {who}'s {pool}: {change} {amount}{keep}",
           "keep": " (a wound {keep})"
         },
+        "transferPool": {
+          "label": "Transfer a pool",
+          "summary": "transfer {pool} from the {from} to the {to}: up to {amount}"
+        },
         "addDice": {
           "label": "Change this roll",
           "summary": "{what}: {amount}"
@@ -1038,6 +1042,8 @@
         "times": "Times",
         "message": "Message when refused",
         "who": "Who",
+        "from": "From",
+        "to": "To",
         "change": "Change",
         "amount": "Amount",
         "pool": "Pool",
@@ -1324,6 +1330,7 @@
           "stop": "Ends this part here. What was already done stays.",
           "require": "The card can be used only if the test is true. Otherwise it is refused with your message, and nothing is spent.",
           "changePool": "Gives, takes or sets somebody's strike, charge, threat and focus dice, wounds and other numbers. Healing is losing wounds.",
+          "transferPool": "Hands strike, charge, threat, focus dice and other numbers from one unit to another. Only what the giver has goes over: with 1 left, asking for 2 moves 1.",
           "addDice": "Gives the card's roll bonus dice, adds a fixed number or ignores resistance. Inside “For each target”, it is for the roll against that target.",
           "rollDice": "Rolls dice apart, which do not count for the card's roll. Then use their total in a test or an amount.",
           "changeCondition": "Gives or takes a condition, such as Marked or Burning. One that is given can end by itself after some rounds or turns. Burning, Bleeding and Poisoned have no time: they end by the roll at the start of the turn.",
@@ -1380,7 +1387,8 @@
         "spikes": "Spikes: whoever strikes gains threat",
         "shortCondition": "A condition for a short time",
         "eitherOr": "Choose between two effects",
-        "spendFocus": "Trade focus for strike dice"
+        "spendFocus": "Trade focus for strike dice",
+        "steal": "Steal strike dice from the target"
       },
       "Refuse": {
         "payFocus": "You need a focus die to use this card.",
