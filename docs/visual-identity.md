@@ -417,9 +417,9 @@ Sizes are those of the compact sheet, 1024 x 736, page 1. "Drawn" and "proposed"
 - **43 high, two lines, at 300 px** (owner, 2026-12-22: more units in sight). Portrait 32 with cut 5. No lines between rows: the space and the portraits part them.
 - **Three levels of type** (owner, 2026-12-23), so that the eye finds the name first, then the numbers:
   1. the name, in the display type, bold `--ap-size-speaker`, **in the colour of the threat stage of its unit** (`--ap-level-…`), of friends and enemies, for GM and players alike. It keeps the colour when the unit has acted. That colour is the only one with a meaning in a row, and only the stage word has it too;
-  2. the numbers, bold `--ap-size-value` with figures of one width, and after them, smaller and muted, what they are out of ("**2**/5"). The word of the stage is in the italic of the display type, `--ap-size-limit`;
-  3. all else in `--ap-size-note`, muted: signs, conditions, scale, turns, where the unit stands.
-- **First line:** the name; up to three conditions, of more two and "+2"; where the unit stands, in short words ("has acted").
+  2. the numbers, bold `--ap-size-value` with figures of one width, and after them, smaller and muted, what they are out of ("**2**/5"). The word of the stage is in the italic of the display type, `--ap-size-limit`, made stronger by a stroke of 2% of its size, as the font has its italic in one weight only;
+  3. all else in `--ap-size-note`, muted: signs, scale, turns, where the unit stands. The icons of conditions, 16 px, are nearly white, or their thin lines are lost.
+- **First line:** the name; up to three conditions, of more two and "+2"; where the unit stands, in short words ("has acted"). Who acts is told by the ground of the row and the line on top, and only spoken in the row, so that its name has the room.
 - **Second line, 24 high, in columns:** a drop and the wounds suffered, ▼ and the threat, the word of the stage; at the right scale and turns.
 
 | Second line | GM, every unit | Player, a friend | Player, an enemy |
@@ -428,8 +428,9 @@ Sizes are those of the compact sheet, 1024 x 736, page 1. "Drawn" and "proposed"
 | Threat | threat / defense, and the word | threat | the word |
 
 - **Knocked out:** name struck out, muted, without the colour; grey picture; the words. A player reads no numbers of an enemy then, as its wounds would be the maximum. **Has acted:** darker picture and the words. **Acting:** ground `--ap-selection` at 60% over base, on which all colours can be read, and a 2 px line in accent at the left. **The worst stage** has besides its colour a thin line under the word and the colour as the line of the portrait.
-- **The buttons** (24 x 24, muted) stand there while the row is pointed at, has the focus, or acts, in the place of scale and turns; the button _Take_, 24 high, always. In a row that acts and is at the worst stage they wait for the pointer or the focus, as its word needs the room.
-- **What has no room**, in this order: the buttons are hidden; scale and turns go into the first line, in short ("Sc. +1 · +1" and a sign), and with both of them there only two places are left for conditions and "acting" or "has acted" is only spoken; the name ends in an ellipsis. No other word is cut. Beside the buttons a long word of the stage gives way as a whole. All is in the tooltip and the spoken name. The tooltip of a name appears only when it is cut, at its left, where it covers no row.
+- **The word of the stage is always there and whole for the GM** (owner, Q69): nothing takes its place, and with the longest numbers and the button the longest one, "Totalmente aberto", fills the line at 300 px.
+- **The buttons** (24 x 24, muted) stand at the end of the first line while the row is pointed at or has the focus, in the place of where the unit stands and of what moved up from the second line; the conditions stay. The button _Take_, 24 high, is always at the end of the second line; for the GM it is a square with the sign "play", as the word and the numbers need the room, and says the rest in its tooltip.
+- **What has no room:** scale and turns go into the first line, in short ("Sc. +1 · +1" and a sign), and with both of them there only two places are left for conditions and "has acted" is only spoken; the name ends in an ellipsis. No other word is cut. All is in the tooltip and the spoken name. The tooltip of a name appears only when it is cut, at its left, where it covers no row, for the pointer and for the keyboard. In the line on top too only the name is cut, never what happens.
 - **A goal:** one line of 27: sign of its side, name, progress, and the rounds left as an hourglass and a number on `--ap-outcome-failure`.
 
 ### Scroll bar

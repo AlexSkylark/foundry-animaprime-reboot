@@ -93,7 +93,8 @@ export function headerPart(fight, fights, { isGM }, say) {
  * any more: which of these it is would tell that there is somebody.
  */
 export function nowPart(fight, units, { isGM }, say) {
-  const now = (text, buttons = [], sign = "") => ({ text, buttons, sign });
+  // Of the line only `text` may be cut.
+  const now = (text, buttons = [], sign = "", [before, after] = ["", ""]) => ({ before, text, after, buttons, sign });
   if (!fight) return now(say(`${KEY}Now.NoFight`));
   if (!fight.round)
     return now(say(`${KEY}Now.NotBegun`), isGM ? [stepButton(say, "startCombat", { isMain: true })] : []);
@@ -103,7 +104,8 @@ export function nowPart(fight, units, { isGM }, say) {
     const buttons = acting.isOwner
       ? [stepButton(say, "nextTurn", { isMain: true }), stepButton(say, "previousTurn")]
       : [];
-    return now(say(`${KEY}Now.Acting`, { name: acting.name }), buttons, SIGNS[acting.side]);
+    // What happens stays whole beside a long name.
+    return now(acting.name, buttons, SIGNS[acting.side], say(`${KEY}Now.Acting`, { name: "\n" }).split("\n"));
   }
   const resume = isGM && fight.canResume ? [stepButton(say, "previousTurn", { label: "Resume" })] : [];
   const side = sideToGo(units);
@@ -235,15 +237,15 @@ export function unitRow(unit, reader, say) {
   // The name has the colour of the threat, unless the unit is out of the fight.
   const band = isFallen ? "" : threat.key;
   // In the second line scale and turns have the room that the button or the numbers of the GM leave.
-  const isAbove =
-    canTake || (reader.isGM && (band === "fatalOpening" || states.includes("acting") || context.length > 1));
-  // Where both stand in the first line, the picture and the ground of the row have to tell these two alone.
+  const isAbove = canTake || (reader.isGM && (band === "fatalOpening" || context.length > 1));
   const isFull = isAbove && scaled && turns.length > 0;
-  const isSpare = isFull && states.length === 1 && ["acting", "acted"].includes(states[0]);
-  const standing = states
-    // The button says that the unit may act.
-    .filter((state) => state !== "free" || !canTake)
-    .map((state) => brief(say(`${KEY}Short.${state}`), say(`${KEY}State.${state}`)));
+  // The ground of the row and the line on top tell who acts, so the name has the room of the word. Where scale and turns
+  // both stand in the first line, the picture has to tell alone who has acted.
+  const isSpare = (state) => state === "acting" || (isFull && state === "acted");
+  // The button says that the unit may act.
+  const told = states.filter((state) => state !== "free" || !canTake);
+  const inWords = (chosen) =>
+    joined(chosen.map((state) => brief(say(`${KEY}Short.${state}`), say(`${KEY}State.${state}`))));
   const icons = conditions.map((one) => conditionView(one, say));
   const most = isFull ? 2 : MOST_ICONS;
   const rest = icons.length > most ? icons.splice(most - 1) : [];
@@ -263,11 +265,14 @@ export function unitRow(unit, reader, say) {
           ),
     above: isAbove && context.length ? { ...joined(context), ...shortened(scaled, turns) } : null,
     below: !isAbove && context.length ? { ...joined(context), notes: context } : null,
-    ...(isSpare ? { standing: null, spare: standing[0].label } : { standing: joined(standing) }),
+    standing: inWords(told.filter((state) => !isSpare(state))),
+    // Only spoken.
+    spare: inWords(told.filter(isSpare))?.label ?? "",
     conditions: icons,
     more: rest.length ? brief(`+${rest.length}`, rest.map((one) => one.name).join(" · ")) : null,
     controls: controlsOf(unit, reader, say),
-    take: canTake ? { label: say(`${KEY}Short.take`), spoken: say(`${KEY}TakeAs`, { name }) } : null,
+    // Beside the numbers and the word of the GM there is only room for a sign.
+    take: canTake ? { label: reader.isGM ? "" : say(`${KEY}Short.take`), spoken: say(`${KEY}TakeAs`, { name }) } : null,
   };
 }
 

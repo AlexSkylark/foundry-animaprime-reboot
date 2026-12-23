@@ -14,18 +14,18 @@
       {{#if countdown}}<strong class="ap-unit__countdown" data-tooltip-text="{{countdown.label}}"><span class="ap-sr">{{countdown.label}}</span><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> <span aria-hidden="true">{{countdown.value}}</span></strong>{{/if}}
       {{#each conditions}}<img class="ap-chip__icon" src="{{icon}}" alt="{{name}}" data-tooltip-text="{{name}}">{{/each}}
       {{#if more}}<span data-tooltip-text="{{more.label}}"><span class="ap-sr">{{more.label}}</span><span aria-hidden="true">{{more.value}}</span></span>{{/if}}
-      {{#with above}}<span data-tooltip-text="{{label}}"><span class="ap-sr">{{label}}</span><span aria-hidden="true">{{value}}{{#if icon}} <i class="fa-solid fa-{{icon}}"></i>{{/if}}</span></span>{{/with}}
-      {{#if standing}}<span class="ap-unit__standing" data-tooltip-text="{{standing.label}}"><span class="ap-sr">{{standing.label}}</span><span aria-hidden="true">{{standing.value}}</span></span>{{else if spare}}<span class="ap-sr">{{spare}}</span>{{/if}}
+      {{#with above}}<span class="ap-unit__above" data-tooltip-text="{{label}}"><span class="ap-sr">{{label}}</span><span aria-hidden="true">{{value}}{{#if icon}} <i class="fa-solid fa-{{icon}}"></i>{{/if}}</span></span>{{/with}}
+      {{#if standing}}<span class="ap-unit__standing" data-tooltip-text="{{standing.label}}"><span class="ap-sr">{{standing.label}}</span><span aria-hidden="true">{{standing.value}}</span></span>{{/if}}{{#if spare}}<span class="ap-sr">{{spare}}</span>{{/if}}
+      {{#if controls}}<span class="ap-unit__controls">{{#each controls}}<button type="button" class="ap-bare" data-action="{{action}}" name="{{name}}" data-keyboard-focus data-tooltip aria-label="{{label}}"{{#if isPressed}} aria-pressed="true"{{/if}}><i class="fa-solid fa-{{icon}}" inert></i></button>{{/each}}</span>{{/if}}
     </div>
     {{#unless isGoal}}
     <div class="ap-unit__line">
       {{#with numbers}}
       <span class="ap-unit__number" data-tooltip-text="{{wounds.label}}"><span class="ap-sr">{{wounds.label}}</span><i class="fa-solid fa-droplet" aria-hidden="true"></i><b aria-hidden="true">{{wounds.value}}</b>{{#if wounds.of}}<span aria-hidden="true">/{{wounds.of}}</span>{{/if}}</span>
-      <span class="ap-unit__threat" data-tooltip-text="{{threat.label}}"><span class="ap-sr">{{threat.label}}</span>{{#with threat}}<span class="ap-unit__number" aria-hidden="true">{{> ap-sign sign="threat"}}{{#if value}}<b>{{value}}</b>{{/if}}{{#if of}}<span>/{{of}}</span>{{/if}}</span>{{#if word}}<span class="ap-unit__stage" aria-hidden="true"><span>{{word}}</span></span>{{/if}}{{/with}}</span>
+      <span class="ap-unit__threat" data-tooltip-text="{{threat.label}}"><span class="ap-sr">{{threat.label}}</span>{{#with threat}}<span class="ap-unit__number" aria-hidden="true">{{> ap-sign sign="threat"}}{{#if value}}<b>{{value}}</b>{{/if}}{{#if of}}<span>/{{of}}</span>{{/if}}</span>{{#if word}}<span class="ap-unit__stage" aria-hidden="true">{{word}}</span>{{/if}}{{/with}}</span>
       {{/with}}
       {{#with below}}<span class="ap-unit__rest" data-tooltip-text="{{label}}"><span class="ap-sr">{{label}}</span><span aria-hidden="true">{{#each notes}}<span>{{#unless @first}} · {{/unless}}{{value}}</span>{{/each}}</span></span>{{/with}}
-      {{#if controls}}<span class="ap-unit__controls">{{#each controls}}<button type="button" class="ap-bare" data-action="{{action}}" name="{{name}}" data-keyboard-focus data-tooltip aria-label="{{label}}"{{#if isPressed}} aria-pressed="true"{{/if}}><i class="fa-solid fa-{{icon}}" inert></i></button>{{/each}}</span>{{/if}}
-      {{#with take}}<button type="button" class="ap-button ap-cut" data-action="takeTurn" name="takeTurn.{{../id}}" data-keyboard-focus data-tooltip aria-label="{{spoken}}"><span class="ap-button__face ap-cut">{{label}}</span></button>{{/with}}
+      {{#with take}}<button type="button" class="ap-button ap-cut" data-action="takeTurn" name="takeTurn.{{../id}}" data-keyboard-focus data-tooltip aria-label="{{spoken}}"><span class="ap-button__face ap-cut">{{#if label}}{{label}}{{else}}<i class="fa-solid fa-play" inert></i>{{/if}}</span></button>{{/with}}
     </div>
     {{/unless}}
   </div>
