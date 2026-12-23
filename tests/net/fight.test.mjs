@@ -146,7 +146,7 @@ function addFight(id = "f") {
   });
   const turn = { side: "friendly", acting: null, acted: [], started: [], joined: [] };
   const system = {
-    ...{ round: 0, turn, uses: [], step: "", members: [], tokens: [], entered: [] },
+    ...{ round: 0, turn, uses: [], boosts: [], step: "", members: [], tokens: [], entered: [] },
     get hasBegun() {
       return this.round > 0;
     },

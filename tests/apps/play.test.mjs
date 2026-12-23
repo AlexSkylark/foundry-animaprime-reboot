@@ -77,7 +77,10 @@ beforeEach(() => {
   vi.stubGlobal("ui", { notifications: { warn: tell, info: tell } });
   vi.stubGlobal("canvas", { tokens: { setTargets } });
   vi.stubGlobal("CONFIG", { specialStatusEffects: { DEFEATED: "dead" } });
-  const fight = { system: { hasBegun: true, uses: [], members: [hero.uuid] }, actingUnit: { id: hero.uuid } };
+  const fight = {
+    system: { hasBegun: true, uses: [], boosts: [], members: [hero.uuid] },
+    actingUnit: { id: hero.uuid },
+  };
   vi.stubGlobal("game", {
     user: { targets: new Set([{ document: foe }]) },
     settings: { get: (scope, key) => `${scope}.${key}` },
@@ -118,7 +121,7 @@ describe("useItem", () => {
     expect(unitAsked()).toBe("Token.a");
     await play.useItem(itemOf(hero, "strike"), { token: two });
     expect(unitAsked()).toBe("Token.b");
-    globalThis.game.combats.contents.push({ system: { hasBegun: false }, combatants: [{ token: two }] });
+    globalThis.game.combats.contents.push({ system: { hasBegun: false, boosts: [] }, combatants: [{ token: two }] });
     await play.useItem(itemOf(hero, "strike"));
     expect(unitAsked()).toBe("Token.b");
   });
@@ -234,6 +237,44 @@ describe("a card with a script", () => {
     await play.useItem(strike, { targets: [foe], choices });
     expect(rollOpened.mock.lastCall[0].choices).toBe(choices);
     expect(setTargets).not.toHaveBeenCalled();
+  });
+});
+
+describe("an armed boost", () => {
+  let boost;
+  const arm = (unit = hero.uuid) =>
+    globalThis.game.combats.contents[0].system.boosts.push({ id: "b1", unit, item: boost.uuid, charge: 1, round: 1 });
+  beforeEach(() => {
+    boost = itemOf(hero, "boost", { actionTypes: new Set(["strike"]), name: "Surge" });
+    hero.items.push(boost);
+  });
+
+  it("makes every card one to be opened, for only the GM's client knows what the boost does before the roll", async () => {
+    const strike = itemOf(hero, "strike");
+    arm("Token.other");
+    await play.useItem(strike);
+    expect(askGM.mock.lastCall[1].open).toBeUndefined();
+    arm();
+    askGM.mockReset().mockResolvedValueOnce({ message: "ChatMessage.b", state: "choosing", notices: [] });
+    expect(await play.useItem(strike)).toBe("rolled");
+    expect(askGM.mock.calls.map(([, { open }]) => open)).toEqual([true]);
+  });
+
+  it("refuses what it is not for without a question to anybody", async () => {
+    arm();
+    expect(await play.useItem(itemOf(hero, "maneuver"))).toBeNull();
+    expect(told).toEqual(["ANIMAPRIME.Boost.NotFor"]);
+    expect([chooseOptions, askGM].map(({ mock }) => mock.calls.length)).toEqual([0, 0]);
+  });
+
+  it("is taken back by retractBoost, for the token it is told or finds", async () => {
+    expect(await play.retractBoost(hero)).toBeNull();
+    expect(await play.retractBoost(hero, { token: { baseActor: null } })).toBeNull();
+    expect(told).toEqual(["ANIMAPRIME.Boost.NotArmed", "ANIMAPRIME.Refusal.NoUnit"]);
+    expect(askGM).not.toHaveBeenCalled();
+    arm();
+    expect(await play.retractBoost(hero)).toBe(ANSWER);
+    expect(askGM.mock.lastCall.slice(0, 2)).toEqual(["retractBoost", { boost: "b1" }]);
   });
 });
 
