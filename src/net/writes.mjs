@@ -1,6 +1,7 @@
 /** What an action or a turn did to units, as what `applyChanges` writes. GM's client only. */
 import { SYSTEM_ID } from "../config/constants.mjs";
-import { fightsOf, unitOfCombatant } from "../documents/units.mjs";
+import { fightsOf, unitOfCard, unitOfCombatant } from "../documents/units.mjs";
+import { hasAllWounds } from "../rules/fallen.mjs";
 import { POOL_PATHS } from "./pools.mjs";
 
 /**
@@ -11,6 +12,10 @@ import { POOL_PATHS } from "./pools.mjs";
 export function writesFor(changes, units) {
   const byId = new Map(units.map((unit) => [unit.id, unit]));
   const writes = { changes: [], others: [] };
+  const fallen = changes.filter(({ id, pools: { wounds } }) =>
+    hasAllWounds({ wounds, maxWounds: maxWoundsOf(byId.get(id)) }),
+  );
+  if (fallen.length) writes.changes.push(...endChoices(fallen.map(({ id }) => id)));
   for (const { id, pools, ended, given = [], raised } of changes) {
     const unit = byId.get(id);
     const { actor } = unit;
@@ -27,6 +32,20 @@ export function writesFor(changes, units) {
   }
   return writes;
 }
+
+const maxWoundsOf = ({ actor }) => actor.system.health?.max;
+
+/**
+ * Cards of these units that are paid and wait for a choice are cancelled (Q57): a unit was knocked out, or its fight ends.
+ * @param {string[]} ids
+ * @returns {{ document: ChatMessage, update: object }[]}
+ */
+export const endChoices = (ids) =>
+  game.messages
+    .filter(
+      ({ system, author }) => system?.state === "choosing" && author?.isGM && ids.includes(unitOfCard(system)?.id),
+    )
+    .map((document) => ({ document, update: { "system.state": "cancelled" } }));
 
 /** The GM's defeat mark goes from every combatant of a unit that a card brings back. */
 function unmark(unit, writes) {

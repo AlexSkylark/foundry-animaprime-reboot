@@ -20,7 +20,9 @@ import { chargeCost } from "../rules/conditions.mjs";
 import { hasAllWounds } from "../rules/fallen.mjs";
 import { MOST_CHAINED, isSetOff, woundsBetween } from "../rules/chain.mjs";
 import { ACTION, named, played } from "./action-logic.mjs";
-import { addToCard, runSlot } from "./scripted-action.mjs";
+import { addToCard, runSlot, withinReach } from "./scripted-action.mjs";
+
+const NO_CAUSE = "ANIMAPRIME.Script.Result.noCause";
 
 /** @param {import("./ledger.mjs").Entry} entry  @returns {import("../rules/chain.mjs").State} */
 export function stateOf({ being: { id, side, isFallen, maxWounds }, pools: { wounds }, raised }) {
@@ -46,7 +48,9 @@ export function fireCards({ ledger, events, passives, fighters, round, now, roll
   // It grows as cards set off others.
   for (const { event, isChained } of left) {
     for (const passive of passives) {
-      if (!isSetOff(passive.fires, event, stateOf(ledger.entry(passive.owner))) || passive.isUsedUp()) continue;
+      const owner = ledger.entry(passive.owner);
+      if (!isSetOff(passive.fires, event, stateOf(owner)) || passive.isUsedUp()) continue;
+      if (event.unit && !withinReach(owner.being, [ledger.entry(event.unit).being]).length) continue;
       if (isChained && chained === MOST_CHAINED) {
         forGM.push({ key: `${ACTION}ChainCut`, data: { name: passive.card.name, count: MOST_CHAINED } });
         return { fired, forGM };
@@ -76,7 +80,7 @@ function fire({ owner: ownerId, fires, card, script }, event, { ledger, ...fight
   const what = { ...fight, event, parts: [{ name, actionType, script, raisesFallen, fires }] };
   // Of something that happened to the unit itself, who did it; to an ally, that ally.
   const about = ledger.entry(event.unit === ownerId ? event.cause : event.unit)?.being;
-  const targets = about ? [about] : [];
+  const targets = about ? withinReach(owner, [about]) : [];
   const run = (slot) => runSlot(ledger, what, slot, { self: owner, targets });
 
   const required = run("requirements");
@@ -88,7 +92,8 @@ function fire({ owner: ownerId, fires, card, script }, event, { ledger, ...fight
   const told = run("after");
   if (told.refused) {
     entry.pools.chargeDice = held;
-    return { forGM: told.forGM };
+    // Who did it is out of its reach, or gone: nothing is wrong with the script.
+    return { forGM: told.refused.key === NO_CAUSE ? [] : told.forGM };
   }
   const kept = addToCard({}, told);
   return {

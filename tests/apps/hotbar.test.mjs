@@ -53,7 +53,8 @@ vi.stubGlobal("foundry", {
 });
 
 const openWindow = vi.fn();
-vi.doMock("../../src/apps/windows.mjs", () => ({ openWindow }));
+const loadWindow = vi.fn();
+vi.doMock("../../src/apps/windows.mjs", () => ({ loadWindow, openWindow }));
 const { connectHotbar } = await import("../../src/apps/hotbar.mjs");
 const module = await import("../../src/apps/hotbar-row.mjs");
 const { SYSTEM_ID } = await import("../../src/config/constants.mjs");
@@ -97,7 +98,7 @@ function addActor(name, { owners = [], items = [], type = "character" } = {}) {
 
 const unitOf = (actor) => ({ id: actor.uuid, actor, token: null, side: "friendly", role: "fighter" });
 function addFight(actor) {
-  const system = { hasBegun: true, round: 1, uses: [], members: actor ? [actor.uuid] : [] };
+  const system = { hasBegun: true, round: 1, uses: [], boosts: [], members: actor ? [actor.uuid] : [] };
   const fight = { system, combatants: [], actingUnit: actor && unitOf(actor) };
   fights.push(fight);
   return fight;
@@ -106,8 +107,9 @@ function addFight(actor) {
 beforeEach(() => {
   documents.clear();
   fights = [];
-  for (const mock of [useItem, warn, create, openWindow]) mock.mockReset();
+  for (const mock of [useItem, warn, create, loadWindow, openWindow]) mock.mockReset();
   create.mockImplementation(async (data) => ({ id: "made", ...data }));
+  loadWindow.mockResolvedValue(module);
   openWindow.mockResolvedValue(module);
   vi.stubGlobal("ui", { notifications: { warn }, combat: null, hotbar: {} });
   vi.stubGlobal("game", {
@@ -116,6 +118,7 @@ beforeEach(() => {
     macros: [],
     combats: { contents: fights, some: (test) => fights.some(test), viewed: null },
     i18n: { localize: sayIn("en") },
+    tooltip: { deactivate() {} },
     [SYSTEM_ID]: { useItem },
   });
 });
@@ -149,6 +152,14 @@ describe("a card dropped on the bar", () => {
     expect(create).not.toHaveBeenCalled();
     expect(own.update).toHaveBeenCalledWith({ name: "High kick", img: "a.webp" });
     expect(globalThis.game.user.assignHotbarMacro).toHaveBeenCalledWith(own, "5");
+  });
+
+  it("takes the focus from the sheet, so that the number keys work at once", async () => {
+    const [item] = addActor("Hero", { owners: ["ada"], items: [{ name: "Kick" }] }).items.contents;
+    const activeElement = { blur: vi.fn() };
+    globalThis.ui.hotbar.element = { ownerDocument: { activeElement } };
+    await module.addShortcut(item, "3");
+    expect(activeElement.blur).toHaveBeenCalledOnce();
   });
 
   it("is refused in words when there is nothing to use, or it is somebody else's", async () => {
@@ -305,7 +316,10 @@ describe("the row of basic actions", () => {
     expect(openWindow).not.toHaveBeenCalled();
     addFight(null);
     openWindow.mockResolvedValue(null);
+    // The first try fails in silence.
+    loadWindow.mockRejectedValue(new Error("too slow"));
     run("ready");
+    await settled();
     expect(openWindow).toHaveBeenCalledWith("hotbar-row");
   });
 });

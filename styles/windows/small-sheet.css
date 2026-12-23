@@ -1,0 +1,306 @@
+/* The reduced window of a unit and the window of a goal (docs/visual-identity.md, G24, G26, G27). */
+@layer system.animaprime.apps {
+  .animaprime.small-sheet {
+    &:not(.minimized, .minimizing, .maximizing) {
+      min-inline-size: 320px;
+    }
+
+    :where(h2, h3, p):where(:not(.ap-chip *)) {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      color: inherit;
+      font: inherit;
+      text-shadow: none;
+    }
+
+    .small-sheet__label {
+      color: var(--ap-label);
+      font-size: var(--ap-size-label);
+      font-weight: 700;
+      letter-spacing: var(--ap-tracking-label);
+      line-height: var(--ap-leading-body);
+      text-transform: uppercase;
+    }
+
+    .small-sheet__header {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: var(--ap-box-glyph);
+      padding: var(--ap-space-3) var(--ap-space-4);
+      border-block-end: var(--ap-line-width) solid var(--ap-line);
+      background: var(--ap-fill-header);
+    }
+
+    /* 76 px, with the picture 5 px in. */
+    .small-sheet__portrait {
+      --cut: var(--ap-space-gap);
+      --line: var(--ap-line);
+      --line-w: var(--ap-line-width-frame);
+      --fill: var(--ap-surface-base);
+
+      flex: none;
+      inline-size: 76px;
+      block-size: 76px;
+      padding: 5px;
+
+      > .ap-frame {
+        --cut: var(--ap-space-2);
+
+        block-size: 100%;
+
+        > img {
+          object-position: top;
+        }
+      }
+
+      &[data-defeated] img {
+        filter: grayscale(1);
+      }
+    }
+
+    .small-sheet__change {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-end: 0;
+      inline-size: var(--ap-box-chip);
+      block-size: var(--ap-box-chip);
+      background: var(--ap-surface-base);
+      color: var(--ap-accent);
+      font-size: var(--ap-size-note);
+    }
+
+    .small-sheet__identity {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-inline-size: 0;
+    }
+
+    .small-sheet__name {
+      font-family: var(--ap-font-display);
+      font-size: var(--ap-size-name-small);
+      font-weight: 700;
+      line-height: 28px;
+      overflow-wrap: anywhere;
+    }
+
+    .small-sheet__pencil {
+      --cut: var(--ap-cut-box);
+      --line: var(--ap-line);
+      --fill: var(--ap-surface-base);
+
+      flex: none;
+      inline-size: 38px;
+      block-size: var(--ap-box-bar);
+      color: var(--ap-accent);
+      font-size: var(--ap-size-window);
+
+      &:hover {
+        --line: var(--ap-accent);
+        --fill: var(--ap-hover-on-dark);
+      }
+
+      &[aria-pressed="true"] {
+        --fill: var(--ap-accent);
+
+        color: var(--ap-text-on-paper);
+      }
+    }
+
+    .small-sheet__body {
+      display: flex;
+      flex-direction: column;
+      padding: var(--ap-space-1) var(--ap-space-4) var(--ap-space-4);
+    }
+
+    .small-sheet__line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--ap-space-1) var(--ap-space-gap);
+      min-block-size: 38px;
+      padding-block: var(--ap-space-1);
+      border-block-end: var(--ap-line-width) solid var(--ap-line-on-dark);
+
+      > .small-sheet__label {
+        flex: 1;
+      }
+
+      > .ap-sign {
+        color: var(--ap-pool-threat);
+      }
+    }
+
+    .small-sheet__chips {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ap-space-2);
+      margin-block-start: var(--ap-space-3);
+    }
+
+    .small-sheet__hint {
+      margin-block-start: var(--ap-space-1);
+      color: var(--ap-muted);
+    }
+
+    :is(.small-sheet__chips, .goal-sheet__controls)[hidden] {
+      display: none;
+    }
+
+    .goal-sheet__progress {
+      margin-block-start: var(--ap-space-gap);
+    }
+
+    .goal-sheet__measure {
+      display: flex;
+      align-items: center;
+      gap: var(--ap-space-3);
+      margin-block-start: var(--ap-space-1);
+
+      > b {
+        font-size: var(--ap-size-title);
+        line-height: 24px;
+        white-space: nowrap;
+      }
+    }
+
+    .goal-sheet__bar {
+      --cut: var(--ap-cut-step);
+      --line: var(--ap-line-soft);
+      --fill: var(--ap-surface-base);
+      --ink: var(--ap-outcome-success-text);
+
+      flex: 1;
+      block-size: var(--ap-space-4);
+      padding: var(--ap-line-width);
+
+      &[data-hostile] {
+        --ink: var(--ap-pool-strike);
+      }
+
+      /* Cut like the track it fills, so that a full bar keeps its corners. */
+      > i {
+        --c: calc(var(--ap-cut-step) - var(--ap-line-width));
+
+        display: block;
+        block-size: 100%;
+        background: var(--ink);
+        clip-path: polygon(
+          min(var(--c), 50%) 0,
+          calc(100% - min(var(--c), 50%)) 0,
+          100% var(--c),
+          100% calc(100% - var(--c)),
+          calc(100% - min(var(--c), 50%)) 100%,
+          min(var(--c), 50%) 100%,
+          0 calc(100% - var(--c)),
+          0 var(--c)
+        );
+      }
+    }
+
+    .goal-sheet__state {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ap-space-2);
+
+      &:not(:empty) > * {
+        margin-block-start: var(--ap-space-2);
+      }
+    }
+
+    .goal-sheet__banner {
+      --cut: var(--ap-cut-box);
+      --line: var(--ap-outcome-success-text);
+      --fill: var(--ap-outcome-success);
+      --mark: var(--line);
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--ap-space-3);
+      padding: var(--ap-line-width-glyph) var(--ap-space-3);
+      min-block-size: var(--ap-box-button);
+      color: var(--ap-outcome-success-text);
+      text-align: center;
+
+      &[data-tone="failure"] {
+        --line: var(--ap-outcome-failure-text);
+        --fill: var(--ap-outcome-failure);
+
+        color: var(--ap-outcome-failure-text);
+      }
+    }
+
+    .goal-sheet__controls {
+      display: flex;
+      flex-direction: column;
+      gap: var(--ap-space-4);
+      margin-block-start: var(--ap-space-4);
+
+      .ap-choice {
+        margin-block-start: var(--ap-space-1);
+
+        > * {
+          flex: 1 1 0;
+          min-block-size: var(--ap-box-cells);
+        }
+      }
+    }
+
+    .goal-sheet__counts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: var(--ap-space-3);
+    }
+
+    /* A diamond instead of Foundry's box: filled when ticked. */
+    .goal-sheet__tick {
+      display: flex;
+      align-items: center;
+      gap: var(--ap-space-2);
+      cursor: pointer;
+
+      > input {
+        appearance: none;
+        position: relative;
+        flex: none;
+        inline-size: var(--ap-space-4);
+        block-size: var(--ap-space-4);
+        margin: 0;
+        border: 0;
+        background: none;
+
+        &::before,
+        &::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background: var(--ap-accent);
+          clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+        }
+
+        &::after {
+          inset: var(--ap-line-width-glyph);
+          background: var(--ap-surface-base);
+        }
+
+        &:checked::after {
+          display: none;
+        }
+
+        &:focus-visible {
+          outline: var(--ap-line-width-glyph) solid var(--ap-ring);
+          outline-offset: var(--ap-line-width-glyph);
+        }
+      }
+    }
+
+    .goal-sheet__finish {
+      display: flex;
+      justify-content: flex-end;
+    }
+  }
+}

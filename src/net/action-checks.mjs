@@ -10,6 +10,7 @@
  * @property {string|null} [actor]  The world actor it is, which finds it when its token is gone; null for a copy.
  * @property {string} name
  * @property {boolean} [isHidden]  Players do not see it, so its card must not name it.
+ * @property {boolean} [isPlayers]  A player owns it.
  * @property {string} type      Actor type: what the being has.
  * @property {"friendly"|"hostile"} side
  * @property {string} role      What it counts as, see `roleOf`.

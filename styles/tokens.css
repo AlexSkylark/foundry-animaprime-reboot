@@ -140,6 +140,8 @@
     --ap-font-body: Inter, system-ui, "Segoe UI", Roboto, sans-serif;
     --ap-font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
     --ap-size-name: 36px;
+    /* Ours: the name in a small window (G26, G27). */
+    --ap-size-name-small: 26px;
     --ap-size-passion: 25px;
     --ap-size-section: 22px;
     --ap-size-background: 21px;
@@ -185,7 +187,7 @@
     --ap-box-column: 296px;
     --ap-box-bar: 34px;
     --ap-box-pool: 86px;
-    --ap-box-defense: 54px;
+    --ap-box-defense: 56px;
     --ap-box-icon-chat: 46px;
     --ap-box-button: 37px;
     --ap-box-icon-card: 44px;

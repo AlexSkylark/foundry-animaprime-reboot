@@ -1,6 +1,7 @@
 /**
- * What using a card, rolling again and committing do: numbers, choices and faces in; a card record and changes out. The
- * one place that decides it (rules-spec §4, "Order of an action"). The rules themselves are in src/rules.
+ * What using a card does, and what comes of a roll: numbers, choices and faces in; a card record and changes out. The
+ * one place that decides it (rules-spec §4, "Order of an action"), with waiting-logic.mjs for rolling again and committing.
+ * The rules themselves are in src/rules.
  *
  * Pure: no Foundry, no randomness. Whoever calls this fetches the numbers, rolls, and writes the answer at once.
  *
@@ -31,9 +32,6 @@ import {
   recordAchievement,
   recordManeuver,
   recordStrike,
-  rerollAchievement,
-  rerollManeuver,
-  rerollStrike,
   settleStrike,
 } from "../data/roll-record.mjs";
 import { CONDITIONS, chargeCost, conditionStrength } from "../rules/conditions.mjs";
@@ -43,11 +41,9 @@ import { STYLE_TARGETS, maneuverPool, ownerAfterManeuver, targetAfterManeuver } 
 import { ownerAfterRoll, targetAfterRoll } from "../rules/payment.mjs";
 import { mayReroll } from "../rules/rerolls.mjs";
 import { hasSecretDefense, isHampering } from "../rules/sides.mjs";
-import { resolveSkillCheck } from "../rules/skill.mjs";
 import { achievementPool, defenseChange, powerScaleFactor, resistanceAgainst, strikePool } from "../rules/strike.mjs";
-import { hasCompletedGoal } from "../rules/targets.mjs";
 import { addWounds, poolsAfterStrike } from "../rules/wounds.mjs";
-import { asTarget, checkAction, checkAimed, checkStyle, readChoices, refusal } from "./action-checks.mjs";
+import { checkAction, checkAimed, checkStyle, readChoices, refusal } from "./action-checks.mjs";
 import { openLedger } from "./ledger.mjs";
 
 /** The unit whose card it is; `name` is that of the item there. */
@@ -280,7 +276,7 @@ function applyOutcome(ledger, type, system, owner, targets) {
  * @returns {{ system: object, notices: Notice[], forGM: Notice[], refused?: Notice }}  Of the card, the fields that change.
  *   `refused` when the script stopped: a card that was rolled goes on without it.
  */
-function settle(ledger, type, system, owner, { targets, aimed, scripts }) {
+export function settle(ledger, type, system, owner, { targets, aimed, scripts }) {
   const skipped = applyOutcome(ledger, type, system, owner, targets);
   const records = targetsOf(type, system).map((record, i) =>
     skipped[i] ? { ...record, skipped: skipped[i] } : record,
@@ -300,7 +296,7 @@ function settle(ledger, type, system, owner, { targets, aimed, scripts }) {
     },
     notices: [
       ...Object.entries(skipped).map(([i, why]) => SKIPPED[why](records[i].name)),
-      ...(after?.refused ? [{ key: `${ACTION}ScriptLeftOut`, data: { name: system.name } }] : []),
+      ...(after?.refused ? [{ key: `${ACTION}ScriptLeftOut`, data: { name: after.leftOut ?? system.name } }] : []),
     ],
     forGM: after?.forGM ?? [],
     refused: after?.refused,
@@ -328,6 +324,16 @@ export function finishRoll(ledger, type, system, update, owner, aim) {
   const { notices, forGM: gm, ...settled } = settle(ledger, type, { ...system, ...update }, owner, aim);
   return { type, system: { ...update, ...settled.system }, changes: ledger.changes(), notices, forGM: gm };
 }
+
+/** The beings a card is aimed at, by the uuid it names them by, in its order: those its roll is for, once it is rolled. */
+export const targetsOf = (type, system) =>
+  system.state === "choosing"
+    ? system.aimed
+    : type === "strike"
+      ? system.targets
+      : type === "skill" || !system.target
+        ? []
+        : [system.target];
 
 /* -------------------------------------------- */
 /*  Using a card                                */
@@ -409,95 +415,3 @@ export const diceOf = (pools) => ({
 
 /** Those the outcome of a roll is for: a maneuver may do nothing to what it is aimed at. */
 export const struckBy = (type, { target }, targets) => (type === "maneuver" && !target ? [] : targets);
-
-/* -------------------------------------------- */
-/*  A card that is waiting                      */
-/* -------------------------------------------- */
-
-/** The records with new faces, against what the targets have now. */
-const REROLL = {
-  strike: ({ targets }, faces, beings) => ({
-    targets: targets.map((record, i) => rerollStrike(record, faces[i], beings[i].defense)),
-  }),
-  achievement: ({ target }, [faces], [goal]) => ({ target: rerollAchievement(target, faces, goal.difficulty) }),
-  maneuver(system, [faces]) {
-    const { outcome } = rerollManeuver(system, faces);
-    return { faces, outcome };
-  },
-  skill: ({ difficulty }, [faces]) => ({ faces, outcome: resolveSkillCheck(faces, difficulty).outcome }),
-};
-
-/** The records of a card's rolls. Every roll again uses as many dice as the first. */
-const rollsOf = (type, system) =>
-  type === "strike" ? system.targets : type === "achievement" ? [system.target] : [system];
-
-/** The beings a card is aimed at, by the uuid it names them by, in its order: those its roll is for, once it is rolled. */
-export const targetsOf = (type, system) =>
-  system.state === "choosing"
-    ? system.aimed
-    : type === "strike"
-      ? system.targets
-      : type === "skill" || !system.target
-        ? []
-        : [system.target];
-
-/**
- * @typedef {object} Waiting    A pending card, and those it concerns as they are now.
- * @property {string} type      Of the message.
- * @property {object} system    Its data, plain.
- * @property {Being|null} owner
- * @property {(Being|null)[]} targets  One for each of `targetsOf`; null when it is gone.
- * @property {(Being|null)[]} [aimed]  The same for `aimed` on the card, when it has any.
- * @property {Scripts|null} [scripts]  Of a card with `scripted`, unless it is gone.
- */
-
-/**
- * Rolls everything again for one reroll, against the defense or difficulty of now. When it was the last one, the result is
- * applied in the same step.
- * @param {Waiting} card
- * @returns {{ refused: Notice } | { roll: Roll }}
- */
-export function prepareReroll({ type, system, owner, targets, aimed, scripts }) {
-  if (!owner) return { refused: refusal("OwnerGone") };
-  if (!mayReroll({ type: owner.type, reroll: owner.pools.reroll })) return { refused: refusal("NoReroll") };
-  // Its defense is not written down, so there is nothing to roll against.
-  if (type === "strike" || type === "achievement") {
-    const missing = targets.findIndex((target) => !target);
-    if (missing >= 0) return { refused: SKIPPED.gone(targetsOf(type, system)[missing].name) };
-    if (hasCompletedGoal(targets.map(asTarget))) return { refused: { key: "ANIMAPRIME.Target.completed" } };
-    // With others left the roll still matters.
-    if (targets.every((target) => reasonToSkip(system, target)))
-      return { refused: SKIPPED.fallen(targetsOf(type, system)[0].name) };
-  }
-  return {
-    roll: {
-      dice: rollsOf(type, system).map(({ faces }) => faces.length),
-      cut: 0,
-      finish(faces) {
-        const aim = aimOf({ targets, aimed, scripts });
-        const ledger = openFor({ owner, targets: aim.all, scripts });
-        ledger.change(owner, { reroll: owner.pools.reroll - 1 });
-        const update = { rerolls: system.rerolls + 1, ...REROLL[type](system, faces, targets) };
-        return finishRoll(ledger, type, system, update, owner, aim);
-      },
-    },
-  };
-}
-
-/**
- * Applies the result of a card that waits.
- * @param {Waiting} card
- * @returns {Result}
- */
-export function commitCard({ type, system, owner, targets, aimed, scripts }) {
-  const aim = aimOf({ targets, aimed, scripts });
-  const ledger = openFor({ owner, targets: aim.all, scripts });
-  const { system: update, notices, forGM: gm } = settle(ledger, type, system, owner, aim);
-  return { system: update, changes: ledger.changes(), notices, forGM: gm };
-}
-
-/** Of a waiting card. Only a maneuver with a script keeps more than those its roll is for. */
-const aimOf = ({ targets, aimed = [], scripts }) => ({
-  ...{ targets, aimed: aimed.length ? aimed : targets, scripts },
-  all: [...targets, ...aimed],
-});

@@ -15,7 +15,7 @@
  * - `useCard`    the card is `target.closest(".ap-card")` (data-item-id). Do nothing when it has `data-unusable`.
  * - `openCard`   the same
  * - `tab`        Foundry's own, with data-group and data-tab
- * - a button of the `button` partial has the `action` it is given
+ * - a button of the `button` partial has the `action` it is given; one of `choice` too, with data-value
  *
  * A − or + at its limit and the last wound circle are off by `aria-disabled` alone. With `disabled` they would drop the
  * keyboard focus, and the next Tab would select a token on the map. So a handler asks `isOff(target)` first.
@@ -25,7 +25,7 @@ import { conditionStrength } from "../rules/conditions.mjs";
 import { healthReadout, threatReadout } from "../rules/readouts.mjs";
 
 const KEY = "ANIMAPRIME.Component.";
-const PARTIALS = "button card chat-frame chip die pool portrait readouts sign step tabs wounds".split(" ");
+const PARTIALS = "button card chat-frame chip choice die pool portrait readouts sign step tabs wounds".split(" ");
 
 /** Partial name to file. The partials name each other this way. */
 export const COMPONENTS = Object.fromEntries(PARTIALS.map((n) => [`ap-${n}`, templatePath(`components/${n}.hbs`)]));
@@ -47,8 +47,11 @@ export const isOff = (target) => target.getAttribute("aria-disabled") === "true"
  * @property {boolean} isDisabled  At its limit. It keeps the keyboard focus, so it can still be pressed: see `isOff`.
  */
 
-/** @returns {{ less: StepView, more: StepView }} */
-function stepper(say, { action, of, id, isLeast, isMost, ...data }) {
+/**
+ * The two buttons of a number. For a number without a component of its own, see goal-parts.mjs.
+ * @returns {{ less: StepView, more: StepView }}
+ */
+export function stepper(say, { action, of, id, isLeast, isMost, ...data }) {
   const one = (by, key, isDisabled) => {
     const label = say(`${KEY}Step.${key}`, { name: of });
     return { action, by, label, name: `${action}.${id}.${by}`, isDisabled, ...data };
@@ -353,6 +356,14 @@ export function diceLegend(dice, say) {
  * @param {boolean} [frame.isCancelled]
  */
 export const chatFrame = ({ sections = [], waiting = null, ...frame }) => ({ ...frame, sections, waiting });
+
+/**
+ * One of a few, all in view.
+ * @typedef {object} ChoiceView  Of the partial `choice`, which needs nothing worked out.
+ * @property {string} action
+ * @property {string} label  Its spoken name.
+ * @property {{ value: string, label: string, isPressed: boolean }[]} options
+ */
 
 /**
  * @param {{ id: string, label: string, isActive?: boolean }[]} tabs

@@ -145,6 +145,24 @@ describe("effects of the catalogue that fire by themselves", () => {
 });
 
 describe("a card that fires", () => {
+  it("knows nothing of hidden units when a player owns its unit, and all of them when a GM does (Q56)", () => {
+    const [mine, seen] = [hero({ isPlayers: true }), foe({ isHidden: true })];
+    const hurt = unit("vehicle", { isHidden: true });
+    const thorns = { after: [pool("cause", "add", 1, "threat")] };
+    const guard = passive(mine, "allyWounded", { after: [pool("self", "add", 1, "strike")] });
+    const answer = passive(mine, "struck", thorns);
+    const others = [mine, seen, hurt];
+    expect(fire([wounded(hurt, seen), struck(mine, seen)], [guard, answer], others)).toMatchObject({
+      ...{ fired: [], forGM: [], pools: {} },
+    });
+    const theirs = passive(seen, "struck", thorns);
+    expect(fire([struck(seen, hurt)], [theirs], others).pools).toEqual({ vehicle: { threatDice: 1 } });
+    // A hidden unit of a player's still finds itself.
+    const own = unit("vehicle", { isHidden: true, isPlayers: true });
+    const calm = passive(own, "roundEnd", { after: [forEachUnit("side", pool("unit", "add", 1, "guard"))] });
+    expect(fire([ROUND_END], [calm], [mine, own]).pools).toEqual({ hero: { guardDice: 1 }, vehicle: { guardDice: 1 } });
+  });
+
   const gain = { after: [pool("self", "add", 1, "strike")] };
 
   it("pays its charge, hexed included, or stays still", () => {

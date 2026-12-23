@@ -75,18 +75,13 @@ it("registers every action query by name, and imports none of its code", async (
 describe("the files beside gm.mjs", () => {
   it("hold every handler that gm.mjs passes on to them, and what it starts", async () => {
     const { gmQueries } = await import("../../src/gm.mjs");
-    const files = [
-      import("../../src/gm-fights.mjs"),
-      import("../../src/gm-checks.mjs"),
-      import("../../src/gm-actors.mjs"),
-    ];
-    const beside = Object.assign({}, ...(await Promise.all(files)));
+    const beside = { ...(await import("../../src/gm-fights.mjs")), ...(await import("../../src/gm-actors.mjs")) };
     const names = Object.keys(gmQueries()).filter((name) => name in beside);
-    expect(names).toHaveLength(12);
+    expect(names).toHaveLength(13);
     for (const name of [...names, "watchTurns", "watchActors"]) expect(beside[name]).toBeTypeOf("function");
     // Imported from gm.mjs, their code would count for it.
     const code = readFileSync(new URL("../../src/gm.mjs", import.meta.url), "utf8");
-    expect(code).not.toMatch(/from "\.\/net\/(fight|checks|turn-watch|actor-|basic-)/);
+    expect(code).not.toMatch(/from "\.\/net\/(fight|turn-watch|actor-|basic-)/);
   });
 
   it("leave the page as it is when they do not come", async () => {

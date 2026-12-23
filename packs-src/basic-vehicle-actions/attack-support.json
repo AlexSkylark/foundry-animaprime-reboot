@@ -3,7 +3,7 @@
   "_key": "!items!v9X0oJAGOP6jlk9e",
   "name": "Attack Support",
   "type": "reaction",
-  "img": "icons/skills/targeting/target-strike-triple-blue.webp",
+  "img": "systems/animaprime-reboot/assets/actions/attack-support.webp",
   "system": {
     "description": "The vehicle pairs up with their ally, providing additional support for the attack.",
     "additionalEffect": "",

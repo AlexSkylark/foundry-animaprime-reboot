@@ -150,7 +150,7 @@ function addFight(id = "f") {
   });
   const turn = { side: "friendly", acting: null, acted: [], started: [], joined: [] };
   const system = {
-    ...{ round: 0, turn, uses: [], step: "", members: [], tokens: [], entered: [] },
+    ...{ round: 0, turn, uses: [], boosts: [], step: "", members: [], tokens: [], entered: [] },
     get hasBegun() {
       return this.round > 0;
     },
@@ -190,6 +190,7 @@ beforeEach(() => {
   vi.stubGlobal("game", {
     ...{ user: GM, users, combats: { contents: [] } },
     i18n: { localize: (key, data) => [key, data?.name, data?.count].join(" ") },
+    messages: { filter: () => [] },
     time: { serverTime: 1000 },
   });
   vi.stubGlobal("ui", { notifications: { warn: (text) => warnings.push(text) } });

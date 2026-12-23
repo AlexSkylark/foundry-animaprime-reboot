@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { readStrike } from "../../src/data/roll-record.mjs";
-import { checkUse, commitCard, mustOpen, prepareAction, prepareReroll } from "../../src/net/action-logic.mjs";
+import { checkUse, mustOpen, prepareAction } from "../../src/net/action-logic.mjs";
+import { commitCard, prepareReroll } from "../../src/net/waiting-logic.mjs";
 import { openLedger } from "../../src/net/ledger.mjs";
 import { openCard, prepareChosen, scriptsOf } from "../../src/net/scripted-action.mjs";
 import { BLOCKS, TESTS, VALUES } from "../../src/scripting/registry.mjs";

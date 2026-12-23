@@ -1,8 +1,4 @@
-/**
- * The queries that check a skill and roll for luck (rules-spec §2): rolls without a turn, a cost or anything to apply. GM's
- * client only, in a file of its own beside src/gm.mjs. A skill check that waits is rolled again and committed like a card, in
- * use-action.mjs.
- */
+/** The queries that check a skill and roll for luck (rules-spec §2): no fight, no turn, no cost. GM's client only. */
 import { nameOf } from "../documents/units.mjs";
 import { describeBeing } from "./beings.mjs";
 import { prepareLuckRoll, prepareSkillCheck } from "./check-logic.mjs";

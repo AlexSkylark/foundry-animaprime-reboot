@@ -25,6 +25,7 @@ export function describeBeing(unit) {
     name: nameOf(unit),
     // Everybody knows the characters, seen or not.
     isHidden: type !== "character" && Boolean(token?.hidden),
+    isPlayers: actor.hasPlayerOwner,
     type,
     side,
     role,

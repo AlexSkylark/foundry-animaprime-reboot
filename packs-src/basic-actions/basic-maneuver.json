@@ -3,7 +3,7 @@
   "_key": "!items!dxIZ0ggAkWeYkKNA",
   "name": "Basic Maneuver",
   "type": "maneuver",
-  "img": "icons/skills/movement/figure-running-gray.webp",
+  "img": "systems/animaprime-reboot/assets/actions/basic-maneuver.webp",
   "system": {
     "description": "Non-specialized maneuver. Available to all characters.",
     "additionalEffect": "",

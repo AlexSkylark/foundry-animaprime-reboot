@@ -1,0 +1,11 @@
+<header class="office__head" style="--band: var(--ap-card-{{type}})">
+  {{#if canEdit}}
+  <button type="button" class="ap-bare office__icon" data-action="editIcon" name="editIcon" aria-label="{{localize "ANIMAPRIME.Item.EditIcon"}}" data-tooltip><span class="ap-frame"><img src="{{img}}" alt="" width="44" height="44"></span></button>
+  {{else}}
+  <span class="office__icon ap-frame"><img src="{{img}}" alt="" width="44" height="44"></span>
+  {{/if}}
+  <div>
+    <h2 class="office__name">{{name}}</h2>
+    <p class="office__type">{{typeLabel}}</p>
+  </div>
+</header>

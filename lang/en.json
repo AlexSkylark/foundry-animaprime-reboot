@@ -30,9 +30,26 @@
   },
   "ANIMAPRIME": {
     "Sheet": {
-      "Placeholder": "Placeholder sheet",
-      "PlaceholderNotice": "Temporary sheet. The real one is not built yet.",
-      "Character": "Anima Prime character sheet",
+      "Of": {
+        "character": "Anima Prime character sheet",
+        "adversity": "Anima Prime adversity sheet",
+        "ally": "Anima Prime ally sheet",
+        "vehicle": "Anima Prime vehicle sheet",
+        "goal": "Anima Prime goal sheet"
+      },
+      "Side": {
+        "Label": "Side",
+        "friendly": "Friendly",
+        "hostile": "Hostile",
+        "Undecided": "Its tokens are on different sides. Choose one.",
+        "Held": "An active effect keeps a token on its side, so not all of them have changed.",
+        "Of": {
+          "friendly": "Friendly side",
+          "hostile": "Hostile side"
+        }
+      },
+      "State": "Conditions",
+      "NoTraits": "A vehicle has no traits or abilities.",
       "Name": "Name",
       "Race": "Race",
       "Profession": "Profession",
@@ -48,6 +65,7 @@
       "Scale": "Scale {scale}",
       "Tab": {
         "own": "Character Actions",
+        "main": "Main Actions",
         "basic": "Basic Actions"
       },
       "Empty": {
@@ -84,7 +102,34 @@
         "Button": "Restore basic actions",
         "Replaced": "These basic actions of {name} will be deleted:",
         "Added": "These will be added:"
-      }
+      },
+      "CardSheet": "Card window",
+      "TraitSheet": "Window of traits and resistances"
+    },
+    "Goal": {
+      "Of": {
+        "friendly": "Goal of the party",
+        "hostile": "Goal of the enemies"
+      },
+      "Progress": "Progress",
+      "Completed": "Completed",
+      "MayRepeat": "Can be completed more than once",
+      "Completions": {
+        "one": "Completed once so far, and can be completed again",
+        "other": "Completed {count} times so far, and can be completed again"
+      },
+      "RoundsLeft": {
+        "one": "1 round left",
+        "other": "{count} rounds left"
+      },
+      "Count": {
+        "progress": "Progress",
+        "difficulty": "Difficulty",
+        "rounds": "Rounds until it ends",
+        "completions": "Times completed"
+      },
+      "Reopen": "Reopen",
+      "Complete": "Mark as completed"
     },
     "Window": {
       "NotLoaded": "The window could not be loaded. Check the connection and open it again."
@@ -176,6 +221,69 @@
       "Expired": "The looming goal {name} has expired.",
       "FiresAlone": "{name} fires by itself when its moment comes, so nobody uses it."
     },
+    "Boost": {
+      "OnlyOne": "{name} is armed already. A unit has one boost at a time: use it, or take it back first.",
+      "NotFor": "{name} is armed, and this unit's next action must be one that it is for. Use one, or take the boost back.",
+      "CardGone": "The card of the armed boost was deleted. Take the boost back in the chat, or cancel the turn.",
+      "NotArmed": "This boost is no longer armed."
+    },
+    "Tracker": {
+      "Round": "Round {round}",
+      "Menu": "More for this fight",
+      "Now": {
+        "NoFight": "There is no fight.",
+        "NotBegun": "The fight has not begun yet.",
+        "Acting": "{name} is acting",
+        "Choosing": {
+          "friendly": "The blue team chooses who acts",
+          "hostile": "The red team chooses who acts"
+        },
+        "Over": "Nobody is left to act in this round.",
+        "Waiting": "Waiting for the Gamemaster"
+      },
+      "Step": {
+        "startCombat": "Begin fight",
+        "nextTurn": "End turn",
+        "previousTurn": "Cancel turn",
+        "Resume": "Resume last turn",
+        "nextRound": "Next round",
+        "endCombat": "End fight"
+      },
+      "Team": {
+        "friendly": "Blue team",
+        "hostile": "Red team"
+      },
+      "Chooses": "chooses who acts",
+      "AfterPlayers": "after the players",
+      "Goals": "Goals",
+      "State": {
+        "free": "may act",
+        "acting": "acting",
+        "acted": "has acted",
+        "joined": "acts from the next round on",
+        "out": "takes no part",
+        "fallen": "knocked out",
+        "hidden": "hidden",
+        "unseen": "hidden on the map"
+      },
+      "Threat": "Threat Dice: {count}",
+      "TakeAs": "Take turn: {name}",
+      "Control": {
+        "Hide": "Hide in the fight",
+        "Show": "Show in the fight",
+        "Mark": "Mark as knocked out",
+        "Unmark": "Remove the knocked-out mark",
+        "Ping": "Ping on the map",
+        "PanTo": "Go to the token"
+      },
+      "Goal": {
+        "Progress": "Progress: {progress}",
+        "RoundsLeft": "Rounds left: {count}",
+        "Looming": "looming",
+        "Completed": "completed",
+        "Times": "Times completed: {count}"
+      }
+    },
     "Refusal": {
       "Charge": "Not enough charge dice: this costs {cost}, and the unit has {held}.",
       "Budget": "More dice than allowed: at most {strikeDice} strike and {focusDice} focus dice, all targets together.",
@@ -222,7 +330,8 @@
       "ScriptStopped": "The script of {name} was not run: {reason} (At: {path})",
       "ScriptSkipped": "The script of {name} had something for {unit} that does not apply to it, and left that out.",
       "NotesCut": "{count} notes of a script were left out, because the card in the chat is full.",
-      "ChainCut": "{name} was about to fire, but {count} cards had already set each other off, so the chain ends here."
+      "ChainCut": "{name} was about to fire, but {count} cards had already set each other off, so the chain ends here.",
+      "TooLate": "{name} was cancelled: its fight is over, or its unit was knocked out."
     },
     "Card": {
       "NotByGM": "Not shown: only a GM can make a card.",
@@ -234,12 +343,14 @@
       "State": {
         "choosing": "Waiting for the choice of dice. Charge paid: {charge}",
         "pending": "Waiting: nothing has been applied yet.",
+        "armed": "Armed for this unit's next action.",
         "cancelled": "Cancelled"
       },
       "Action": {
         "choose": "Choose dice and roll",
         "reroll": "Roll again",
-        "commit": "Accept"
+        "commit": "Accept",
+        "retract": "Take the boost back"
       },
       "Difficulty": "Difficulty: {difficulty}",
       "SkillDifficulty": {
@@ -894,6 +1005,125 @@
       "defeated": "The unit is knocked out by wounds",
       "allyWounded": "An ally is wounded",
       "allyDefeated": "An ally is knocked out by wounds"
+    },
+    "Item": {
+      "Preview": "How it looks on the sheet",
+      "EditIcon": "Change the picture",
+      "OnlyGM": "Only the Gamemaster sees this tab.",
+      "SaveCard": "Save card",
+      "Save": "Save",
+      "Cancel": "Cancel",
+      "NotSaved": "Not saved yet.",
+      "LockedMeanwhile": "The sheet was locked in the meantime. What you typed is not saved; it comes back here if the sheet is opened again.",
+      "Refused": "The change was refused, so it is still only in this window.",
+      "IsBasic": "Basic action",
+      "IsBasicManeuver": "This is the basic maneuver, the only one with styles. That cannot be changed here.",
+      "Times": "{times} ({per})",
+      "Face": "Face {face}: {gain}. Click to change.",
+      "Tab": {
+        "card": "Card",
+        "script": "Automation",
+        "cost": "Cost"
+      },
+      "Field": {
+        "name": "Name",
+        "cost": "Charge cost",
+        "rating": "Rating",
+        "trigger": "Trigger",
+        "actionTypes": "Boosts these actions",
+        "description": "Card text",
+        "effect": "Effect",
+        "additionalEffect": "Also (additional effect)",
+        "roll": "Dice",
+        "sdl": "Strike dice limit",
+        "targets": "Targets",
+        "gain": "What each face of a die gives (click to change)",
+        "range": "Range",
+        "damage": "Damage type",
+        "key": "Keyword",
+        "times": "Use limit",
+        "per": "Per",
+        "basic": "Basic action: listed under Basic Actions",
+        "raisesFallen": "Can target the knocked out, and its healing brings them back"
+      },
+      "Hint": {
+        "actionTypes": "None ticked: any action.",
+        "roll": "Such as 2d or 2d+1.",
+        "targets": "99 means all.",
+        "key": "A note for yourselves; the card does not show it.",
+        "times": "Empty: no limit."
+      },
+      "Gain": {
+        "nothing": "Nothing",
+        "strike": "Strike",
+        "charge": "Charge"
+      },
+      "Wrong": {
+        "Name": "It needs a name.",
+        "Roll": "This is not a roll. Write it like 2d or 2d+1.",
+        "Number": "Write a whole number, {least} or more.",
+        "NumberOrNone": "Write a whole number, {least} or more, or nothing."
+      },
+      "Theirs": {
+        "Value": "Changed by somebody else in the meantime: {value}. Saving keeps yours.",
+        "Other": "Changed by somebody else in the meantime. Saving keeps yours.",
+        "Nothing": "(empty)",
+        "Take": "Take theirs"
+      },
+      "Forget": {
+        "Title": "Close without saving?",
+        "Text": "What you changed on {name} has not been saved.",
+        "Yes": "Discard",
+        "No": "Keep editing"
+      },
+      "Script": {
+        "Later": "What the card does by itself will be put together here, from blocks. That is still being built.",
+        "Old": "An old script is stored with this card. It does nothing until it is converted."
+      },
+      "Cost": {
+        "Title": "Recommended cost",
+        "Show": "See the calculation",
+        "Again": "Try again",
+        "Before": "{cost} for everybody else; {category}: −{discount}",
+        "Guesses": "Lines that are only a guess: {count}. Check them.",
+        "Guess": "A guess: only known in play",
+        "NoScript": "This card has no automation, so only its numbers are counted.",
+        "Drawback": "drawback",
+        "NotCounted": "not counted: another line happens instead",
+        "Corrected": "corrected by you",
+        "Then": "makes {total}",
+        "Total": "Total",
+        "Rounded": "{points}, rounded to {cost}",
+        "Use": "Use cost {cost}",
+        "Correct": "Correct",
+        "CorrectLine": "Correct: {line}",
+        "Amount": "Amount",
+        "Side": "For the user's side it is",
+        "Often": "It happens when",
+        "AsRead": "as read from the card",
+        "As": {
+          "gain": "a gain",
+          "drawback": "a drawback"
+        },
+        "Who": {
+          "self": "the user",
+          "target": "the target"
+        },
+        "WrongNumber": "This number does not fit here.",
+        "Advice": "Advice",
+        "RemoveCorrection": "Remove the correction",
+        "Unseen": "What the automation does not show",
+        "NotKept": "Ticks, corrections and additions are not saved yet: they count until this window is closed.",
+        "Moment": "How often its moment comes",
+        "Targets": "How many targets it reaches",
+        "Add": "Add something by hand",
+        "Added": "Added by hand, {number}",
+        "What": "What",
+        "For": "For whom",
+        "Note": "Note",
+        "EveryTarget": "For every target",
+        "Remove": "Remove"
+      }
     }
   }
 }

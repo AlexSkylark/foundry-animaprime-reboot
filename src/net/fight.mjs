@@ -4,7 +4,8 @@
  * many GMs are connected.
  *
  * All but `takeTurn` name the step they were asked at (`step` of the fight): who looks at an older state is refused, and
- * ends nobody else's turn. `takeTurn` needs no such thing, for a unit that may not go is refused anyway.
+ * ends nobody else's turn. `takeTurn` needs no such thing, for a unit that may not go is refused anyway. `retractBoost` moves
+ * nothing: it is here because a cancelled turn takes a boost back in the same way.
  *
  * @typedef {{ notices: import("./action-checks.mjs").Notice[] }} FightAnswer
  */
@@ -17,6 +18,7 @@ import {
   nameOf,
   turnUnits,
   unitById,
+  unitOfCard,
   unitOfCombatant,
 } from "../documents/units.mjs";
 import { resolveTurnStart, turnStartDice } from "../rules/conditions.mjs";
@@ -27,11 +29,13 @@ import { updateRoster } from "../rules/roster.mjs";
 import { cancelTurn, endTurn, join, nextRound, settle, start, takeTurn } from "../rules/turn-order.mjs";
 import { withoutTurn } from "../rules/use-limits.mjs";
 import { describeBeing } from "./beings.mjs";
+import { boostsAfter, endBoosts, endCard, findArmed, giveBack } from "./boosts.mjs";
 import { applyChanges, findDocument, requireOwner } from "./documents.mjs";
 import { countDown } from "./durations.mjs";
 import { QueryRefusal } from "./queries.mjs";
+import { armedBoostOf } from "./turn-gate.mjs";
 import { createCards, loadAftermath, rollDice, speakerOf, tellGM } from "./use-action.mjs";
-import { writesFor } from "./writes.mjs";
+import { endChoices, writesFor } from "./writes.mjs";
 
 const TURN = "ANIMAPRIME.Turn.";
 /** What stands for a turn while nobody has one, for the use limits of cards that fire then. */
@@ -69,6 +73,12 @@ function requireGM({ user }) {
   if (!user.isGM) refuse("OnlyGM");
 }
 
+/** The card of a boost, if a GM's client made it. */
+function boostCard(id) {
+  const message = game.messages.get(id);
+  return message?.author?.isGM && message.system.actionType === "boost" ? message : null;
+}
+
 /** During a turn its unit's owner decides about it, between turns only a GM. */
 function requireActing(fight, context) {
   const acting = fight.actingUnit;
@@ -91,10 +101,9 @@ class Writes {
   }
 
   /** Brings the fight to a new state, Foundry's own numbers included. */
-  move(fight, { round = fight.system.round, turn, uses, roster }, requestId) {
+  move(fight, { round = fight.system.round, turn, roster }, requestId) {
     const update = { "system.round": round, "system.turn": turn, "system.step": requestId };
     if (roster) Object.assign(update, rosterUpdate(roster));
-    if (uses) update["system.uses"] = uses;
     this.add({ changes: [{ document: fight, update: { ...update, ...fight.mirrorOf({ round, turn }) } }] });
   }
 }
@@ -150,7 +159,7 @@ const aftermathIfNeeded = async () => (hasFiringCards() ? loadAftermath() : null
  * @param {{ unit?: object, changes?: import("./ledger.mjs").BeingChange[], cards?: object[] }} step  Whose turn starts, and
  *   what that did already.
  * @param {{ user: User }} context
- * @returns {{ uses?: object[], tell: () => void }}  The uses of the fight, when there are more, and what to tell this GM.
+ * @returns {() => void}  Tells this GM what there is to tell.
  */
 function follow(writes, aftermath, now, event, { unit = null, changes = [], cards = [] }, { user }) {
   const none = { changes, units: unit ? [unit] : [], cards: [], forGM: [] };
@@ -160,7 +169,10 @@ function follow(writes, aftermath, now, event, { unit = null, changes = [], card
   if (after.cards.length) for (const card of cards) card.timestamp = after.cards[0].timestamp - 1;
   const all = [...cards, ...after.cards];
   if (all.length) writes.others.push(createCards(all));
-  return { uses: after.uses, tell: () => tellGM(after.forGM) };
+  if (after.uses) writes.changes.push({ document: now.fight, update: { "system.uses": after.uses } });
+  // A step that gives back or ends boosts sets nothing off, so there is one list of them in the write.
+  writes.add({ changes: boostsAfter({ changes: after.changes }) });
+  return () => tellGM(after.forGM);
 }
 
 /**
@@ -246,18 +258,16 @@ async function finishTurn(fight, { turn, effects, rejected }, context, aftermath
   const isRoundOver = effects.some(({ type }) => type === "roundEnded");
   const { round, turn: last, uses } = fight.system;
   const notices = [];
-  let used;
   if (isRoundOver) {
     const now = { fight, round, turn: NOBODY, acting: null, joined: last.joined, uses };
-    const fired = follow(writes, aftermath, now, "roundEnd", {}, context);
+    const tellOfCards = follow(writes, aftermath, now, "roundEnd", {}, context);
     const goals = endOfRound(fight);
     writes.add(goals);
-    used = fired.uses;
-    notices.push(fired.tell, goals.tell);
+    notices.push(tellOfCards, goals.tell);
     endTheirRound(writes, fight);
   }
   endTheirTurn(writes, fight);
-  writes.move(fight, { round: round + (isRoundOver ? 1 : 0), turn, uses: used }, context.requestId);
+  writes.move(fight, { round: round + (isRoundOver ? 1 : 0), turn }, context.requestId);
   await applyChanges(writes.changes, writes.others);
   for (const tell of notices) tell();
   if (hadTurn) tellEffects(fight, "turnEnd");
@@ -304,18 +314,18 @@ export const fightQueries = {
     const { turn, effects, rejected } = takeTurn(fight.system.turn, turnUnits(fight), unit.id);
     if (rejected) refuse(`Blocked.${rejected}`);
     const writes = new Writes();
-    let started = null;
+    let tell = null;
     if (effects.length) {
       const { round, uses } = fight.system;
       // Not the turn itself, which forgets the uses in it when it is cancelled: its start does not come again.
       const acting = fight.turnOf({ round, turn });
       const now = { fight, round, turn: `start ${unit.id}`, acting, joined: turn.joined, uses };
       const step = { unit, ...startOfTurn(unit, context) };
-      started = follow(writes, aftermath, now, "turnStart", step, context);
+      tell = follow(writes, aftermath, now, "turnStart", step, context);
     }
-    writes.move(fight, { turn, uses: started?.uses }, context.requestId);
+    writes.move(fight, { turn }, context.requestId);
     await applyChanges(writes.changes, writes.others);
-    started?.tell();
+    tell?.();
     tellEffects(fight, "turnStart");
     return DONE;
   },
@@ -341,10 +351,36 @@ export const fightQueries = {
     const { turn, rejected } = cancelTurn(fight.system.turn, turnUnits(fight));
     if (rejected) refuse(rejected);
     const writes = new Writes();
-    const left = acting ? withoutTurn(uses, { round, turn: acting.id }) : uses;
-    writes.move(fight, { turn, ...(left.length < uses.length && { uses: left }) }, context.requestId);
+    writes.move(fight, { turn }, context.requestId);
+    if (acting) {
+      const left = withoutTurn(uses, { round, turn: acting.id });
+      writes.add({ changes: giveBack(armedBoostOf(acting), { fight, uses: left }) });
+    }
     await applyChanges(writes.changes);
     return DONE;
+  },
+
+  /**
+   * Takes an armed boost back, for its owner or a GM, whoever has the turn. A repeat finds its card cancelled.
+   * @param {{ boost: string }} data  Its `id`, which is that of its card in the chat.
+   */
+  async retractBoost(data, context) {
+    const key = "ANIMAPRIME.Boost.NotArmed";
+    const armed = findArmed(data?.boost);
+    const card = armed ? null : boostCard(data?.boost);
+    if (!armed && !card) throw new QueryRefusal(key);
+    const unit = armed ? unitById(armed.unit) : unitOfCard(card.system);
+    if (unit) requireOwner(context.user, unit.actor);
+    else requireGM(context);
+    if (armed) {
+      await applyChanges(giveBack(armed));
+      return DONE;
+    }
+    if (card.system.state === "cancelled") return DONE;
+    if (card.system.state !== "pending") throw new QueryRefusal(key);
+    // Its fight was deleted, and not by `endFight`. The card must not go on saying that it is armed.
+    await applyChanges(endCard(card.id, "cancelled"));
+    return { notices: [{ key }] };
   },
 
   /** Closes the round, whoever has or has not acted. @param {AtStep} data */
@@ -376,6 +412,7 @@ export const fightQueries = {
           beings,
         ),
       );
+      writes.add({ changes: [...endBoosts(fight), ...endChoices(beings.map(({ id }) => id))] });
       for (const { actor } of beings) {
         const ids = actor.effects.filter(isTemporary).map(({ id }) => id);
         if (ids.length) writes.others.push({ action: "delete", documentName: "ActiveEffect", parent: actor, ids });

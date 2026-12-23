@@ -194,7 +194,7 @@ As GM and as a player, in both languages. What to measure is in `work/packages/W
 | M9 | Tab into the row, use a card, close its dialog | Ring, name and text; focus comes back; after a click with the mouse the number keys still work | WP-039 |
 | M10 | Change pages of the bar and drop a macro while the row is there; change other actors | The row stays; it is not drawn again | WP-039 |
 
-## N. Scripts (WP-022 now; then WP-019, 027, 042)
+## N. Scripts and boosts (WP-022, WP-019; then WP-027, 042)
 
 The script, the exact steps and the expected output are in `work/packages/WP-022-scripts-in-the-pipeline.md`.
 
@@ -209,3 +209,26 @@ The script, the exact steps and the expected output are in `work/packages/WP-022
 | N7 | As a player: use "broken", "all", and "before" with the chat set to blind | The GM reads the reason and the player only that it has a mistake; no page of a player names the hidden unit; the player may choose for the blind card but not see it | WP-022 |
 | N8 | Which page loads `scripted-action.mjs`, `gm-fights.mjs`, `gm-actors.mjs`, `windows/playing.mjs`; take the first away, reload the GM, use a card with a script and one without | The first three on the GM's page only, the first one with the first script; refused with nothing spent; the other card works | WP-022 |
 | N9 | The cards in both languages, at the width of the sidebar: one that waits for a choice, one with ten notes, one with 40 dice of a script | Readable, nothing cut; the notes show `<b>` as text | WP-022, 038 |
+| N10 | `wp019.run()` as GM, with fixed dice. The script and the output are in `work/packages/WP-019-boosts.md` | The package's table, line by line; every page shows the same cards | WP-019 |
+| N11 | As a player, through the interface: arm Power Strike, try a maneuver, reload, strike two targets | The refusal names the boost; after the reload it is still armed; one roll with two more dice against each target; the boost's card no longer waits | WP-019 |
+| N12 | As a player: arm Power Strike and press "Take the boost back" on its card, on two pages at once. Again in somebody else's turn. Look for the button as another player | The charge is back once; the other player has no button | WP-019 |
+| N13 | Arm Power Strike, then cancel the turn as GM. Arm it again, strike, then cancel | The charge is back the first time only | WP-019 |
+| N14 | `wp019.rights()` as a player with a boost armed | A refusal, or nothing changed, in every line | WP-019 |
+
+## O. Sheets of the other actors (WP-033 and WP-034 now)
+
+One adversity, ally, vehicle and goal on each side, one with two linked tokens on different sides, one unlinked copy of each. As GM, as an owner, an observer and with "limited", in Portuguese. E1 to E10 hold for these sheets too.
+
+| # | Step | Expect | From |
+| --- | --- | --- | --- |
+| O1 | Open every actor from the sidebar and from its token, with each right and on each side | The full window: GM; for characters observers; for the others their owner while friendly. Everybody else the reduced one. Nothing without "limited" | WP-033 |
+| O2 | As a player, search the page of a hostile and of an undecided unit and goal for its numbers, tooltips and `aria-label` included | None; of a goal the percentage. The title is the name of the token | WP-033, 034 |
+| O3 | With a player's full window open, the GM changes the side, then back, then takes the ownership away, then every right | The window turns into the reduced one and back in the same place; the last time it closes. No old number stays | WP-033 |
+| O4 | The GM changes the side by the header: a linked actor with tokens on two scenes, a copy, one held by an active effect | All its tokens; the copy alone; a text says that not all have changed | WP-033 |
+| O5 | Popped out: O3 and O4 again | The same, without errors. Where the new window opens is to be noted | WP-033 |
+| O6 | Drop a trait and a resistance on a vehicle | A text; the resistance is there | WP-033 |
+| O7 | "Restore basic actions" on an adversity and on a vehicle | The cards of its kind | WP-033 |
+| O8 | A goal: every −/+, both ticks of "more than once", side, completed, reopen, name and picture | Each at once on the player's page; one part drawn again; `Enter` and Space on the tick work | WP-034 |
+| O9 | A round ends with a goal at 2 rounds, and at 1; an achievement completes one, and a repeatable one | "1 round left", then none; "Completed", and no more a target; the count rises | WP-034 |
+| O10 | 720 × 560, 1024 × 736 and 1560 wide; the small windows at 320 and 420; words of 48 letters in name, race, background, personality, counter | No text leaves its box, nothing scrolls sideways | WP-033, 034 |
+| O11 | Take `templates/sheets/brief-line.hbs` away and open a reduced window for the first time; put it back and click again | The text that it could not be loaded; then it opens | WP-033 |

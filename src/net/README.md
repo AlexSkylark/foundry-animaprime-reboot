@@ -7,13 +7,15 @@ The one channel through which a client asks the GM's client to act (ADR-0004, AD
 | `queries.mjs` | `registerQueries`, `startAnswering`, `askGM`, `QueryRefusal`, `QueryError` |
 | `documents.mjs` | For handlers: `findDocument`, `mayActFor`, `requireOwner`, `applyChanges` |
 | `on-demand.mjs` | Handlers that are registered in `init` and loaded when first used |
-| `use-action.mjs` | The queries `useAction`, `checkSkill`, `rollLuck`, `rerollCard`, `commitCard`: fetch, ask the logic, write once. GM's client only |
+| `use-action.mjs` | The queries `useAction`, `rerollCard`, `commitCard`: fetch, ask the logic, write once. GM's client only |
 | `action-logic.mjs` | What an action costs and does, from plain numbers and faces. No Foundry; the place for every such decision. GM's client only |
 | `scripted-action.mjs` | What a card's script does in an action, with the interpreter: requirements, before, after, and a card that is opened before its roll. Loaded by `use-action.mjs` when it is needed. No Foundry; dice through a function it is given |
+| `boosts.mjs` | Armed boosts: what one adds to an action, and what is written when it is armed, used, lost or given back. Loaded with `scripted-action.mjs` and with `fight.mjs`. GM's client only |
+| `checks.mjs`, `check-logic.mjs` | The queries `checkSkill` and `rollLuck`, and their logic. GM's client only |
 | `ledger.mjs` | The numbers and conditions of everybody in an action while it is worked out. No Foundry |
 | `action-checks.mjs` | What speaks against an action before anything is chosen; asked on both clients. No Foundry |
-| `fight.mjs` | The queries `startFight`, `takeTurn`, `endTurn`, `cancelTurn`, `nextRound`, `endFight`, `settleFight`: one step of the turn order each, with all that follows from it. GM's client only |
-| `turn-gate.mjs` | Whether a unit may use a card now: in a fight, standing, by turn and use limit; asked on both clients. And what to write down once it did |
+| `fight.mjs` | The queries `startFight`, `takeTurn`, `endTurn`, `cancelTurn`, `nextRound`, `endFight`, `settleFight`: one step of the turn order each, with all that follows from it. And `retractBoost`, which moves nothing. GM's client only |
+| `turn-gate.mjs` | Whether a unit may use a card now: in a fight, standing, by turn, use limit and armed boost; asked on both clients. And what to write down once it did |
 | `turn-watch.mjs` | Asks for `settleFight` after a change that touches the turn order: a unit that joins, is hidden, deleted, on another side. GM's client only |
 | `beings.mjs`, `pools.mjs` | Units and cards as plain values; where each number is stored |
 | `writes.mjs` | What was worked out as updates, effects given and taken, and defeat marks. GM's client only |
@@ -79,6 +81,12 @@ What a handler must do:
 | `{ message, style, targets }` | Rolls a card in the state `choosing`. The targets are in the order of `system.aimed`, those that are gone included |
 
 `game["animaprime-reboot"].useItem` does the first two steps by itself; `finishCard(message, { choices })` goes on with a card that waits, as the button on it does. Both are in `src/apps/playing.mjs`, loaded when somebody plays.
+
+## An armed boost
+
+A card of the type `boost` is used like any other, and its answer has the state `pending`: it is armed. `armedBoostOf(unit)` of `turn-gate.mjs` finds it, on every client. While it is there, ask for the next card with `open: true`, or be refused with `Refusal.CardChanged` when the boost does something before the roll. Nothing in a request names the boost: the GM's client looks.
+
+`retractBoost` takes `{ boost }`, the id of the armed boost, which is that of its message. The owner of the unit or a GM may ask at any time; a repeat does nothing. `game["animaprime-reboot"].retractBoost(actor, { token })` finds the id itself.
 
 ## Moving a fight
 

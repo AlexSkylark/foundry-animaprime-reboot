@@ -44,14 +44,17 @@ const NO_TURN = "none";
  * After a card that was rolled, opened or committed.
  * @param {{ type: string, system: object, changes: BeingChange[] }} result  `type` of its message.
  * @param {Unit[]} units  All those of the action.
- * @param {{ document: Document, update: object }[]} alongside  What is written with it, uses of cards among it.
+ * @param {(result: object) => { document: Document, update: object }[]} alongside  What is written with a result besides
+ *   units: uses of cards, and boosts.
  * @param {Told & { cause: string|null }} context  `cause` is the id of the acting unit, if it is still there.
  * @returns {Aftermath & { alongside: object[] }}
  */
-export function afterCard({ type, system, changes }, units, alongside, { cause, ...context }) {
+export function afterCard(result, units, alongside, { cause, ...context }) {
+  const { type, system, changes } = result;
+  const counted = alongside(result);
   const now = [...new Set(units.flatMap(fightsOf))].map((fight) => {
     const { round, turn, uses } = fight.system;
-    const own = alongside.find(({ document, update }) => document === fight && "system.uses" in update);
+    const own = counted.find(({ document, update }) => document === fight && "system.uses" in update);
     return {
       ...{ fight, round, turn: turn.acting ?? NO_TURN, acting: fight.turnOf(), joined: turn.joined },
       uses: own?.update["system.uses"] ?? uses,
@@ -63,7 +66,10 @@ export function afterCard({ type, system, changes }, units, alongside, { cause, 
     ...woundsBetween(before, after, cause),
   ];
   const { uses, ...rest } = follow(now, units, changes, happened, context);
-  const others = alongside.filter(({ document }) => !uses.some((one) => one.document === document));
+  // Asked again, for a card that fired may have taken a boost from somebody.
+  const others = alongside({ ...result, changes: rest.changes }).filter(
+    ({ document, update }) => !("system.uses" in update && uses.some((one) => one.document === document)),
+  );
   return { ...rest, alongside: [...others, ...uses] };
 }
 

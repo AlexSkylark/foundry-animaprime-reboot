@@ -3,7 +3,7 @@
   "_key": "!items!2PFPaMyjvgQyqMTT",
   "name": "Focus Mind",
   "type": "power",
-  "img": "icons/consumables/drinks/pitcher-dripping-white.webp",
+  "img": "systems/animaprime-reboot/assets/actions/focus-mind.webp",
   "system": {
     "description": "Take a brief pause to assess the battlefield, refocusing attention. This action is available to all characters.",
     "additionalEffect": "",

@@ -1,5 +1,5 @@
 /**
- * What a skill check and a luck roll do: numbers and choices in, a card record out (rules-spec §2). Pure.
+ * What a skill check and a luck roll do, like action-logic.mjs for cards: numbers and faces in, a card record out. Pure.
  *
  * @typedef {import("./action-checks.mjs").Being} Being
  * @typedef {import("./action-checks.mjs").Notice} Notice

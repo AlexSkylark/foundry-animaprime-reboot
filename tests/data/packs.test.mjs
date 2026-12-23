@@ -59,6 +59,7 @@ it("lets only a GM say which card is the basic maneuver, which can bring back th
   }
 });
 
+/** The server guards it on the actor. On the copy of an unlinked token it does not (gate of WP-032, E2). */
 it("lets only a GM open the padlock of a unit's sheet", () => {
   const manifest = JSON.parse(fs.readFileSync(new URL("../../system.json", import.meta.url), "utf8"));
   for (const type of UNIT_TYPES) expect(manifest.documentTypes.Actor[type].gmOnlyFields, type).toEqual(["enableEdit"]);
@@ -129,5 +130,16 @@ it("the basic strike of vehicles is a trade, not an upgrade (Q39)", () => {
     roll: "2d",
     sdl: 3,
     additionalEffect: expect.stringContaining("Add 1 threat to self"),
+  });
+});
+
+describe("the pictures of the basic actions", () => {
+  it.each(cards.map(({ path, card }) => [path, card.img]))("%s has one of its own", (_path, img) => {
+    const [, file] = img.split(`systems/${SYSTEM_ID}/`);
+    expect(fs.existsSync(new URL(`../../${file}`, import.meta.url))).toBe(true);
+  });
+
+  it("are all different", () => {
+    expect(new Set(cards.map(({ card }) => card.img)).size).toBe(cards.length);
   });
 });

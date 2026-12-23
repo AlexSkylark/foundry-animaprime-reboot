@@ -15,3 +15,11 @@ For a package that spends and applies things, four checks gave the evidence (202
 **Why:** the logic was right everywhere; the real findings came from asking what a _valid_ uuid may point to (a token on a scene the player may not see), and which core setting the legacy obeyed through a helper (`Roll#toMessage` follows the chat's visibility mode). **How to apply:** for every uuid a player may send, list where such a document can live: other scene, hidden, compendium, copy. For every legacy call into core, ask which user settings it read.
 
 My random generator (an LCG beyond 2^53) had a short cycle: nearly equal counts for different seeds gave it away. Use mulberry32 and compare counts between seeds. Related: [[gating-pure-rules]], [[gating-networked-code]]
+
+Scripts in the pipeline (WP-022, 2026-12-22). 7,500 random scripted actions on the real client classes against a model of the spec's order found no fault. The findings came from three questions instead:
+
+- **What does a _count_ on the public card give away?** One script die per enemy shows how many are hidden, though no name is written.
+- **What is refused _after_ dice were rolled?** Nothing is written then, so the player asks again until the dice are good.
+- **Is a rule about order also kept in the other order?** The roster refused the copy of a member, but let the member in after its copy. A search over all short sequences of player moves (15 lines) found it at once.
+
+Harness traps: a die that ignores its number of sides makes the script loop run for ever; wait for Foundry's own follow-ups (a deleted token deletes its combatant) before the next `boot`.
