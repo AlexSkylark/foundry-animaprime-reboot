@@ -263,7 +263,7 @@ async function open(viewed = fight, user = PLAYER) {
 const rows = (list) =>
   page.querySelector(`[data-list="${list}"]`).children.map(({ html }) => {
     const row = JSON.parse(html);
-    const told = [row.standing, row.above ?? row.below].filter(Boolean);
+    const told = [row.spare && { label: row.spare }, row.standing, row.above ?? row.below].filter(Boolean);
     const words = told.flatMap(({ label }) => label.split(" · "));
     return { ...row, states: words.filter((word) => !word.startsWith("Scale")) };
   });
@@ -724,9 +724,37 @@ it("has a tooltip only for a text that is cut", async () => {
   };
   expect([over(90), over(180), over(90)]).toEqual([undefined, "Benedita of the Seven Tides", undefined]);
   heard.pointerover({ target: { closest: () => null } });
+
+  // Foundry shows none to who comes by keyboard.
+  const tooltip = { activate: vi.fn(), deactivate: vi.fn() };
+  globalThis.game.tooltip = tooltip;
+  const focus = (scrollWidth, isByKeyboard = true) => {
+    Object.assign(name, { scrollWidth });
+    heard.focusin({ target: { matches: () => isByKeyboard, querySelector: () => name } });
+    return tooltip.activate.mock.calls.length;
+  };
+  expect([focus(90), focus(180, false), focus(180)]).toEqual([0, 0, 1]);
+  expect(tooltip.activate).toHaveBeenLastCalledWith(name);
+  tooltip.deactivate.mockClear();
+  heard.focusout();
+  expect(tooltip.deactivate).toHaveBeenCalledOnce();
+
   const row = readFileSync(new URL("../../templates/combat/row.hbs", import.meta.url), "utf8");
   // Beside the list: below or above it, it would lie on somebody's threat.
   expect(row).toMatch(/<span data-if-cut data-tooltip-direction="LEFT">\{\{name\}\}<\/span>/);
+});
+
+it("cuts of the line on top only the name, and never takes the word of the threat away", () => {
+  const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
+  expect(read("templates/combat/now.hbs")).toContain("{{before}}<span data-if-cut>{{text}}</span>{{after}}</p>");
+  // The buttons stand in the first line, the word in the second, where nothing is hidden for them.
+  const [first, second] = read("templates/combat/row.hbs").split('<div class="ap-unit__line">').slice(1);
+  expect([first.includes("ap-unit__controls"), second.includes("ap-unit__stage")]).toEqual([true, true]);
+  const styles = read("styles/windows/combat-tracker.css");
+  const [, stage] = styles.match(/\n {2}\.ap-unit__stage \{([^{}]*)/);
+  expect(stage).not.toMatch(/overflow|wrap/);
+  const used = styles.slice(styles.indexOf(".ap-unit:is(:hover, :focus-within) {"));
+  expect(used.match(/\.ap-unit__\w+/g)).toEqual([".ap-unit__controls", ".ap-unit__above", ".ap-unit__standing"]);
 });
 
 it("has nothing about initiative: menus, templates, and Foundry's windows", async () => {

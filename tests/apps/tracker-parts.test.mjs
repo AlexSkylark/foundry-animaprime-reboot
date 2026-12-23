@@ -22,8 +22,9 @@ const goal = (more, side = "hostile") => ({
 const running = { name: "", round: 2, canResume: true };
 /** All that a row says of where the unit stands, in full, and what is seen of it. */
 const told = ({ standing, above, below }) => [standing, above, below].filter(Boolean);
-const withoutScale = (words) => words.filter((word) => !word.startsWith("Sc"));
-const said = (row) => withoutScale(told(row).flatMap(({ label }) => label.split(" · ")));
+const withoutScale = (words) => words.filter((word) => word && !word.startsWith("Sc"));
+const said = (row) =>
+  withoutScale([...told(row).map(({ label }) => label), row.spare].flatMap((all) => all?.split(" · ")));
 const seen = (row) => withoutScale(told(row).flatMap(({ value }) => value.split(" · ")));
 const actions = ({ buttons }) => buttons.map(({ action }) => action);
 
@@ -76,6 +77,15 @@ describe("the row of a unit", () => {
     expect(unitRow(foe({ states: ["fallen"] }), PLAYER, say).numbers).toBeNull();
   });
 
+  it("has for the GM the word of the threat beside the button too, which is a sign then (Q69)", () => {
+    const of = (reader) => unitRow(unit("a", { states: ["free"], isOwner: true, threat: 99, scale: 0 }), reader, say);
+    expect(of(GM)).toMatchObject({
+      ...{ numbers: { threat: { word: "Fatal Opening" } }, below: null },
+      take: { label: "", spoken: "Take turn: Unit a" },
+    });
+    expect(of(PLAYER).take.label).toBe("Take");
+  });
+
   it("has scale and turns in words below, or shortened above where the second line is full", () => {
     const turns = { left: 0, extra: 2, lost: 1, more: 0 };
     const label = "Scale +2 · extra turns: 2 · turns it will lose: 1";
@@ -95,12 +105,13 @@ describe("the row of a unit", () => {
     expect(of({ scale: 2, turns: null }, GM).below.notes).toMatchObject([{ value: "Sc. +2" }]);
   });
 
-  it("leaves to picture and ground who acts or has acted when the first line is full, but still says it", () => {
+  it("leaves to the ground who acts, and to the picture who has acted when the first line is full, but says both", () => {
     const turns = { left: 0, extra: 1, lost: 0, more: 0 };
     const of = (states) => unitRow(unit("a", { states, turns }), GM, say);
     expect(of(["acted"])).toMatchObject({ standing: null, spare: "has acted", hasActed: true });
     expect(of(["acting"])).toMatchObject({ standing: null, spare: "acting", isActing: true });
-    expect(of(["again"]).standing.value).toBe("acts again");
+    expect(unitRow(unit("a", { states: ["acting"] }), PLAYER, say)).toMatchObject({ standing: null, spare: "acting" });
+    expect(of(["again"])).toMatchObject({ standing: { value: "acts again" }, spare: "" });
     expect(unitRow(unit("a", { states: ["acted"] }), GM, say).standing.value).toBe("has acted");
   });
 
@@ -151,7 +162,7 @@ describe("the row of a unit", () => {
       expect(Object.keys(Tracker.State).sort()).toEqual(states.toSorted());
       const row = unitRow(unit("a", { states, scale: 0 }), GM, sayIn(language));
       expect(said(row)).toHaveLength(states.length);
-      expect(seen(row)).toHaveLength(states.length);
+      expect(seen(row)).toHaveLength(states.length - 1);
       expect(row.standing.value).not.toContain("ANIMAPRIME");
     }
   });
@@ -169,7 +180,7 @@ describe("the row of a unit", () => {
 
     it("counts those left, and during a turn those after it", () => {
       expect(words(["free"], { left: 2 })).toEqual(["may act", "turns left: 2"]);
-      expect(words(["acting"], { left: 1 })).toEqual(["acting", "turns after this one: 1"]);
+      expect(words(["acting"], { left: 1 })).toEqual(["turns after this one: 1", "acting"]);
       expect(words(["again"], { left: 1 })).toEqual(["acts again this round"]);
       expect(unitRow(unit("a", { states: ["again"], ...turns({ left: 1 }) }), PLAYER, say).hasActed).toBe(false);
     });
@@ -180,7 +191,7 @@ describe("the row of a unit", () => {
         PLAYER,
         say,
       );
-      expect(seen(row)).toEqual(["acting", "then: 1", "+1 turn", "+1 action", "−1 turn"]);
+      expect(seen(row)).toEqual(["then: 1", "+1 turn", "+1 action", "−1 turn"]);
       const two = unitRow(unit("a", turns({ left: 2, extra: 2, lost: 2, more: 2 })), PLAYER, say);
       expect(seen(two)).toEqual(["2 left", "+2 turns", "+2 actions", "−2 turns"]);
     });
@@ -188,7 +199,7 @@ describe("the row of a unit", () => {
     it("tells what cards gave and took", () => {
       expect(words(["again"], { left: 1, extra: 1 })).toContain("extra turns: 1");
       expect(words([], { lost: 2 })).toEqual(["turns it will lose: 2"]);
-      expect(words(["acting"], { more: 1 })).toEqual(["acting", "extra actions this turn: 1"]);
+      expect(words(["acting"], { more: 1 })).toEqual(["extra actions this turn: 1", "acting"]);
     });
 
     it.each(Object.keys(languages))("tells a player of an enemy only what is played openly, in %s", (language) => {
@@ -264,7 +275,7 @@ describe("who acts now", () => {
   const now = (units, reader = PLAYER, fight = running) => nowPart(fight, units, reader, say);
 
   it("says that there is no fight, or that it has not begun, and lets the GM begin it", () => {
-    expect(now([], GM, null)).toEqual({ text: "There is no fight.", buttons: [], sign: "" });
+    expect(now([], GM, null)).toEqual({ before: "", after: "", text: "There is no fight.", buttons: [], sign: "" });
     const waiting = { ...running, round: 0, canResume: false };
     expect(actions(now([unit("a")], GM, waiting))).toEqual(["startCombat"]);
     expect(now([unit("a")], PLAYER, waiting)).toMatchObject({ text: "The fight has not begun yet.", buttons: [] });
@@ -272,7 +283,10 @@ describe("who acts now", () => {
 
   it("names the acting unit, and gives its owner the end and the cancelling of the turn", () => {
     const acting = { states: ["acting"] };
-    expect(now([unit("a", acting)])).toEqual({ text: "Unit a is acting", buttons: [], sign: "shield" });
+    expect(now([unit("a", acting)])).toEqual({
+      ...{ before: "", text: "Unit a", after: " is acting" },
+      ...{ buttons: [], sign: "shield" },
+    });
     const own = now([unit("a", { ...acting, isOwner: true })]);
     expect(own.buttons.map(({ label, isMain }) => [label, isMain])).toEqual([
       ["End turn", true],
@@ -300,7 +314,7 @@ describe("who acts now", () => {
   it("does not tell a player of somebody they do not see", () => {
     // An unseen unit acts, an unseen one may go, or nobody can act: the same words.
     expect(now([unit("a", { states: ["acted"] })])).toEqual({
-      ...{ text: "Waiting for the Gamemaster", buttons: [], sign: "" },
+      ...{ before: "", after: "", text: "Waiting for the Gamemaster", buttons: [], sign: "" },
     });
     expect(bandPart("hostile", [foe({ states: ["acted"] })], say).note).toBe("");
   });
