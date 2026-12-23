@@ -222,6 +222,7 @@ function linesOf(system, say) {
   const types = system.actionTypes && [...system.actionTypes].map((type) => say(`TYPES.Item.${type}`));
   return [
     ["", system.description],
+    [word("Fires"), system.fires && say(`ANIMAPRIME.Fires.${system.fires}`)],
     [word("Trigger"), system.trigger],
     [
       word("For"),

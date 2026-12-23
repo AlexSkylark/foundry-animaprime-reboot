@@ -80,7 +80,9 @@ Using a card looks like the proofs from the first click to the result in chat.
 - The dice sound of a card that was opened comes with its roll. Rerolls stay silent, as before.
 - Restoring the basic actions and "nobody answered" remain dialogs of Foundry.
 
-**Known limits.** D4 rests on `_lifeSpan`, a private field of Foundry: should it change, cards fade as before. It does not bring back a card after a reload. The dialog of an opened card does not list dice its script has given. A refusal that comes twice in a row is not spoken twice.
+**Follow-ups after the merge with WP-027** (2026-12-22): the dialog of an opened card lists the dice its script and an armed boost gave, by target where they differ, and every maneuver those of its conditions and edge; a test compares the sum with the pool that is rolled. A card that fires by itself says on the chat card what set it off, and is shown as not usable on sheet and hotbar, outside a fight too.
+
+**Known limits.** D4 rests on `_lifeSpan`, a private field of Foundry: should it change, cards fade as before. It does not bring back a card after a reload. The dialog of an opened card lists dice only, not extra successes, wounds or ignored resistance its script has given. A refusal that comes twice in a row is not spoken twice.
 
 **With WP-019** (merged 2026-12-22): an armed boost says so on its card, with a teal button that takes it back; only the card's owner has it, or the GM when the unit is gone. It does not stay in sight beside a closed sidebar, as it needs no answer.
 

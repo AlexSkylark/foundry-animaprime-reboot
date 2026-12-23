@@ -402,7 +402,21 @@
         "bonus": {
           "one": "{count} dado de Apoiado",
           "other": "{count} dados de Apoiado"
-        }
+        },
+        "quickened": {
+          "one": "{count} dado de Acelerado",
+          "other": "{count} dados de Acelerado"
+        },
+        "supported": {
+          "one": "{count} dado de Apoiado",
+          "other": "{count} dados de Apoiado"
+        },
+        "given": {
+          "one": "{count} dado de efeitos",
+          "other": "{count} dados de efeitos"
+        },
+        "factor": "os dados da própria carta ×{factor}",
+        "at": "{what} contra {target}"
       },
       "Aimed": "Marcado: {names}",
       "Mark": {
@@ -446,6 +460,15 @@
       "Unknown": "Desconhecido",
       "Boosted": "Com {name}",
       "Rerolled": "Rolado de novo: {count}",
+      "Fired": {
+        "turnStart": "Disparou sozinha: o turno da unidade começou",
+        "roundEnd": "Disparou sozinha: a rodada terminou",
+        "struck": "Disparou sozinha: a unidade foi atacada",
+        "wounded": "Disparou sozinha: a unidade foi ferida",
+        "defeated": "Disparou sozinha: a unidade foi nocauteada por ferimentos",
+        "allyWounded": "Disparou sozinha: um aliado foi ferido",
+        "allyDefeated": "Disparou sozinha: um aliado foi nocauteado por ferimentos"
+      },
       "State": {
         "choosing": "Esperando a escolha dos dados. Carga paga: {charge}",
         "pending": "Em espera: nada foi aplicado ainda.",
@@ -1090,6 +1113,7 @@
         "range": "Alcance"
       },
       "Card": {
+        "Fires": "Dispara sozinha",
         "Trigger": "Gatilho",
         "For": "Para",
         "AnyAction": "qualquer ação",

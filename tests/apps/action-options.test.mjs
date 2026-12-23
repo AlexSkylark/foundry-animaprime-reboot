@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isToAsk, optionsOf, readOptions, skillOptions } from "../../src/apps/action-options.mjs";
-import { prepareAction } from "../../src/net/action-logic.mjs";
+import { PREPARE, prepareAction } from "../../src/net/action-logic.mjs";
 import { achievementCard, goal, maneuverCard, otherCard, strikeCard, unit } from "../net/action-helpers.mjs";
 
 const hero = unit("hero");
@@ -126,6 +126,26 @@ describe("dice that are added without being chosen", () => {
     expect(added(achievementCard(), goal("g", { side: "hostile" }))).toEqual({});
     expect(added(otherCard("power"), foe)).toEqual({});
   });
+});
+
+it("tells as many dice as are rolled, with those of scripts and an armed boost", () => {
+  const conditions = { empowered: 1, quickened: 2, supported: 3 };
+  const owner = unit("hero", { conditions, pools: { edgeDice: 2 } });
+  const given = { dice: [2, 5], modifier: [], ignoredResistance: [], extraWounds: [], abilityFactor: [3, 1] };
+  const plain = unit("a", { type: "adversity" });
+  const cases = [
+    [strikeCard({ maxTargets: 2 }), [plain, unit("b", { type: "adversity" })]],
+    [achievementCard(), [goal("g")]],
+    [achievementCard(), [goal("g", { side: "hostile" })]],
+    [maneuverCard(), []],
+  ];
+  for (const [card, targets] of cases) {
+    const { dice, added, gifts } = optionsOf({ card, owner, targets }, { given });
+    const own = Object.values(added).reduce((sum, count) => sum + count, 0);
+    const told = gifts.map((gift) => dice * gift.factor + own + gift.dice);
+    const { pools } = PREPARE[card.type](card, owner, targets, { targets: targets.map(() => ({})) }, given);
+    expect(told, card.type).toEqual(pools.map(({ rolled }) => rolled.length));
+  }
 });
 
 it("asks about everything but a maneuver without styles", () => {

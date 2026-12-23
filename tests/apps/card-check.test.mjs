@@ -44,8 +44,16 @@ describe("a card on the sheet", () => {
 
   it("says nothing of an actor that is no unit in play", () => {
     actingUnitOf.mockReturnValue(null);
-    expect(cardCheck("actor")("item")).toBeNull();
+    expect(cardCheck("actor")({ system: { fires: "" } })).toBeNull();
     expect(mayActNow).not.toHaveBeenCalled();
+  });
+
+  it("says of one that fires by itself that nobody uses it, in play or not", () => {
+    mayActNow.mockReturnValue(refusal("Turn.FiresAlone"));
+    for (const unit of ["unit", null]) {
+      actingUnitOf.mockReturnValue(unit);
+      expect(cardCheck("actor")({ system: { fires: "struck" } })).toEqual(refusal("Turn.FiresAlone"));
+    }
   });
 
   it("reads the unit once for all cards", () => {
