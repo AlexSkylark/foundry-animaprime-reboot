@@ -1,8 +1,9 @@
 <section class="unit-sheet__passion">
   <h3 class="unit-sheet__label">{{localize "ANIMAPRIME.Sheet.Passion"}}</h3>
   {{#if isEditing}}
-  <span class="ap-field ap-cut"><input type="text" name="system.passion" value="{{passion}}" aria-label="{{localize "ANIMAPRIME.Sheet.Passion"}}"></span>
+  <span class="ap-field ap-cut"><select name="system.passion" aria-label="{{localize "ANIMAPRIME.Sheet.Passion"}}">{{#each options}}<option value="{{value}}"{{#if isChosen}} selected{{/if}}>{{label}}</option>{{/each}}</select></span>
   {{else}}
   <p class="unit-sheet__passion-text">{{#if passion}}{{passion}}{{else}}{{localize "ANIMAPRIME.Sheet.None"}}{{/if}}</p>
   {{/if}}
+  {{#if about}}<button type="button" class="ap-bare unit-sheet__about" data-action="explainPassion" name="explainPassion" aria-label="{{about.label}}" aria-description="{{about.description}} {{about.trigger}}" data-tooltip-html="<p>{{about.description}}</p><p><strong>{{about.trigger}}</strong></p>"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>{{/if}}
 </section>

@@ -42,6 +42,9 @@ export class FakeSheet {
     if (!this.isEditable) this._toggleDisabled(true);
   }
   _onClose() {}
+  _onChangeForm() {
+    this.hasSubmitted = true;
+  }
   _toggleDisabled(disabled) {
     this.areControlsOff = disabled;
   }

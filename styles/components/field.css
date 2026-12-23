@@ -15,7 +15,7 @@
         --line-w: var(--ap-line-width-glyph);
       }
 
-      > input {
+      > :is(input, select) {
         inline-size: 100%;
         block-size: auto;
         min-inline-size: 0;
