@@ -27,6 +27,8 @@
  */
 import { fightsOf } from "../documents/units.mjs";
 import { afterCancel, draw, rollsFor, withRolls } from "../rules/known-dice.mjs";
+import { takesTurn } from "../rules/turn-actions.mjs";
+import { useIn } from "./turn-gate.mjs";
 
 const getProperty = (object, path) => foundry.utils.getProperty(object, path);
 const json = JSON.stringify;
@@ -160,6 +162,43 @@ export function followCard({ card, unit, item, isNew = false, roll }) {
 
 const readDice = ({ system }) => system.dice.map((one) => ({ ...one, rolls: JSON.parse(one.rolls) }));
 const writeDice = (list) => list.map((one) => ({ ...one, rolls: json(one.rolls) }));
+
+/* -------------------------------------------- */
+/*  That it was used                            */
+/* -------------------------------------------- */
+
+/**
+ * What to write, together with the action, so that it counts: for the use limit of the card, and as the action of the turn.
+ * @param {import("../documents/units.mjs").Unit} unit
+ * @param {Item} item  That `mayActNow` lets pass.
+ * @param {string} card  Id of its card in the chat.
+ * @returns {{ document: Combat, update: object }[]}  For `applyChanges`.
+ */
+export const recordUse = (unit, item, card) =>
+  fightsOf(unit).flatMap((fight) => {
+    const { uses, actions } = fight.system;
+    const use = useIn(fight, fight.actingUnit, item);
+    // Apart, for the cards that it sets off may have uses to add.
+    return [
+      ...(item.system.useLimit.times === null ? [] : [{ document: fight, update: { "system.uses": [...uses, use] } }]),
+      ...(takesTurn(item.type)
+        ? [{ document: fight, update: { "system.actions": [...actions, { turn: use.turn, card }] } }]
+        : []),
+    ];
+  });
+
+/**
+ * What to write when a card that took the action of a turn did nothing after all, so that the turn has it again.
+ * @param {string} card  Id of the card in the chat.
+ * @returns {{ document: Combat, update: object }[]}
+ */
+export const freeAction = (card) =>
+  game.combats.contents
+    .filter(({ system }) => system.actions.some((one) => one.card === card))
+    .map((fight) => {
+      const left = fight.system.actions.filter((one) => one.card !== card);
+      return { document: fight, update: { "system.actions": left } };
+    });
 
 /* -------------------------------------------- */
 /*  Taking it back                              */

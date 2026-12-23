@@ -171,6 +171,32 @@
       "Changed": "The basic actions of this actor have changed in the meantime, so nothing was replaced. Look again.",
       "Waiting": "One of these actions is waiting in the chat for a choice of dice. Roll it before you restore them."
     },
+    "GMOnly": {
+      "Refused": "Nothing was done. Something in “{name}” that only a Gamemaster may set is not confirmed. The Gamemaster has been asked.",
+      "NotCopied": "“{name}” was not copied: decide first whether what it does is right.",
+      "Title": "Did a Gamemaster do this?",
+      "Doubt": "{name}, on the token {unit} (scene {scene}), is not as it is on the actor the token was made from: {fields}. Only a Gamemaster may change that, and nothing shows that one did. A player may have.",
+      "SavedBy": "Last saved by {user}. That can also have been a change of something else.",
+      "Decide": "Open it and have a look. Until you decide it cannot be used, and nothing is changed by itself.",
+      "SceneOpen": "A player is an owner of this scene, so your confirmation could not be kept safe there. Take that permission away first, or use what the actor has.",
+      "Button": {
+        "restore": "As on the actor",
+        "keep": "It is right, keep it",
+        "later": "Later"
+      },
+      "Field": {
+        "enableEdit": "the sheet is unlocked for its owner",
+        "category": "category",
+        "basicManeuver": "basic maneuver",
+        "fires": "when it fires by itself",
+        "raisesFallen": "reaches the knocked out",
+        "script": "script",
+        "costing": "notes on the cost",
+        "scriptValidations": "old script",
+        "scriptBeforeResolve": "old script",
+        "scriptAfterResolve": "old script"
+      }
+    },
     "NumbersChanged": "{player} changed {unit}: {changes}",
     "Range": {
       "short": "Short",
@@ -306,7 +332,9 @@
       "ByScript": "{text}",
       "BrokenScript": "The script of {name} has a mistake in it, so nothing was done and nothing was spent. The Gamemaster was told.",
       "CardChanged": "This card has changed in the meantime, so nothing was done. Use it again.",
-      "CardGone": "The card this was made with no longer exists."
+      "CardGone": "The card this was made with no longer exists.",
+      "NeedsChoice": "{name} needs a choice before it can go on.",
+      "ChoiceAfterDice": "{name} would ask for a choice after {other} has rolled dice, and that is not possible. Use another action, or take the boost back."
     },
     "Action": {
       "Damage": "Damage type",
@@ -324,6 +352,8 @@
       "Blind": "Blind roll: only the Gamemaster sees the card and decides about it.",
       "DiceCut": "{name}: {count} dice were left out, because no roll has more than 200 at one target.",
       "Waits": "The card is waiting in the chat. What it cost and did before the roll is done; choose the dice there to roll it.",
+      "AwaitsChoice": "The roll is waiting in the chat with its dice. Accept it there to make the choice.",
+      "Decided": "Somebody else has accepted this roll already, so your choice did not count.",
       "ScriptLeftOut": "Something that {name} does by itself was left out. The Gamemaster knows why.",
       "ScriptStopped": "The script of {name} was not run: {reason} (At: {path})",
       "ScriptSkipped": "The script of {name} had something for {unit} that does not apply to it, and left that out.",
@@ -420,7 +450,15 @@
           "other": "{count} dice from effects"
         },
         "factor": "the card's own dice ×{factor}",
-        "at": "{what} against {target}"
+        "at": "{what} against {target}",
+        "more": {
+          "one": "{count} extra success from effects",
+          "other": "{count} extra successes from effects"
+        },
+        "fewer": {
+          "one": "{count} success fewer from effects",
+          "other": "{count} successes fewer from effects"
+        }
       },
       "Aimed": "Marked: {names}",
       "Mark": {
@@ -443,6 +481,21 @@
         "5": "Very hard",
         "6": "Near impossible"
       }
+    },
+    "Choice": {
+      "Title": "A choice",
+      "Submit": "Choose",
+      "About": "About {name}",
+      "Option": "Option {number}",
+      "Exactly": {
+        "one": "Choose one",
+        "other": "Choose {count}"
+      },
+      "UpTo": "Choose up to {most}, or none",
+      "Between": "Choose {least} to {most}",
+      "Number": "Choose a number from {least} to {most}",
+      "DoesNotFit": "That is not one of the choices. Look at how many are asked for.",
+      "Changed": "Things have changed meanwhile. Choose again."
     },
     "Delete": {
       "Title": {
@@ -803,6 +856,15 @@
         "disarmBoost": {
           "label": "Disarm a boost",
           "summary": "the {who}'s armed boost is lost"
+        },
+        "choose": {
+          "label": "Choose from a list",
+          "summary": "the user chooses{text} (at least {least}, at most {most}): {branches}",
+          "text": " \"{text}\""
+        },
+        "chooseNumber": {
+          "label": "Choose a number",
+          "summary": "the user chooses a number{text} from {least} to {most}"
         }
       },
       "Value": {
@@ -857,6 +919,10 @@
         "eventWounds": {
           "label": "Wounds just taken",
           "summary": "wounds just taken"
+        },
+        "chosen": {
+          "label": "Number the user chose",
+          "summary": "the number chosen"
         }
       },
       "Test": {
@@ -929,7 +995,10 @@
         "face": "Face",
         "readout": "Looks at least",
         "length": "How many",
-        "lasts": "Ends by itself after"
+        "lasts": "Ends by itself after",
+        "name": "Name",
+        "least": "At least",
+        "most": "At most"
       },
       "Who": {
         "self": "user",
@@ -1005,7 +1074,10 @@
         "tooDeep": "Too many blocks inside one another.",
         "tooLarge": "The script is too large.",
         "wrongUnit": "This can only be used inside \"For each unit\".",
-        "wrongTrigger": "What sets this card off has no such thing."
+        "wrongTrigger": "What sets this card off has no such thing.",
+        "choiceAfterDice": "A choice cannot come after dice that the same part of the script rolls. Ask first, then roll.",
+        "noName": "Give this option a name: the question shows it.",
+        "nobodyChooses": "A card that goes off by itself cannot ask anything."
       },
       "Result": {
         "requirementNotMet": "The requirements of this action are not met.",
@@ -1013,7 +1085,8 @@
         "tooManyRepeats": "This action's script repeats too many times, so it was not applied.",
         "tooManySteps": "This action's script takes too many steps, so it was not applied.",
         "tooManyDice": "This action's script rolls too many dice, so it was not applied.",
-        "noCause": "Nobody has set this card off."
+        "noCause": "Nobody has set this card off.",
+        "tooManyChoices": "This action's script asks too many times, so it was not applied."
       },
       "Phrase": {
         "nothing": "do nothing",
@@ -1021,7 +1094,8 @@
         "group": "({blocks})",
         "branch": "if {test}: {blocks}",
         "nextBranch": "otherwise, if {test}: {blocks}",
-        "withCondition": " (only those with {condition})"
+        "withCondition": " (only those with {condition})",
+        "option": "[{name}] {blocks}"
       },
       "Group": {
         "enemies": "enemies",
@@ -1091,6 +1165,9 @@
       "AddTo": "Add a block to: {place}",
       "AddCase": "Another case",
       "DropCase": "Delete this case",
+      "Option": "Option {number}",
+      "AddOption": "Another option",
+      "DropOption": "Delete this option",
       "AddTest": "Add a test",
       "TestOf": "Test {number} of {count}",
       "Without": "Take out: {name}",
@@ -1174,7 +1251,9 @@
           "rollDice": "Rolls dice apart, which do not count for the card's roll. Then use their total in a test or an amount.",
           "changeCondition": "Gives or takes a condition, such as Marked or Burning. One that is given can end by itself after some rounds or turns.",
           "disarmBoost": "The boost the unit had ready for its next action is lost.",
-          "note": "Shows a text of yours on the chat card, for what the table settles by talking."
+          "note": "Shows a text of yours on the chat card, for what the table settles by talking.",
+          "choose": "Asks whoever uses the card which of the options counts, at the moment of use. Give each option a name: it is what the question shows and, afterwards, the card in the chat. “At least” and “at most” say how many may be chosen. It must come before “Roll dice”. A card that goes off by itself cannot ask anything.",
+          "chooseNumber": "Asks whoever uses the card for a number, for example how much focus to spend. In the blocks after it, use it as an amount: “Number the user chose”. It must come before “Roll dice”. A card that goes off by itself cannot ask anything."
         },
         "value": {
           "number": "A fixed number.",
@@ -1189,7 +1268,8 @@
           "math": "A sum with two numbers: add, subtract or multiply.",
           "divide": "One number divided by another, rounded down: 7 by 2 is 3.",
           "pick": "The smaller or the larger of two numbers. Good for a limit: the smaller of wounds and 3 is never more than 3.",
-          "eventWounds": "How many wounds the unit has just taken, in what set this card off."
+          "eventWounds": "How many wounds the unit has just taken, in what set this card off.",
+          "chosen": "The last number chosen in the block “Choose a number”, in this same part of the card."
         },
         "test": {
           "compare": "Compares two numbers: equal, more, at least and so on.",
@@ -1220,13 +1300,21 @@
         "lastBreath": "Last Breath",
         "chance": "Let luck decide",
         "spikes": "Spikes: whoever strikes gains threat",
-        "shortCondition": "A condition for a short time"
+        "shortCondition": "A condition for a short time",
+        "eitherOr": "Choose between two effects",
+        "spendFocus": "Trade focus for strike dice"
       },
       "Refuse": {
         "payFocus": "You need a focus die to use this card.",
         "singleTarget": "This card needs a single target.",
         "needsCondition": "The target must be Marked.",
         "lastBreath": "This card can only be used at the last breath."
+      },
+      "Ask": {
+        "eitherOr": "What does the card do?",
+        "attack": "Attack",
+        "defend": "Relieve",
+        "spendFocus": "How much focus do you want to spend?"
       }
     },
     "Component": {

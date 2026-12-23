@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { ACTION_TYPES } from "../../src/config/constants.mjs";
 import {
   LIMITS,
-  PHRASES,
   READOUTS,
   ROLL_CHANGES,
   ROLL_NUMBERS,
@@ -15,6 +14,7 @@ import {
 } from "../../src/scripting/registry.mjs";
 import { BLOCKS, TESTS, VALUES, createNode, emptyScript, isOffered } from "../../src/scripting/registry.mjs";
 import { runScript } from "../../src/scripting/interpret.mjs";
+import { PHRASES } from "../../src/scripting/summarize.mjs";
 import { threatReadout } from "../../src/rules/readouts.mjs";
 import { CAUSED_TRIGGERS, TRIGGERS } from "../../src/rules/triggers.mjs";
 import { maneuverPool, resolveManeuver } from "../../src/rules/maneuver.mjs";
@@ -49,12 +49,12 @@ describe("registry", () => {
   it("keeps the ids of version 1", () => {
     expect(Object.keys(SLOTS)).toEqual(["requirements", "before", "after"]);
     expect(Object.keys(BLOCKS)).toEqual([
-      ...["if", "forEachTarget", "forEachUnit", "repeat", "stop"],
+      ...["if", "forEachTarget", "forEachUnit", "repeat", "stop", "choose", "chooseNumber"],
       ...["require", "changePool", "addDice", "rollDice", "changeCondition", "disarmBoost", "note"],
     ]);
     expect(Object.keys(VALUES)).toEqual([
       ...["number", "stat", "targetCount", "unitCount", "round", "conditionStrength"],
-      ...["roll", "rollFaces", "dice", "eventWounds", "math", "divide", "pick"],
+      ...["roll", "rollFaces", "dice", "eventWounds", "chosen", "math", "divide", "pick"],
     ]);
     expect(Object.keys(TESTS)).toEqual([
       ...["compare", "hasCondition", "isType", "isOnSide", "threatReads", "roll", "all", "any", "not"],
@@ -82,14 +82,19 @@ describe("registry", () => {
     });
     expect(LIMITS).toEqual({
       ...{ depth: 12, size: 200, number: 999, text: 500 },
-      ...{ repeats: 100, steps: 1000, dice: 99, rolls: 50, result: 999_999 },
+      ...{ repeats: 100, steps: 1000, dice: 99, rolls: 50, choices: 20, result: 999_999 },
     });
   });
 
   it.each(offered(BLOCKS))("makes a new $id block that is valid and runs: $slot, $actionType", ({ entry, place }) => {
-    const node = script({ [place.slot]: [createNode(entry, place)] });
+    const block = createNode(entry, place);
+    // What only the GM can write.
+    for (const branch of block.branches ?? []) if ("name" in branch) branch.name = "One";
+    const node = script({ [place.slot]: [block] });
     expect(validateScript(node, place)).toEqual([]);
-    expect(runScript(node, place.slot, context({ ...place, faces: [[1]] })).status).toMatch(/^(done|refused)$/);
+    expect(runScript(node, place.slot, context({ ...place, faces: [[1]] })).status).toMatch(
+      entry.asks ? /^(done|needsChoice)$/ : /^(done|refused)$/,
+    );
   });
 
   it.each(offered(VALUES))("makes a new $id value that is valid and runs: $slot, $actionType", ({ entry, place }) => {
@@ -102,6 +107,13 @@ describe("registry", () => {
     const node = script({ [place.slot]: [when(createNode(entry, place), [])] });
     expect(validateScript(node, place)).toEqual([]);
     expect(runScript(node, place.slot, context(place)).status).toBe("done");
+  });
+
+  it("leaves the name of an option to the GM", () => {
+    const { problems } = runScript(script({ after: [createNode(BLOCKS.choose)] }), "after", context());
+    expect(problems).toEqual([
+      { path: ["after", 0, "branches", 0, "name"], reason: "ANIMAPRIME.Script.Problem.noName" },
+    ]);
   });
 
   it("keeps the choices of what a wound leaves, everything last (Q37)", () => {

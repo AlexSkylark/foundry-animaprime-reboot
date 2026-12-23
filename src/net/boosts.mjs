@@ -64,10 +64,11 @@ function refund({ unit, charge }) {
  *   card of an action that waits.
  * @param {(dice: number, sides: number) => number[]} action.roll
  * @param {(unit: Unit) => import("./action-checks.mjs").Being} action.describe
+ * @param {unknown} [action.answers]  To what the scripts ask.
  * @returns {{ scripts: import("./scripted-action.mjs").Scripts|null, fighters: Unit[], boost: object|null }}  `boost` as a
  *   card keeps it.
  */
-export function partsOf({ scriptsOf, item, unit, boost, roll, describe }) {
+export function partsOf({ scriptsOf, item, unit, boost, roll, describe, answers }) {
   const boostItem = boost && unit.actor.items.find(({ uuid }) => uuid === boost.item);
   const partOf = ({ name, type: actionType, _source, system: { raisesFallen } }) => ({
     ...{ name, actionType, script: _source.system.script, raisesFallen },
@@ -87,7 +88,7 @@ export function partsOf({ scriptsOf, item, unit, boost, roll, describe }) {
   const fighters = distinctUnits(combatants.map(unitOfCombatant)).filter(({ role }) => role !== "goal");
   const [round] = fights.map(({ system: { round: now } }) => now);
   const turn = fights.map((fight) => fight.turnOf()).find(Boolean);
-  const scripts = scriptsOf({ parts, gone, roll, fighters: fighters.map(describe), round, turn });
+  const scripts = scriptsOf({ parts, gone, roll, fighters: fighters.map(describe), round, turn, answers });
   return { scripts, fighters, boost: onCard };
 }
 

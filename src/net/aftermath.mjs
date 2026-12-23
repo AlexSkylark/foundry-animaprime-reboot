@@ -35,6 +35,7 @@ import { woundsBetween } from "../rules/chain.mjs";
 import { isUsedUp } from "../rules/use-limits.mjs";
 import { describeBeing, describeCard } from "./beings.mjs";
 import { fireCards, stateOf } from "./fired-cards.mjs";
+import { isTrusted } from "./gm-only.mjs";
 import { openLedger } from "./ledger.mjs";
 import { rollDice, speakerOf } from "./use-action.mjs";
 
@@ -167,7 +168,7 @@ function redo(ledger, changes) {
 function passivesOf(unit, now) {
   const own = now.filter(({ fight }) => fight.system.members.includes(unit.id));
   if (own.some(({ joined }) => joined.includes(unit.id))) return [];
-  const cards = unit.actor.items.filter(({ system }) => system.fires).sort((a, b) => a.sort - b.sort);
+  const cards = unit.actor.items.filter((item) => item.system.fires && isTrusted(item)).sort((a, b) => a.sort - b.sort);
   return cards.map((item) => {
     const { fires, useLimit } = item.system;
     const useIn = ({ round, turn }) => ({ item: item.uuid, round, turn });

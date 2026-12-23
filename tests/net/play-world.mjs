@@ -20,7 +20,9 @@ const Base = class {};
 const fields = new Proxy({}, { get: () => Base });
 const readPath = (object, path) => path.split(".").reduce((value, key) => value?.[key], object);
 const json = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
-const en = JSON.parse(fs.readFileSync(new URL("../../lang/en.json", import.meta.url), "utf8"));
+const readFile = (path) => JSON.parse(fs.readFileSync(new URL(`../../${path}`, import.meta.url), "utf8"));
+const en = readFile("lang/en.json");
+const { documentTypes } = readFile("system.json");
 const say = (key, data = {}) => {
   const words = readPath(en, key);
   if (!words) throw new Error(`No text ${key}`);
@@ -76,9 +78,16 @@ function applyTo(document, update) {
 }
 
 const POOLS = { strikeDice: 5, chargeDice: 6, threatDice: 0, edgeDice: 0, guardDice: 0, reroll: 0 };
+/** Of an actor that copies were made from, `originals` are their cards as they were on it. */
+function cardsOf() {
+  const cards = [];
+  const originals = new Map();
+  const get = (id) => cards.find((card) => card.id === id) ?? originals.get(id);
+  return Object.assign(cards, { originals, get });
+}
 export function addActor(id, type, { uuid = `Actor.${id}`, owners = [], system, ...more } = {}) {
   const actor = asDocument("Actor", uuid, {
-    ...{ name: id, type, owners, isToken: false, items: [], effects: [] },
+    ...{ name: id, type, owners, isToken: false, items: cardsOf(), effects: [] },
     prototypeToken: { disposition: type === "character" ? 1 : -1, actorLink: true },
     system: {
       ...{ ...POOLS, health: { value: 0, max: 3 }, counter: { value: 0 }, defense: 1, powerScale: 0 },
@@ -101,7 +110,9 @@ export function addActor(id, type, { uuid = `Actor.${id}`, owners = [], system, 
   return actor;
 }
 
-export const scene = { id: "s", active: true, tokens: [], testUserPermission: () => true };
+/** Players see it, but it is not theirs. */
+const seen = (user, level) => user.isGM || level !== "OWNER";
+export const scene = { id: "s", name: "Scene", active: true, tokens: [], flags: {}, testUserPermission: seen };
 export function addToken(id, actor) {
   const token = asDocument("Token", `Scene.s.Token.${id}`, {
     ...{ name: `${actor.name} ${id}`, hidden: false, disposition: actor.prototypeToken.disposition },
@@ -139,6 +150,8 @@ export function addItem(actor, name, type, { slots, actionTypes = [], ...system 
     },
   });
   actor.items.push(item);
+  if (actor.isToken)
+    actor.token.baseActor.items.originals.set(item.id, { type, _source: { system: json(item.system) } });
   return item;
 }
 
@@ -232,14 +245,14 @@ export async function loadGM() {
   const { actionQueries } = await import("../../src/net/use-action.mjs");
   const { fightQueries } = await import("../../src/net/fight.mjs");
   const { checkQueries } = await import("../../src/net/checks.mjs");
-  const gate = await import("../../src/net/turn-gate.mjs");
+  const { mayActNow } = await import("../../src/net/turn-gate.mjs");
   vi.stubGlobal("CONFIG", {
     ...{ queries: {}, sounds: {}, specialStatusEffects: { DEFEATED: "dead" } },
     statusEffects: Object.fromEntries(
       CONDITIONS.map(({ id }) => [id, { name: `ANIMAPRIME.Condition.${id}`, img: "" }]),
     ),
   });
-  channel.registerQueries({ ...actionQueries(gate), ...fightQueries, ...checkQueries });
+  channel.registerQueries({ ...actionQueries({ mayActNow }), ...fightQueries, ...checkQueries });
   await channel.startAnswering();
 }
 
@@ -271,6 +284,7 @@ export async function setUp() {
   const query = (user) => async (name, data) =>
     json((await globalThis.CONFIG.queries[name](json(data), { user: user() })) ?? null);
   vi.stubGlobal("game", {
+    system: { documentTypes },
     user: { ...GM, isActiveGM: true, hasPermission: () => true, query: query(() => GM) },
     users: Object.assign([GM, PLAYER, OTHER], { activeGM: { query: query(() => asker) } }),
     i18n: { localize: say, format: say },

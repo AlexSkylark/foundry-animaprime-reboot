@@ -76,6 +76,12 @@ export class Question extends DrawsChanges(HandlebarsApplicationMixin(Applicatio
   }
 
   /** @inheritDoc */
+  async _preparePartContext(id, context, options) {
+    // Beginning of the ids by which groups find their names.
+    return { ...(await super._preparePartContext(id, context, options)), rootId: this.id };
+  }
+
+  /** @inheritDoc */
   async _onFirstRender(context, options) {
     await super._onFirstRender(context, options);
     const { element } = this;
@@ -84,7 +90,11 @@ export class Question extends DrawsChanges(HandlebarsApplicationMixin(Applicatio
     element.setAttribute("role", "dialog");
     element.setAttribute("aria-label", this.title);
     // Foundry closes every window at once with Escape, and none while a button or a field of a form has the focus.
+    // What is wrong is said in the window, in the language of the user, and not by the browser.
+    element.noValidate = true;
     element.addEventListener("keydown", (event) => {
+      // Enter that is still held down from the window before.
+      if (event.key === "Enter" && event.repeat) event.preventDefault();
       if (event.key !== "Escape") return;
       event.preventDefault();
       event.stopPropagation();

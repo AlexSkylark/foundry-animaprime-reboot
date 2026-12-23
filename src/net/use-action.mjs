@@ -1,6 +1,7 @@
 /**
- * The queries that use a card, roll again and commit (rules-spec §4 and §9). The last two are in waiting-cards.mjs. A handler fetches, asks src/net/action-logic.mjs
- * what happens, and writes it in one go; nothing is decided here. Checks without a card: checks.mjs.
+ * The queries that use a card, roll again and commit (rules-spec §4 and §9). The last two are in waiting-cards.mjs. A handler
+ * fetches, asks src/net/action-logic.mjs what happens, and writes it in one go; nothing is decided here. Checks without a
+ * card: checks.mjs.
  *
  * All are safe to repeat, also when this client has forgotten the request: a new card has the id of the request, and
  * a waiting card says itself how far it has come.
@@ -12,6 +13,8 @@
  * @property {string|null} message  Uuid of the card. null when it was only asked whether it can be used.
  * @property {"choosing"|"pending"|"committed"|"cancelled"|null} state
  * @property {import("./action-checks.mjs").Notice[]} notices  What the asker should be told.
+ * @property {import("./scripted-action.mjs").Ask} [ask]  Nothing was done yet: a script wants the user to choose. Ask again
+ *   with the answers so far and this one, see README.md.
  */
 import { SYSTEM_ID } from "../config/constants.mjs";
 import { MOST_TARGETS } from "../data/roll-record.mjs";
@@ -19,6 +22,7 @@ import { distinctUnits, findActingUnit, findUnit, hasFiringCards, nameOf } from 
 import { checkUse, mustOpen, prepareAction } from "./action-logic.mjs";
 import { describeBeing, describeCard } from "./beings.mjs";
 import { applyChanges, findDocument, requireOwner } from "./documents.mjs";
+import { requireTrustedCards } from "./gm-only.mjs";
 import { withDeadline } from "./logic.mjs";
 import { QueryRefusal } from "./queries.mjs";
 import { armedBoostFor } from "./turn-gate.mjs";
@@ -31,18 +35,20 @@ const LOAD_TIMEOUT_MS = 5_000;
  * @typedef {object} Gates  What later packages know. Each is asked on the GM's client, before anything is spent.
  * @property {(unit: import("../documents/units.mjs").Unit, item: Item) => import("./action-checks.mjs").Notice|null} mayActNow
  *   Why the unit may not use this card now, or null: see turn-gate.mjs.
- * @property {(unit: import("../documents/units.mjs").Unit, item: Item, card: string) => { document: Document, update: object }[]} recordUse
- *   What to write with the action so that this use counts. `card` is the id of its card in the chat.
+ * @property {(unit: import("../documents/units.mjs").Unit, item: Item, card: string) => { document: Document, update: object }[]} [recordUse]
+ *   What to write with the action so that this use counts, instead of what turn-log.mjs answers. `card` is the id of its
+ *   card in the chat.
  */
 
 /** @param {Partial<Gates>} [gates]  @returns {Record<string, Function>} handlers for `registerQueries` */
-export function actionQueries({ mayActNow = () => null, recordUse = () => [] } = {}) {
+export function actionQueries({ mayActNow = () => null, recordUse = (...use) => turnLog.recordUse(...use) } = {}) {
   return {
     /**
      * @param {{ unit: string, item: string, style?: string, targets?: { unit: string }[], mode?: string }} data  Each
      *   target with what was chosen for it, see `readChoice` in action-checks.mjs. For `mode` see `audienceOf`. With
      *   `open: true` nothing is chosen yet: it is checked whether the card can be used, and opened if its script wants to.
-     *   With `message`, an opened card, the choices are for that one, in the order of those it is aimed at.
+     *   With `message`, an opened card, the choices are for that one, in the order of those it is aimed at. `answers` to
+     *   what scripts ask, [] at first; without it a card that asks is refused.
      * @returns {Promise<ActionAnswer>}
      */
     async useAction(data, context) {
@@ -61,9 +67,10 @@ export function actionQueries({ mayActNow = () => null, recordUse = () => [] } =
       refuseIf(mayActNow(unit, item));
 
       const armed = armedBoostFor(unit, item);
+      requireTrustedCards(unit, item, armed);
       const card = { card: context.requestId, unit, item: item.uuid };
       const followed = turnLog.followCard({ ...card, isNew: true, roll: rollDice });
-      const { scripts, fighters, boost = null } = scriptsOf(item, unit, armed, followed);
+      const { scripts, fighters, boost = null } = scriptsOf(item, unit, armed, data.answers, followed);
       const action = {
         card: describeCard(item),
         owner: describeBeing(unit),
@@ -80,10 +87,13 @@ export function actionQueries({ mayActNow = () => null, recordUse = () => [] } =
       if (data.open === true) {
         refuseIf(checkUse(action));
         if (!mustOpen(action)) return { message: null, state: null, notices: [] };
-        return post(scripting.openCard(action), units, context, data.mode, extra, alongside, followed);
+        const opened = scripting.openCard(action);
+        if (opened.ask) return askBack(opened.ask, data);
+        return post(opened, units, context, data.mode, extra, alongside, followed);
       }
       const prepared = prepareAction({ ...action, choices: { style: data.style, targets: choices } });
       const rolled = roll(prepared, nameOf(unit), followed.dice);
+      if (rolled.ask) return askBack(rolled.ask, data);
       return post(rolled, units, context, data.mode, extra, alongside, followed);
     },
 
@@ -200,8 +210,8 @@ const needsScripting = ({ unit, item }) =>
   Boolean(item?.system.hasScripts || item?.type === "boost" || armedBoostFor(unit, item));
 
 /** What the scripts of an action need, see `gatherScripts` in boosts.mjs. Without scripting there are none. */
-export const scriptsOf = (item, unit, boost, { dice }) =>
-  scripting?.gatherScripts({ item, unit, boost, roll: dice("script"), describe: describeBeing }) ?? NO_SCRIPTS;
+export const scriptsOf = (item, unit, boost, answers, { dice }) =>
+  scripting?.gatherScripts({ item, unit, boost, answers, roll: dice("script"), describe: describeBeing }) ?? NO_SCRIPTS;
 export const NO_SCRIPTS = { scripts: null, fighters: [] };
 
 /* ---- Cards in the chat ---- */
@@ -233,6 +243,12 @@ export function roll(prepared, name, diceFor = () => rollDice) {
 
 /** @returns {ActionAnswer} */
 export const answerFor = (message, notices = []) => ({ message: message.uuid, state: message.system.state, notices });
+
+/** The answer when a script wants a choice. Nothing is written, and whoever cannot choose is refused. */
+export function askBack(ask, { answers }, message = null) {
+  if (answers === undefined) throw new QueryRefusal("ANIMAPRIME.Refusal.NeedsChoice", { name: ask.name });
+  return { message: message?.uuid ?? null, state: message?.system.state ?? null, notices: [], ask };
+}
 
 /** The answer to a request whose card is already there. */
 export function answerIfKnown({ user, requestId }) {

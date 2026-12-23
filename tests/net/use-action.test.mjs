@@ -239,7 +239,9 @@ async function reloadGM(gates) {
   const { actionQueries } = await import("../../src/net/use-action.mjs");
   const { checkQueries } = await import("../../src/net/checks.mjs");
   vi.stubGlobal("CONFIG", config());
-  channel.registerQueries({ ...actionQueries(gates), ...checkQueries });
+  // Nobody has a turn here, so there is none to write a use down for.
+  const all = { recordUse: () => [], ...gates };
+  channel.registerQueries({ ...actionQueries(all), ...checkQueries });
   await channel.startAnswering();
 }
 

@@ -7,6 +7,7 @@ vi.stubGlobal("foundry", {
   abstract: { TypeDataModel: class {} },
   data: { fields: new Proxy({}, { get: () => class {} }) },
 });
+vi.mock("../../src/apps/choice-dialog.mjs", () => ({ chooseFor: vi.fn() }));
 vi.mock("../../src/net/queries.mjs", () => ({
   askGM: vi.fn(),
   QueryError: class extends Error {
@@ -102,7 +103,14 @@ describe("useItem", () => {
     expect(chooseOptions).toHaveBeenCalledOnce();
     expect(JSON.stringify(chooseOptions.mock.calls)).not.toContain("99");
     const targets = [{ unit: foe.uuid, strikeDice: 1 }];
-    const data = { unit: hero.uuid, item: strike.uuid, style: undefined, targets, mode: "core.messageMode" };
+    const data = {
+      unit: hero.uuid,
+      item: strike.uuid,
+      style: undefined,
+      targets,
+      mode: "core.messageMode",
+      answers: [],
+    };
     expect(askGM).toHaveBeenCalledExactlyOnceWith("useAction", data, { id: "id1" });
     expect(setTargets).toHaveBeenCalledExactlyOnceWith([]);
   });
@@ -252,7 +260,11 @@ describe("a card with a script", () => {
     askGM.mockResolvedValueOnce(OPENED);
     expect(await play.useItem(strike)).toBe("rolled");
     const data = { open: true, unit: hero.uuid, item: strike.uuid, targets: [{ unit: foe.uuid }] };
-    expect(askGM).toHaveBeenCalledExactlyOnceWith("useAction", { ...data, mode: "core.messageMode" }, { id: "id1" });
+    expect(askGM).toHaveBeenCalledExactlyOnceWith(
+      "useAction",
+      { ...data, mode: "core.messageMode", answers: [] },
+      { id: "id1" },
+    );
     expect(rollOpened).toHaveBeenCalledExactlyOnceWith({
       ...{ uuid: OPENED.message, item: strike, choices: undefined },
       unit: expect.objectContaining({ id: hero.uuid }),
@@ -283,6 +295,18 @@ describe("a card with a script", () => {
     expect(await play.useItem(strike)).toBeNull();
     expect(told).toEqual(["Needs a friend"]);
     expect([chooseOptions, rollOpened, setTargets].map(({ mock }) => mock.calls.length)).toEqual([0, 0, 0]);
+  });
+
+  it("goes on by itself with a roll that waits only for what its script asks", async () => {
+    const card = { uuid: "ChatMessage.w", type: "strike", visible: true, system: { state: "pending", rerolls: 0 } };
+    Object.assign(card.system, { unit: hero.uuid });
+    const { fromUuidSync } = globalThis.foundry.utils;
+    globalThis.foundry.utils.fromUuidSync = (uuid) => (uuid === card.uuid ? card : fromUuidSync(uuid));
+    const waits = { message: card.uuid, state: "pending", notices: [] };
+    askGM.mockResolvedValueOnce(NOT_OPENED).mockResolvedValueOnce(waits);
+    expect(await play.useItem(strike)).toBe(ANSWER);
+    expect(askGM.mock.calls.map(([name]) => name)).toEqual(["useAction", "useAction", "commitCard"]);
+    expect(askGM.mock.lastCall[1]).toEqual({ message: card.uuid, rerolls: 0, answers: [] });
   });
 
   it("passes the choices of a macro on, and leaves the user's targets alone", async () => {

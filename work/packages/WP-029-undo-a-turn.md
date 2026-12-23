@@ -79,23 +79,23 @@ Cancelling a turn leaves no trace of the cards used in it, and nobody gets bette
 
 ### How it was verified
 
-- `npm run check` in the copy: passes. 3502 tests in 84 files. New: `tests/net/turn-log.test.mjs`, `tests/net/turn-actions.test.mjs`, `tests/rules/known-dice.test.mjs`, `tests/rules/turn-actions.test.mjs`.
+- `npm run check` in the copy: passes. 3714 tests in 90 files. New: `tests/net/turn-log.test.mjs`, `tests/net/turn-actions.test.mjs`, `tests/rules/known-dice.test.mjs`, `tests/rules/turn-actions.test.mjs`.
 - 60 random turns of up to six cards of all types, with random scripts, cards that fire, limits, conditions for a time and units that fall. After cancelling, all pools, conditions, boosts and uses are as before. The same cards again give the same dice and the same results.
 - 91 small changes made to the new code one at a time, against an unchanged control that passes: 81 were caught at once. Six more are caught since by tests added for them; one line did nothing and is gone. The other three change nothing that can be seen: a second write of equal lists, a turn taken up again whose log is empty anyway, and a card that was refused before.
 - `wp029.run()` and the rest of the script below ran on the client classes of the installed 14.371 in Node, with an imitated server. The output below is from that run. It does not settle the server, permissions, several clients or the screen.
 
-Merged with main at 3e45826 (WP-035b, 037, 038, 042):
+Merged with main at bfa0957 (WP-022b, 027 step 3, 035b, 037, 038, 042):
 
 | Production build, bytes | Main   | With this | Limit  |
 | ----------------------- | ------ | --------- | ------ |
-| Every client            | 50,525 | 50,757    | 60,000 |
-| `gm.mjs`                | 22,508 | 23,562    | 25,000 |
-| What looks after fights | 13,684 | 19,874    | none   |
-| Cards that wait         | 4,773  | 10,261    | none   |
-| Scripting               | 28,185 | 28,214    | 30,000 |
-| The windows of a player | 78,759 | 79,482    | 80,000 |
+| Every client            | 50,856 | 51,088    | 60,000 |
+| `gm.mjs`                | 24,012 | 24,730    | 25,000 |
+| What looks after fights | 13,704 | 20,426    | none   |
+| Cards that wait         | 6,023  | 12,043    | none   |
+| Scripting               | 30,540 | 30,598    | 35,000 |
+| The windows of a player | 81,663 | 82,206    | 85,000 |
 
-The windows of a player have 518 bytes left. `recordUse` and `freeAction` in `turn-gate.mjs` count there, though only the GM's client needs them: a file of their own is the first thing to try when room is wanted, best once WP-027 has joined its part.
+`recordUse` and `freeAction` are in `turn-log.mjs` now, which only the GM's client loads, with the first card. `gm.mjs` has 270 bytes left.
 
 `turn-log.mjs` is about 5 kB of these and counted under both "fights" and "cards that wait". Stored for a turn: a strike with a condition and a fired card 1.3 kB, five cards 2.6 kB, a card that ends one condition and gives another on 4 units 3.3 kB, so about 10 kB on 12.
 
@@ -119,8 +119,8 @@ Built the plainest way.
 ### For the next packages
 
 - **WP-027, at the merge** (agreed with its lead).
-  - Dice come from `followed.dice(…)` and writes go through `post` or `update`; then whatever a card does is taken back. In step 3 `answers` is the fourth parameter of `scriptsOf`: what is the fourth here becomes the fifth.
-  - `turn` in `actions` must be the same key as in `uses`: `turnKey(…)` instead of `acting.id`, in `useIn`, and in `usesWithout` of `boosts.mjs`.
+  - Dice come from `followed.dice(…)` and writes go through `post` or `update`; then whatever a card does is taken back. Joined with step 3: `scriptsOf(item, unit, boost, answers, followed)`. A card used again asks again, for the answers are not remembered, only the dice; a question writes and notes nothing.
+  - `turn` in `actions` must be the same key as in `uses`: `turnKey(…)` instead of `acting.id`, in `useIn` of `turn-gate.mjs`, and in `usesWithout` of `boosts.mjs`.
   - `actionsAllowed(turn)` replaces `ACTIONS_ALLOWED` in `turn-gate.mjs`: the place for "one more action in this turn".
   - `system.turn` is not seen by the log, for the turn order goes back by its own rules. What a card adds to its `extra`, `lost` and `more` must be taken back too, and merged into the turn that `cancelTurn` writes.
   - `freeAction(card)` stays with the ending that returns the charge (Q58), not with those of Q57.
@@ -133,7 +133,7 @@ Built the plainest way.
 
 ### Steps for Foundry
 
-Smoke checklist N15 to N21, and N10 and N13, whose results have changed. Paste the script on each page, then as GM `await wp029.setup("<id of a player>")`.
+Smoke checklist N19 to N25, and N10 and N13, whose results have changed. Paste the script on each page, then as GM `await wp029.setup("<id of a player>")`.
 
 | Step | Where | Expect |
 | --- | --- | --- |

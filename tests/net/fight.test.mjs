@@ -66,7 +66,8 @@ vi.stubGlobal("foundry", {
   },
 });
 const { fightQueries, needsSettling } = await import("../../src/net/fight.mjs");
-const { mayActNow, recordUse } = await import("../../src/net/turn-gate.mjs");
+const { mayActNow } = await import("../../src/net/turn-gate.mjs");
+const { recordUse } = await import("../../src/net/turn-log.mjs");
 const { AnimaPrimeCombat } = await import("../../src/documents/combat.mjs");
 const { AnimaPrimeCombatant } = await import("../../src/documents/combatant.mjs");
 const { unitOfCombatant } = await import("../../src/documents/units.mjs");

@@ -77,6 +77,10 @@ The mockup shows the fields of the chosen block a second time at the right. Here
 
 `main` at `986d73f` was merged in, with cards that fire by themselves and conditions that end by themselves (WP-027). Asked for: the field `fires` in this tab, the new values and durations with their sentences, the shipped cards as examples.
 
+## Fourth step, 2026-12-22
+
+On `main` at `9d64044` with step 3 of WP-027, where a card can ask for a choice when it is used. Asked for: the blocks `choose` and `chooseNumber` and the value `chosen` in the editor, in plain words, with the marks for a choice that comes after dice and for cards that fire; and three defects seen in Foundry: ticks that look ticked when they are not, buttons on two lines in the window of a trait, the broken tick on the goal's sheet. Setting the category of an adversity waits for WP-035b.
+
 ## Result
 
 Built and checked without a browser: **ready to look**. Nothing here has been seen on a screen yet. The boxes left open above need Foundry.
@@ -89,8 +93,9 @@ Built and checked without a browser: **ready to look**. Nothing here has been se
 - **Who may only read** (a locked compendium) can use tabs, search, examples, handles and the list of keys. Blocks can be copied from there into another card.
 - **What sets a card off** (`fires`): a list above the editor, for powers, reactions and extras. It is a field like all others, with the same Save and the same word about somebody else's change. The editor follows it at once: "causador" and "Ferimentos recém-sofridos" are offered only where the event has them, "alvo" not at the start of a turn or the end of a round. What does not fit any more stays, marked with the reason.
 - **Durations** needed no code: "+ Termina sozinha depois de" stands in the block that gives a condition.
-- **Examples:** 17 patterns, two of them new ("Espinhos", which needs an event, and a condition for a short time), and every shipped card that has a script, read from the compendia. Only those that can run on the card are shown.
-- **No line for new blocks.** A block, value or test added to the registry needs only texts: its label and summary, and one sentence under `ANIMAPRIME.ScriptEditor.About` in both languages. A test fails when that is missing.
+- **Choices.** "Escolher de uma lista" reads as its question, then "Opção 1:" with a field for the name and the blocks it runs, and "+ Outra opção". The place of the next block is told with the name of the option: "Escolher de uma lista › Fúria". "Número que o usuário escolheu" stands among the amounts, not in the requirements. A choice after dice is marked at itself with the reason, "Ir ao próximo problema" goes there, and moving it up mends it. On a card that fires neither block is offered; one that is there already is marked.
+- **Examples:** 19 patterns, two of them with a choice (one of two effects; focus for strike dice), and every shipped card that has a script, read from the compendia. Only those that can run on the card are shown.
+- **No line for new blocks.** A block, value or test added to the registry needs only texts (the options of a choice were the one exception, as their branches have no test): its label and summary, and one sentence under `ANIMAPRIME.ScriptEditor.About` in both languages. A test fails when that is missing.
 - `ScriptWindow`, `openScriptEditor`, `storeScript`, their templates and texts are gone. What went with them: a Save that leaves the window open. Save of a card always closes.
 
 ### Speed
@@ -127,7 +132,7 @@ The script is the shipped one, with the default `what: "dice"` written out. The 
 | `npm run check` | Passes |
 | Whole registry, saved scripts, limits, undo, what is drawn again, no other file of `src` names the modules of the editor | Unit tests |
 | One Save, conflict before and during Save, refused, problem, Cancel, locked, not loaded, opened again, player | Unit tests of the card's window with a stand-in for the editor that uses its real draft |
-| The tests themselves | Faults put in on purpose: 20 in the first step, 19 in the second, 9 in the third. Those that slipped through got tests, and all are caught now |
+| The tests themselves | Faults put in on purpose: 20 in the first step, 19 in the second, 9 in the third, 8 in the fourth. Those that slipped through got tests, and all are caught now |
 | Drawing, keyboard, focus, search, dragging, cutting and pasting, problems, examples, read only | jsdom with the real templates and Foundry's Handlebars, in Portuguese |
 | The tab: loading, changing tabs, drawing again, focus, conflict, Save, Enter, closing, locked, player, what sets the card off | jsdom with **Foundry's own window classes** of 14.371, the real templates and the shipped cards; its server, menus, file picker and drags are stand-ins |
 
@@ -137,20 +142,21 @@ The jsdom runs are not in the repository, as jsdom is no dependency of the proje
 
 |                    | Now                                | Limit         |
 | ------------------ | ---------------------------------- | ------------- |
-| Own code, minified | 23.0 kB                            | 25 kB         |
+| Own code, minified | 23.4 kB                            | 25 kB         |
 | Own styles         | 5.6 kB                             | 6 kB          |
-| Entry              | 54.8 kB, the same with and without | nothing added |
-| Back office        | 51.8 kB code, 13.6 kB styles       | 60 kB, 15 kB  |
+| Entry              | 49.7 kB, the same with and without | nothing added |
+| Back office        | 52.7 kB code, 13.7 kB styles       | 60 kB, 15 kB  |
 
 ### Not verified
 
 - Anything in a browser: the look, whether long Portuguese texts fit at 860 and 1120 px, contrast, real dragging and scrolling, popped out, a screen reader, speed.
 - Storing on a real server, and what the card then does.
-- A card that fires, in a real fight.
+- A card that fires, in a real fight. A card that asks, in use: the question to the player is made in WP-037.
+- The three mended defects of style: read from the rules of Foundry 14.371, not looked at.
 
 ### Steps for Foundry
 
-Section Q of `work/smoke-checklist.md`, Q1 to Q15; screenshots in Portuguese go to `.local/wp-042/`.
+Section Q of `work/smoke-checklist.md`, Q1 to Q18; screenshots in Portuguese go to `.local/wp-042/`.
 
 ### For the owner: our readings
 
@@ -161,9 +167,12 @@ Section Q of `work/smoke-checklist.md`, Q1 to Q15; screenshots in Portuguese go 
 - A card with a problem in its script may be saved, with a warning that it cannot be used until then.
 - An example is added behind what the card already does and replaces nothing.
 - What sets the card off stands in the tab "Automação", not with the fields of the card, as the blocks depend on it.
-- The names and texts of the 17 patterns are ours.
+- The names and texts of the 19 patterns are ours.
+- A choice after dice may be put there and is then marked, as with every other problem that can be put right. It is not refused at once.
+- An option without a name is allowed, as the rules of the script allow it. In words it reads "[]".
 
 ### Follow-ups for others
 
-- WP-027 (choices, turn order) and any later block: the `About` sentence in both languages.
+- `src/scripting`: a problem for an option without a name would let the editor mark it. Until then the question to the player needs a name of its own for it, such as "Opção 2".
+- WP-027 (turn order) and any later block: the `About` sentence in both languages.
 - WP-053: the tab says that an old script is stored; it could offer to convert it there.

@@ -18,7 +18,8 @@ import { isUsedUp } from "../rules/use-limits.mjs";
 const TURN = "ANIMAPRIME.Turn.";
 const BOOST = "ANIMAPRIME.Boost.";
 
-const useIn = ({ system }, acting, item) => ({ item: item.uuid, round: system.round, turn: acting.id });
+/** How a use of a card is written down. */
+export const useIn = ({ system }, acting, item) => ({ item: item.uuid, round: system.round, turn: acting.id });
 
 /** How many cards that take the turn may be used in one (Q65). */
 const ACTIONS_ALLOWED = 1;
@@ -102,36 +103,3 @@ export function mayActNow(unit, item) {
     fights.map((fight) => refusalIn(fight, unit, item, fights.length > 1)).find(Boolean) ?? boostRefusal(unit, item)
   );
 }
-
-/**
- * What to write, together with the action, so that it counts: for the use limit of the card, and as the action of the turn.
- * @param {import("../documents/units.mjs").Unit} unit
- * @param {Item} item  That `mayActNow` lets pass.
- * @param {string} card  Id of its card in the chat.
- * @returns {{ document: Combat, update: object }[]}  For `applyChanges`.
- */
-export const recordUse = (unit, item, card) =>
-  fightsOf(unit).flatMap((fight) => {
-    const { uses, actions } = fight.system;
-    const use = useIn(fight, fight.actingUnit, item);
-    // Apart, for the cards that it sets off may have uses to add.
-    return [
-      ...(item.system.useLimit.times === null ? [] : [{ document: fight, update: { "system.uses": [...uses, use] } }]),
-      ...(takesTurn(item.type)
-        ? [{ document: fight, update: { "system.actions": [...actions, { turn: use.turn, card }] } }]
-        : []),
-    ];
-  });
-
-/**
- * What to write when a card that took the action of a turn did nothing after all, so that the turn has it again.
- * @param {string} card  Id of the card in the chat.
- * @returns {{ document: Combat, update: object }[]}
- */
-export const freeAction = (card) =>
-  game.combats.contents
-    .filter(({ system }) => system.actions.some((one) => one.card === card))
-    .map((fight) => {
-      const left = fight.system.actions.filter((one) => one.card !== card);
-      return { document: fight, update: { "system.actions": left } };
-    });

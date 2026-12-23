@@ -723,6 +723,34 @@ describe("the dice of a cancelled turn", () => {
     expect(await run()).toEqual([expect.objectContaining({ faces: [1] })]);
   });
 
+  it("come again whatever is chosen the second time: the card asks anew, and nothing is noted until it is answered", async () => {
+    waits();
+    const blocks = [
+      t.choose({ Guard: [t.pool("self", "add", 1, "guard")], Edge: [t.pool("self", "add", 1, "edge")] }),
+      t.rollDice(2, 6),
+    ];
+    slash.system.script = t.script({ after: blocks });
+    const run = async (choice) => {
+      const { message } = await use(slash, { targets: [tokens.a1] });
+      const { log, dice } = fight.system;
+      const { length } = written;
+      const question = await ask("commitCard", { message, rerolls: 0, answers: [] });
+      expect(question.ask).toMatchObject({ options: ["Guard", "Edge"] });
+      expect([fight.system.log, fight.system.dice, written.length]).toEqual([log, dice, length]);
+      const answers = [{ path: question.ask.path, chosen: [choice] }];
+      expect(await ask("commitCard", { message, rerolls: 0, answers })).toMatchObject({ state: "committed" });
+      return [facesOf({ message }), cardOf({ message }).system.scriptDice];
+    };
+    roll(2, 3, 4, 5);
+    const first = await run(0);
+    expect(first).toEqual([[[2, 3]], [expect.objectContaining({ faces: [4, 5] })]]);
+    expect(hero.system).toMatchObject({ guardDice: 1, edgeDice: 0 });
+    await again();
+    roll(6, 6, 6, 6);
+    expect(await run(1)).toEqual(first);
+    expect(hero.system).toMatchObject({ guardDice: 0, edgeDice: 1 });
+  });
+
   it("of cards that fire at the commit of one that waited come again", async () => {
     waits();
     const slots = { after: [t.rollDice(2, 6), t.pool("self", "add", t.total, "guard")] };
@@ -842,7 +870,7 @@ describe("random turns", () => {
     // As it is at the table, and with more cards that take the turn, for more of them to be taken back.
     table.hasOneAction = random(2) > 0;
     const targets = [tokens.a1, tokens.a2, tokens.m1];
-    for (const { actor } of [...targets, tokens.h1]) {
+    for (const { id, actor } of [...targets, tokens.h1]) {
       Object.assign(actor.system, { threatDice: random(5), edgeDice: random(3), guardDice: random(3), chargeDice: 20 });
       // In every other turn somebody may fall, the acting unit too.
       actor.system.health.max = seed % 2 ? 30 : 3;
@@ -850,7 +878,12 @@ describe("random turns", () => {
       const useLimit = { times: one([null, 1, 2]), per: one(["turn", "round", "fight"]) };
       const { after } = slots();
       if (random(3))
-        addItem(actor, "Passive", "reaction", { ...passive, useLimit, slots: { after: [...after, t.rollDice(1, 6)] } });
+        // A name of its own, or the copies of one actor would have one card.
+        addItem(actor, `Passive ${id}`, "reaction", {
+          ...passive,
+          useLimit,
+          slots: { after: [...after, t.rollDice(1, 6)] },
+        });
       for (const id of IDS) if (!random(3)) addEffect(actor, id, random(3));
     }
     hero.system.strikeDice = 30;
