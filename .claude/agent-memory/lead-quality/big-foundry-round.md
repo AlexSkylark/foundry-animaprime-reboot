@@ -39,4 +39,11 @@ What found defects on 2026-12-22, and what faked results. Basics are in [[drivin
 - `window.resizeTo` does nothing on a popped-out window here; rules under `@media (width < 440px)` stay unverified.
 - To see one page of dialogs in a popped-out window, read `element.ownerDocument`; it cannot be photographed.
 
+**Third round (build 786ccb0)**
+
+- Press every control in every state it is drawn in, the locked sheet included: "+" for conditions was shown there and did nothing, although the list itself worked.
+- `await window.close()` on a card with unsaved text waits for the question and freezes the tab for 45 s: do not await it.
+- To see a file fail to load, rename it in `dist/`, reload, rename it back; compare `dist/` with checksums taken before.
+- `main` moves on while `dist/` stays: read line numbers with `git show <build>:<file>`, and look at what was merged since before reporting.
+
 **Pictures:** `computer zoom` with `save_to_disk`; a 1024 × 736 window at left 60, top 10 is region [34, 5, 618, 426] on a 2752 px wide page.
