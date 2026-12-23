@@ -76,7 +76,7 @@ What happens in the corner cases:
 | Somebody joined since | Stays, with its pools |
 | A card gave or took turns | Undone |
 | A strike of an earlier turn, committed or rolled again since | Waits again as it did, also when its unit was taken out of the fight or its token deleted |
-| A condition a card ended in a turn that was cancelled since | It is there already and stays, as it was at the chosen turn |
+| A condition a card ended in a turn that was cancelled since | It is there already and stays. What the undone turns did to it is taken back, what a GM changed in it since stays |
 | Skill checks, the luck roll, hand changes | Stay |
 | A unit in two fights | Its undone cards are undone in both. The turn order of the other fight stays |
 | A turn taken up again after its end | Going back undoes it whole; cancelling only what came after |
@@ -116,13 +116,17 @@ Stored: 9.5 kB for a round of 5 turns, 46 kB for one of 24. Asking for all 24 pl
 
 Three defects found by the reviewer, each reproduced, fixed and covered by tests that fail without the fix:
 
-1. **Going back past a cancelled turn could fail for good.** Around a card of an earlier turn accepted in it, a cancelled turn stays on record. A condition it had given back was then deleted and created with the same id in one batch, which the server refuses whole. Now it stays and is updated to what it was at the chosen turn, also when a GM has changed its strength since. If a GM has ended it since, it stays away. The imitated server of the tests refuses such a batch now; no other test fell, but one of the 80 random rounds did.
+1. **Going back past a cancelled turn could fail for good.** Around a card of an earlier turn accepted in it, a cancelled turn stays on record. A condition it had given back was then deleted and created with the same id in one batch, which the server refuses whole. Now it stays, and what the undone turns did to it is taken back. If a GM has ended it since, it stays away. The imitated server of the tests refuses such a batch now; no other test fell, but one of the 80 random rounds did.
 2. **A card of an earlier round whose unit was taken out** was not on record. It is now, in the fights the unit was ever in (`entered`), also when its token was deleted. Only when no fight has the unit or the card any more: a card of a unit that is still in another fight counts there.
 3. **A unit in two fights:** a condition no longer comes back without the card that gave it. Undoing the card in one fight also takes out of the other's record that the condition ended.
 
 Left as it is: an effect with several conditions at once, which no card gives, only somebody by hand. If a card of both fights ends one of them, a turn of one fight ends the rest, and the card is undone in the other fight, the effect comes back without the first.
 
 The reviewer's scenario on the server classes of 14.371: going back to turns 3, 2 and 1 works, the server has what the page shows. 1500 random rounds with the stricter server pass. In the reviewer's random rounds with two fights nothing differs until the other fight has been gone back in, and then only by the cards that this undid in both, as intended.
+
+**WP-029c** (2026-12-23). At first a strength that a GM had given such a condition since was lost, against Q70. Now it stays, as does a time, also when a later card has ended the condition once more. Nothing more is recorded for it: while its steps are undone, all values they gave a field are collected, and a field that has another value now was changed by hand. A card never changes the strength of a condition that is there, it gives a new one, so for the strength this is exact. A time that a GM sets to just what a turn had made of it before is taken for that turn's.
+
+40 more random rounds in the suite change strengths by hand; 3 of them fail without the fix. 1500 of these and 1500 of the others passed.
 
 ### Not verified
 
