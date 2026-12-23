@@ -7,6 +7,9 @@
  *
  * Nothing is stored while one types: a window has Save and Cancel. The fields are drawn once and filled by `#fill`; the
  * card, the cost and the rest are drawn again from what is typed.
+ *
+ * The script of a card is changed in the editor of script-editor.mjs, for a GM, loaded when its tab is first opened. It
+ * keeps its page, its way back and what to do when the script is changed elsewhere; the draft here gets each of its scripts.
  */
 import { ACTION_TYPES, templatePath } from "../config/constants.mjs";
 import { actionCard, loadComponents } from "./components.mjs";
@@ -19,6 +22,9 @@ const { DialogV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 const KEY = "ANIMAPRIME.Item.";
 const COSTING = "system.costing";
+const SCRIPT = "system.script";
+/** The script editor needs more room than a card. */
+const SCRIPT_SIZE = { width: 1120, height: 800 };
 const FACES = [1, 2, 3, 4, 5, 6].map((face) => `system.gain.r${face}`);
 /** Longer than this, what somebody else wrote meanwhile is not repeated below the field. */
 const SHORT = 80;
@@ -41,6 +47,7 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
       takeStored: ItemWindow.#takeStored,
       openCost: ItemWindow.#openCost,
       loadCost: ItemWindow.#loadCost,
+      loadScript: ItemWindow.#loadScript,
       useCost: ItemWindow.#useCost,
       correctLine: ItemWindow.#correctLine,
       addLine: ItemWindow.#addLine,
@@ -59,6 +66,10 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
   /** Of the cost: the lines being corrected, and numbers that make no sense, by the name of their control. */
   #open = new Set();
   #wrong = new Map();
+
+  /** The `ScriptEditor` of script-editor.mjs, once its tab was opened. */
+  #editor = null;
+  #hasNoEditor = false;
 
   #isSaving = false;
   #isAsking = false;
@@ -134,13 +145,14 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
     const missing = { isMissing: true, hasFailed: this.#hasNoCost };
     return {
       tabs: ["card", "script", "cost"].map((id) => ({ id, label: word(`Tab.${id}`) })),
-      script: { hasOld: old.some((key) => system[key]) },
+      script: { hasOld: old.some((key) => system[key]), hasFailed: this.#hasNoEditor },
       ...(this.#cost?.costView({ type, system }, owner, view, say) ?? { summary: missing, cost: missing }),
     };
   }
 
   /** The line at the foot. */
   #info(canEdit) {
+    if (this.#editor?.hasConflict) return word("Script.Conflict");
     if (canEdit) return this.#hasTyped ? word("NotSaved") : "";
     if (this.#hasTyped) return word("LockedMeanwhile");
     const { parent, isOwner } = this.document;
@@ -179,16 +191,31 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
     await super._onRender(context, options);
     const { isEditable } = this;
     this.element.classList.toggle("item-sheet--read", !isEditable);
+    if (this.#editor) {
+      await this.#editor.mount(this.element.querySelector(".item-sheet__editor"));
+      this.#editor.canEdit = isEditable;
+      await this.#editor.receive(this.#storedScript);
+    }
     if (!isEditable) return;
     this._toggleDisabled(false);
     this.#fill();
   }
 
-  /** Whoever may only read still changes the tab. @inheritDoc */
+  /** Whoever may only read still changes the tab. The script editor decides about its own controls. @inheritDoc */
   _toggleDisabled(disabled) {
+    const own = [...this.element.querySelectorAll(".item-sheet__editor :is(button, input, select, textarea)")];
+    const off = own.filter((control) => control.disabled);
     super._toggleDisabled(disabled);
-    const reading = '[data-action="tab"], [data-action="openCost"], [data-action="loadCost"]';
-    for (const button of this.element.querySelectorAll(reading)) button.disabled = false;
+    for (const control of own) control.disabled = off.includes(control);
+    const reading = ["tab", "openCost", "loadCost", "loadScript"].map((action) => `[data-action="${action}"]`);
+    for (const button of this.element.querySelectorAll(reading.join())) button.disabled = false;
+  }
+
+  /** @inheritDoc */
+  changeTab(tab, group, options) {
+    super.changeTab(tab, group, options);
+    // Foundry may put it off until the window is drawn, and calls this again then.
+    if (this.tabGroups.primary === "script" && !this.#editor) ItemWindow.#loadScript.call(this);
   }
 
   /** Soon, and once: not within the event of a control, as the browser moves the keyboard focus only after it. */
@@ -336,6 +363,48 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
   }
 
   /* -------------------------------------------- */
+  /*  The script                                  */
+  /* -------------------------------------------- */
+
+  get #storedScript() {
+    return read(this.document._source, SCRIPT);
+  }
+
+  static async #loadScript() {
+    const module = await openWindow("script-editor");
+    if (!this.rendered || this.#editor) return;
+    this.#hasNoEditor = !module;
+    if (module) {
+      this.#editor = new module.ScriptEditor({
+        script: this.#storedScript,
+        actionType: this.document.type,
+        canEdit: this.isEditable,
+        onChange: () => {
+          this.#takeScript();
+          this.#drawSoon();
+        },
+      });
+      const { width, height } = this.position;
+      this.setPosition({ width: Math.max(width, SCRIPT_SIZE.width), height: Math.max(height, SCRIPT_SIZE.height) });
+    }
+    await this.render();
+  }
+
+  #takeScript() {
+    if (this.#editor?.isChanged) this.#draft.type(SCRIPT, this.#editor.script);
+    else this.#draft.forget(SCRIPT);
+  }
+
+  /** What to store. Not the script while the GM has to choose between two of them. */
+  #changes() {
+    const changes = this.#draft.changes();
+    if (this.#editor?.hasConflict) delete changes[SCRIPT];
+    // All its parts are in it, so nothing of the old one stays.
+    else if (changes[SCRIPT]) changes[SCRIPT] = structuredClone(this.#editor.send());
+    return changes;
+  }
+
+  /* -------------------------------------------- */
   /*  Storing and closing                         */
   /* -------------------------------------------- */
 
@@ -359,13 +428,27 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
       return;
     }
     this.#isSaving = true;
+    const editor = this.#editor;
     try {
-      if (draft.isDirty) await this.document.update(draft.changes());
+      await editor?.receive(this.#storedScript);
+      const changes = this.#changes();
+      if (Object.keys(changes).length) await this.document.update(changes);
+      if (editor) {
+        await editor.receive(this.#storedScript);
+        this.#takeScript();
+      }
+      if (changes[SCRIPT] && !editor.isChanged && editor.problems.length)
+        ui.notifications.warn(word("Script.Faulty", { name: this.document.name }));
     } finally {
       this.#isSaving = false;
     }
+    if (editor?.hasConflict) {
+      this.changeTab("script", "primary");
+      await this.render();
+      this.element.querySelector('[data-action="takeTheirs"]')?.focus();
+    }
     // A module may refuse a change without a word.
-    if (draft.isDirty) ui.notifications.warn(`${KEY}Refused`, { localize: true });
+    else if (draft.isDirty) ui.notifications.warn(`${KEY}Refused`, { localize: true });
     else await this.close();
   }
 
@@ -417,6 +500,8 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
     const { parent } = this.document;
     if (parent) delete parent.apps[this.id];
     this.#forget();
+    this.#editor = null;
+    this.#hasNoEditor = false;
     this.#isDrawing = false;
     this.tabGroups.primary = "card";
   }

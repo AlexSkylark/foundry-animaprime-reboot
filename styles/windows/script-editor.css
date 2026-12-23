@@ -1,25 +1,6 @@
-/* The visual script editor (docs/visual-identity.md, G32) and the window around it: flat paper, a line that says what a block is. */
+/* The visual script editor (docs/visual-identity.md, G32): flat paper, a line that says what a block is. */
 @layer system.animaprime.apps {
   .animaprime {
-    .script-host {
-      flex: 1;
-      display: flex;
-      min-block-size: 0;
-    }
-
-    .script-footer {
-      flex: none;
-      display: flex;
-      align-items: center;
-      gap: var(--ap-space-2);
-      padding: var(--ap-space-2) var(--ap-space-4);
-      border-block-start: var(--ap-line-width) solid var(--ap-line-on-paper);
-
-      > .script-hint {
-        flex: 1;
-      }
-    }
-
     .script-editor {
       flex: 1;
       display: flex;
@@ -204,7 +185,6 @@
       background: var(--ap-surface-paper);
     }
 
-    [data-group="flow"] > .script-offer,
     [data-group="flow"] .script-offer,
     .script-block[data-group="flow"] {
       --kind: var(--ap-pool-threat-top);

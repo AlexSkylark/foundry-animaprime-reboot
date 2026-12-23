@@ -212,8 +212,6 @@ export function scriptView({ script, actionType, canEdit }, say) {
     const entry = entryOf("block", value);
     const label = entry ? say(entry.label) : say(`${KEY}Unknown`);
     const rows = entry ? rowsOf(entry, value, path) : [{ parts: [{ text: JSON.stringify(value) }] }];
-    const inside = rows.map((row) => row.list?.hasProblem || row.list?.blocks.some((each) => each.hasProblem));
-    const found = take(path);
     return {
       path: pathText(path),
       group: entry ? groupOf(entry) : "unknown",
@@ -222,8 +220,7 @@ export function scriptView({ script, actionType, canEdit }, say) {
       grip: say(`${KEY}Grip`, { label, number: path.at(-1) + 1, count: length }),
       canEdit,
       rows,
-      problems: found,
-      hasProblem: found.length > 0 || inside.includes(true),
+      problems: take(path),
     };
   };
 
@@ -234,6 +231,29 @@ export function scriptView({ script, actionType, canEdit }, say) {
     problems: take([id]),
   }));
   return { slots, others: take([]), canEdit };
+}
+
+/**
+ * What to draw again so that a drawing of `old` says what `next` says: the innermost blocks around each difference, or null
+ * when the difference is not within blocks.
+ * @param {unknown} old   What a template was given. Undefined: nothing is drawn yet.
+ * @param {unknown} next
+ * @returns {{ path: string }[]|null}
+ */
+export function changedBlocks(old, next) {
+  const found = [];
+  const compare = (a, b) => {
+    if (a === b) return true;
+    if (typeof a !== "object" || typeof b !== "object" || !a || !b) return false;
+    const { length } = found;
+    const keys = Object.keys(b);
+    const isFine = keys.length === Object.keys(a).length && keys.every((key) => compare(a[key], b[key]));
+    if (isFine || !b.rows) return isFine;
+    // Drawn with all that is in it.
+    found.splice(length, Infinity, b);
+    return true;
+  };
+  return compare(old, next) ? found : null;
 }
 
 /** The first word of a sentence, when it is no control. */
@@ -266,7 +286,8 @@ function search(items, query) {
  * which it does. Null when this card has none.
  * @returns {Path|null}
  */
-export function targetOf(entry, script, at, actionType) {
+export function targetOf(id, script, at, actionType) {
+  const entry = BLOCKS[id];
   const { list } = spotAt(script, at);
   const fits = (slot) => isOffered(entry, { slot, actionType }) && isOffered(SLOTS[slot], { actionType });
   if (fits(list[0])) return at;
@@ -278,7 +299,7 @@ export function targetOf(entry, script, at, actionType) {
 export function paletteView({ script, actionType, at, query }, say) {
   const place = placeName(script, spotAt(script, at).list, say);
   const items = Object.values(BLOCKS).flatMap((entry) => {
-    const target = targetOf(entry, script, at, actionType);
+    const target = targetOf(entry.id, script, at, actionType);
     const label = say(entry.label);
     const about = say(`${KEY}About.block.${entry.id}`);
     if (!target) return [];

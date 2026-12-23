@@ -194,7 +194,7 @@ As GM and as a player, in both languages. What to measure is in `work/packages/W
 | M9 | Tab into the row, use a card, close its dialog | Ring, name and text; focus comes back; after a click with the mouse the number keys still work | WP-039 |
 | M10 | Change pages of the bar and drop a macro while the row is there; change other actors | The row stays; it is not drawn again | WP-039 |
 
-## N. Scripts (WP-022 now; then WP-019, 027, 042)
+## N. Scripts (WP-022 now; then WP-019, 027)
 
 The script, the exact steps and the expected output are in `work/packages/WP-022-scripts-in-the-pipeline.md`.
 
@@ -227,3 +227,23 @@ One adversity, ally, vehicle and goal on each side, one with two linked tokens o
 | O9 | A round ends with a goal at 2 rounds, and at 1; an achievement completes one, and a repeatable one | "1 round left", then none; "Completed", and no more a target; the count rises | WP-034 |
 | O10 | 720 × 560, 1024 × 736 and 1560 wide; the small windows at 320 and 420; words of 48 letters in name, race, background, personality, counter | No text leaves its box, nothing scrolls sideways | WP-033, 034 |
 | O11 | Take `templates/sheets/brief-line.hbs` away and open a reduced window for the first time; put it back and click again | The text that it could not be loaded; then it opens | WP-033 |
+
+## P. Script editor (WP-042 now)
+
+In the tab "Automação" of a card's window. GM and player in two browsers, Portuguese. The words to look for are in `work/packages/WP-042-script-editor.md`.
+
+| # | Step | Expect | From |
+| --- | --- | --- | --- |
+| P1 | Open a boost without a script, then the tab | The window grows to 1120 × 800 or to the page; three columns; the file `script-editor` is loaded only now | WP-042 |
+| P2 | Build _Power Strike_ by the package's walk, "Salvar carta", reload, open again; play the card | The same script; two bonus dice for each target | WP-042 |
+| P3 | P2 with the keyboard only | The focus is always visible and never lost; Enter in a field of the script does not save the card | WP-042 |
+| P4 | Drag blocks from the left, by their handle, into a loop and out, with Ctrl, and to where they do not fit; also in Firefox | A line shows the place; Ctrl copies; elsewhere no line | WP-042 |
+| P5 | Change script and cost, change tabs, let somebody rename the card meanwhile, then save | Nothing is lost by the tab or the drawing; one Save stores both | WP-042 |
+| P6 | Change the script here and on another GM's page; change the cost here; save | The question stands above the script and at the foot; the cost is stored, the script is not, and the window stays open at the question. Either answer can be undone | WP-042 |
+| P7 | Take away a needed value, "Ir ao próximo problema", save, play the card | Marked at its control; stored with a warning; the card refuses, nothing is spent | WP-042, 022 |
+| P8 | Close with changes; then "Cancelar" | The first asks, the second does not | WP-042 |
+| P9 | "Exemplos": patterns and shipped cards; add one | Told in words; it goes behind what is there | WP-042 |
+| P10 | A card in a locked compendium | Tabs, search and the handles of blocks work; nothing can be changed | WP-042 |
+| P11 | A script of 65 blocks: type numbers, add blocks | A number does not lag; note how long adding takes | WP-042 |
+| P12 | Window at 860 and 1120 px, popped out, both themes | Nothing cut off, no text over another; dragging works popped out | WP-042 |
+| P13 | A player opens a card of their own | No tab, no file `script-editor` | WP-042 |

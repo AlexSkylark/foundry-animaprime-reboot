@@ -178,6 +178,23 @@ export function whyNot(script, list, blocks, actionType, from) {
   return !from && count(next.script, `${KEY}tooLarge`) ? `${KEY}tooLarge` : null;
 }
 
+/** A new block as it fits a list. */
+export const newBlock = (script, id, list, actionType) =>
+  createNode(BLOCKS[id], placeOf(script, [...list, 0], actionType));
+
+/**
+ * Puts blocks at a spot.
+ * @returns {Changed|{ refused: string }}  The path is where one goes on: one block that can hold others is about to be
+ *   filled. `refused` as `whyNot` says it.
+ */
+export function put(script, spot, blocks, actionType) {
+  const refused = whyNot(script, spot.list, blocks, actionType);
+  if (refused) return { refused };
+  const { script: next, path } = insert(script, spot, blocks);
+  const [inner] = blocks.length === 1 ? listsIn(blocks[0], path) : [];
+  return { script: next, path: inner && !asList(read(next, inner)).length ? inner : path };
+}
+
 /* -------------------------------------------- */
 /*  Values and tests                            */
 /* -------------------------------------------- */

@@ -111,6 +111,16 @@ describe("where a block may stand", () => {
     expect(tree.whyNot(empty, ["after"], [forEach(nested)])).toBeNull();
     expect(tree.whyNot(script({ after: [forEach()] }), ["after", 0, "blocks"], [forEach(nested)])).toMatch(/tooDeep$/);
   });
+  it("puts it there or says why not, and goes on in what is still to be filled", () => {
+    const value = script({ after: [a] });
+    const spot = { list: ["after"], index: 1 };
+    const wrong = { list: ["requirements"], index: 0 };
+    expect(tree.put(value, wrong, [a])).toEqual({ refused: "ANIMAPRIME.Script.Problem.wrongSlot" });
+    expect(tree.put(value, spot, [b])).toEqual({ script: script({ after: [a, b] }), path: ["after", 1] });
+    expect(tree.put(value, spot, [forEach()]).path).toEqual(["after", 1, "blocks"]);
+    expect(tree.put(value, spot, [forEach(b)]).path).toEqual(["after", 1]);
+    expect(tree.put(value, spot, [forEach(), b]).path).toEqual(["after", 1]);
+  });
   it("lets a block be moved in its slot although it does not belong there", () => {
     const wrong = script({ after: [need(always), a] });
     expect(tree.whyNot(wrong, ["after"], [wrong.after[0]], "strike", ["after", 0])).toBeNull();

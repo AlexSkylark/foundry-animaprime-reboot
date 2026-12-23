@@ -194,6 +194,55 @@ describe("a script on the screen", () => {
   });
 });
 
+describe("what is drawn again", () => {
+  /** A drawing in which the blocks to draw again are drawn again. */
+  const patched = (value, blocks) => {
+    if (Array.isArray(value)) return value.map((each) => patched(each, blocks));
+    if (typeof value !== "object" || value === null) return value;
+    const next = value.rows && blocks.find(({ path }) => path === value.path);
+    return next ?? Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, patched(inner, blocks)]));
+  };
+  it("is nothing without a change, and only the block with a change in it", () => {
+    for (const { script: value, actionType } of saved) {
+      const before = draw(value, actionType);
+      expect(view.changedBlocks(before, draw(value, actionType))).toEqual([]);
+      for (const { kind, path } of collect(before).controls.filter((each) => each.kind === "number")) {
+        const after = draw(tree.write(value, JSON.parse(path), 5000), actionType);
+        const blocks = view.changedBlocks(before, after);
+        expect(
+          blocks.map((block) => block.path),
+          `${kind} ${path}`,
+        ).toEqual([view.pathText(tree.nearest(value, JSON.parse(path)))]);
+        expect(patched(before, blocks)).toEqual(after);
+      }
+    }
+  });
+  it("is all when nothing is drawn yet, or blocks came, went or changed places", () => {
+    const [a, b] = [pool("self", "add", 1, "threat"), pool("self", "add", 2, "threat")];
+    const before = draw(script({ after: [a, b] }));
+    expect(view.changedBlocks(undefined, before)).toBeNull();
+    expect(view.changedBlocks(before, draw(script({ after: [a] })))).toBeNull();
+    expect(view.changedBlocks(before, draw({ version: 7 }))).toBeNull();
+    expect(view.changedBlocks(before, draw(script({ after: [b, a] })))).toHaveLength(2);
+  });
+  it("is the outer block alone when it changed too", () => {
+    // The inner change comes first, then one of the block around it.
+    const branches = (amount, ...rest) => {
+      const block = when(always, [pool("self", "add", amount, "threat")]);
+      return draw(script({ after: [{ ...block, else: rest }] }));
+    };
+    const blocks = view.changedBlocks(branches(1), branches(2, pool("self", "add", 1, "threat")));
+    expect(blocks.map(({ path }) => path)).toEqual(['["after",0]']);
+  });
+  it("is the block around a list that got longer", () => {
+    const loop = (...blocks) => draw(script({ after: [forEach(...blocks), pool("self", "add", 1, "threat")] }));
+    const inner = pool("target", "add", 1, "threat");
+    const blocks = view.changedBlocks(loop(inner), loop(inner, inner));
+    expect(blocks.map(({ path }) => path)).toEqual(['["after",0]']);
+    expect(patched(loop(inner), blocks)).toEqual(loop(inner, inner));
+  });
+});
+
 describe("a block added to the registry", () => {
   afterEach(() => delete BLOCKS.trial);
   it("is drawn, offered and explained without a line here", () => {
@@ -253,7 +302,7 @@ describe("what may be added", () => {
       for (const slot of Object.values(SLOTS)) {
         if (!isOffered(slot, { actionType })) continue;
         for (const { id, elsewhere } of items({ actionType, at: [slot.id] })) {
-          const target = view.targetOf(BLOCKS[id], script({}), [slot.id], actionType);
+          const target = view.targetOf(id, script({}), [slot.id], actionType);
           expect(tree.whyNot(script({}), target, [{ type: id }], actionType)).toBeNull();
           expect(Boolean(elsewhere)).toBe(target[0] !== slot.id);
         }
@@ -318,6 +367,48 @@ describe("in words", () => {
     expect(chosen({ at: ["after", 0], about: ["test", "compare"] })).toBe("Comparar números");
     expect(chosen({ at: ["after"] })).toBeUndefined();
   });
+});
+
+// The clicks themselves need a page: everything between them is what the page says and what a click does.
+it("lets a GM build Power Strike from nothing by what is on the screen", () => {
+  const actionType = "boost";
+  let value = script({});
+  let at = ["after"];
+  const says = () => view.paletteView({ script: value, actionType, at, query: "" }, pt).place;
+  const add = (label) => {
+    const { groups } = view.paletteView({ script: value, actionType, at, query: "" }, pt);
+    const offer = groups.flatMap(({ items }) => items).find((item) => item.label === label);
+    const spot = tree.spotAt(value, view.targetOf(offer.id, value, at, actionType));
+    ({ script: value, path: at } = tree.put(value, spot, [tree.newBlock(value, offer.id, spot.list, actionType)]));
+  };
+
+  // "+ Adicionar bloco" below "Antes da rolagem".
+  at = JSON.parse(draw(value, actionType).slots.find(({ label }) => label === "Antes da rolagem").list.path);
+  expect(says()).toBe("Antes da rolagem");
+  add("Para cada alvo");
+  expect(says()).toBe("Para cada alvo");
+  add("Alterar esta rolagem");
+  const { blocks, controls } = collect(draw(value, actionType));
+  /** As it is read: the words, and what the controls between them show. */
+  const reads = (part) => {
+    const [[kind, it]] = Object.entries(part);
+    if (kind === "text") return it;
+    if (kind === "node") return it.parts.map(reads).join("");
+    return kind === "select" ? it.options.find(({ isChosen }) => isChosen).label : it.value;
+  };
+  expect(blocks.get(view.pathText(at)).rows[0].parts.map(reads).join("")).toBe("adicionar dados de bônus: 1");
+  const [amount, ...others] = controls.filter(({ kind }) => kind === "number");
+  expect([amount.value, others]).toEqual([1, []]);
+  value = tree.write(value, JSON.parse(amount.path), 2);
+
+  expect(view.wordsOf(value, actionType, pt)).toEqual([
+    "Antes da rolagem: para cada alvo, adicionar dados de bônus: 2.",
+  ]);
+  expect(validateScript(value, { actionType })).toEqual([]);
+  const shipped = saved.find(({ name }) => name === "Power Strike");
+  const words = view.wordsOf(shipped.script, shipped.actionType, pt);
+  expect(view.wordsOf(value, actionType, pt)).toEqual(words);
+  expect(value.before[0].blocks[0]).toEqual({ what: "dice", ...shipped.script.before[0].blocks[0] });
 });
 
 it("is for the GM alone: nothing that others load knows of it", () => {

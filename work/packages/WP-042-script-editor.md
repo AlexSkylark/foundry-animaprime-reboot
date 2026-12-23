@@ -63,108 +63,100 @@ Built by the lead alone: the parts lean on one another too much to be divided. I
 
 The mockup shows the fields of the chosen block a second time at the right. Here they are only in the block; at the right stands what the chosen part does, and the buttons to move, copy and delete it.
 
+## Second step, 2026-12-22
+
+`main` was merged into the branch, with WP-022 and the card windows of WP-035. Asked for by the orchestrator:
+
+1. The editor goes into the tab "Automação" of a card's window, with one Save for all. A conflict stores nothing of the script, is told beside it, and leaves the rest usable. Who may only read keeps tabs, search and handles.
+2. The window of its own goes away. An open script survives a drawing of the window and a change of tab.
+3. The walk of _Power Strike_ becomes a test, without a new dependency.
+4. Find out why a change in 65 blocks is slow, and mend what is ours.
+5. `visual-identity.md` G32, a section in the smoke checklist, sizes in `architecture.md` §6.
+
 ## Result
 
-Built and checked without Foundry: **ready to look**. Nothing here has been seen on a screen yet. The boxes left open above need Foundry.
+Built and checked without a browser: **ready to look**. Nothing here has been seen on a screen yet. The boxes left open above need Foundry.
 
 ### What there is
 
-- **`ScriptEditor`** (`src/apps/script-part.mjs`), the part. Left: blocks by purpose with a search, and examples. Middle: the script, each block a sentence with its controls in it. Right: what it does in words, and what the chosen thing is for. Below: undo, redo, problems.
-- **`ScriptWindow`** and `openScriptEditor(item)` (`src/apps/script-editor.mjs`), a window of its own until the tab of the card's window has the part. `storeScript(item, script)` is the one place that writes.
-- **Examples**: 15 patterns of the guide, and every shipped card that has a script, read from the compendia.
+- **`ScriptEditor`** (`src/apps/script-editor.mjs`), a part that stands in any element. Left: blocks by purpose with a search, and examples. Middle: the script, each block a sentence with its controls in it. Right: what it does in words, and what the chosen thing is for. Below: undo, redo, problems.
+- **In the card's window** (`src/apps/item-sheet.mjs`): loaded when a GM first opens the tab, which also makes the window 1120 × 800 where the page has room. The editor stands in the layout beside the part `script`, so no drawing of the window touches it. "Salvar carta" stores fields and script in one update, and closes.
+- **Changed elsewhere meanwhile:** taken over with a message when nothing was changed here. Otherwise the GM is asked above the script and told at the foot; Save then stores the other fields only and stays open at the question. Whichever is chosen can be undone.
+- **Who may only read** (a locked compendium) can use tabs, search, examples, handles and the list of keys. Blocks can be copied from there into another card.
+- **Examples:** 15 patterns of the guide, and every shipped card that has a script, read from the compendia.
 - **No line for new blocks.** A block, value or test added to the registry needs only texts: its label and summary, and one sentence under `ANIMAPRIME.ScriptEditor.About` in both languages. A test fails when that is missing.
-- Nothing was missing in `src/scripting`. No file outside the list was changed.
+- `ScriptWindow`, `openScriptEditor`, `storeScript`, their templates and texts are gone. What went with them: a Save that leaves the window open. Save of a card always closes.
+
+### Speed
+
+One change of a number with 65 blocks in the script, in jsdom, until the page stands still:
+
+|                                                        | Before       | Now                                        |
+| ------------------------------------------------------ | ------------ | ------------------------------------------ |
+| Blocks in one list                                     | 482 ms       | 84 ms                                      |
+| Blocks inside a loop                                   | 308 ms       | 68 ms                                      |
+| Within the card's window, waiting for a frame included | not measured | 57 to 182 ms, by how busy the computer was |
+| Adding a block at the end                              | 340 ms       | 355 ms                                     |
+
+The reason: every change made the page for the whole script anew, about 130 kB with 65 lists of choices, to change one number. Making the description of the script takes 5 ms and checking it 0.1 ms, so those were not it. Now only the blocks that say something else are drawn (`changedBlocks`). 480 random steps over the saved scripts gave the same page as a new drawing each time.
+
+Adding, moving and removing still draw the whole list, because every handle says "bloco 3 de 65" and each block carries its place. Most of that time is jsdom's own; whether it can be felt in a browser is to be measured (P11). If it can, leaving out "de 65" is the way.
 
 ### Power Strike from nothing
 
-Done in Node with a DOM, on a boost, in Portuguese. The words in quotes are on the screen.
+In Portuguese, on a boost, in the tab "Automação". The words in quotes are on the screen.
 
 1. Under "Antes da rolagem", press "+ Adicionar bloco". At the left: "O próximo bloco vai para: Antes da rolagem".
 2. Choose "Para cada alvo". Now: "O próximo bloco vai para: Para cada alvo".
 3. Choose "Alterar esta rolagem". The block reads "adicionar dados de bônus: 1"; type 2 over the 1.
 4. At the right: "Antes da rolagem: para cada alvo, adicionar dados de bônus: 2."
-5. "Salvar automação".
+5. "Salvar carta".
 
-The script is the shipped one, with the default `what: "dice"` written out.
+The script is the shipped one, with the default `what: "dice"` written out. The test in `tests/apps/script-view.test.mjs` goes this way by the labels on the screen. It has no page, so it does not press anything: clicks were run in jsdom only.
 
 ### Checked, and how
 
 | What | How |
 | --- | --- |
-| `npm run check` in this copy | Passes: 756 keys × 2 languages, 2322 tests |
-| Together with `main` at `5bc9ba5` (has WP-022, 033 to 036) | Trial in a throwaway folder: only the `office` line of `tools/build.mjs` collides; with that line merged by hand the whole check passes, 2829 tests |
-| Whole registry, saved scripts, limits, undo, changes made elsewhere, no other file of `src` mentions the editor | Unit tests; 20 mutations, the last run caught all of them. The first run missed 4, for which tests were added |
-| Drawing, keyboard, focus, search, dragging, cutting and pasting, problems, conflict, examples, read only | Run in Node (jsdom) with the real templates and Foundry's Handlebars, in Portuguese. In English only this: the saved scripts are drawn without a fault and stay unchanged |
-| Window: save, ask before closing, take over, not overwrite, nothing for a player | Run in Node with stand-ins for Foundry's classes, so this says nothing about Foundry's own behaviour |
+| `npm run check` | Passes |
+| Whole registry, saved scripts, limits, undo, what is drawn again, no other file of `src` names the modules of the editor | Unit tests |
+| One Save, conflict before and during Save, refused, problem, Cancel, locked, not loaded, opened again, player | Unit tests of the card's window with a stand-in for the editor that uses its real draft |
+| The tests themselves | 19 faults put in on purpose in this step; the first run missed 7, all are caught now. 20 in the first step |
+| Drawing, keyboard, focus, search, dragging, cutting and pasting, problems, examples, read only | jsdom with the real templates and Foundry's Handlebars, in Portuguese |
+| The tab: loading, changing tabs, drawing again, focus, conflict, Save, Enter, closing, locked, player | jsdom with **Foundry's own window classes** of 14.371 and the real templates; its server, menus, file picker and drags are stand-ins |
 
-These runs are not in the repository; the walk of _Power Strike_ is among them and not, as planned, a test.
+The jsdom runs are not in the repository, as jsdom is no dependency of the project.
 
 ### Sizes
 
-|                                       | Now                                 | Limit         |
-| ------------------------------------- | ----------------------------------- | ------------- |
-| Own code, minified                    | 24,998 B                            | 25,000 B      |
-| Own styles                            | 5,885 B                             | 6,000 B       |
-| Entry, in the trial with `main`       | 53,377 B, the same with and without | nothing added |
-| Back office, in the trial with `main` | 51,975 B code, 13,713 B styles      | 60 kB, 15 kB  |
-
-There is no room left in the code. `ScriptWindow` is 2.4 kB of it and can go once the tab has the part.
+|                    | Now                                | Limit         |
+| ------------------ | ---------------------------------- | ------------- |
+| Own code, minified | 23.0 kB                            | 25 kB         |
+| Own styles         | 5.6 kB                             | 6 kB          |
+| Entry              | 53.4 kB, the same with and without | nothing added |
+| Back office        | 51.4 kB code, 13.7 kB styles       | 60 kB, 15 kB  |
 
 ### Not verified
 
-- Anything in Foundry or a browser: the look, whether long Portuguese texts fit, contrast, real dragging and scrolling, a popped-out window, a screen reader.
-- Storing in the real `system.script`: this branch began before WP-022.
-- Shipped cards as examples: the compendia of this copy hold no scripts.
-- Speed: 65 blocks needed about 0.2 to 0.5 s for a change in jsdom, which is slow. To be measured in the browser.
-
-### Before looking
-
-Merge `main` into the branch, keeping in `tools/build.mjs`: `office: { code: ["gallery", "item-sheet", "card-cost", "script-editor"], styles: ["gallery", "office", "script-editor"] }`. Then, as nothing opens the window yet, in the GM's console:
-
-```js
-const base = "/systems/animaprime-reboot/windows/script-editor";
-document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: `${base}.css` }));
-(await import(`${base}.mjs`)).openScriptEditor(game.items.getName("NAME OF THE CARD"));
-```
+- Anything in a browser: the look, whether long Portuguese texts fit at 860 and 1120 px, contrast, real dragging and scrolling, popped out, a screen reader, speed.
+- Storing on a real server, and what the card then does.
+- Shipped cards as examples: the compendia of this copy hold no scripts yet.
 
 ### Steps for Foundry
 
-GM and player in two browsers, Portuguese, console open: no error at any step.
-
-| # | Step | Expected |
-| --- | --- | --- |
-| 1 | GM opens a boost without a script | Window "Automação: …", three columns; "Esta carta não faz nada sozinha." |
-| 2 | Build _Power Strike_ as above, save, reload, open | Said to be saved; the same script |
-| 3 | Play that card | Two bonus dice for each target |
-| 4 | Repeat step 2 with the keyboard only | Focus always visible and never lost; Tab leaves the window's parts in order |
-| 5 | Drag a block from the left, another by its handle, into a loop and out; with Ctrl | A line shows the place; Ctrl copies |
-| 6 | Put a block where it does not fit | It is refused in words, or goes to the part where it fits |
-| 7 | Clear a required text, "Ir ao próximo problema", save | Marked at the control; saved with a warning; the card refuses to be played |
-| 8 | Change the script of the same card elsewhere, first without, then with changes of one's own | Taken over with a message; then the question which one, and undo works |
-| 9 | Close with changes | Asks |
-| 10 | Tab "Exemplos" | Patterns and shipped cards, told in words; adding puts it behind what is there |
-| 11 | Card in a locked compendium | Readable, nothing to change |
-| 12 | Window narrow, popped out, both themes, a script of 60 blocks or more | Nothing cut off; typing does not lag |
-| 13 | Player runs the snippet on a card of their own | Nothing opens. Without the snippet, no `script-editor` file is loaded |
-
-### Into the tab of the card's window (WP-035)
-
-- `const { ScriptEditor } = await openWindow("script-editor")`, for a GM only and never by a static import. Create it with `script`, `actionType`, `canEdit`, `onChange`.
-- `mount(host)` in `_onRender`, again after each drawing; keep it out of `_describeParts`, as WP-035 says. `onChange` does `draft.type("system.script", editor.script)`.
-- Both sides remember unsaved changes. The editor should decide about the script: call `send()` when saving, `receive(stored)` after each update, and do not save while `hasConflict`.
-- The window disables every control of its form for who may only read, the handles of the blocks too. The script stays readable, but reading what a block is for then needs them enabled again, as WP-035 does for its tabs.
+Section P of `work/smoke-checklist.md`, P1 to P13; screenshots in Portuguese go to `.local/wp-042/`.
 
 ### For the owner: our readings
 
 - Light, flat paper as in the mockup, not the navy of G32.
 - Fields stand only in the block. At the right, instead of the same fields a second time, stands what the block is for.
+- Opening the tab makes the window larger. It stays so until it is closed or changed by hand.
 - A new block goes behind the chosen one, or into the one just added. At the start it goes to "Depois da rolagem".
 - A card with a problem in its script may be saved, with a warning that it cannot be used until then.
-- Nothing is stored before "Salvar automação".
 - An example is added behind what the card already does and replaces nothing.
 - The names and texts of the 15 patterns are ours.
 
 ### Follow-ups for others
 
-- `docs/architecture.md` §6 (sizes), `docs/visual-identity.md` G32 and `work/smoke-checklist.md` do not know of this yet.
 - WP-027 and any later block: the `About` sentence in both languages.
+- WP-053: the tab says that an old script is stored; it could offer to convert it there.

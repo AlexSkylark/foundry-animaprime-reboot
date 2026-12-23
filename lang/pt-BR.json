@@ -852,17 +852,7 @@
       }
     },
     "ScriptEditor": {
-      "Title": "Automação: {name}",
-      "Close": "Fechar",
-      "Save": "Salvar automação",
-      "Stored": "A automação de {name} foi salva.",
-      "StoredFaulty": "A automação de {name} foi salva, mas tem problemas. A carta não pode ser usada até você corrigi-los.",
-      "NotStored": "A automação não foi salva. Ela continua aberta aqui; copie os blocos ou tente de novo.",
-      "OnlyGM": "Só o Mestre vê esta janela.",
       "ReadOnly": "Só para leitura: esta carta está num compêndio trancado.",
-      "AskClose": "Há mudanças que não foram salvas. Fechar e perder essas mudanças?",
-      "Discard": "Fechar sem salvar",
-      "GoOn": "Continuar editando",
       "Palette": "O que dá para pôr na carta",
       "Script": "A automação desta carta",
       "Taken": "A automação foi mudada em outro lugar e está atualizada aqui.",
@@ -1218,8 +1208,9 @@
         "No": "Continuar editando"
       },
       "Script": {
-        "Later": "Aqui você vai montar, com blocos, o que a carta faz sozinha. Essa parte ainda está em construção.",
-        "Old": "Há um script antigo guardado nesta carta. Ele não faz nada até ser convertido."
+        "Old": "Há um script antigo guardado nesta carta. Ele não faz nada até ser convertido.",
+        "Conflict": "A automação foi mudada em outro lugar. Escolha na aba Automação qual delas vale.",
+        "Faulty": "A automação de {name} foi salva, mas tem problemas. A carta não pode ser usada até você corrigi-los."
       },
       "Cost": {
         "Title": "Custo recomendado",

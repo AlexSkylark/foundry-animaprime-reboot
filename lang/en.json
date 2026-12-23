@@ -852,17 +852,7 @@
       }
     },
     "ScriptEditor": {
-      "Title": "Automation: {name}",
-      "Close": "Close",
-      "Save": "Save automation",
-      "Stored": "The automation of {name} was saved.",
-      "StoredFaulty": "The automation of {name} was saved, but it has problems. The card cannot be used until you fix them.",
-      "NotStored": "The automation was not saved. It is still open here; copy the blocks or try again.",
-      "OnlyGM": "Only the Gamemaster sees this window.",
       "ReadOnly": "Read only: this card is in a locked compendium.",
-      "AskClose": "There are changes that were not saved. Close and lose them?",
-      "Discard": "Close without saving",
-      "GoOn": "Keep editing",
       "Palette": "What can be put on the card",
       "Script": "The automation of this card",
       "Taken": "The automation was changed elsewhere and is up to date here.",
@@ -1218,8 +1208,9 @@
         "No": "Keep editing"
       },
       "Script": {
-        "Later": "What the card does by itself will be put together here, from blocks. That is still being built.",
-        "Old": "An old script is stored with this card. It does nothing until it is converted."
+        "Old": "An old script is stored with this card. It does nothing until it is converted.",
+        "Conflict": "The script was changed elsewhere. Choose in the tab “Script” which one counts.",
+        "Faulty": "The automation of {name} was saved, but it has problems. The card cannot be used until you fix them."
       },
       "Cost": {
         "Title": "Recommended cost",

@@ -115,7 +115,7 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 | The recommended cost (`src/scripting/cost`), a file of its own, loaded when a GM edits a card | ≤ 30 kB (25.9 kB on 2026-12-22) | not there |
 | `animaprime.css`, production build | ≤ 40 kB (38.0 kB on 2026-12-22) | 88 kB |
 | Windows a player can open, each a file loaded at its first opening (ADR-0009), all together | ≤ 75 kB code, ≤ 32 kB styles (57.7 and 21.3 kB on 2026-12-22, before the new dialogs; raised that day from 60 and 25 kB: with the sheets of all five types of actor, the tracker and the dialogs built, nobody opens them all, and the entry is 6 kB below its own limit) | in the above |
-| Back office and gallery, the same way, without scripting and cost | ≤ 60 kB code, ≤ 15 kB styles (8.6 and 0.9 kB on 2026-12-22: the gallery) | in the above |
+| Back office and gallery, the same way, without scripting and cost | ≤ 60 kB code, ≤ 15 kB styles (51.4 and 13.7 kB on 2026-12-22: the gallery, the windows of cards and traits, and the script editor, which is 23.0 and 5.6 kB of it) | in the above |
 | Runtime npm dependencies | 0 | 0 (plus 2 modules) |
 | External network requests | 0 | Google Fonts |
 | Database writes to resolve one action | ≤ 1 per affected document + 1 message | 4–10 sequential |
