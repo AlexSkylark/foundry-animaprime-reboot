@@ -211,7 +211,7 @@
   }
 
   /* What can be picked says so: hollow, and filled once it is. */
-  .animaprime :is(.question__check, .question__row) {
+  .animaprime .question__body label {
     --mark: var(--ap-accent);
 
     > .ap-diamond {

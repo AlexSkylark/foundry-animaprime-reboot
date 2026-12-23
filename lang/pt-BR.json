@@ -302,6 +302,7 @@
       },
       "Chooses": "escolhendo quem age",
       "AfterPlayers": "Agem depois dos personagens dos jogadores",
+      "Queue": "Turnos",
       "Goals": "Objetivos",
       "State": {
         "free": "pode agir",
@@ -323,8 +324,6 @@
       },
       "Short": {
         "free": "pode agir",
-        "acting": "agindo",
-        "acted": "já agiu",
         "again": "age de novo",
         "joined": "próxima rodada",
         "out": "não participa",
@@ -386,7 +385,7 @@
       "NoReroll": "Esta unidade não tem mais rerrolagens.",
       "NotPending": "Esta rolagem não está mais em espera.",
       "RolledAgain": "Os dados foram rolados de novo nesse meio-tempo. Veja antes a nova rolagem.",
-      "OwnerGone": "A unidade que fez esta rolagem não existe mais, então não dá para rolar de novo.",
+      "OwnerGone": "A unidade de onde isto veio não existe mais.",
       "NoUnit": "Não há unidade em jogo que possa fazer isso. Abra a ficha pelo token dela.",
       "NoAction": "Isto não é uma ação.",
       "ByScript": "{text}",
@@ -555,7 +554,7 @@
       "UpTo": "Escolha até {most}, ou nenhuma",
       "Between": "Escolha de {least} a {most} opções",
       "Number": "Escolha um número de {least} a {most}",
-      "DoesNotFit": "Essa escolha não vale aqui. Veja quanto a carta pede.",
+      "DoesNotFit": "Para continuar, escolha como está pedido acima.",
       "Changed": "Algo mudou nesse meio-tempo. Escolha de novo."
     },
     "Delete": {

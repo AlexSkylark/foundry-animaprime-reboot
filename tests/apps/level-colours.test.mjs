@@ -36,35 +36,32 @@ function distance(...pair) {
 
 const levels = [0, 1, 2, 3, 4, 5].map((level) => colour(`level-${level}`));
 
-const percent = (pattern) => Number(tracker.match(pattern)[1]) / 100;
-const tint = percent(/var\(--side\) ([\d.]+)%, var\(--ap-surface-base\)/);
-const lift = percent(/var\(--ap-text-on-dark\) var\(--lift, ([\d.]+)%\)/);
-/** What the main side has of its own when it acts, as its ground is brighter. */
-const [, mainLift, mainShade] = tracker.match(
-  /\.active\[data-tint="friendly"\] \{\s+--lift: ([\d.]+)%;\s+--shade: ([\d.]+);/,
-);
-const liftActing = percent(/--ground: var\(--side\);\s+--lift: ([\d.]+)%;/);
-const lifted = (ground, share) => mix(colour("text-on-dark"), ground, share);
+const lift = Number(tracker.match(/var\(--ap-text-on-dark\) ([\d.]+)%, var\(--ground/)[1]) / 100;
+const lifted = (ground) => mix(colour("text-on-dark"), ground, lift);
 
 const SIDES = ["friendly", "allies", "hostile"];
 /** What a row of the tracker can stand on: of a goal, and of the units of each side. */
-const grounds = { goal: colour("surface-panel"), "goal, hover": lifted(colour("surface-panel"), lift) };
+const grounds = { goal: colour("surface-panel"), "goal, hover": lifted(colour("surface-panel")) };
 for (const side of SIDES) {
   const acting = colour(`side-${side}`);
-  const isMain = side === "friendly";
-  const rest = isMain ? colour("side-friendly-rest") : mix(acting, colour("surface-base"), tint);
+  const rest = colour(`side-${side}-rest`);
   Object.assign(grounds, {
     [side]: rest,
-    [`${side}, hover`]: lifted(rest, lift),
+    [`${side}, hover`]: lifted(rest),
     [`${side}, acting`]: acting,
-    [`${side}, acting, hover`]: lifted(acting, isMain ? Number(mainLift) / 100 : liftActing),
+    [`${side}, acting, hover`]: lifted(acting),
   });
 }
 
-it("can read a name in the colour of its threat on every ground a row of the tracker has", () => {
+it("can read the lower line in the colour of its threat on every ground a row of the tracker has", () => {
   for (const [name, ground] of Object.entries(grounds))
     levels.forEach((level, i) => expect(contrast(level, ground), `level ${i} on ${name}`).toBeGreaterThanOrEqual(4.5));
   expect(contrast(levels[5], colour("surface-base")), "the box of the worst").toBeGreaterThanOrEqual(4.5);
+  for (const side of SIDES) {
+    // The glow of the border reaches the edge of the letters with 3% at most.
+    const glowing = mix(colour(`side-${side}-lit`), grounds[`${side}, acting, hover`], 0.03);
+    expect(contrast(levels[5], glowing), `${side}, in the glow`).toBeGreaterThanOrEqual(4.5);
+  }
 });
 
 it("keeps the three worst levels clearly apart", () => {
@@ -72,31 +69,48 @@ it("keeps the three worst levels clearly apart", () => {
   expect(distance(levels[4], levels[5])).toBeGreaterThan(9);
 });
 
-it("can read the numbers and the small grey text of a row, and see its signs, which alone are faded", () => {
-  const [, faded] = tracker.match(/font-size: var\(--ap-box-sign\);\s+opacity: var\(--shade, ([\d.]+)\);/);
-  const text = { numbers: colour("text-on-dark"), grey: colour("text-on-dark-muted") };
+it("can read the names and the small grey text of a row, and see its drop and its circles", () => {
   for (const [name, ground] of Object.entries(grounds)) {
-    for (const [kind, one] of Object.entries(text))
-      expect(contrast(one, ground), `${kind} on ${name}`).toBeGreaterThanOrEqual(4.5);
-    const shade = Number(name.startsWith("friendly, acting") ? mainShade : faded);
-    expect(contrast(mix(text.grey, ground, shade), ground), `signs on ${name}`).toBeGreaterThanOrEqual(4.5);
+    for (const kind of ["text-on-dark", "text-on-dark-muted"])
+      expect(contrast(colour(kind), ground), `${kind} on ${name}`).toBeGreaterThanOrEqual(4.5);
+    // The lines of a wound that is taken and of one that is not.
+    for (const kind of ["wound-sign", "wound-line", "accent"])
+      expect(contrast(colour(kind), ground), `${kind} on ${name}`).toBeGreaterThanOrEqual(
+        name.startsWith("goal") ? 2.8 : 3,
+      );
     // The line between two rows is seen, and quieter than all of them.
     expect(contrast(colour("line-on-dark"), ground), `line on ${name}`).toBeGreaterThan(1.7);
     expect(contrast(colour("line-on-dark"), ground), `line on ${name}`).toBeLessThan(3);
   }
 });
 
-it("tells the sides apart, and who acts from who is only pointed at", () => {
+it("tells the sides apart", () => {
   for (const [i, side] of SIDES.entries()) {
-    const [rest, hover, acting, both] = ["", ", hover", ", acting", ", acting, hover"].map(
-      (one) => grounds[side + one],
-    );
     const next = SIDES[(i + 1) % SIDES.length];
-    expect(distance(rest, grounds[next]), `${side} and ${next}`).toBeGreaterThan(5);
-    expect(distance(acting, grounds[`${next}, acting`]), `${side} and ${next}, acting`).toBeGreaterThan(10);
-    expect(distance(rest, acting), `${side}, acting`).toBeGreaterThan(5);
-    expect(distance(hover, acting), `${side}, hover and acting`).toBeGreaterThan(4);
-    expect(distance(rest, hover), `${side}, hover`).toBeGreaterThan(4);
-    expect(distance(acting, both), `${side}, acting, hover`).toBeGreaterThan(1.5);
+    expect(distance(grounds[side], grounds[next]), `${side} and ${next}`).toBeGreaterThan(5);
+    expect(distance(grounds[`${side}, acting`], grounds[`${next}, acting`]), `${side}, ${next}`).toBeGreaterThan(7);
+    expect(distance(grounds[side], grounds[`${side}, hover`]), `${side}, hover`).toBeGreaterThan(4);
+  }
+});
+
+it("has around who acts a border that is seen without its hue, as strong for each side, and like no other frame", () => {
+  const bands = ["maneuver", "achievement", "strike"].flatMap((type) =>
+    tokens
+      .match(new RegExp(`--ap-card-${type}: linear-gradient\\(90deg, (#[0-9a-f]{6}), (#[0-9a-f]{6})\\)`))
+      .slice(1, 3),
+  );
+  const lit = SIDES.map((side) => colour(`side-${side}-lit`));
+  for (const [i, side] of SIDES.entries()) {
+    const own = contrast(lit[i], grounds[`${side}, acting`]);
+    expect(own, side).toBeGreaterThan(7);
+    expect(Math.abs(own - contrast(lit[0], grounds["friendly, acting"])), side).toBeLessThan(0.3);
+    for (const [name, ground] of Object.entries(grounds)) expect(contrast(lit[i], ground), name).toBeGreaterThan(3);
+    for (const band of bands) expect(contrast(lit[i], channels(band)), band).toBeGreaterThan(3);
+    expect(distance(lit[i], lit[(i + 1) % 3]), side).toBeGreaterThan(9);
+    // The gold of the focus and of the side that chooses, and the red of a portrait at the worst stage.
+    expect(distance(lit[i], colour("accent")), side).toBeGreaterThan(9);
+    expect(distance(lit[i], levels[5]), side).toBeGreaterThan(9);
+    // Its ground is calm: brighter than the others of its side by little.
+    expect(contrast(grounds[`${side}, acting`], grounds[side]), side).toBeLessThan(1.2);
   }
 });

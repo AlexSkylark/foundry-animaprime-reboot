@@ -58,11 +58,14 @@ describe("what is asked", () => {
 
 it("marks every option as one that can be picked, by a sign and not for who listens", () => {
   const template = readFileSync(new URL("../../templates/dialogs/choice.hbs", import.meta.url), "utf8");
-  const row = /<label class="question__row">.*<\/label>/.exec(template)[0];
+  // The frame of the focus is on the first one before anything is chosen, so a number needs the sign as well.
+  const options = template.match(/<label .*<\/label>/g);
+  expect(options.map((one) => /question__(\w+)/.exec(one)[1])).toEqual(["tile", "row"]);
   // Styles fill it once the control right before it is chosen.
-  expect(row).toMatch(/<input [^>]*name="choice"[^>]*><i class="ap-diamond" aria-hidden="true"><\/i>/);
+  for (const option of options)
+    expect(option).toMatch(/<input [^>]*name="choice"[^>]*><i class="ap-diamond" aria-hidden="true"><\/i>/);
   const styles = readFileSync(new URL("../../styles/windows/options-dialog.css", import.meta.url), "utf8");
-  expect(styles).toMatch(/:is\(\.question__check, \.question__row\)[^}]*[^]*?> :checked \+ \.ap-diamond/);
+  expect(styles).toMatch(/\.question__body label \{[^}]*[^]*?> :checked \+ \.ap-diamond/);
 });
 
 it("takes only what the card offers", () => {
@@ -101,6 +104,9 @@ describe("the dialog", () => {
     await dialog.submit();
     expect(dialog.drawn.refusal.text).toBe(languages["pt-BR"].ANIMAPRIME.Choice.DoesNotFit);
     expect([dialog.isOpen, dialog.lastParts]).toEqual([true, ["refusal"]]);
+    // Nothing was chosen, so it cannot say that a choice was wrong.
+    for (const { ANIMAPRIME } of Object.values(languages))
+      expect(ANIMAPRIME.Choice.DoesNotFit).not.toMatch(/Essa escolha|^That/);
     values = ["2"];
     await dialog.input({ name: "choice" });
     expect([dialog.drawn.refusal.text, dialog.lastParts]).toEqual(["", ["refusal"]]);

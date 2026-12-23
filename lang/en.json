@@ -302,6 +302,7 @@
       },
       "Chooses": "choosing who acts",
       "AfterPlayers": "They act after the players' characters",
+      "Queue": "Turns",
       "Goals": "Goals",
       "State": {
         "free": "may act",
@@ -323,8 +324,6 @@
       },
       "Short": {
         "free": "may act",
-        "acting": "acting",
-        "acted": "has acted",
         "again": "acts again",
         "joined": "next round",
         "out": "takes no part",
@@ -386,7 +385,7 @@
       "NoReroll": "This unit has no reroll left.",
       "NotPending": "This roll is no longer waiting.",
       "RolledAgain": "This was rolled again in the meantime. Look at the new roll first.",
-      "OwnerGone": "The unit that rolled this is gone, so it cannot be rolled again.",
+      "OwnerGone": "The unit this came from no longer exists.",
       "NoUnit": "There is no unit in play that could do this. Open the sheet from its token.",
       "NoAction": "This is not an action.",
       "ByScript": "{text}",
@@ -555,7 +554,7 @@
       "UpTo": "Choose up to {most}, or none",
       "Between": "Choose {least} to {most}",
       "Number": "Choose a number from {least} to {most}",
-      "DoesNotFit": "That is not one of the choices. Look at how many are asked for.",
+      "DoesNotFit": "To go on, choose as asked above.",
       "Changed": "Things have changed meanwhile. Choose again."
     },
     "Delete": {
