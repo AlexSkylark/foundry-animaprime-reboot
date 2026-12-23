@@ -52,7 +52,9 @@ const playing = (name) => [
 Hooks.once("init", () => {
   // Public surface for macros, modules and the browser console.
   game[SYSTEM_ID] = {
-    ...Object.fromEntries(["useItem", "checkSkill", "rollLuck", "finishCard", "retractBoost"].map(playing)),
+    ...Object.fromEntries(
+      ["useItem", "checkSkill", "rollLuck", "finishCard", "rerollCard", "commitCard", "retractBoost"].map(playing),
+    ),
     gallery: async () => {
       const module = await openWindow("gallery");
       return module && new module.Gallery().render({ force: true });

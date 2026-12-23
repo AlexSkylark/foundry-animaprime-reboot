@@ -45,19 +45,24 @@ import { validateScript } from "./validate.mjs";
  * @property {string} [fires]           What sets the card off, "" when it is used by hand. Missing: not checked.
  * @property {Unit|null} [cause]        Of a card that fired: who did what set it off, if anybody.
  * @property {number} [eventWounds]     And how many wounds that was.
+ * @property {{ path: (string|number)[], chosen: number|number[] }[]} [answers]  What `needsChoice` asked for so far, in order.
+ *   Anything may be given: what does not fit is asked for again.
  * @property {number[][]} [faces]       What `needsRoll` asked for so far, in order. Kept with the action, a repeat gives the
  *   same result.
  *
  * @typedef {object} RunResult
- * @property {"done"|"refused"|"failed"|"needsRoll"} status  `refused`: the requirements say no, or need a target and there is
- *   none. Nothing else does: once a card has begun, a block that finds no target does nothing.
+ * @property {"done"|"refused"|"failed"|"needsRoll"|"needsChoice"} status  `refused`: the requirements say no, or need a target
+ *   and there is none. Nothing else does: once a card has begun, a block that finds no target does nothing.
  *   `failed`: the script is invalid or ran into a limit. `needsRoll`: roll what `roll` says, put the faces in
- *   `faces[roll.index]` and run it again. None of these returns any change, die or note.
+ *   `faces[roll.index]` and run it again. `needsChoice`: the same with `choice` and `answers`. None of these returns any
+ *   change, die or note.
  * @property {string|null} message      Why, when not done: what the GM wrote, or else a localization key.
  * @property {(string|number)[]|null} path  The block that ended it, when not done.
  * @property {import("./validate.mjs").Problem[]} problems  Of an invalid script.
  * @property {{ unit: string, path: string, value: number }[]} changes  Final values, one per unit and path.
  * @property {{ index: number, dice: number, sides: number }|null} roll  For `needsRoll`.
+ * @property {Choice|null} choice  For `needsChoice`.
+ * @property {number} asked            How many answers it has used, also when it was refused or failed.
  * @property {{ unit: string, condition: string, active: boolean, strength?: number,
  *   lasts?: import("../rules/durations.mjs").Lasts }[]} conditions  With a strength when the script gave one; otherwise it is
  *   the rules' own. Without `lasts` it has no end.
@@ -74,19 +79,43 @@ import { validateScript } from "./validate.mjs";
  *   have that pool, or the amount depends on a number that does not exist, or a healing left out because the unit is
  *   knocked out and the card cannot bring it back.
  * @property {boolean} lacksTarget      A block did nothing because there is no target.
+ *
+ * @typedef {object} Choice
+ * @property {number} index             Its place in `answers`.
+ * @property {(string|number)[]} path   Of the block. The answer repeats it, so that it is not taken for that to another one.
+ * @property {"options"|"number"} kind  `chosen` is a list of places in `options`, or a number.
+ * @property {string} text              What the GM wrote about it; may be empty.
+ * @property {string[]} options
+ * @property {number} least             How many options, or the smallest number.
+ * @property {number} most
+ * @property {number|null} target       Index of the target it is about, inside `forEachTarget`.
+ * @property {string|null} unit         Id of the unit it is about, inside `forEachUnit`.
+ * @property {boolean} isWrong          An answer was given that the card does not offer.
  */
 
 const KEY = "ANIMAPRIME.Script.Result.";
 
 /** Ends a run from any depth. */
 class End extends Error {
-  constructor(status, reason, path, { message = "", roll = null } = {}) {
+  constructor(status, reason, path, { message = "", roll = null, choice = null } = {}) {
     super(reason);
-    Object.assign(this, { status, reason, path, text: message, roll });
+    Object.assign(this, { status, reason, path, text: message, roll, choice });
   }
 }
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+/** Whether an answer, which may be anything, is one that a question allows. */
+function fits(chosen, { kind, options, least, most }) {
+  const isWithin = (number, from, to) => Number.isInteger(number) && number >= from && number <= to;
+  if (kind === "number") return isWithin(chosen, least, most);
+  return (
+    Array.isArray(chosen) &&
+    isWithin(chosen.length, least, most) &&
+    new Set(chosen).size === chosen.length &&
+    [...chosen].every((i) => isWithin(i, 0, options.length - 1))
+  );
+}
+
 const byId = (list, id) => list.find((item) => item.id === id);
 
 /** The number at a dotted path, null when there is none. */
@@ -116,7 +145,9 @@ export function runScript(script, slot, context) {
   } catch (end) {
     if (!(end instanceof End)) throw end;
     if (end.roll) return { ...ended("needsRoll", null, end.path), roll: end.roll };
-    if (end.status !== "done") return ended(end.status, end.text || KEY + end.reason, end.path);
+    if (end.choice) return { ...ended("needsChoice", null, end.path), choice: end.choice };
+    if (end.status !== "done")
+      return { ...ended(end.status, end.text || KEY + end.reason, end.path), asked: run.asked };
   }
   // A card that will need a target is refused before anything is spent. A boost that is only being armed has no targets yet:
   // those of the action it is used with are asked for then.
@@ -132,8 +163,8 @@ export function runScript(script, slot, context) {
 
 /** A result without any effect. */
 const ended = (status, message, path, problems = []) => ({
-  ...{ status, message, path, problems, roll: null },
-  ...{ changes: [], conditions: [], notes: [], skipped: [], disarmed: [], raised: [], lacksTarget: false },
+  ...{ status, message, path, problems, roll: null, choice: null, asked: 0, lacksTarget: false },
+  ...{ changes: [], conditions: [], notes: [], skipped: [], disarmed: [], raised: [] },
   ...Object.fromEntries(ROLL_CHANGES.map(({ id }) => [id, []])),
 });
 
@@ -187,9 +218,12 @@ const conditionsOf = ({ conditions, strengths, lasting }) =>
 class Run {
   constructor(slot, context) {
     const { actionType, boosted, raisesFallen = false, self, targets, units, round = null, rolls, faces } = context;
-    const { cause = null, eventWounds = null, turn = null } = context;
+    const { cause = null, eventWounds = null, turn = null, answers = [] } = context;
     Object.assign(this, { slot, raisesFallen, self, targets, fighters: units ?? [], round, rolls: rolls ?? [], faces });
-    Object.assign(this, { cause, eventWounds, turn });
+    Object.assign(this, { cause, eventWounds, turn, answers });
+    /** How many answers were used, and the number chosen last. */
+    this.asked = 0;
+    this.chosen = null;
     /** A maneuver has one roll, whoever its targets are. */
     this.hasOneRoll = (boosted ?? actionType) === "maneuver";
     this.steps = 0;
@@ -227,7 +261,9 @@ class Run {
       // Refused after a die, a card would cost nothing and could be tried until the die is good.
       if (end.reason !== "noTarget" || this.slot === "requirements") throw end;
       this.lacksTarget = true;
+      // What follows must not take the last number for this one.
       if (block.type === "rollDice") this.total = null;
+      if (block.type === "chooseNumber") this.chosen = null;
     }
   }
 
@@ -267,6 +303,11 @@ class Run {
         }
         return;
       }
+      case "choose":
+        return this.choose(block, path);
+      case "chooseNumber":
+        this.chosen = this.chooseNumber(block, path);
+        return;
       case "stop":
         throw new End("done", "stopped", path);
       case "require":
@@ -288,6 +329,43 @@ class Run {
       default:
         throw new Error(`The block "${block.type}" is in the registry but the interpreter does not know it`);
     }
+  }
+
+  /** What is chosen runs in the order of the script. */
+  choose({ text, branches, least, most }, path) {
+    const upTo = clamp(most, 0, branches.length);
+    const atLeast = clamp(least, 0, upTo);
+    const options = branches.map(({ name }) => name.trim());
+    const isOpen = atLeast < upTo || (upTo > 0 && upTo < branches.length);
+    const question = { kind: "options", text, options, least: atLeast, most: upTo };
+    const chosen = isOpen ? this.ask(question, path) : [...options.keys()].slice(0, upTo);
+    for (const [i, name] of options.entries()) {
+      if (!chosen.includes(i)) continue;
+      if (isOpen) this.note(name);
+      this.blocks(branches[i].blocks, [...path, "branches", i, "blocks"]);
+    }
+  }
+
+  /** @returns {number|null}  Never below 0. Where the least is more than the most, the most counts. */
+  chooseNumber({ text, least, most }, path) {
+    const [from, to] = [this.value(least, path), this.value(most, path)];
+    if (from === null || to === null) return null;
+    const upTo = Math.max(0, to);
+    const atLeast = clamp(from, 0, upTo);
+    if (atLeast === upTo) return upTo;
+    return this.ask({ kind: "number", text, options: [], least: atLeast, most: upTo }, path);
+  }
+
+  /** The answer to a question, if there is one and it fits. */
+  ask(question, path) {
+    const index = this.asked++;
+    if (index === LIMITS.choices) throw new End("failed", "tooManyChoices", path);
+    const answer = this.answers[index];
+    if (answer && JSON.stringify(answer.path) === JSON.stringify(path) && fits(answer.chosen, question))
+      return answer.chosen;
+    const about = { target: this.current, unit: this.member?.id ?? null, isWrong: Boolean(answer) };
+    const choice = { index, path, ...question, text: question.text.trim(), ...about };
+    throw new End("needsChoice", "needsChoice", path, { choice });
   }
 
   step(path) {
@@ -409,6 +487,8 @@ class Run {
       }
       case "dice":
         return this.total;
+      case "chosen":
+        return this.chosen;
       case "eventWounds":
         return this.eventWounds;
       case "unitCount":
@@ -546,6 +626,7 @@ class Run {
         skipped: this.skipped,
         disarmed: [...this.disarmed],
         raised: [...this.raised],
+        asked: this.asked,
         lacksTarget: this.lacksTarget,
       },
       ...Object.fromEntries(rollChanges),

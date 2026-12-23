@@ -1,0 +1,19 @@
+<div class="question__body ap-on-dark ap-scroll">
+  {{#if text}}<p>{{text}}</p>{{/if}}
+  <div class="question__group" role="{{#if isOne}}radiogroup{{else}}group{{/if}}" aria-labelledby="{{@root.rootId}}-rule">
+    <h3 class="ap-label" id="{{@root.rootId}}-rule">{{rule}}</h3>
+    {{#if tiles}}
+    <div class="question__tiles">
+      {{#each tiles}}
+      <label class="question__tile ap-cut"><input type="radio" name="choice" value="{{this}}"><b>{{this}}</b></label>
+      {{/each}}
+    </div>
+    {{/if}}
+    {{#each rows}}
+    <label class="question__row"><input type="{{#if ../isOne}}radio{{else}}checkbox{{/if}}" name="choice" value="{{value}}"><span>{{name}}</span></label>
+    {{/each}}
+    {{#if written}}
+    <span class="ap-field ap-cut"><input type="number" name="choice" min="{{written.least}}" max="{{written.most}}" step="1" aria-labelledby="{{@root.rootId}}-rule"></span>
+    {{/if}}
+  </div>
+</div>

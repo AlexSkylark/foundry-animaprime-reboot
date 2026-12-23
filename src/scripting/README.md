@@ -5,10 +5,11 @@ Action scripts (ADR-0005): trees of blocks the GM assembles. Pure: no Foundry gl
 | File | What |
 | --- | --- |
 | `registry.mjs` | `SLOTS`, `BLOCKS`, `VALUES`, `TESTS` described as data, `LIMITS`; `isOffered`, `createNode`, `defaultOf`, `completeBlocks`, `emptyScript` |
-| `validate.mjs` | `validateScript(script, { actionType })`: every problem with its path and a localization key |
+| `validate.mjs` | `validateScript(script, { actionType, fires })`: every problem with its path and a localization key |
 | `interpret.mjs` | `runScript(script, slot, context)`: what should happen; `advance(context, result)`: the context after it |
 | `convert.mjs` | `convertLegacyScripts(card)`: legacy text to blocks, or what was not understood |
 | `summarize.mjs` | `summarize(script, slot, format)`: a valid script as a sentence |
+| `questions.mjs` | Whether a script asks its user or rolls dice, without running it; a choice that comes too late |
 | `operators.mjs`, `target-need.mjs` | Used by `interpret.mjs`: comparing and calculating; whether a script is certain to need a target |
 | `cost/` | The recommended cost of a card, for the GM. Below: "The recommended cost" |
 
@@ -43,6 +44,8 @@ Every block, value and test is `{ type, …fields }`, and `type` is its id in th
 - When hampering a goal, bonus dice and edge dice do nothing (Q38): the script runs and answers, the roll leaves them out.
 - The `counter` is one number for each unit. The GM names it on the unit's sheet; scripts do not know the name.
 - `rollDice` rolls dice of its own and `dice` is the total of the last ones, so that several branches can look at one roll.
+- `choose` and `chooseNumber` ask the user of the card. What was chosen from a list runs in the order of the script, whatever the order of the answer, and its name becomes a note on the card. Nothing is asked when one answer only is possible. `least` and `most` count at that moment, in the middle of what the script does; where the least is more than the most, the most counts. `chosen` is the last number that was chosen in this slot. An option needs a name (`noName`). A card that fires by itself cannot ask (`nobodyChooses`). Where the block finds no target for its numbers, or stands in one that is left out for lack of a target, nothing is asked, and `chosen` is unknown.
+- A choice may not come after `rollDice` in the same slot, nor in a loop with it: nothing is kept while the user thinks, so they would choose by dice that do not count. Validation refuses it (`choiceAfterDice`). Between two scripts that run in one step, as those of a boost and its action, `src/net/scripted-action.mjs` sees to it before anything is rolled.
 - `stop` ends the slot; what was done before it stays, and in the requirements the action is allowed.
 - `refused` and `failed` runs return no changes at all. Only the requirements refuse. A script that fails after it has rolled a die of its own (a limit) stops nothing: the card goes on as if the script were empty, keeps those dice, and the GM is told.
 
@@ -53,6 +56,7 @@ Every block, value and test is `{ type, …fields }`, and `type` is its id in th
 - Unit ids are the caller's: use one that is equal for tokens that share an actor.
 - `message` and the texts of `notes` may be a localization key: pass them through `localize`. They are plain text: escape them.
 - `needsRoll` means that the script rolls dice: roll what `roll` says, put the faces in `faces[roll.index]` and run it again with the same context until the answer is another. Keep `faces` with the action: the same faces give the same result. Nothing is random in here. Each slot of each card has a list of its own. Faces that are damaged or do not fit are asked for again.
+- `needsChoice` means that the user has to choose: put `{ path, chosen }` in `answers[choice.index]`, with the `path` of `choice`, and run it again. What does not fit is asked for again with `isWrong`, so answers may come from anywhere. `asked` is how many a run has used, also one that failed: the next script goes on with the rest.
 - Of a boost and its action, add up `dice`, `modifier`, `ignoredResistance` and `extraWounds`, and take the larger `abilityFactor`. A boost needs `boosted`, the type of the action.
 - `units` is everyone in the fight without the goals, the user included; `side` is needed on every unit, goals included. Without `units` there are no groups.
 - `raised` has to be written beside the wounds in `changes`, in the same `applyChanges`: Foundry's defeat mark goes from the unit's combatants and its actor (`src/net/writes.mjs`). Without it the wounds are gone and the unit still lies there. Give `isFallen` of `describeBeing` with each unit, and `raisesFallen` of the card.
@@ -69,7 +73,7 @@ Every block, value and test is `{ type, …fields }`, and `type` is its id in th
 
 ## Adding a block
 
-Describe it in `registry.mjs`, execute it in `interpret.mjs`, add its texts to `lang/`. The tests fail until all three are done.
+Describe it in `registry.mjs`, with `asks`, `rolls`, `loops` or `isOneOf` if it does so; execute it in `interpret.mjs`, add its texts to `lang/`. The tests fail until all three are done.
 
 Then give it a price in `cost/prices.mjs` and a reader in `cost/read.mjs`, or `null` there if it cannot be priced. A test fails until one of them is done.
 

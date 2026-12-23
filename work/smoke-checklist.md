@@ -214,6 +214,10 @@ The script, the exact steps and the expected output are in `work/packages/WP-022
 | N12 | As a player: arm Power Strike and press "Take the boost back" on its card, on two pages at once. Again in somebody else's turn. Look for the button as another player | The charge is back once; the other player has no button | WP-019 |
 | N13 | Arm Power Strike, then cancel the turn as GM. Arm it again, strike, then cancel | The charge is back the first time only | WP-019 |
 | N14 | `wp019.rights()` as a player with a boost armed | A refusal, or nothing changed, in every line | WP-019 |
+| N15 | The attack of WP-022b: `wp022b.attack()` as the player who owns an unlinked token, then use the card, arm a forged boost, let a forged card fire, ask for the basic actions. The script is in `work/packages/WP-022b-gm-only-fields-on-tokens.md` | Each is refused or does not fire, no number changes; the GM gets one question, naming token, card and what differs | WP-022b |
+| N16 | In that question: "Depois", use again, "Está certo, manter", use; forge again, use, "Como no ator", use | Asked again; works; refused; works as on the actor. The link opens the card. Nothing in the console | WP-022b |
+| N17 | As GM: change the script on one token, use it; F5, use it; copy and paste that token, use the copy; change the card of the actor, use an older copy | No question at any point | WP-022b |
+| N18 | As GM: drag a forged card from its token to another actor | Nothing is created, a warning and the question | WP-022b |
 
 ## O. Sheets of the other actors (WP-033 and WP-034 now)
 
@@ -263,6 +267,9 @@ A fight with two characters of a player, an ally, five hostile adversities with 
 | P22 | A reaction whose `system.fires` is "allyWounded"; look at it on the sheet and as a basic action in the row of the hotbar; then have an ally wounded | It looks like a card that cannot be used, with "dispara sozinha…" as the reason and what sets it off among its lines. Its card in the chat says "Disparou sozinha: um aliado foi ferido" | WP-038, 027 |
 | P23 | GM: a card with a script before the roll is opened; delete its item; "Encerrar sem rolar" on the card. Again, deleting the token and its actor | The button is there for the GM only, and only then; the card reads as cancelled, nothing comes back | WP-022 |
 | P24 | GM: the sheet of an adversity, pencil, choose "Chefe", close the pencil; open one of its cards, tab "Custo". Then the owner of a friendly adversity with the padlock open | "Chefe" stands beside the name, and the cost has its discount; the owner sees neither word nor choice, and can still change the name | WP-035 |
+| P25 | As the player with the chat at the bottom: a strike with a boost armed, choose and roll. The same after scrolling up by more than a line, and with the chat popped out | "Rolar de novo" and "Aceitar" are in sight without scrolling. Who has scrolled up is not moved | WP-038 |
+| P26 | "Defensive Maneuvers" of a vehicle, from the sheet, the row of the hotbar and a shortcut; once with Cancel | One dialog, "Escolha um número de 0 a 2" with a tile for each. Cancel costs nothing and there is no card; else one card, and the dice go | WP-027 |
+| P27 | A strike with `choose` after the roll, for a unit without rerolls, then for one with a reroll left; close the dialog once | Without rerolls it asks by itself after the roll; closed, the card waits with the same dice and "Aceitar" asks again. With one left it asks at "Aceitar", or by itself after the last reroll | WP-027 |
 
 ## Q. Script editor (WP-042 now)
 
@@ -285,3 +292,6 @@ In the tab "Automação" of a card's window. GM and player in two browsers, Port
 | Q13 | A player opens a card of their own | No tab, no file `script-editor` | WP-042 |
 | Q14 | A reaction of a unit in a fight: "O que dispara esta carta" to "A unidade é atacada", add the example "Espinhos", save; strike the unit | The blocks offer "causador" at once; one update; the card fires, the attacker has 1 threat more; by hand it is refused | WP-042, 027 |
 | Q15 | Then set it to "A rodada termina" without touching the blocks; and give a condition "Termina sozinha depois de", 1 turn of its own | "causador" is marked with the reason, saving warns; the condition is gone after the next turn of its bearer | WP-042, 027 |
+| Q16 | A power with the example "Escolher entre dois efeitos": name a third option, put a block in it, save, use the card | Each option stands with its name and its blocks; the question shows the three names, and only the chosen one is done | WP-042, 027, 037 |
+| Q17 | Put "Rolar dados" before the choice; then move the choice up. Then set the card off by "A unidade é atacada" | Marked with the reason, and fine again; with the event, the choice is marked and not offered at the left | WP-042, 027 |
+| Q18 | In both themes of Foundry: ticks in a card's window, the foot in the window of a trait, "Pode ser concluído mais de uma vez" on a goal's sheet | An empty tick is a white box; "Cancelar" and "Salvar" stand on one line at the right; the diamond is hollow, and filled when ticked | WP-042 |

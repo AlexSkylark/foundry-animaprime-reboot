@@ -16,6 +16,8 @@
       flex-direction: column;
       gap: 0;
       overflow: hidden;
+      /* The paper is light in both of Foundry's themes, so the browser's own ticks and lists are too. */
+      color-scheme: light;
     }
 
     :where(h2, h3, p, ul, li, dl, dt, dd, fieldset, legend, label):where(:not(.ap-card *)) {
@@ -113,6 +115,11 @@
       > p {
         flex: 1 1 120px;
         color: var(--ap-muted);
+      }
+
+      /* With nothing to say, only what the buttons leave. */
+      > p:empty {
+        flex-basis: 0;
       }
 
       &:not(:has(button)):has(> p:empty) {

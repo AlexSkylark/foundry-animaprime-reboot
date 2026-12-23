@@ -63,4 +63,16 @@ Each step also gets its readers for the recommended cost and its texts.
 
 ## Result
 
-_To be filled in by the lead._
+_Steps 1, 2 and 4 to be filled in by their lead._
+
+**Step 3, joined with the rest (2026-12-22).** Where choices meet "nothing is refused after a die" (rules-spec §4):
+
+- No question comes after dice of a script that fall in the same step. They would fall anew with the answer, and an answer that only fits good dice could be sent until they are good. One script is checked by validation; a boost and its action by `checkRequirements` in `scripted-action.mjs`, before anything is rolled or paid (`Refusal.ChoiceAfterDice`). **For the owner:** an armed boost that rolls dice of its own is therefore refused with a card that asks at that same step; the boost stays armed. The other way, letting the card ask first, would turn round the order of §4, where the boost comes first. Recommended: leave it.
+- A missing or wrong choice never counts as a script that stopped: the card waits, also when dice have fallen.
+- A block left out for lack of a target asks nothing, and a number that could not be asked for is unknown, not the one chosen before it.
+- The answers a script used before it failed are its own; the next script no longer takes them for wrong ones.
+- A GM ends a card that was opened without any question; a rolled card whose item is gone is committed without its script.
+- Known gap: when a GM edits the script while its card waits for the commit, so that dice now come before a question, that commit asks after them. When a target is gone between a question and its answer, inside "for each target", the answers move up by one place, for an answer names the block and not the target.
+- An option needs a name (`noName`). On a card that fires a choice has a reason of its own (`nobodyChooses`).
+
+Tests: `tests/net/choices.test.mjs`, `tests/scripting/choices.test.mjs`. Nothing of this has been seen in Foundry.

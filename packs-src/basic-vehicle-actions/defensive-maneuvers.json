@@ -9,6 +9,52 @@
     "additionalEffect": "",
     "cost": 0,
     "basic": true,
+    "script": {
+      "version": 1,
+      "requirements": [],
+      "before": [],
+      "after": [
+        {
+          "type": "chooseNumber",
+          "text": "Strike dice to remove",
+          "least": {
+            "type": "number",
+            "number": 0
+          },
+          "most": {
+            "type": "pick",
+            "operator": "smaller",
+            "left": {
+              "type": "number",
+              "number": 2
+            },
+            "right": {
+              "type": "stat",
+              "who": "self",
+              "stat": "strike"
+            }
+          }
+        },
+        {
+          "type": "changePool",
+          "who": "self",
+          "change": "remove",
+          "amount": {
+            "type": "chosen"
+          },
+          "pool": "strike"
+        },
+        {
+          "type": "changePool",
+          "who": "self",
+          "change": "remove",
+          "amount": {
+            "type": "chosen"
+          },
+          "pool": "threat"
+        }
+      ]
+    },
     "scriptValidations": "",
     "scriptBeforeResolve": "",
     "scriptAfterResolve": "",

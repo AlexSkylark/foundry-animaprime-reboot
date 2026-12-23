@@ -119,6 +119,13 @@ describe("a window that asks", () => {
     expect(escape.stopPropagation).toHaveBeenCalledOnce();
   });
 
+  it("takes no Enter that is held down from the window before, and leaves no word to the browser", async () => {
+    const { dialog } = await opened(skillOptions("Atletismo", { rating: 3 }));
+    expect(dialog.press("Enter", { repeat: true }).preventDefault).toHaveBeenCalled();
+    expect(dialog.press("Enter").preventDefault).not.toHaveBeenCalled();
+    expect(dialog.element.noValidate).toBe(true);
+  });
+
   it("opens in the browser window somebody is working in", async () => {
     expect((await opened(strike)).dialog.openedIn).toBeUndefined();
     const { windows } = globalThis.foundry.applications.detached;
@@ -168,7 +175,7 @@ describe("the question before deleting", () => {
     const answer = confirmDelete(item);
     await settled();
     const dialog = FakeWindow.last;
-    expect(dialog.drawn.body).toEqual({
+    expect(dialog.drawn.body).toMatchObject({
       question: "Excluir Golpe de Escudo?",
       text: "A carta sai da ficha de Alguém. Isso não pode ser desfeito.",
     });

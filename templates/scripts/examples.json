@@ -441,5 +441,87 @@
         ]
       }
     ]
+  },
+  "eitherOr": {
+    "after": [
+      {
+        "type": "choose",
+        "text": "ANIMAPRIME.ScriptEditor.Ask.eitherOr",
+        "least": 1,
+        "most": 1,
+        "branches": [
+          {
+            "name": "ANIMAPRIME.ScriptEditor.Ask.attack",
+            "blocks": [
+              {
+                "type": "forEachTarget",
+                "blocks": [
+                  {
+                    "type": "changePool",
+                    "who": "target",
+                    "change": "add",
+                    "amount": {
+                      "type": "number",
+                      "number": 1
+                    },
+                    "pool": "threat"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "ANIMAPRIME.ScriptEditor.Ask.defend",
+            "blocks": [
+              {
+                "type": "changePool",
+                "who": "self",
+                "change": "remove",
+                "amount": {
+                  "type": "number",
+                  "number": 1
+                },
+                "pool": "threat"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "spendFocus": {
+    "after": [
+      {
+        "type": "chooseNumber",
+        "text": "ANIMAPRIME.ScriptEditor.Ask.spendFocus",
+        "least": {
+          "type": "number",
+          "number": 0
+        },
+        "most": {
+          "type": "stat",
+          "who": "self",
+          "stat": "focus"
+        }
+      },
+      {
+        "type": "changePool",
+        "who": "self",
+        "change": "remove",
+        "amount": {
+          "type": "chosen"
+        },
+        "pool": "focus"
+      },
+      {
+        "type": "changePool",
+        "who": "self",
+        "change": "add",
+        "amount": {
+          "type": "chosen"
+        },
+        "pool": "strike"
+      }
+    ]
   }
 }
