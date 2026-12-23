@@ -8,8 +8,8 @@ export class CharacterSheet extends UnitSheet {
   static name = "CharacterSheet";
 
   static PARTS = partsOf("character", [
-    ...["portrait", "background", "traits", "rolls", "header", "passion", "resistances", "rerolls"],
-    ...["focus", "strike", "charge", "threat", "chips", "tabs", "own", "basic"],
+    ...["background", "traits", "rolls", "header", "passion", "resistances", "rerolls"],
+    ...["focus", "strike", "charge", "threat"],
   ]);
 
   static DEFAULT_OPTIONS = { actions: { explainPassion: CharacterSheet.#explainPassion } };

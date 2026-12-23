@@ -190,7 +190,7 @@ describe("the styles", () => {
       ["methodical", "Marque um objetivo"],
       ["supportive", "Marque um aliado"],
     ]);
-    expect([all.every(({ effect }) => effect), all[0].isChosen, aimed]).toEqual([true, true, ""]);
+    expect([all.every(({ effect }) => effect), all[0].isChosen(), aimed]).toEqual([true, true, ""]);
   });
 
   it("name who is marked, and give any other reason in full", () => {

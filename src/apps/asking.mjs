@@ -16,7 +16,7 @@ const find = (uuid) => foundry.utils.fromUuidSync(uuid);
  * @param {() => boolean} [isDecided]  Whether somebody else has decided while the dialog was open.
  * @returns {Promise<ActionAnswer|null>} null when nothing came of it
  */
-export async function requestWithChoices(name, data, isDecided = () => false) {
+export async function requestWithChoices(name, data, isDecided) {
   const answers = [];
   for (;;) {
     const answer = await request(name, { ...data, answers: [...answers] });
@@ -25,7 +25,7 @@ export async function requestWithChoices(name, data, isDecided = () => false) {
     const chosen = await chooseFor(answer.ask);
     if (chosen === null) return null;
     // The GM's client would answer that all is done, and nobody would know that this choice did not count.
-    if (isDecided()) return tell("info", { key: "ANIMAPRIME.Action.Decided" });
+    if (isDecided?.()) return tell("info", { key: "ANIMAPRIME.Action.Decided" });
     // Of numbers that have changed, a later answer may be to another question.
     answers.splice(index, Infinity, { id, chosen });
   }

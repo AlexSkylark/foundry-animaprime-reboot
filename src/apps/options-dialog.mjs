@@ -31,7 +31,7 @@ export class OptionsDialog extends Question {
 
   /**
    * @param {() => import("./action-options.mjs").Options} look
-   * @param {(chosen: object) => import("../net/action-checks.mjs").Notice|null} check
+   * @param {(chosen: object) => import("../net/action-checks.mjs").Notice|null} [check]
    */
   constructor(look, check) {
     const options = look();
@@ -47,7 +47,7 @@ export class OptionsDialog extends Question {
 
   /** Why the choices cannot be used. */
   get #refused() {
-    return this.#check(readOptions(this.#options, this.#choices));
+    return this.#check?.(readOptions(this.#options, this.#choices));
   }
 
   /** @inheritDoc */
@@ -92,11 +92,9 @@ export class OptionsDialog extends Question {
     if (field?.type === "text") field.setSelectionRange(focused.selectionStart, focused.selectionEnd);
   }
 
-  /**
-   * The fields keep what was put into them. The body is not drawn for it: that would take from a text what can be undone.
-   */
+  /** The fields keep what was put into them, and what can be undone: the body is not drawn for it, see `optionsView`. */
   #read({ name, type, checked, value }) {
-    if (name) this.#choose({ [name]: type === "checkbox" ? checked : value }, ["refusal", "foot"]);
+    if (name) this.#choose({ [name]: type === "checkbox" ? checked : value });
   }
 
   static #step(_event, target) {
@@ -105,10 +103,10 @@ export class OptionsDialog extends Question {
   }
 
   /** What was said against the last choice may be wrong for this one. */
-  #choose(chosen, parts) {
+  #choose(chosen) {
     Object.assign(this.#chosen, chosen);
     this.#isRefused = false;
-    this.render({ parts });
+    this.render();
   }
 }
 
@@ -119,4 +117,4 @@ export class OptionsDialog extends Question {
  *   The dialog then stays open and says so.
  * @returns {Promise<object|null>} what was chosen, null when the player closed the dialog
  */
-export const chooseOptions = (look, check = () => null) => new OptionsDialog(look, check).ask();
+export const chooseOptions = (look, check) => new OptionsDialog(look, check).ask();

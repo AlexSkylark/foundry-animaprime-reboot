@@ -139,7 +139,7 @@ function stylesOf({ styles }, choices, say) {
       id,
       name: say(`ANIMAPRIME.Card.StyleName.${id}`),
       effect: say(`${KEY}Style.${id}`),
-      isChosen: choices.style === id,
+      isChosen: () => choices.style === id,
       isDisabled: Boolean(refusal),
       hint: hint || (refusal ? say(refusal.key, refusal.data) : ""),
     };
@@ -166,9 +166,9 @@ const skillBody = (choices, say) => ({
   isSkill: true,
   difficulties: Object.values(SKILL_DIFFICULTIES).map((value) => ({
     ...{ value, face: value < 6 ? `${value}+` : "6", name: say(`${KEY}Difficulty.${value}`) },
-    isChosen: Number(choices.difficulty) === value,
+    isChosen: () => Number(choices.difficulty) === value,
   })),
-  help: choices.help,
+  help: () => choices.help,
 });
 
 /** What an action asks: a style, or numbers for each target. */
@@ -198,8 +198,9 @@ function actionBody(options, choices, say) {
           counters: budget ? counters(options, choices, target, i, say) : [],
           ...(target.damage !== null && {
             hasDamage: true,
-            damage: choices[`damage.${i}`],
-            weakness: choices[`weakness.${i}`],
+            proposed: target.damage,
+            damage: () => choices[`damage.${i}`],
+            weakness: () => choices[`weakness.${i}`],
           }),
         })),
     added: addedText(options, choices, say),
@@ -207,7 +208,8 @@ function actionBody(options, choices, say) {
 }
 
 /**
- * What each part of the window draws.
+ * What each part of the window draws. What the player puts into a field is a function, which a template calls: the field has
+ * it already, and `DrawsChanges` does not count it as a change.
  * @param {Options} options
  * @param {Choices} choices
  * @param {string} refusal  Why the last choice cannot be used, in words.

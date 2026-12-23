@@ -36,11 +36,11 @@ const parts = {
 /**
  * The PARTS of a sheet: its layout, `<type>-layout.hbs`, and what stands in it.
  * @param {string} type  Of the actor.
- * @param {string[]} names
+ * @param {string[]} names  Of the parts between those that every sheet begins and ends with.
  */
 export const partsOf = (type, names) => ({
   layout: { template: sheetTemplate(`${type}-layout`), root: true },
-  ...Object.fromEntries(names.map((name) => [name, parts[name]])),
+  ...Object.fromEntries(["portrait", ...names, "chips", "tabs", "own", "basic"].map((name) => [name, parts[name]])),
 });
 
 /** Ids of the items in the same list, in the order in which one of them takes the place of this one. */

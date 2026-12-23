@@ -7,11 +7,14 @@ vi.stubGlobal("Hooks", FakeHooks);
 const { optionsOf, skillOptions } = await import("../../src/apps/action-options.mjs");
 const { chooseOptions } = await import("../../src/apps/options-dialog.mjs");
 const { DeleteDialog, confirmDelete } = await import("../../src/apps/confirm-delete.mjs");
-const { otherCard, maneuverCard, strikeCard, unit } = await import("../net/action-helpers.mjs");
+const { achievementCard, goal, otherCard, maneuverCard, strikeCard, unit } = await import("../net/action-helpers.mjs");
+const { LATER } = await import("./hidden-target.mjs");
 
 const foes = ["one", "two"].map((id) => unit(id, { type: "adversity" }));
 const strike = optionsOf({ card: strikeCard({ maxTargets: 2, damage: "fire" }), owner: unit("hero"), targets: foes });
 const TOO_MANY = { key: "ANIMAPRIME.Refusal.Budget", data: { strikeDice: 3, focusDice: 2 } };
+/** What is drawn, without what the player puts into the fields. */
+const structuredCopy = (drawn) => JSON.parse(JSON.stringify(drawn));
 const more = (id) => ({ name: `step.${id}.1` });
 
 beforeEach(() => vi.stubGlobal("game", { i18n: { localize: sayIn("pt-BR") } }));
@@ -129,7 +132,7 @@ describe("the open dialog, when something changes", () => {
     await change({ name: "Raposa", pools: { wounds: 5, threatDice: 9 }, powerScale: -1 });
     expect(target(dialog)).toMatchObject({ name: "Raposa", facts: ["5 ferimentos", "À mercê"], image: "other.webp" });
     expect(target(dialog).need).not.toBe(need);
-    expect(target(dialog)).toMatchObject({ damage: "gelo", weakness: true });
+    expect([target(dialog).damage(), target(dialog).weakness()]).toEqual(["gelo", true]);
     expect(target(dialog).counters[0].value).toBe(1);
     await wait(() => dialog.submit());
     expect((await answer).targets[0]).toMatchObject({ strikeDice: 1, damage: "gelo", weakness: true });
@@ -151,6 +154,18 @@ describe("the open dialog, when something changes", () => {
     expect(dialog.drawn.body.free[0].left).toBe(1);
     await wait(() => dialog.submit());
     expect((await answer).targets[0]).toMatchObject({ damage: "ice", modifier: 2 });
+  });
+
+  it("draws no field again for what was put into it, nor at the next event, but for another text on the card", async () => {
+    const { dialog } = await open();
+    await wait(() => dialog.input({ name: "damage.0", type: "text", value: "gelo" }));
+    await wait(() => dialog.input({ name: "weakness.0", type: "checkbox", checked: true, value: "on" }));
+    await wait(() => FakeHooks.callAll("updateActor", {}, {}));
+    expect(dialog.lastParts).toEqual([]);
+    action = { ...action, card: strikeCard({ damage: "ice" }) };
+    await wait(() => FakeHooks.callAll("updateItem", {}, {}));
+    expect(dialog.lastParts).toEqual(["body"]);
+    expect(target(dialog).damage()).toBe("gelo");
   });
 
   it("draws many changes once, and nothing for one that does not matter to it", async () => {
@@ -194,6 +209,26 @@ describe("the open dialog, when something changes", () => {
     expect(JSON.stringify(dialog.drawn)).not.toContain("Betrayer");
     await change({ name: "The Betrayer", isHidden: false });
     expect(target(dialog)).toMatchObject({ name: "The Betrayer", facts: ["6 ferimentos", "Resguardado"] });
+  });
+
+  it.each([
+    ["maneuver", maneuverCard(), foe],
+    ["strike", strikeCard({ damage: "fire" }), foe],
+    ["achievement", achievementCard(), goal("ritual", { side: "hostile", difficulty: 6 })],
+  ])("draws nothing for whatever happens to who is hidden, by a %s", async (_kind, card, aimed) => {
+    action = { ...action, card, targets: [aimed] };
+    const { dialog } = await open();
+    await change({ isHidden: true }, "deleteToken");
+    const [seen, chosen] = [structuredCopy(dialog.drawn), dialog.drawn.body.styles.map(({ isChosen }) => isChosen())];
+    for (const change of LATER) {
+      await wait(() => {
+        action = { ...action, targets: [{ ...action.targets[0], ...change }] };
+        FakeHooks.callAll("updateActor", {}, {});
+      });
+      expect([change, dialog.lastParts]).toEqual([change, []]);
+      expect(structuredCopy(dialog.drawn)).toEqual(seen);
+      expect(dialog.drawn.body.styles.map(({ isChosen }) => isChosen())).toEqual(chosen);
+    }
   });
 
   it.each([

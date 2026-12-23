@@ -17,11 +17,12 @@ vi.mock("../../src/documents/units.mjs", () => {
   };
 });
 vi.mock("../../src/net/beings.mjs", () => ({
-  describeBeing: ({ id }) => ({
+  describeBeing: ({ id, card }) => ({
     ...{ id, name: id, type: id === "hero" ? "character" : "adversity", conditions: {}, resistances: [] },
     ...{ side: id === "hero" ? "friendly" : "hostile", pools: { strikeDice: 5, actionDice: 1, chargeDice: 0 } },
+    ...{ role: id === "hero" ? "character" : "adversity", ...card },
   }),
-  describeCard: ({ name, cost, roll }) => ({ name, type: "strike", cost, roll, strikeDiceLimit: 3, maxTargets: 3 }),
+  describeCard: ({ type = "strike", ...card }) => ({ ...card, type, strikeDiceLimit: 3, maxTargets: 3 }),
 }));
 const { chooseOptions } = await import("../../src/apps/options-dialog.mjs");
 const { request } = await import("../../src/apps/request.mjs");
@@ -117,6 +118,21 @@ describe("finishCard", () => {
     expect(look().cost).toBe(0);
     expect(check({ targets: [{ strikeDice: 1 }, { strikeDice: 1 }] })).toBeNull();
     expect(check({ targets: [{ strikeDice: 9 }, { strikeDice: 1 }] }).key).toBe("ANIMAPRIME.Refusal.Budget");
+  });
+
+  it("says of a style only what the dialog does, and nothing of a target that is hidden since", async () => {
+    let foe = {};
+    unitOfCard.mockImplementation(({ unit }) => ({ id: unit, card: unit === "foe" ? foe : {} }));
+    item = { ...item, type: "maneuver", isBasicManeuver: true };
+    message.system.aimed = [{ unit: "foe", name: "foe" }];
+    await finishCard(message);
+    const [look, check] = chooseOptions.mock.lastCall;
+    const said = () => ["cunning", "supportive"].map((style) => check({ style })?.key ?? null);
+    const drawn = () => ["cunning", "supportive"].map((id) => look().styles.find((style) => style.id === id).refusal);
+    expect(said()).toEqual([null, "ANIMAPRIME.Target.wrongType"]);
+    expect(drawn().map((refusal) => refusal?.key ?? null)).toEqual(said());
+    for (foe of [{ isHidden: true }, { isHidden: true, isFallen: true }, { isHidden: true, role: "ally" }])
+      expect([...said(), ...drawn()]).toEqual([null, null, null, null]);
   });
 
   it("takes the choices of a macro in the order of the card, those of the gone included", async () => {

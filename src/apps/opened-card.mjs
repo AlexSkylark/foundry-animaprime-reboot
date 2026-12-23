@@ -70,7 +70,9 @@ export async function rollOpened({ uuid, item, unit, targets, known = [], choice
   if (!describe().card.roll) return warn("BadRoll", { name: item.name });
   const look = () => optionsOf(describe(), { ...readerOf(left), isPaid: true, given: givenBy(uuid, targets) });
   // The pools may have changed while the dialog was open.
-  const checkNow = (some) => checkChoices(describe(), some);
+  const checkNow = (some) =>
+    // Of a style only what the dialog may say: the rest is for the GM's client.
+    some.style ? look().styles.find(({ id }) => id === some.style)?.refusal : checkChoices(describe(), some);
   const chosen = choices ?? (isToAsk(look()) ? await chooseOptions(look, checkNow) : {});
   if (!chosen) return sayItWaits(uuid, false);
   // Who chose by hand saw only those that are left.
