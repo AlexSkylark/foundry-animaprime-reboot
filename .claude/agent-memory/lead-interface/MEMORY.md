@@ -5,3 +5,4 @@
 - [Testing width and drag](testing-width-and-drag.md) — pretended widths, late clicks, missed drags, tall pictures
 - [Trimming windows](trimming-windows.md) — where bytes go (files, not code) and how to prove the same output
 - [Static page of Foundry](static-page-of-foundry.md) — judge chat and dialog styles in headless Chrome; how the chat strip fades
+- [Calm rows by type](calm-rows-by-type.md) — owner dislikes piled-up signs; three type levels, one colour, pictures of GM and player

@@ -72,7 +72,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 036c | Turns and times on the screens | interface | gate | [WP-036c](packages/WP-036c-turns-on-screens.md); built; passes in Foundry |
 | 036d | A denser combat tracker | interface | gate | [WP-036d](packages/WP-036d-denser-tracker.md); built, pictures sent to the owner; passes in Foundry |
 | 036e | Room in the windows of a player | interface | gate | [WP-036e](packages/WP-036e-room.md); 81.8 of 85 kB; passes in Foundry |
-| 036f | Sheets and tracker after the third Foundry round | interface | in progress | the "+" of the conditions on a locked sheet, and six small ones |
+| 036f | Sheets and tracker after the third Foundry round | interface | gate | [WP-036f](packages/WP-036f-round-three.md); built with variant A of the row, the owner has yet to choose between A and B; C23–C29, E15, E16, F3, Q30, Q31 left |
 | 037 | Roll dialogs | interface | gate | [WP-037](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
 | 038 | Chat cards | interface | gate | [WP-038](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
 | 038b | Dialogs and chat after the second Foundry round | interface | gate | [WP-038b](packages/WP-038b-round-two.md); built; P28–P34 left; the windows of a player have 0.2 kB of styles left |
