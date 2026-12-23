@@ -1,6 +1,6 @@
 {
   "command": {
-    "usage": "Converte um mundo do sistema antigo \"animaprime\" para o Anima Prime: REBOOT. O mundo antigo é apenas lido.\n\n  node tools/convert-world/index.mjs <pasta do mundo antigo> <pasta vazia para o resultado>\n\nOpções:\n  --id <id>         id do mundo novo (senão, o do antigo com \"-reboot\" no fim)\n  --one-basic-set   unidades com vários conjuntos de cartas básicas ficam com um só, o atual",
+    "usage": "Converte um mundo do sistema antigo \"animaprime\" para o Anima Prime: REBOOT. O mundo antigo é apenas lido.\n\n  node tools/convert-world/index.mjs <pasta do mundo antigo> <pasta vazia para o resultado>\n\nOpções:\n  --id <id>           id do mundo novo (senão, o do antigo com \"-reboot\" no fim)\n  --keep-basic-sets   unidades com vários conjuntos de cartas básicas ficam com todos, em vez de receber um só, o atual",
     "working": "Convertendo. Com um histórico de chat longo, pode levar um minuto.",
     "done": "Pronto. O mundo novo:\n{world}\n\nLeia o relatório antes de abrir:\n{reports}\n\nDepois feche o Foundry e mova a pasta \"{id}\" para Data/worlds.",
     "unexpected": "A conversão parou no meio. O mundo antigo não foi alterado e nada ficou em {folder}. Por favor, relate isto:"
@@ -30,8 +30,15 @@
     "lost": { "title": "O que não veio" },
     "done": { "title": "O que a conversão mudou" }
   },
-  "slots": { "requirements": "requisitos", "before": "antes da rolagem", "after": "depois da rolagem" },
-  "sides": { "friendly": "do lado dos jogadores", "hostile": "contra os jogadores" },
+  "slots": {
+    "requirements": "requisitos",
+    "before": "antes da rolagem",
+    "after": "depois da rolagem"
+  },
+  "sides": {
+    "friendly": "do lado dos jogadores",
+    "hostile": "contra os jogadores"
+  },
   "fields": {
     "targets": "alvos",
     "range": "alcance",
@@ -83,13 +90,28 @@
       "text": "Uma versão mais antiga tinha guardado outro número. Ficou o que a ficha antiga mostrava.",
       "entry": "número mais antigo: {was}; ficou {is}"
     },
+    "otherPassion": {
+      "title": "Paixões que não estão na lista",
+      "text": "A paixão agora é uma entre dezesseis. A ficha continua mostrando o texto antigo até você escolher uma.",
+      "entry": "“{was}”"
+    },
+    "longBackground": {
+      "title": "Antecedentes com mais de duas palavras",
+      "text": "O antecedente agora diz o que o personagem é em no máximo duas palavras. O antigo fica até você trocar.",
+      "entry": "“{was}”"
+    },
     "otherBasicManeuver": {
       "title": "Manobras básicas com outro nome",
       "text": "Só a Basic Maneuver do próprio sistema tem estilos (agressivo, ardiloso e assim por diante). Estas manobras estão marcadas como básicas, mas não foram reconhecidas, então ficam sem estilos. “Restaurar ações básicas”, na ficha, dá à unidade as cartas atuais."
     },
+    "basicsRenewed": {
+      "title": "Unidades que receberam um só conjunto, novo, de cartas básicas",
+      "text": "Cada uma tem agora o conjunto atual. Todas as cartas básicas antigas dela saíram, com qualquer mudança feita nelas. Para ficar com elas, converta de novo com --keep-basic-sets.",
+      "entry": "{is} em vez de {was}"
+    },
     "tooManyBasics": {
       "title": "Unidades com vários conjuntos de cartas básicas",
-      "text": "“Restaurar ações básicas”, na ficha, deixa um conjunto só, o atual. Para fazer isso com todos, converta de novo com --one-basic-set; nesse caso, as mudanças feitas nas cartas básicas deles se perdem.",
+      "text": "Ficaram como estavam, como você pediu. “Restaurar ações básicas”, na ficha, deixa um conjunto só, o atual; nesse caso, as mudanças feitas nas cartas básicas se perdem.",
       "entry": "{was} cartas básicas em vez de {is}"
     },
     "outdatedBasics": {
@@ -143,6 +165,11 @@
       "text": "Eles não estão na pasta do mundo; só o endereço está. Se o site ou a conta deixar de existir, eles se perdem. Salve os que importam para você.",
       "entry": "{address}"
     },
+    "basicsGone": {
+      "title": "Cartas básicas com outros nomes",
+      "text": "Estavam nos conjuntos que foram trocados, e nenhuma carta atual tem estes nomes. Se alguma era uma carta sua, monte de novo ou converta outra vez com --keep-basic-sets.",
+      "entry": "{cards}"
+    },
     "lostField": {
       "title": "Campos sem lugar",
       "text": "O sistema novo não tem esse campo.",
@@ -171,16 +198,12 @@
     },
     "scripts": { "title": "Cartas cujo script foi traduzido para blocos" },
     "basicManeuvers": { "title": "Manobras básicas marcadas, para que tenham estilos" },
-    "basicsRenewed": {
-      "title": "Unidades que receberam um só conjunto, novo, de cartas básicas",
-      "text": "As cartas básicas antigas deles se foram, com qualquer mudança feita nelas.",
-      "entry": "{is} em vez de {was}"
-    },
     "shielded": { "title": "Unidades protegidas cujo +2 de defesa agora vem da própria condição" },
     "conditionByName": {
       "title": "Condições reconhecidas pelo nome",
       "text": "O efeito só tinha um nome. Agora ele é a condição."
     },
+    "passions": { "title": "Paixões reconhecidas pelo nome" },
     "systemFile": { "title": "Endereços de arquivos do próprio sistema" },
     "systemPack": { "title": "Links para os compêndios do sistema" },
     "worldFile": { "title": "Endereços de arquivos da pasta do mundo" },
