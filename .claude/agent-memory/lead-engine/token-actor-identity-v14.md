@@ -11,6 +11,7 @@ Read in the installed 14.371 source for WP-025, not observed running. `src/docum
 - `combatant.actor` falls back to the world actor when the token is gone: writing there reaches every unlinked copy.
 - `getCombatantsByActor` matches all copies; `getCombatantsByToken` compares a bare token id, and scene duplication keeps embedded ids.
 - `actor.getDependentTokens({linked: true, concreteOnly: true})` covers all scenes; on a synthetic actor it returns only its own token.
+- **Copies inherit effects.** Deleting or creating the same effect on the world actor and then on an unlinked copy in one batch writes the first and fails at the second. Copy first works; `applyChanges` orders it so (seen on the real classes in Node, 2026-12-23). Test every write that touches several units with a linked and an unlinked token of one actor, the linked one first in the fight.
 - `foundry.documents.modifyBatch` takes `{action, documentName, parent, updates}` operations, and _resolves_ although hooks vetoed parts or the server refused all: write only through `applyChanges`. An actor of a compendium can share its id with a world one, and an operation without `pack` hits the latter.
 - Reading `token.actor` of an unlinked token builds its actor; `token.baseActor` does not.
 - A copy keeps its actor in memory after its base actor is deleted, until reload; `token.baseActor` is null at once. An active effect can change `token.disposition` with no token update.
