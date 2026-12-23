@@ -92,7 +92,7 @@
 | `--ap-surface-panel` | #172F40 | window body, chat card | stated p2 "Painéis" |
 | `--ap-surface-paper` | #F3EDDF | card body, dice area | stated p2 "Papel" |
 | `--ap-surface-cells` | #E9DFC9 | foot of a card | drawn p1, p2 |
-| `--ap-surface-rating` | #E8DDC5 | rating diamond | drawn p1, p3 |
+| `--ap-surface-rating` | #E8DDC5 | rating hexagon | drawn p1, p3 |
 | `--ap-selection` | #134C50 | open tab, defense diamond, start of the selected row | stated p2 "Seleção" |
 | `--ap-accent` | #E6C689 | labels on dark, icon frames, marks, active controls | stated p2 "Ouro" |
 | `--ap-text-on-paper` | #172D37 | all text on paper, gold and dice | stated p2 "Tinta" |
@@ -214,7 +214,7 @@ Larger sizes on pages 2 to 4 (12 to 55 px texts of the guide itself) belong to t
 | `--ap-box-band` | 31.5 px | title band of a card | drawn p1 |
 | `--ap-box-cells` | 29 px | foot of a card | drawn p1 |
 | `--ap-box-step` | 26 px | − and + buttons | drawn p1 |
-| `--ap-box-rating` | 34 px | rating diamond, corner to corner | drawn p1 as 25; room for "+2" |
+| `--ap-box-rating` | 38 px | rating hexagon, corner to corner | owner, 2026-12-23 (drawn p1: a diamond of 25) |
 | `--ap-box-wound` | 16 px | wound circle | drawn p1 |
 | `--ap-box-mark` | 6 px | small ornamental diamond (drawn 5.6, 6 and 6.8: **merged**) | drawn |
 | `--ap-box-scrollbar` | 3 px | scroll thumb (drawn 2.8 to 3.4: **merged**) | drawn |
@@ -294,7 +294,7 @@ WCAG ratios. Text needs 4.5. For a gradient: the worst point under the text, the
 
 | Part | Ratio | Does it matter? |
 | --- | --- | --- |
-| Line #B79B67 on paper; on the rating diamond | 2.28; 1.97 | No, ornament. The number carries the rating |
+| Line #B79B67 on paper; on the rating hexagon | 2.28; 1.97 | No, ornament. The number carries the rating |
 | Rating diamond #E8DDC5 on paper | 1.15 | No, same reason |
 | Lines between traits and cells #C9BA9D on paper / cells | 1.64 / 1.44 | No, spacing separates them too |
 | Lines #48606A on panel | 2.08 | No, ornament. **Not enough for the outline of a field**: use `--ap-line-soft` on base (3.59) |
@@ -381,11 +381,11 @@ Asked by the owner on 2026-12-23: "there is no division between the sidebar and 
 - Row 31 high above a line `--ap-line-soft`. Two tabs of 348. Closed: display regular, muted. Open: a shape in `--ap-selection`, 13 px narrower on each side at the top, display bold, a 6 px accent diamond at both sides, an accent line of 2 px below.
 - Open and closed drawn. Long ("Ações do Personagem", 172 of 300 px) fits. More than two: G37.
 
-### Trait row and rating diamond
+### Trait row and rating hexagon
 
-- Row at least 40 high (31 drawn; 9 more for air around the diamond: owner, 2026-12-23); **each extra line adds 17** (guide p3). Text 37 px from the edge of the column, at most 185 wide (proposed; the breaks drawn agree). Line `--ap-line-on-paper` between rows, 236 wide.
-- **Rating:** the value with a plus sign ("+2": owner, 2026-12-23) in a 34 px diamond (25 drawn) at the right, `--ap-surface-rating` with `--ap-line`, bold `--ap-size-body`, **centred on the height of the name**.
-- **Selected:** `--ap-fill-selection`, 264 wide (254 beside a scroll bar), over the whole item with all its lines; bold text on dark; a 6 px accent diamond before it; rating diamond in accent. It hides the lines above and below it.
+- Row at least 35 high (31 drawn; 4 more for air around the rating: owner, 2026-12-23); **each extra line adds 17** (guide p3). Text 37 px from the edge of the column, at most 185 wide (proposed; the breaks drawn agree). Line `--ap-line-on-paper` between rows, 236 wide.
+- **Rating:** the level, which is what the trait adds to the 2 dice of a generic roll ("+1" for three dice: owner, 2026-12-23; the stored `rating` stays the number of dice) in a long hexagon of 38 × 21 px (drawn as a diamond of 25; the owner asked for the hexagon on 2026-12-23) at the right, `--ap-surface-rating` with `--ap-line`, bold `--ap-size-body`, **centred on the height of the name**.
+- **Selected:** `--ap-fill-selection`, 264 wide (254 beside a scroll bar), over the whole item with all its lines; bold text on dark; a 6 px accent diamond before it; rating hexagon in accent. It hides the lines above and below it.
 - Default, selected and long drawn. Clicking a row rolls it. Hover: `--ap-surface-rating` behind the row (proposed). Editing G19, empty list G20.
 
 ### Buttons

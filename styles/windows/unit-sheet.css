@@ -220,7 +220,7 @@
     }
 
     .unit-sheet__column > .unit-sheet__traits {
-      --row: 40px;
+      --row: 35px;
 
       flex: 1 1 0;
       display: flex;
@@ -285,18 +285,15 @@
       overflow-wrap: break-word;
     }
 
-    /* A diamond of 34 px that does not make a row higher. */
+    /* A long hexagon, low enough not to make a row higher. */
     .unit-trait__rating {
-      --size: var(--ap-box-rating);
-
       position: relative;
       isolation: isolate;
       flex: none;
       display: grid;
       place-items: center;
-      inline-size: var(--size);
-      block-size: var(--size);
-      margin-block: -4px;
+      inline-size: var(--ap-box-rating);
+      block-size: 21px;
       font-weight: 700;
 
       &::before,
@@ -306,7 +303,7 @@
         z-index: -1;
         inset: 0;
         background: var(--ap-line);
-        clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+        clip-path: polygon(20% 0, 80% 0, 100% 50%, 80% 100%, 20% 100%, 0 50%);
       }
 
       &::after {

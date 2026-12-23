@@ -126,7 +126,7 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
       fields: {
         ...{ id: this.id, canEdit, marks: isGM ? marks.map((key) => word(key)) : [] },
         ...(canEdit
-          ? { rows: fieldRows((path) => this.#fieldAt(path), isGM, say) }
+          ? { rows: fieldRows((path) => this.#fieldAt(path), isGM, say, type) }
           : { facts: factsOf(type, system, say) }),
       },
       foot: { canEdit, info: this.#info(canEdit), save: word(isCard ? "SaveCard" : "Save") },

@@ -1544,6 +1544,7 @@
         "name": "Nome",
         "cost": "Custo de carga",
         "rating": "Valor",
+        "dice": "Dados rolados (2 + nível)",
         "trigger": "Gatilho",
         "actionTypes": "Reforça estas ações",
         "description": "Texto da carta",

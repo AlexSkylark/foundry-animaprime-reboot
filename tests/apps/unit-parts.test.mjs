@@ -78,6 +78,12 @@ describe("the passion", () => {
   });
 });
 
+it("shows a trait by what it adds to a generic roll", () => {
+  const items = [0, 1, 2, 3, 5].map((rating) => card(`t${rating}`, "Driving", { rating }, "skill"));
+  const { traits } = PART_CONTENT.traits(viewOf({ items }), say);
+  expect(traits.map(({ level }) => level)).toEqual(["−2", "−1", "+0", "+1", "+3"]);
+});
+
 describe("a background", () => {
   it.each([
     ["", true],

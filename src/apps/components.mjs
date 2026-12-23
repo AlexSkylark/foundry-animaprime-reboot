@@ -23,6 +23,7 @@
 import { templatePath } from "../config/constants.mjs";
 import { conditionStrength } from "../rules/conditions.mjs";
 import { threatReadout } from "../rules/readouts.mjs";
+import { UNTRAINED_DICE } from "../rules/skill.mjs";
 
 const KEY = "ANIMAPRIME.Component.";
 const PARTIALS =
@@ -49,6 +50,9 @@ export const counted = (key, count, say) => say(`${key}.${count === 1 ? "one" : 
 
 /** A power scale, "+1" or "−1", and nothing for the ordinary one. */
 export const signedScale = (scale) => (scale ? (scale > 0 ? `+${scale}` : `−${-scale}`) : "");
+
+/** What a trait adds to the dice of a generic roll, "+1" for three dice. */
+export const traitLevel = (rating) => signedScale(rating - UNTRAINED_DICE) || "+0";
 
 /** "a, b, c", and no rule for each language: the parts stand side by side. */
 export const listed = (parts, say) => parts.reduce((left, right) => say(`${KEY}List`, { left, right }));

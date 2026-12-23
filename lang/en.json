@@ -1544,6 +1544,7 @@
         "name": "Name",
         "cost": "Charge cost",
         "rating": "Rating",
+        "dice": "Dice rolled (2 + level)",
         "trigger": "Trigger",
         "actionTypes": "Boosts these actions",
         "description": "Card text",

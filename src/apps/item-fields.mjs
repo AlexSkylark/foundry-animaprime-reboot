@@ -7,6 +7,7 @@
  */
 import { ACTION_TYPES } from "../config/constants.mjs";
 import { GAIN } from "../rules/maneuver.mjs";
+import { traitLevel } from "./components.mjs";
 
 const KEY = "ANIMAPRIME.Item.";
 
@@ -68,13 +69,15 @@ function optionsOf(choices, say) {
  * @param {(path: string) => object|undefined} fieldAt  The field of the model.
  * @param {boolean} isGM
  * @param {(key: string, data?: object) => string} say
+ * @param {string} [type]  Of the item. The sheet shows the level of a trait, the field its dice: the label says so.
  * @returns {{ fields: FieldView[] }[]}
  */
-export function fieldRows(fieldAt, isGM, say) {
+export function fieldRows(fieldAt, isGM, say, type) {
   return ROWS.map((row) => ({
     fields: row
       .filter(({ path, isForGM }) => fieldAt(path) && (isGM || !isForGM))
-      .map((one) => viewOf(one, fieldAt(one.path), say)),
+      .map((one) => viewOf(one, fieldAt(one.path), say))
+      .map((view) => (type === "skill" && view.id === "rating" ? { ...view, label: say(`${KEY}Field.dice`) } : view)),
   })).filter(({ fields }) => fields.length);
 }
 
@@ -124,6 +127,7 @@ export function faceView(face, gain, say) {
  */
 export function factsOf(type, { rating, basic, key, useLimit }, say) {
   const label = (id) => say(`${KEY}Field.${id}`);
+  if (type === "skill") return [{ label: label("rating"), text: traitLevel(rating) }];
   if (!ACTION_TYPES.includes(type)) return [{ label: label("rating"), text: String(rating) }];
   const per = useLimit?.times && say(`ANIMAPRIME.UseLimit.${useLimit.per}`);
   return [
