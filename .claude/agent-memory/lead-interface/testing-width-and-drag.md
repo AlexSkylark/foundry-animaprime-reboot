@@ -12,3 +12,5 @@ Learned in WP-039 (2026-12-22), beside `.claude/agent-memory/lead-quality/drivin
 - **Drags with the mouse** land about one time in three. Four tries, then a scripted drop, reported as such.
 - **Two origins in one batch:** a call to the other tab is refused once and must be repeated unchanged. Work in one tab for long, then change.
 - **A sheet taller than the window** for a picture: `setPosition({ scale: 0.8 })`, then `style.maxHeight = "none"` and a height.
+
+Pointer on what is inside a button (2026-12-23): Foundry has `button > * { pointer-events: none }`, so a tooltip or listener on a child of a button never fires for the mouse, though Tab and jsdom say it works. Put it on the button, and probe with a real pointer on a page that has Foundry's CSS. Measure rows with a scroll bar as well: it takes 10 px, enough to make numbers touch.

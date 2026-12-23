@@ -1,5 +1,5 @@
-<div class="ap-now ap-on-dark" tabindex="-1" data-keyboard-focus>
-  <p class="ap-now__text">{{#if sign}}<i class="fa-solid fa-{{sign}}" aria-hidden="true"></i>{{/if}}{{before}}<span data-if-cut>{{text}}</span>{{after}}</p>
+<div class="ap-now ap-on-dark" tabindex="-1" data-keyboard-focus{{#unless text}}{{#unless buttons}} hidden{{/unless}}{{/unless}}>
+  {{#if text}}<strong>{{#if sign}}<i class="fa-solid fa-{{sign}}" aria-hidden="true"></i> {{/if}}{{text}}</strong>{{/if}}
   {{#if buttons}}
   <div class="ap-buttons">{{#each buttons}}{{> ap-button}}{{/each}}</div>
   {{/if}}

@@ -107,11 +107,17 @@ describe("the row of a unit", () => {
 
   it("leaves to the ground who acts, and to the picture who has acted when the first line is full, but says both", () => {
     const turns = { left: 0, extra: 1, lost: 0, more: 0 };
-    const of = (states) => unitRow(unit("a", { states, turns }), GM, say);
-    expect(of(["acted"])).toMatchObject({ standing: null, spare: "has acted", hasActed: true });
-    expect(of(["acting"])).toMatchObject({ standing: null, spare: "acting", isActing: true });
+    const of = (states, more) => unitRow(unit("a", { states, turns, ...more }), GM, say);
+    const label = (word) => ({ label: `Scale +2 · extra turns: 1 · ${word}` });
+    expect(of(["acted"])).toMatchObject({ standing: null, spare: "", above: label("has acted"), hasActed: true });
+    expect(of(["acting"])).toMatchObject({ standing: null, spare: "", above: label("acting"), isActing: true });
     expect(unitRow(unit("a", { states: ["acting"] }), PLAYER, say)).toMatchObject({ standing: null, spare: "acting" });
-    expect(of(["again"])).toMatchObject({ standing: { value: "acts again" }, spare: "" });
+    // Its place would only show half of it.
+    expect(of(["again"])).toMatchObject({ standing: null, spare: "", above: label("acts again this round") });
+    expect(of(["again"], { scale: 0 })).toMatchObject({ standing: { value: "acts again" }, spare: "" });
+    // Beside another word the picture is enough.
+    const two = of(["acted", "unseen"], { scale: 0 });
+    expect(two).toMatchObject({ standing: { value: "hidden on the map" }, spare: "has acted", hasActed: true });
     expect(unitRow(unit("a", { states: ["acted"] }), GM, say).standing.value).toBe("has acted");
   });
 
@@ -162,7 +168,7 @@ describe("the row of a unit", () => {
       expect(Object.keys(Tracker.State).sort()).toEqual(states.toSorted());
       const row = unitRow(unit("a", { states, scale: 0 }), GM, sayIn(language));
       expect(said(row)).toHaveLength(states.length);
-      expect(seen(row)).toHaveLength(states.length - 1);
+      expect(seen(row)).toHaveLength(states.length - 2);
       expect(row.standing.value).not.toContain("ANIMAPRIME");
     }
   });
@@ -271,28 +277,40 @@ it("puts each unit in the list of its side, and allies last under a heading of t
   expect(["friendly", "hostile"].map((side) => bandPart(side, alone, say).name)).toEqual(["Allies", "Adversaries"]);
 });
 
+it("gives a unit the colour of its side, however it stands, and a goal none", () => {
+  for (const reader of [GM, PLAYER])
+    for (const states of [[], ["acting"], ["acted"], ["fallen"]]) {
+      const units = [unit("hero"), unit("ally", { isAlly: true }), foe(), foe({ id: "helper", isAlly: true })];
+      const rows = units.map((one) => unitRow({ ...one, states }, reader, say));
+      expect(rows.map(({ tint }) => tint)).toEqual(["friendly", "allies", "hostile", "hostile"]);
+    }
+  expect(goalRow(goal(), GM, say)).not.toHaveProperty("tint");
+  const tintOf = (side, units) => bandPart(side, units, say).tint;
+  expect(tintOf("friendly", [unit("hero"), unit("ally", { isAlly: true })])).toBe("friendly");
+  expect(tintOf("friendly", [unit("ally", { isAlly: true })])).toBe("allies");
+  expect(tintOf("hostile", [foe({ isAlly: true })])).toBe("hostile");
+});
+
 describe("who acts now", () => {
   const now = (units, reader = PLAYER, fight = running) => nowPart(fight, units, reader, say);
 
   it("says that there is no fight, or that it has not begun, and lets the GM begin it", () => {
-    expect(now([], GM, null)).toEqual({ before: "", after: "", text: "There is no fight.", buttons: [], sign: "" });
+    expect(now([], GM, null)).toEqual({ text: "There is no fight.", buttons: [], sign: "", spoken: "" });
     const waiting = { ...running, round: 0, canResume: false };
     expect(actions(now([unit("a")], GM, waiting))).toEqual(["startCombat"]);
     expect(now([unit("a")], PLAYER, waiting)).toMatchObject({ text: "The fight has not begun yet.", buttons: [] });
   });
 
-  it("names the acting unit, and gives its owner the end and the cancelling of the turn", () => {
+  it("only speaks of the unit that acts, and gives its owner the end and the cancelling of the turn", () => {
     const acting = { states: ["acting"] };
-    expect(now([unit("a", acting)])).toEqual({
-      ...{ before: "", text: "Unit a", after: " is acting" },
-      ...{ buttons: [], sign: "shield" },
-    });
+    const spoken = "Unit a is acting";
+    expect(now([unit("a", acting)])).toEqual({ text: "", buttons: [], sign: "", spoken });
     const own = now([unit("a", { ...acting, isOwner: true })]);
+    expect(own).toMatchObject({ text: "", sign: "", spoken });
     expect(own.buttons.map(({ label, isMain }) => [label, isMain])).toEqual([
       ["End turn", true],
       ["Cancel turn", false],
     ]);
-    expect(now([foe(acting)]).sign).toBe("sword");
   });
 
   it("names the side that chooses, and lets the GM take up the last turn", () => {
@@ -314,7 +332,7 @@ describe("who acts now", () => {
   it("does not tell a player of somebody they do not see", () => {
     // An unseen unit acts, an unseen one may go, or nobody can act: the same words.
     expect(now([unit("a", { states: ["acted"] })])).toEqual({
-      ...{ before: "", after: "", text: "Waiting for the Gamemaster", buttons: [], sign: "" },
+      ...{ text: "Waiting for the Gamemaster", buttons: [], sign: "", spoken: "" },
     });
     expect(bandPart("hostile", [foe({ states: ["acted"] })], say).note).toBe("");
   });
@@ -332,8 +350,13 @@ describe("who acts now", () => {
 
 it("marks the band of the side that chooses, in words", () => {
   const units = [unit("a", { states: ["free"] }), foe()];
-  expect(bandPart("friendly", units, say)).toEqual({ sign: "shield", name: "Main", note: "choosing who acts" });
-  expect(bandPart("hostile", units, say)).toEqual({ sign: "sword", name: "Adversaries", note: "" });
+  expect(bandPart("friendly", units, say)).toEqual({
+    tint: "friendly",
+    sign: "shield",
+    name: "Main",
+    note: "choosing who acts",
+  });
+  expect(bandPart("hostile", units, say)).toEqual({ tint: "hostile", sign: "sword", name: "Adversaries", note: "" });
 });
 
 it("leaves fights and their end to the GM", () => {
