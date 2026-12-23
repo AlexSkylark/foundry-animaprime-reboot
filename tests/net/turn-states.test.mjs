@@ -32,7 +32,7 @@ import {
   use,
   written,
 } from "./play-world.mjs";
-import { IDS, dealer, randomOf } from "./random-cards.mjs";
+import { IDS, dealer, lasting, randomOf } from "./random-cards.mjs";
 
 // Q70 and Q55: back and forward over the turns of the round, for a GM; cancelling a turn is one step back.
 
@@ -308,6 +308,70 @@ describe("going back and forward", () => {
     expect(base.effects).toEqual(effects);
   });
 
+  describe("with a linked token beside the copies of the same actor", () => {
+    let boss;
+    let curse;
+    beforeEach(async () => {
+      // First in the fight, so that what it has comes and goes before that of its copies.
+      boss = addToken("boss", tokens.a1.baseActor);
+      await join(boss);
+      fight.combatants.unshift(fight.combatants.pop());
+      await step("nextRound");
+      calm = state();
+      await take(tokens.h1);
+      curse = addItem(hero, "Curse", "extra", { slots: { after: [t.forEach(t.condition("target", "add", "dazed"))] } });
+    });
+    const dazed = () => [boss, tokens.a1, tokens.a2].map(({ actor }) => actor.statuses.has("dazed"));
+
+    it("undoes and brings back once what the copies have from it", async () => {
+      await use(curse, { targets: [boss] });
+      expect(dazed()).toEqual([true, true, true]);
+      const after = state();
+      for (const undo of [() => step("cancelTurn"), back]) {
+        await undo();
+        expect(state()).toEqual(calm);
+        expect(dazed()).toEqual([false, false, false]);
+        await forward();
+        expect(state()).toEqual(after);
+      }
+    });
+
+    it("brings back what a copy alone lost, and takes it again", async () => {
+      await use(curse, { targets: [boss] });
+      const before = state();
+      await end();
+      await take(tokens.a1);
+      const heal = addItem(tokens.a1.actor, "Heal", "extra", {
+        slots: { after: [t.condition("self", "remove", "dazed")] },
+      });
+      await use(heal, { unit: tokens.a1, as: GM });
+      expect(dazed()).toEqual([true, false, true]);
+      const after = state();
+      await back();
+      expect(state().actors).toEqual(before.actors);
+      await forward();
+      expect(state()).toEqual(after);
+    });
+
+    it("lets a card, the time and the end of the fight end a condition for all of them at once", async () => {
+      const cure = addItem(hero, "Cure", "extra", {
+        slots: { after: [t.forEach(t.condition("target", "remove", "dazed"))] },
+      });
+      await use(curse, { targets: [boss] });
+      await use(cure, { targets: [boss, tokens.a1, tokens.a2] });
+      expect(dazed()).toEqual([false, false, false]);
+      const last = { slots: { after: [t.forEach(lasting("target", "dazed", "rounds", 1))] } };
+      await use(addItem(hero, "Daze", "extra", last), { targets: [boss] });
+      expect(dazed()).toEqual([true, true, true]);
+      await step("nextRound");
+      expect(dazed()).toEqual([false, false, false]);
+      await take(tokens.h1);
+      await use(curse, { targets: [boss] });
+      await step("endFight");
+      expect(dazed()).toEqual([false, false, false]);
+    });
+  });
+
   it("cancels the cards of an earlier turn, also when a later one was gone back over and taken again", async () => {
     addEffect(mate, "doomed");
     const { message } = await strike(tokens.h1, slash, tokens.a1);
@@ -561,6 +625,14 @@ describe("random rounds", () => {
       for (const id in now) if (!known[place].chat[id]) expect(now[id].state).toBe("cancelled");
       count(by < 0 ? "back" : "forward");
     };
+    // The actor of the copies takes part itself.
+    if (random(2)) {
+      units.push((tokens.boss = addToken("boss", tokens.a1.baseActor)));
+      equip(tokens.boss);
+      await join(tokens.boss);
+      fight.combatants.unshift(fight.combatants.pop());
+      count("boss");
+    }
     // Cards that wait from an earlier round.
     await take(tokens.h1);
     for (let i = 0; i < 3; i += 1) await deed();
@@ -607,7 +679,7 @@ describe("random rounds", () => {
 
   it("did enough of everything", () => {
     for (const what of ["back", "forward", "play"]) expect(counts[what]).toBeGreaterThan(200);
-    for (const what of ["commitCard", "rerollCard", "another way", "join"])
+    for (const what of ["commitCard", "rerollCard", "another way", "join", "boss"])
       expect(counts[what], what).toBeGreaterThan(30);
   });
 });

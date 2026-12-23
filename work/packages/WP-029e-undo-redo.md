@@ -87,14 +87,14 @@ Of what is left, about 120 lines and their tests are for the same dice after can
 
 ### How it was verified
 
-- `npm run check`, its six parts at once: all pass but ten of 4120 tests, nine in `tests/apps/combat-tracker.test.mjs` and one in `tests/apps/tracker-parts.test.mjs`. They are about the button of WP-036l and call `rewindBlocker`, `rewindTo` and the texts `Turn.Rewind.*`, which are gone; WP-036o replaces them.
+- `npm run check`, its six parts at once: all pass but ten of 4123 tests, nine in `tests/apps/combat-tracker.test.mjs` and one in `tests/apps/tracker-parts.test.mjs`. They are about the button of WP-036l and call `rewindBlocker`, `rewindTo` and the texts `Turn.Rewind.*`, which are gone; WP-036o replaces them.
 - 100 random rounds in the suite with cards, rerolls, hand changes, cancelled turns: back gives what was, forward gives what is, at every turn.
 - 16 small changes to the new code, one at a time, with a control before and after that passes: each is caught.
 - On the client classes of 14.371 joined to its real server database classes, in Node: a round of five turns with waiting cards, a goal, a boost, conditions and cards that fire, twice all the way back and forward. Each state and card as it was, and the server stores what the page shows after every step. The same with 20 units and 20 turns. A step takes 50 to 70 ms there. A fight with the fields of WP-029b loads, has nothing to go back to, and has it again after the next turn.
 
 | Production build, bytes | Before       | Now    | Limit  |
 | ----------------------- | ------------ | ------ | ------ |
-|                         | Every client | 58,500 | 56,662 | 60,000 |
+|                         | Every client | 58,500 | 56,717 | 60,000 |
 | `gm.mjs`                | 24,100       | 24,131 | 25,000 |
 | What looks after fights | 25,300       | 20,976 | none   |
 | Cards that wait         | 13,000       | 13,018 | none   |        |
@@ -111,6 +111,10 @@ Four defects, each reproduced, fixed and covered by a test that fails without th
 4. **A token that was linked after its turn blocked the way back** when its actor had the same condition. The copy it stood for is gone then, and passed over.
 
 The random rounds now begin with cards that wait from the round before, go back in the middle and play on another way, and let a unit with conditions join. They count an error as one, where before only the state was compared. With the faults put back, 21, 10 and 16 of 100 fail for the first three; the fourth has a test of its own. 1500 other rounds passed as well. All four cases also ran on Foundry's own classes in Node, and the server stored what the page showed.
+
+5. **A linked and an unlinked token of one actor in the same fight** (found by the re-check). The copy inherits the conditions of the actor. When one was taken from both in one write, or given back to both, the second failed, and the step was half written. It was older than this package and not only here: a card that ends a condition for both, a condition whose time ends for both with the round, and the end of the fight failed as well. `applyChanges` now writes what is of a copy first, which cures all of them. The imitated server lets copies inherit and refuses a second time as the real one does; without the fix two tests and 15 of 100 random rounds fail. 1000 other rounds passed. Seen on Foundry's own classes in Node: each of these cases failed before and works now.
+
+   What is left of it: a condition that came back on a copy by going back or forward is the copy's own from then on. If a GM later deletes that of the actor by hand, the copy keeps it.
 
 ### Not verified
 
