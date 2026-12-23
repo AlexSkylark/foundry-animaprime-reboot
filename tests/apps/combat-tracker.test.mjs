@@ -246,6 +246,12 @@ function addToken(actor, { name = actor.name, ...more } = {}) {
   const { disposition } = actor.prototypeToken;
   const token = { id, uuid: `Scene.s.Token.${id}`, name, actor, baseActor: actor, disposition, hidden: false };
   Object.assign(token, { documentName: "Token", parent: scene, ...more });
+  // What is stored. A test may give it another picture, as an update does.
+  token._source = {
+    get texture() {
+      return token.texture ?? { src: null };
+    },
+  };
   scene.tokens.push(token);
   documents.set(token.uuid, token);
   return token;
@@ -256,7 +262,7 @@ function addCombatant(fight, token, more) {
   const { actor } = token;
   const combatant = Object.assign(new AnimaPrimeCombatant(), {
     ...{ id, uuid: `Combat.${fight.id}.Combatant.${id}`, tokenId: token.id, token, actor, parent: fight },
-    ...{ img: `${actor.name}.webp`, hidden: false, defeated: false, ...more },
+    ...{ _source: { img: `${actor.name}.webp` }, hidden: false, defeated: false, ...more },
   });
   Object.defineProperty(combatant, "isOwner", { get: () => actor.isOwner });
   fight.combatants.push(combatant);
@@ -701,6 +707,7 @@ describe("drawing again", () => {
   /** As Foundry's: written once, until the document is made ready anew. */
   const keepPictures = () => {
     for (const one of fight.combatants) {
+      one._source.img = null;
       one.reset = vi.fn(function () {
         const src = this.token?.texture?.src;
         const isVideo = src?.endsWith(".webm");
@@ -726,6 +733,21 @@ describe("drawing again", () => {
     hero.texture = null;
     expect(await change("updateActor", hero.actor, { img: "face.webp" })).toEqual(["face.webp", ...foes]);
     expect(fight.combatants[1].reset).not.toHaveBeenCalled();
+  });
+
+  it("does not go back to the old picture when the fight is read anew while Foundry fades", async () => {
+    keepPictures();
+    await open(fight, GM);
+    // What a combatant takes from the token is the old one for a second.
+    hero.texture = { src: "old.webp" };
+    Object.defineProperty(hero, "_source", { value: { texture: { src: "new.webp" } } });
+    for (const one of fight.combatants) one.reset();
+    await tracker.render();
+    expect(rows("friendly")[0].img).toBe("new.webp");
+    // One that the GM gave to the combatant comes first.
+    fight.combatants[0]._source.img = "mask.webp";
+    await tracker.render();
+    expect(rows("friendly")[0].img).toBe("mask.webp");
   });
 
   it("shows the last of several pictures given quickly, not the still of a video that was still being made", async () => {

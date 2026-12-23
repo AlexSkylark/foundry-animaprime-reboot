@@ -7,6 +7,6 @@
 export const footOf = (label, say, { isDanger = false } = {}) => ({
   buttons: [
     { action: "cancel", label: say("ANIMAPRIME.Dialog.Cancel"), name: "cancel" },
-    { isSubmit: true, isMain: !isDanger, isDanger, label, name: "submit" },
+    { isSubmit: true, isMain: !isDanger, isDanger, label, name: "answer" },
   ],
 });

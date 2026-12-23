@@ -66,7 +66,7 @@ describe("the dialog before an action", () => {
     await dialog.input({ name: "damage.0", type: "text", value: "g" });
     expect(dialog.lastParts).not.toContain("body");
     const maneuver = await opened(optionsOf({ card: maneuverCard(), owner: unit("hero"), targets: [] }));
-    await maneuver.dialog.input({ name: "style", type: "radio", checked: true, value: "reckless" });
+    await maneuver.dialog.input({ name: "styleId", type: "radio", checked: true, value: "reckless" });
     expect(maneuver.dialog.lastParts).not.toContain("body");
     await maneuver.dialog.submit();
     expect(await maneuver.answer).toEqual({ style: "reckless" });
@@ -200,6 +200,43 @@ describe("the open dialog, when something changes", () => {
     expect(dialog.drawn.refusal.text).toBe("");
     await wait(() => dialog.submit());
     expect((await answer).targets[0].strikeDice).toBe(3);
+  });
+
+  it("leaves focus dice within reach that were chosen, when there are none any more", async () => {
+    const check = ({ targets }) => ((targets[0].focusDice ?? 0) > action.owner.pools.actionDice ? TOO_MANY : null);
+    const { answer, dialog } = await open(check);
+    const withFocus = (actionDice) => {
+      action = { ...action, owner: { ...hero, pools: { ...hero.pools, actionDice } } };
+      return wait(() => FakeHooks.callAll("updateActor", {}, {}));
+    };
+    const focus = () => target(dialog).counters.find(({ sign }) => sign === "focus");
+    const chip = () => dialog.drawn.body.free.find(({ sign }) => sign === "focus");
+    // Not touched: it goes, and comes back.
+    await withFocus(0);
+    expect([focus(), chip()]).toEqual([undefined, undefined]);
+    await withFocus(1);
+    await wait(() => dialog.click("step", more("focusDice.0")));
+    await withFocus(0);
+    expect(focus()).toMatchObject({ value: 1, less: { isDisabled: false }, more: { isDisabled: true } });
+    expect(chip()).toMatchObject({ left: 0, isUsedUp: true });
+    await wait(() => dialog.submit());
+    expect(dialog.isOpen).toBe(true);
+    await wait(() => dialog.click("step", { name: "step.focusDice.0.-1" }));
+    // The button that was pressed stays, and the focus of the keyboard with it.
+    expect(focus()).toMatchObject({ value: 0, less: { isDisabled: true }, more: { isDisabled: true } });
+    await wait(() => dialog.submit());
+    expect((await answer).targets[0].focusDice).toBe(0);
+  });
+
+  it("leaves a style within reach that is refused for a while, until another is chosen", async () => {
+    action = { ...action, card: maneuverCard() };
+    const { dialog } = await open();
+    const cunning = () => dialog.drawn.body.styles.find(({ id }) => id === "cunning");
+    await wait(() => dialog.input({ name: "styleId", type: "radio", checked: true, value: "cunning" }));
+    await change({ isFallen: true });
+    expect([cunning().isChosen(), cunning().isDisabled, Boolean(cunning().hint)]).toEqual([true, false, true]);
+    await wait(() => dialog.input({ name: "styleId", type: "radio", checked: true, value: "regular" }));
+    expect([cunning().isChosen(), cunning().isDisabled]).toEqual([false, true]);
   });
 
   it("says nothing more of who is hidden by now, not even a new name", async () => {

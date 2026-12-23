@@ -2,7 +2,9 @@
  * The dialog before an action as plain values: what its templates (templates/dialogs) draw, and what its buttons do to the
  * choices. No Foundry and no DOM in here; words come through `say(key, data)`.
  *
- * The choices are one flat record by name of the field, as `readOptions` takes them: `strikeDice.0`, `style`, `help`…
+ * The choices are one flat record by name of the field, as `readOptions` takes them: `strikeDice.0`, `styleId`, `help`…
+ * The window is a form, and a field hides the property of the form that has its name: one named `style` would keep Foundry
+ * from placing and closing the window.
  *
  * @typedef {import("./action-options.mjs").Options} Options
  * @typedef {Record<string, any>} Choices
@@ -22,10 +24,11 @@ const COUNTERS = { strikeDice: "strike", focusDice: "focus", bonusDice: "bonus",
 /** @param {Options} options  @returns {Choices} what is chosen before the player touches anything */
 export function firstChoices({ type, styles, budget, targets }) {
   if (type === "skill") return { difficulty: SKILL_DIFFICULTIES.regular, help: false };
-  if (styles.length) return { style: styles.find(({ refusal }) => !refusal)?.id };
+  if (styles.length) return { styleId: styles.find(({ refusal }) => !refusal)?.id };
   if (!budget) return {};
   const ofTarget = ({ modifier, damage }) => ({
-    ...{ strikeDice: 0, focusDice: 0, bonusDice: 0, modifier },
+    // Who had no focus dice does not get to see them. Who had some goes on seeing them, to take back what was chosen.
+    ...{ strikeDice: 0, ...(budget.focusDice > 0 && { focusDice: 0 }), bonusDice: 0, modifier },
     ...(damage !== null && { damage, weakness: false }),
   });
   const named = (target, i) => Object.entries(ofTarget(target)).map(([field, value]) => [`${field}.${i}`, value]);
@@ -34,7 +37,7 @@ export function firstChoices({ type, styles, budget, targets }) {
 
 /** Dice of a kind that are still free: all targets share them. */
 const freeOf = ({ budget, targets }, choices, field) =>
-  budget[field] - targets.reduce((sum, _, i) => sum + choices[`${field}.${i}`], 0);
+  budget[field] - targets.reduce((sum, _, i) => sum + (choices[`${field}.${i}`] ?? 0), 0);
 
 /** How far up a number may go now. */
 function mostOf(options, choices, field, i) {
@@ -55,9 +58,8 @@ export function stepChoice(options, choices, name) {
 }
 
 function counters(options, choices, target, i, say) {
-  const { budget } = options;
   return Object.entries(COUNTERS)
-    .filter(([field]) => (field === "focusDice" ? budget.focusDice > 0 : field !== "bonusDice" || target.bonusCounts))
+    .filter(([field]) => (field === "bonusDice" ? target.bonusCounts : `${field}.${i}` in choices))
     .map(([field, sign]) => {
       const id = `${field}.${i}`;
       const value = choices[id];
@@ -139,8 +141,9 @@ function stylesOf({ styles }, choices, say) {
       id,
       name: say(`ANIMAPRIME.Card.StyleName.${id}`),
       effect: say(`${KEY}Style.${id}`),
-      isChosen: () => choices.style === id,
-      isDisabled: Boolean(refusal),
+      isChosen: () => choices.styleId === id,
+      // The chosen one stays within reach, with the focus of the keyboard. What speaks against it stands beside it.
+      isDisabled: Boolean(refusal) && choices.styleId !== id,
       hint: hint || (refusal ? say(refusal.key, refusal.data) : ""),
     };
   });
@@ -187,7 +190,9 @@ function actionBody(options, choices, say) {
   return {
     styles: stylesOf(options, choices, say),
     aimed: styles.length && names.length ? say(`${KEY}Aimed`, { names: listed(names, say) }) : "",
-    free: budget ? [free("strikeDice"), ...(budget.focusDice > 0 ? [free("focusDice")] : [])] : [],
+    free: Object.keys(budget ?? {})
+      .filter((field) => targets.some((_, i) => `${field}.${i}` in choices))
+      .map(free),
     // A maneuver names its targets in one line, for they matter to some styles only.
     targets: styles.length
       ? []

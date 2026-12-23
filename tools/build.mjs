@@ -23,6 +23,7 @@ import fs from "node:fs/promises";
 import { watch } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { WINDOWS, bundleOptions, loadedBy } from "./bundle.mjs";
 import { compilePacks } from "./packs.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -31,23 +32,6 @@ const args = new Set(process.argv.slice(2));
 const PROD = args.has("--prod");
 const WATCH = args.has("--watch");
 const PACKS = !args.has("--no-packs");
-
-/**
- * The windows by budget of docs/architecture.md §6: what a player can open, and the back office. `code` are files of
- * src/apps, `styles` files of styles/windows.
- */
-const WINDOWS = {
-  play: {
-    code: [
-      ...["unit-sheets", "small-sheets", "chat-card", "combat-tracker", "confirm-delete", "hotbar-row", "playing"],
-    ],
-    styles: ["unit-sheet", "small-sheet", "chat-card", "combat-tracker", "hotbar-row", "options-dialog"],
-  },
-  office: {
-    code: ["gallery", "item-sheet", "card-cost", "script-editor"],
-    styles: ["gallery", "office", "script-editor"],
-  },
-};
 
 const STATIC_DIRS = ["templates", "lang", "assets"];
 const STATIC_FILES = ["LICENSE"];
@@ -86,51 +70,6 @@ async function copyStatic() {
   for (const file of STATIC_FILES) {
     await fs.copyFile(path.join(ROOT, file), path.join(DIST, file));
   }
-}
-
-/** @returns {import("esbuild").BuildOptions} */
-function bundleOptions() {
-  return {
-    absWorkingDir: ROOT,
-    entryPoints: [
-      { in: "src/animaprime.mjs", out: "animaprime" },
-      { in: "src/gm.mjs", out: "gm" },
-      // gm.mjs loads these on demand. Named here, so that they keep their names and are measured.
-      { in: "src/gm-actors.mjs", out: "gm-actors" },
-      { in: "src/gm-fights.mjs", out: "gm-fights" },
-      { in: "src/net/waiting-cards.mjs", out: "waiting-cards" },
-      { in: "src/net/scripted-action.mjs", out: "scripted-action" },
-      { in: "src/net/aftermath.mjs", out: "aftermath" },
-      { in: "styles/animaprime.css", out: "animaprime" },
-      ...Object.values(WINDOWS).flatMap(({ code, styles }) => [
-        ...code.map((name) => ({ in: `src/apps/${name}.mjs`, out: `windows/${name}` })),
-        ...styles.map((name) => ({ in: `styles/windows/${name}.css`, out: `windows/${name}` })),
-      ]),
-    ],
-    outdir: DIST,
-    outExtension: { ".js": ".mjs" },
-    bundle: true,
-    splitting: true,
-    metafile: true,
-    format: "esm",
-    target: "es2023",
-    minify: PROD,
-    sourcemap: PROD ? false : "linked",
-    legalComments: "none",
-    // Asset URLs inside CSS are resolved by the browser relative to the
-    // deployed stylesheet, not bundled.
-    external: ["*.svg", "*.png", "*.webp", "*.jpg", "*.woff2"],
-    logLevel: "info",
-  };
-}
-
-/** The files an output loads as it starts, itself included. @returns {Set<string>} */
-function loadedBy(outputs, file, found = new Set()) {
-  if (found.has(file)) return found;
-  found.add(file);
-  for (const { path: next, kind } of outputs[file].imports)
-    if (kind === "import-statement") loadedBy(outputs, next, found);
-  return found;
 }
 
 /** How much of these files is code of one folder, in bytes. */
@@ -176,7 +115,7 @@ async function buildOnce() {
   const started = performance.now();
   await emptyDist();
   await Promise.all([writeManifest(), copyStatic()]);
-  const { metafile } = await esbuild.build(bundleOptions());
+  const { metafile } = await esbuild.build(bundleOptions({ root: ROOT, dist: DIST, prod: PROD }));
   if (PACKS) {
     try {
       await compilePacks({ root: ROOT, dist: DIST });
@@ -192,7 +131,7 @@ async function buildOnce() {
 
 async function watchMode() {
   await buildOnce();
-  const ctx = await esbuild.context(bundleOptions());
+  const ctx = await esbuild.context(bundleOptions({ root: ROOT, dist: DIST, prod: PROD }));
   await ctx.watch();
 
   let timer = null;
