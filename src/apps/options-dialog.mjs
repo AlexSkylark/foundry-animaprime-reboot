@@ -2,7 +2,7 @@
 import { readOptions } from "./action-options.mjs";
 import { isOff, say } from "./components.mjs";
 import { changesOf } from "./draw-changes.mjs";
-import { firstChoices, optionsView, stepChoice } from "./options-view.mjs";
+import { firstChoices, movedChoices, optionsView, stepChoice } from "./options-view.mjs";
 import { Question, partAt } from "./question.mjs";
 
 export class OptionsDialog extends Question {
@@ -12,7 +12,10 @@ export class OptionsDialog extends Question {
   static DEFAULT_OPTIONS = { actions: { step: OptionsDialog.#step } };
 
   /** Whatever may change what it shows. */
-  static EVENTS = changesOf("Actor", "Token", "Item", "ActiveEffect", "Combat", "Combatant", "Scene");
+  static EVENTS = [
+    ...changesOf("Actor", "Token", "Item", "ActiveEffect", "Combat", "Combatant", "Scene"),
+    "targetToken",
+  ];
 
   static PARTS = {
     head: partAt("head"),
@@ -28,6 +31,8 @@ export class OptionsDialog extends Question {
   #chosen = {};
   /** The player wants to use the choices, and cannot. */
   #isRefused = false;
+  /** It was answered: that the targets are let go of now is not to be seen while it closes. */
+  #isDone = false;
 
   /**
    * @param {() => import("./action-options.mjs").Options} look
@@ -50,20 +55,34 @@ export class OptionsDialog extends Question {
     return this.#check?.(readOptions(this.#options, this.#choices));
   }
 
-  /** @inheritDoc */
-  _describeParts() {
+  /** Looks what is so by now. */
+  #refresh() {
+    if (this.#isDone) return;
     const { targets } = this.#options;
     this.#options = this.#look();
+    this.#chosen = movedChoices(this.#chosen, targets, this.#options.targets);
     // Who is hidden by now keeps the name it was last seen by.
-    this.#options.targets.forEach((target, i) => (target.name = (target.seen ? target : targets[i]).name));
-    const refused = this.#isRefused && this.#refused;
+    for (const target of this.#options.targets) {
+      if (!target.seen) target.name = (targets.find(({ unit }) => unit === target.unit) ?? target).name;
+    }
+  }
+
+  /** @inheritDoc */
+  _describeParts() {
+    this.#refresh();
+    const refused = (this.#isRefused && this.#refused) || this.#options.refusal;
     return optionsView(this.#options, this.#choices, refused ? say(refused.key, refused.data) : "", say);
   }
 
   /** @inheritDoc */
   _answer() {
+    // Somebody may have been marked a moment ago.
+    this.#refresh();
     this.#isRefused = Boolean(this.#refused);
-    if (!this.#isRefused) return readOptions(this.#options, this.#choices);
+    if (!this.#isRefused) {
+      this.#isDone = true;
+      return readOptions(this.#options, this.#choices);
+    }
     this.render({ parts: ["refusal"] });
     return undefined;
   }
@@ -111,8 +130,8 @@ export class OptionsDialog extends Question {
 }
 
 /**
- * @param {() => import("./action-options.mjs").Options} look  Asked again whenever something has changed. The targets stay
- *   the same ones, in the same order.
+ * @param {() => import("./action-options.mjs").Options} look  Asked again whenever something has changed. The targets may be
+ *   others by then: what was chosen for one goes with it.
  * @param {(chosen: object) => import("../net/action-checks.mjs").Notice|null} [check]  Why these choices cannot be used.
  *   The dialog then stays open and says so.
  * @returns {Promise<object|null>} what was chosen, null when the player closed the dialog

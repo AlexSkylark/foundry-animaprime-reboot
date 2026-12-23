@@ -22,8 +22,11 @@
  *   for a maneuver. `factor` is what the dice of the card are multiplied by, `modifier` how many successes come
  *   on top. None where they change nothing: a goal that is hampered goes back by the dice alone.
  * @property {TargetOptions[]} targets
+ * @property {import("../net/action-checks.mjs").Notice|null} [refusal]  What speaks against the action whatever is chosen,
+ *   above all against who is marked by now.
  *
  * @typedef {object} TargetOptions
+ * @property {string} unit       Which one it is, to find it again when others are marked.
  * @property {string} name
  * @property {string} image      Empty when there is none to show.
  * @property {boolean} bonusCounts
@@ -165,6 +168,7 @@ export function optionsOf(action, { isGM = false, known = [], images = [], isPai
       const seen = seenOf(target, action, known[i]);
       const hampers = type === "achievement" && isHampering(owner.side, target.side);
       return {
+        unit: action.targets[i].unit,
         name: target.name,
         image: seen ? (images[i] ?? "") : "",
         bonusCounts: !hampers,
