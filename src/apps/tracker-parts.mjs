@@ -21,6 +21,8 @@
  * @property {boolean} isOnScene  Its token is on the scene that is looked at.
  * @property {string[]} states    Keys of `ANIMAPRIME.Tracker.State`.
  * @property {Turns|null} [turns]  Null before the fight and for who takes no part.
+ * @property {number[]} places    Of each turn it took in this round, the one in progress included: how many came before it. Not for
+ *   the page, as a number left out would tell of a hidden unit.
  * @property {boolean} isHidden   It takes no turn. Only the GM and its owner know.
  * @property {boolean} isMarked   A GM has marked it as knocked out, whatever its wounds.
  * @property {number} wounds      Taken.
@@ -57,6 +59,13 @@ const SIGNS = { friendly: "shield", hostile: "sword" };
 
 const isSecretTo = ({ isGM }, { side }) => hasSecretDefense(side) && !isGM;
 
+/**
+ * Whether the reader knows that the unit has a turn ahead in this round, or it had none yet. Those have a place in the list of
+ * their team. That an enemy will have another turn, a player learns when it may take it.
+ */
+const isWaiting = (reader, unit) =>
+  !unit.places.length || unit.states.includes("free") || (!isSecretTo(reader, unit) && unit.turns.left > 0);
+
 /** @param {string} action  A method of the fight. */
 const stepButton = (say, action, { isMain = false, label = action } = {}) => ({
   action,
@@ -68,9 +77,9 @@ const stepButton = (say, action, { isMain = false, label = action } = {}) => ({
 /** The side of which the reader sees somebody who may go. */
 const sideToGo = (units) => units.find(({ states }) => states.includes("free"))?.side ?? null;
 
-/** Who makes up a side, as far as the reader sees it: a key of `Now.Choosing`. */
-function teamOf(side, units) {
-  const own = units.filter((unit) => unit.side === side);
+/** Who stands in the list of a side, as far as the reader sees it: a key of `Now.Choosing`. */
+function teamOf(side, units, reader) {
+  const own = units.filter((unit) => unit.side === side && isWaiting(reader, unit));
   if (side === "hostile" || !own.some(({ isAlly }) => isAlly)) return side;
   return own.every(({ isAlly }) => isAlly) ? "allies" : "mixed";
 }
@@ -93,7 +102,8 @@ export function headerPart(fight, fights, { isGM }, say) {
  * A player reads the same words when a unit acts that they do not see, when only such units may go, and when nobody can act
  * any more: which of these it is would tell that there is somebody.
  */
-export function nowPart(fight, units, { isGM }, say) {
+export function nowPart(fight, units, reader, say) {
+  const { isGM } = reader;
   const now = (text, buttons = [], spoken = "") => ({ text, buttons, spoken });
   if (!fight) return now(say(`${KEY}Now.NoFight`));
   if (!fight.round)
@@ -108,7 +118,7 @@ export function nowPart(fight, units, { isGM }, say) {
   }
   const resume = isGM && fight.canResume ? [stepButton(say, "previousTurn", { label: "Resume" })] : [];
   const side = sideToGo(units);
-  if (side) return now("", resume, say(`${KEY}Now.Choosing.${teamOf(side, units)}`));
+  if (side) return now("", resume, say(`${KEY}Now.Choosing.${teamOf(side, units, reader)}`));
   if (!isGM) return now(say(`${KEY}Now.Waiting`));
   return now(say(`${KEY}Now.Over`), [stepButton(say, "nextRound", { isMain: true }), ...resume]);
 }
@@ -117,9 +127,9 @@ export function nowPart(fight, units, { isGM }, say) {
 const tintOf = ({ side, isAlly }) => (side === "friendly" && isAlly ? "allies" : side);
 
 /** The band above the units of a side. Allies have a heading of their own, unless they are all there is. */
-export function bandPart(side, units, say) {
+export function bandPart(side, units, reader, say) {
   const isChoosing = sideToGo(units) === side;
-  const tint = teamOf(side, units) === "allies" ? "allies" : side;
+  const tint = teamOf(side, units, reader) === "allies" ? "allies" : side;
   return { tint, sign: SIGNS[side], name: say(`${KEY}Team.${tint}`), note: isChoosing ? say(`${KEY}Chooses`) : "" };
 }
 
@@ -211,17 +221,33 @@ function conditionView({ id, icon, time }, say) {
   return { icon, name: time ? `${name}. ${timeText(time, say)}` : name };
 }
 
+/** Who it is. The name has the colour of the threat, unless the unit is out of the fight. */
+function headOf(unit) {
+  const { id, name, img, states, threat, defense } = unit;
+  const isFallen = states.includes("fallen");
+  return { id, name, img, isFallen, band: isFallen ? "" : threatReadout(threat, defense).key, tint: tintOf(unit) };
+}
+
+/** One line for a turn of a unit whose own row stands elsewhere: one that it took, or as its 0th those ahead of it. */
+function turnRow(unit, nth, say) {
+  const word = (kind, state) => say(`${KEY}${kind}.${state}`);
+  return {
+    ...{ key: `${unit.id}#${nth}`, isShort: true, ...headOf(unit) },
+    ...(nth ? { spare: word("State", "acted") } : { standing: brief(word("Short", "again"), word("State", "again")) }),
+  };
+}
+
 /**
  * @param {UnitEntry} unit
  * @param {Reader} reader
  * @param {Say} say
  */
 export function unitRow(unit, reader, say) {
-  const { id, name, img, isOwner, scale, conditions } = unit;
+  const { name, isOwner, scale, conditions } = unit;
   const isSecret = isSecretTo(reader, unit);
-  // That an enemy will have another turn, a player learns when it may take it.
   const states = unit.states.map((state) => (isSecret && state === "again" ? "acted" : state));
-  const isFallen = states.includes("fallen");
+  const head = headOf(unit);
+  const { isFallen, band } = head;
   const canTake = isOwner && states.includes("free");
   const signed = scale > 0 ? `+${scale}` : `−${-scale}`;
   const scaled =
@@ -235,34 +261,32 @@ export function unitRow(unit, reader, say) {
     icon: key === "more" ? "bolt" : "rotate-right",
   }));
   const context = [...(scaled ? [scaled] : []), ...turns];
-  const threat = threatReadout(unit.threat, unit.defense);
-  // The name has the colour of the threat, unless the unit is out of the fight.
-  const band = isFallen ? "" : threat.key;
   // In the second line scale and turns have the room that the button or the numbers of the GM leave.
   const isAbove = canTake || (reader.isGM && (band === "fatalOpening" || context.length > 1));
-  const isFull = isAbove && scaled && turns.length > 0;
+  // Beside the scale there is no room for a word then: the place of the unit says that it acts again.
+  const isFull = Boolean(isAbove && scaled);
   // The button says that the unit may act.
   const told = states.filter((state) => state !== "free" || !canTake);
-  // The ground of the row tells who acts, so the name has the room of the word. Beside another word, or scale and turns, the
-  // picture has to tell alone who has acted.
-  const isSpare = (state) =>
-    state === "acting" || (state === "acted" && (isFull || told.length > 1)) || (state === "again" && isFull);
-  const inWords = (chosen) => chosen.map((state) => brief(say(`${KEY}Short.${state}`), say(`${KEY}State.${state}`)));
-  const spare = inWords(told.filter(isSpare));
+  // The ground of the row tells who acts, and its place who has acted, so the name has the room of the word.
+  const isSpare = (state) => ["acting", "acted"].includes(state) || (state === "again" && isFull);
+  const words = told.map((state) => ({ state, label: say(`${KEY}State.${state}`) }));
+  const spare = words.filter(({ state }) => isSpare(state));
+  const standing = words
+    .filter(({ state }) => !isSpare(state))
+    .map(({ state, label }) => brief(say(`${KEY}Short.${state}`), label));
   const icons = conditions.map((one) => conditionView(one, say));
-  const most = isFull ? 2 : MOST_ICONS;
+  const most = isFull && turns.length ? 2 : MOST_ICONS;
   const rest = icons.length > most ? icons.splice(most - 1) : [];
   return {
-    ...{ id, name, img, isFallen, band, tint: tintOf(unit) },
+    ...head,
     isActing: states.includes("acting"),
-    hasActed: states.includes("acted"),
     // The wounds of a fallen enemy are all it can take, and that is secret.
     numbers:
       isSecret && (isFallen || hasAllWounds(unit))
         ? null
         : numbersOf(
             unit,
-            { word: say(`ANIMAPRIME.Component.Threat.${threat.key}`), band },
+            { word: say(`ANIMAPRIME.Component.Threat.${threatReadout(unit.threat, unit.defense).key}`), band },
             { isGM: reader.isGM, isSecret },
             say,
           ),
@@ -272,7 +296,7 @@ export function unitRow(unit, reader, say) {
         ? { ...joined([...context, ...(isFull ? spare : [])]), ...shortened(scaled, turns) }
         : null,
     below: !isAbove && context.length ? { ...joined(context), notes: context } : null,
-    standing: joined(inWords(told.filter((state) => !isSpare(state)))),
+    standing: joined(standing),
     // Only spoken.
     spare: (!isFull && joined(spare)?.label) || "",
     conditions: icons,
@@ -300,7 +324,7 @@ export function goalRow(goal, reader, say) {
     completions > 0 && brief(`×${completions}`, say(`${KEY}Goal.Times`, { count: completions })),
   ].filter(Boolean);
   return {
-    ...{ id, name, isGoal: true, hasActed: completed },
+    ...{ id, name, isGoal: true, isShort: true, isDone: completed },
     sign: SIGNS[side],
     team: say(`${KEY}Team.${side}`),
     progress: completed ? null : brief(progress, say(`${KEY}Goal.Progress`, { progress })),
@@ -310,21 +334,41 @@ export function goalRow(goal, reader, say) {
 }
 
 /**
- * The rows of each list, in their order, each with a `key` that stays the same.
+ * The turns of the round, in the order in which they were taken. The row of a unit stands at its last one, unless it may take
+ * another: then that is in the list of its team, where its button is.
+ */
+function queueOf(units, reader, rowOf, say) {
+  const turns = units.flatMap((unit) => {
+    const isElsewhere = isWaiting(reader, unit) && !unit.states.includes("acting");
+    return unit.places.map((place, i, { length }) => {
+      const isOwnRow = i === length - 1 && !isElsewhere;
+      return { place, row: isOwnRow ? rowOf(unit) : turnRow(unit, i + 1, say) };
+    });
+  });
+  return turns.sort((a, b) => a.place - b.place).map(({ row }) => row);
+}
+
+/**
+ * The rows of each list, in their order, each with a `key` that stays the same. A unit that takes its turn goes from the list of
+ * its team to the queue, and stands in both while it has turns left.
  * @param {UnitEntry[]} units
  * @param {GoalEntry[]} goals
  * @param {Reader} reader
  * @param {Say} say
  */
 export function lists(units, goals, reader, say) {
-  const rowsOf = (chosen) => chosen.map((unit) => ({ key: unit.id, ...unitRow(unit, reader, say) }));
-  const friends = units.filter(({ side }) => side === "friendly");
+  const rowOf = (unit) => ({ key: unit.id, ...unitRow(unit, reader, say) });
+  const waiting = units.filter((unit) => isWaiting(reader, unit));
+  const rowsOf = (chosen) =>
+    chosen.map((unit) => (unit.states.includes("acting") ? turnRow(unit, 0, say) : rowOf(unit)));
+  const friends = waiting.filter(({ side }) => side === "friendly");
   const allies = friends.filter(({ isAlly }) => isAlly);
   const main = friends.filter(({ isAlly }) => !isAlly);
   const heading = { key: "allies", divider: say(`${KEY}Team.allies`), order: say(`${KEY}AfterPlayers`) };
   return {
+    turns: queueOf(units, reader, rowOf, say),
     friendly: [...rowsOf(main), ...(main.length && allies.length ? [heading] : []), ...rowsOf(allies)],
-    hostile: rowsOf(units.filter(({ side }) => side === "hostile")),
+    hostile: rowsOf(waiting.filter(({ side }) => side === "hostile")),
     goals: goals.map((goal) => ({ key: goal.id, ...goalRow(goal, reader, say) })),
   };
 }

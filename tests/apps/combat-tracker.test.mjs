@@ -53,7 +53,7 @@ const BAND = 20;
 /** What was put into a list since the last look. */
 let moves = [];
 const page = new FakeElement();
-page.children = ["friendly", "hostile", "goals"].map((list) =>
+page.children = ["turns", "friendly", "hostile", "goals"].map((list) =>
   Object.assign(new FakeElement(), { dataset: { list }, parent: page }),
 );
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
@@ -360,10 +360,11 @@ describe("what a player's page gets", () => {
     }
     expect(pageText).toContain("Waiting for the Gamemaster");
     await open(fight, GM);
-    expect(names("hostile")).toEqual(["Foe", "Lurker", "Shade"]);
-    expect(rows("hostile").map(({ states: words }) => words)).toEqual([
-      [],
+    expect(names("turns")).toEqual(["Lurker"]);
+    expect(names("hostile")).toEqual(["Foe", "Shade"]);
+    expect([...rows("turns"), ...rows("hostile")].map(({ states: words }) => words)).toEqual([
       ["acting", "hidden on the map"],
+      [],
       ["hidden"],
     ]);
     expect(names("goals")).toEqual(["Trap"]);
@@ -396,6 +397,22 @@ describe("what a player's page gets", () => {
       texts.push(pageText);
     }
     expect(new Set(texts).size).toBe(2);
+  });
+
+  it("has no gap in the queue where an unseen unit had its turn, which the GM sees there", async () => {
+    const unseen = addToken(addActor("Lurker", "adversity"), { hidden: true });
+    addCombatant(fight, unseen);
+    const [one, two, three] = [hero, unseen, foe].map(({ actor }) => actor.uuid);
+    const queue = async (acted, reader) => {
+      begin(fight, { acted, acting: null, side: "friendly" });
+      await open(fight, reader);
+      return names("turns");
+    };
+    expect(await queue([one, two, three], GM)).toEqual(["Hero", "Lurker", "Foe"]);
+    expect(await queue([one, two, three])).toEqual(["Hero", "Foe"]);
+    const text = pageText;
+    await queue([one, three]);
+    expect(pageText).toBe(text);
   });
 
   it("names a unit with a hidden and an open token by the open one", async () => {
@@ -445,8 +462,15 @@ describe("the rows", () => {
     const second = addCombatant(fight, addToken(hero.actor, { name: "Hero 2" }));
     await open();
     expect(names("friendly")).toEqual(["Hero"]);
+    const row = (combatantId) => ({ dataset: { combatantId }, classList: { toggle: vi.fn() } });
+    const [turn, own, other] = [fight.combatants[0].id, fight.combatants[0].id, "foe"].map(row);
+    tracker.element = { querySelectorAll: () => [turn, own, other] };
+    tracker.popout = { rendered: true, hoverCombatant: hover };
     tracker.hoverCombatant(second, true);
-    expect(hover).toHaveBeenCalledWith(fight.combatants[0], true);
+    // Its turns in the queue too, and in the window beside the sidebar.
+    for (const { classList } of [turn, own]) expect(classList.toggle).toHaveBeenCalledWith("hover", true);
+    expect(other.classList.toggle).not.toHaveBeenCalled();
+    expect(hover).toHaveBeenCalledWith(second, true);
   });
 
   it("stand for all combatants of the unit when the GM hides, marks or removes it", async () => {
@@ -485,7 +509,9 @@ describe("the rows", () => {
     expect(rows("friendly")[0].take).not.toBeNull();
     begin(fight, { acted: [hero.actor.uuid], acting: null, side: "hostile" });
     await open();
-    expect(rows("friendly")[0].states).toEqual(["has acted"]);
+    expect(rows("turns")).toMatchObject([{ name: "Hero", states: ["has acted"] }]);
+    // Who falls, or comes too late, without a turn stays where it was.
+    expect(names("friendly")).toEqual(["Fallen", "Allies", "Newcomer", "Late"]);
     expect(rows("hostile")[0].states).toEqual(["may act"]);
   });
 
@@ -494,28 +520,30 @@ describe("the rows", () => {
     hero.actor._source.system.turns = 2;
     begin(fight, { acted: [id], acting: id });
     await open();
-    expect(rows("friendly")[0].states).toEqual(["acting", "turns after this one: 1"]);
+    expect(rows("turns")[0].states).toEqual(["acting", "turns after this one: 1"]);
     begin(fight, { acting: null, side: "hostile" });
     await open();
-    expect(rows("friendly")[0]).toMatchObject({ states: ["acts again this round"], hasActed: false, take: null });
+    expect(names("turns")).toEqual(["Hero"]);
+    expect(rows("friendly")[0]).toMatchObject({ states: ["acts again this round"], take: null });
     begin(fight, { acted: [id, foe.actor.uuid], side: "friendly" });
     await open();
-    expect(rows("friendly")[0]).toMatchObject({ states: [], hasActed: false });
+    expect(rows("friendly")[0]).toMatchObject({ states: [] });
     expect(rows("friendly")[0].take).not.toBeNull();
     begin(fight, { acted: [id, foe.actor.uuid, id], side: "hostile", extra: [], lost: [id] });
     await open();
-    expect(rows("friendly")[0]).toMatchObject({ states: ["has acted", "turns it will lose: 1"], hasActed: true });
+    expect(names("turns")).toEqual(["Hero", "Foe", "Hero"]);
+    expect(rows("turns").at(-1)).toMatchObject({ states: ["has acted", "turns it will lose: 1"] });
   });
 
   it("tell of turns and actions that a card gave, of an enemy too", async () => {
     const id = foe.actor.uuid;
     begin(fight, { acted: [id], acting: id, side: "hostile", extra: [id], more: [id] });
     await open();
-    expect(rows("hostile")[0].states).toEqual(["acting", "extra turns: 1", "extra actions this turn: 1"]);
+    expect(rows("turns").at(-1).states).toEqual(["acting", "extra turns: 1", "extra actions this turn: 1"]);
     // It stays in the record of the round, and is over with the turn.
     begin(fight, { acted: [id, id], acting: id });
     await open();
-    expect(rows("hostile")[0].states).toEqual(["acting"]);
+    expect(rows("turns").at(-1).states).toEqual(["acting"]);
   });
 
   it("do not tell a player that an enemy has more turns by itself", async () => {
@@ -551,7 +579,7 @@ describe("the rows", () => {
       lasting("marked", { rounds: 2 }),
     ];
     await open();
-    expect(rows("friendly")[0].conditions.map(({ name }) => name)).toEqual([
+    expect(rows("turns")[0].conditions.map(({ name }) => name)).toEqual([
       "Dazed. Turns of its own left after this one: 1",
       "Hexed. Turns of its own left: 1",
       "Marked. Rounds left, this one included: 2",
@@ -587,7 +615,7 @@ describe("the rows", () => {
   it("are there without a fight, and without one that has begun", async () => {
     globalThis.game.combats.contents = [];
     await open(null, GM);
-    expect(["friendly", "hostile", "goals"].flatMap(names)).toEqual([]);
+    expect(["turns", "friendly", "hostile", "goals"].flatMap(names)).toEqual([]);
     expect(pageText).toContain("There is no fight.");
     await open(fight, GM);
     expect(pageText).toContain("startCombat");
@@ -601,7 +629,7 @@ describe("drawing again", () => {
     begin(fight);
     await open();
     expect(rows("hostile")).toHaveLength(29);
-    const before = [...page.children[1].children];
+    const before = [...page.children[2].children];
     look();
 
     foe.actor.system.strikeDice = 4;
@@ -614,7 +642,7 @@ describe("drawing again", () => {
     scene.tokens[10].name = "Renamed";
     await tracker.render();
     expect(look()).toEqual({ drawn: ["Renamed"], moves: 0 });
-    const after = page.children[1].children;
+    const after = page.children[2].children;
     expect(after.filter((element, i) => element !== before[i])).toHaveLength(1);
   });
 
@@ -695,7 +723,7 @@ describe("a fight that is deleted", () => {
     expect(fight.activate).not.toHaveBeenCalled();
     await tracker.render();
     expect(tracker.viewed).toBeNull();
-    expect(["friendly", "hostile", "goals"].flatMap(names)).toEqual([]);
+    expect(["turns", "friendly", "hostile", "goals"].flatMap(names)).toEqual([]);
   });
 
   it("does not come back with a drawing that was asked for before", async () => {
@@ -820,46 +848,50 @@ describe("the unit that acts", () => {
     begin(fight, { side: "hostile", acting: uuid, acted: [...fight.system.turn.acted, uuid] });
   };
 
-  it("is brought into sight in its own list, once for each turn", async () => {
-    const [friendly, hostile] = layOut(140);
+  it("is brought into sight at the end of the queue, once for each turn, and the lists stay", async () => {
+    const [turns, , hostile] = layOut(140);
     begin(fight);
     await open();
-    expect(hostile.scrollTop).toBe(0);
-    act(9);
-    await tracker.render();
-    // The ninth of ten rows ends at the lower edge.
-    expect([friendly.scrollTop, hostile.scrollTop]).toEqual([0, BAND + 9 * ROW - 140]);
-    // The reader looks at others, and something changes.
     hostile.scrollTop = 30;
+    for (let i = 1; i < 6; i++) act(i);
+    await tracker.render();
+    // The fifth of five rows ends at the lower edge.
+    expect(names("turns")).toHaveLength(5);
+    expect(turns.scrollTop).toBe(BAND + 5 * ROW - 140);
+    // The reader looks at others, and something changes.
+    turns.scrollTop = 0;
     foe.name = "Renamed";
     await tracker.render();
-    expect(names("hostile")[0]).toBe("Renamed");
-    expect(hostile.scrollTop).toBe(30);
-    // In sight already.
-    act(2);
+    expect(names("turns")[0]).toBe("Renamed");
+    expect([turns.scrollTop, hostile.scrollTop]).toEqual([0, 30]);
+    // The last turn is cancelled, and taken up again.
+    begin(fight, { acting: null, acted: fight.system.turn.acted.slice(0, -1) });
     await tracker.render();
-    expect(hostile.scrollTop).toBe(30);
-    // Above, where the band stays: right below it.
-    hostile.scrollTop = 200;
-    act(3);
+    expect(names("turns")).toHaveLength(4);
+    expect(names("hostile")).toContain("Foe 4");
+    act(5);
     await tracker.render();
-    expect(hostile.scrollTop).toBe(2 * ROW);
+    expect([turns.scrollTop, hostile.scrollTop]).toEqual([BAND + 5 * ROW - 140, 30]);
+    // A new round.
+    begin(fight, { acting: null, acted: [] });
+    await tracker.render();
+    expect([names("turns"), names("hostile").length]).toEqual([[], 10]);
   });
 
   it("is brought into sight when the tab is opened, also when its turn began before", async () => {
-    const [, hostile] = layOut(0);
+    const [turns] = layOut(0);
     begin(fight);
     await open();
-    act(9);
+    for (let i = 1; i < 6; i++) act(i);
     await tracker.render();
-    expect(hostile.scrollTop).toBe(0);
-    hostile.clientHeight = 140;
+    expect(turns.scrollTop).toBe(0);
+    turns.clientHeight = 140;
     tracker._onActivate();
-    expect(hostile.scrollTop).toBe(BAND + 9 * ROW - 140);
-    hostile.scrollTop = 0;
+    expect(turns.scrollTop).toBe(BAND + 5 * ROW - 140);
+    turns.scrollTop = 0;
     foe.name = "Renamed";
     await tracker.render();
-    expect(hostile.scrollTop).toBe(0);
+    expect(turns.scrollTop).toBe(0);
   });
 
   it("is told to a screen reader when the turn begins, as is the side that chooses, and not again", async () => {
@@ -890,11 +922,13 @@ describe("the unit that acts", () => {
   });
 });
 
-it("scrolls each side by itself, and leaves the goals their place", () => {
+it("scrolls the queue and each side by itself, and leaves the goals their place", () => {
   const styles = read(STYLES);
   const [, tracker] = styles.match(/\n {2}\.ap-tracker \{(.*?)\n {2}\}/s);
-  expect(tracker).toMatch(/grid-template-rows: repeat\(2, minmax\(0, max-content\)\) fit-content\(30%\);/);
-  expect(tracker).toMatch(/> section \{\s+overflow: hidden auto;/);
+  expect(tracker).toMatch(/\n {4}section \{\s+overflow: hidden auto;/);
+  expect(tracker).toMatch(/> section \{\s+flex: none;\s+max-block-size: 30%;/);
+  const [, units] = styles.match(/\n {2}\.ap-tracker__units \{([^}]*)/);
+  expect(units).toMatch(/grid-template-rows: repeat\(3, minmax\(0, max-content\)\);\s+min-block-size: 0;/);
   // The lists and what scrolls them are in a part without anything that changes: how far they are scrolled is not lost.
   expect(read("templates/combat/tracker.hbs")).not.toMatch(/\{\{(?!localize)/);
 });

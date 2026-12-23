@@ -41,8 +41,8 @@ const ARRIVAL_MS = 3_000;
 /**
  * Where the units stand in the round. Nothing else in the tracker asks the record of the fight about a unit.
  * @param {Combat} fight
- * @returns {(id: string, combatants: Combatant[]) => { states: string[], turns: import("./tracker-parts.mjs").Turns|null }}  For a unit, keys of
- *   `ANIMAPRIME.Tracker.State`, and its turns if it has any.
+ * @returns {(id: string, combatants: Combatant[]) => { states: string[], turns: import("./tracker-parts.mjs").Turns|null, places: number[] }}  For a
+ *   unit, keys of `ANIMAPRIME.Tracker.State`, its turns if it has any, and the places in the round of those it took.
  */
 function standingsIn(fight) {
   const { hasBegun, turn } = fight.system;
@@ -51,17 +51,18 @@ function standingsIn(fight) {
   const free = new Set(fight.unitsToGo);
   return (id, combatants) => {
     const unit = known.get(id);
-    if (!unit) return { states: combatants.some((one) => arriving.has(one)) ? [] : ["out"], turns: null };
+    if (!unit) return { states: combatants.some((one) => arriving.has(one)) ? [] : ["out"], turns: null, places: [] };
     const states = [unit.hidden && "hidden", unit.defeated && "fallen"].filter(Boolean);
-    if (!hasBegun) return { states, turns: null };
-    const { taken, left, extra, lost } = turnsOf(turn, unit);
+    if (!hasBegun) return { states, turns: null, places: [] };
+    const { left, extra, lost } = turnsOf(turn, unit);
+    const places = turn.acted.flatMap((one, place) => (one === id ? place : []));
     const isActing = id === acting;
     if (isActing) states.push("acting");
     else if (free.has(id)) states.push("free");
-    else if (taken) states.push(left ? "again" : "acted");
+    else if (places.length) states.push(left ? "again" : "acted");
     // Rules-spec Q51.
     else if (turn.joined.includes(id)) states.push("joined");
-    return { states, turns: { left, extra, lost, more: isActing ? actionsAllowed(turn) - 1 : 0 } };
+    return { states, places, turns: { left, extra, lost, more: isActing ? actionsAllowed(turn) - 1 : 0 } };
   };
 }
 
@@ -93,13 +94,13 @@ function unitsIn(fight) {
     if (role === "goal") continue;
     const { system, statuses } = actor;
     const stored = system._source;
-    const { states, turns } = standingOf(id, combatants);
+    const { states, ...standing } = standingOf(id, combatants);
     const isHidden = combatants.every(({ hidden }) => hidden);
     if (game.user.isGM && !isHidden && !combatants.some(isShownToAll)) states.push("unseen");
     const conditions = conditionsOf(actor);
     const times = timesOf(actor);
     entries.push({
-      ...{ id: combatant.id, name: nameOf({ token, actor }), side, states, turns, isHidden },
+      ...{ id: combatant.id, name: nameOf({ token, actor }), side, states, isHidden, ...standing },
       // Foundry makes a picture of a token that is a video, see `_prepareContext`.
       img: combatant.img ?? combatant._thumb ?? CONST.DEFAULT_TOKEN,
       isAlly: role === "ally",
@@ -268,8 +269,8 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
     return {
       header: headerPart(view, fights, reader, say),
       now: nowPart(view, units, reader, say),
-      friendly: bandPart("friendly", units, say),
-      hostile: bandPart("hostile", units, say),
+      friendly: bandPart("friendly", units, reader, say),
+      hostile: bandPart("hostile", units, reader, say),
       footer: footerPart(view, units, reader, say),
       // No parts of their own: see `_onRender` and `_renderHTML`.
       turn: fight?.turnOf()?.mark,
@@ -454,10 +455,12 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
     if (token?.actor?.testUserPermission(game.user, "OBSERVER")) token.actor.sheet.render({ force: true });
   }
 
-  /** The row of a unit lights up for each of its tokens. @override */
+  /** All rows of a unit light up for each of its tokens. @override */
   hoverCombatant(combatant, isHovered) {
-    const rows = this.#allOf(combatant);
-    super.hoverCombatant(rows.find(({ id }) => this.#rows.has(id)) ?? combatant, isHovered);
+    const ids = new Set(this.#allOf(combatant).map(({ id }) => id));
+    for (const row of this.element.querySelectorAll(".combatant"))
+      if (ids.has(row.dataset.combatantId)) row.classList.toggle("hover", isHovered);
+    if (this.popout?.rendered) this.popout.hoverCombatant(combatant, isHovered);
   }
 
   /** @inheritDoc */

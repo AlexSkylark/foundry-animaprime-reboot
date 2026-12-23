@@ -1,7 +1,7 @@
 {{#if divider}}
 <li class="ap-unit__divider" data-tint="allies" data-tooltip-text="{{order}}">{{divider}}<span class="ap-sr">. {{order}}</span></li>
 {{else}}
-<li class="ap-unit{{#unless isGoal}} combatant{{/unless}}{{#if isActing}} active{{/if}}" data-combatant-id="{{#unless isGoal}}{{id}}{{/unless}}"{{#if isGoal}} data-token="{{id}}"{{/if}}{{#if tint}} data-tint="{{tint}}"{{/if}}{{#if band}} data-band="{{band}}"{{/if}}{{#if isFallen}} data-fallen{{/if}}{{#if hasActed}} data-acted{{/if}} data-action="activateCombatant"{{#if isActing}} aria-current="true"{{/if}}>
+<li class="ap-unit{{#unless isGoal}} combatant{{/unless}}{{#if isActing}} active{{/if}}" data-combatant-id="{{#unless isGoal}}{{id}}{{/unless}}"{{#if isGoal}} data-token="{{id}}"{{/if}}{{#if tint}} data-tint="{{tint}}"{{/if}}{{#if band}} data-band="{{band}}"{{/if}}{{#if isFallen}} data-fallen{{/if}}{{#if isDone}} data-done{{/if}}{{#if isShort}} data-short{{/if}} data-action="activateCombatant"{{#if isActing}} aria-current="true"{{/if}}>
   {{#if isGoal}}
   <i class="fa-solid fa-{{sign}}" aria-hidden="true"></i>
   {{else}}
@@ -9,7 +9,7 @@
   {{/if}}
   <div class="ap-unit__body">
     <div class="ap-unit__line">
-      <button type="button" class="ap-bare ap-unit__name" data-action="activateCombatant" name="name.{{id}}" data-keyboard-focus data-if-cut data-tooltip-direction="LEFT"><span>{{name}}</span>{{#if isGoal}}<span class="ap-sr">, {{team}}</span>{{/if}}</button>
+      <button type="button" class="ap-bare ap-unit__name" data-action="activateCombatant" name="name.{{key}}" data-keyboard-focus data-if-cut data-tooltip-direction="LEFT"><span>{{name}}</span>{{#if isGoal}}<span class="ap-sr">, {{team}}</span>{{/if}}</button>
       {{#if progress}}<span data-tooltip-text="{{progress.label}}"><span class="ap-sr">{{progress.label}}</span><span aria-hidden="true">{{progress.value}}</span></span>{{/if}}
       {{#if countdown}}<strong class="ap-unit__countdown" data-tooltip-text="{{countdown.label}}"><span class="ap-sr">{{countdown.label}}</span><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> <span aria-hidden="true">{{countdown.value}}</span></strong>{{/if}}
       {{#each conditions}}<img class="ap-chip__icon" src="{{icon}}" alt="{{name}}" data-tooltip-text="{{name}}">{{/each}}
@@ -18,7 +18,7 @@
       {{#if standing}}<span class="ap-unit__standing" data-tooltip-text="{{standing.label}}"><span class="ap-sr">{{standing.label}}</span><span aria-hidden="true">{{standing.value}}</span></span>{{/if}}{{#if spare}}<span class="ap-sr">{{spare}}</span>{{/if}}
       {{#if controls}}<span class="ap-unit__controls">{{#each controls}}<button type="button" class="ap-bare" data-action="{{action}}" name="{{name}}" data-keyboard-focus data-tooltip aria-label="{{label}}"{{#if isPressed}} aria-pressed="true"{{/if}}><i class="fa-solid fa-{{icon}}" inert></i></button>{{/each}}</span>{{/if}}
     </div>
-    {{#unless isGoal}}
+    {{#unless isShort}}
     <div class="ap-unit__line">
       {{#with numbers}}
       <span class="ap-unit__number" data-tooltip-text="{{wounds.label}}"><span class="ap-sr">{{wounds.label}}</span><i class="fa-solid fa-droplet" aria-hidden="true"></i><b aria-hidden="true">{{wounds.value}}</b>{{#if wounds.of}}<span aria-hidden="true">/{{wounds.of}}</span>{{/if}}</span>

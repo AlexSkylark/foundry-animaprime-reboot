@@ -76,31 +76,42 @@
     text-overflow: ellipsis;
   }
 
-  /* The goals have the height they need, up to 30%. The two sides share the rest: what one leaves is for the other, and none
-     is higher than its rows. Each scrolls by itself. */
+  /* The goals have the height they need first, up to 30%. The turns taken and the two sides share the rest: what one leaves is
+     for the others, and none is higher than its rows. Each scrolls by itself. */
   .ap-tracker {
-    display: grid;
-    grid-template-rows: repeat(2, minmax(0, max-content)) fit-content(30%);
+    display: flex;
+    flex-direction: column;
 
-    > section {
+    section {
       overflow: hidden auto;
       scrollbar-color: var(--ap-scroll-thumb) var(--ap-scroll-track);
       /* What gets the focus is not hidden by the band. */
       scroll-padding-block-start: var(--ap-box-chip);
-
-      &:last-child {
-        grid-row: 3;
-      }
 
       &:not(:has(li)) {
         display: none;
       }
     }
 
+    > section {
+      flex: none;
+      max-block-size: 30%;
+    }
+
     .ap-label {
+      position: sticky;
+      z-index: 1;
+      inset-block-start: 0;
       padding: var(--ap-space-1) var(--ap-box-mark) 0;
       border: 0;
+      background: var(--ap-surface-panel);
     }
+  }
+
+  .ap-tracker__units {
+    display: grid;
+    grid-template-rows: repeat(3, minmax(0, max-content));
+    min-block-size: 0;
   }
 
   [data-tint="friendly"] {
@@ -111,11 +122,13 @@
 
   [data-tint="allies"] {
     --side: var(--ap-side-allies);
+    --rest: var(--ap-side-allies-rest);
     --band: var(--ap-card-achievement);
   }
 
   [data-tint="hostile"] {
     --side: var(--ap-side-hostile);
+    --rest: var(--ap-side-hostile-rest);
     --band: var(--ap-card-strike);
   }
 
@@ -180,13 +193,15 @@
     }
 
     /* A light tint of the side, and its full tone for who acts. A goal has none. */
-    --ground: var(--rest, color-mix(in srgb, var(--side) 40%, var(--ap-surface-base)));
+    --ground: var(--rest);
 
     background: var(--ground);
 
     &.active {
+      /* The brightest grounds: less room under the pointer, and clearer signs. */
       --ground: var(--side);
-      --lift: 3.5%;
+      --lift: 2.5%;
+      --shade: 0.8;
 
       &::before {
         border: 0;
@@ -197,10 +212,6 @@
 
     &:is(:hover, .hover) {
       background: color-mix(in srgb, var(--ap-text-on-dark) var(--lift, 6%), var(--ground, var(--ap-surface-panel)));
-    }
-
-    &[data-acted] .ap-unit__picture > img {
-      filter: brightness(0.5);
     }
 
     &[data-fallen] .ap-unit__picture > img {
@@ -218,18 +229,16 @@
     }
   }
 
-  /* The brightest ground: less room under the pointer, and clearer signs. */
-  .active[data-tint="friendly"] {
-    --lift: 2.5%;
-    --shade: 0.8;
-  }
-
   .ap-unit__picture {
     --cut: var(--ap-cut-step);
 
     inline-size: var(--ap-box-die);
     block-size: var(--ap-box-die);
     background: var(--ap-line-on-dark);
+
+    [data-short] & {
+      block-size: var(--ap-box-chip);
+    }
 
     [data-band="fatalOpening"] & {
       background: var(--level);
@@ -272,7 +281,7 @@
       line-height: var(--ap-box-chip);
     }
 
-    :is([data-acted], [data-fallen]):not([data-band]) & {
+    :is([data-done], [data-fallen]):not([data-band]) & {
       color: var(--ap-muted);
     }
 

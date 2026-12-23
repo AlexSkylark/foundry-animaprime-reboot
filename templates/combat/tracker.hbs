@@ -1,13 +1,19 @@
 <div class="combat-tracker ap-tracker ap-on-dark">
   <p class="ap-sr" role="status"></p>
-  <section>
-    <h3 data-application-part="friendly"></h3>
-    <ol class="plain" data-list="friendly"></ol>
-  </section>
-  <section>
-    <h3 data-application-part="hostile"></h3>
-    <ol class="plain" data-list="hostile"></ol>
-  </section>
+  <div class="ap-tracker__units">
+    <section>
+      <h3 class="ap-label">{{localize "ANIMAPRIME.Tracker.Queue"}}</h3>
+      <ol class="plain" data-list="turns"></ol>
+    </section>
+    <section>
+      <h3 data-application-part="friendly"></h3>
+      <ol class="plain" data-list="friendly"></ol>
+    </section>
+    <section>
+      <h3 data-application-part="hostile"></h3>
+      <ol class="plain" data-list="hostile"></ol>
+    </section>
+  </div>
   <section>
     <h3 class="ap-label">{{localize "ANIMAPRIME.Tracker.Goals"}}</h3>
     <ol class="plain" data-list="goals"></ol>

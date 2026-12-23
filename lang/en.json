@@ -292,6 +292,7 @@
       },
       "Chooses": "choosing who acts",
       "AfterPlayers": "They act after the players' characters",
+      "Queue": "Turns",
       "Goals": "Goals",
       "State": {
         "free": "may act",
@@ -313,8 +314,6 @@
       },
       "Short": {
         "free": "may act",
-        "acting": "acting",
-        "acted": "has acted",
         "again": "acts again",
         "joined": "next round",
         "out": "takes no part",
