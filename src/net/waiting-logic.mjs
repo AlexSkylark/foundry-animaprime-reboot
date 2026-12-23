@@ -1,11 +1,12 @@
 /**
- * What rolling again and committing do to a card that waits (rules-spec §4, "Order of an action"). Pure, like
- * action-logic.mjs, which has all that playing a card needs too.
+ * What rolling a waiting card again and committing it do (rules-spec §4, steps 5 and 6). Pure, like action-logic.mjs, which
+ * says how a result is applied.
  *
+ * @typedef {import("./action-checks.mjs").Being} Being
  * @typedef {import("./action-checks.mjs").Notice} Notice
  * @typedef {import("./action-logic.mjs").Result} Result
  * @typedef {import("./action-logic.mjs").Roll} Roll
- * @typedef {import("./action-logic.mjs").Waiting} Waiting
+ * @typedef {import("./scripted-action.mjs").Scripts} Scripts
  */
 import { rerollAchievement, rerollManeuver, rerollStrike } from "../data/roll-record.mjs";
 import { mayReroll } from "../rules/rerolls.mjs";
@@ -30,6 +31,16 @@ const REROLL = {
 /** The records of a card's rolls. Every roll again uses as many dice as the first. */
 const rollsOf = (type, system) =>
   type === "strike" ? system.targets : type === "achievement" ? [system.target] : [system];
+
+/**
+ * @typedef {object} Waiting    A pending card, and those it concerns as they are now.
+ * @property {string} type      Of the message.
+ * @property {object} system    Its data, plain.
+ * @property {Being|null} owner
+ * @property {(Being|null)[]} targets  One for each of `targetsOf`; null when it is gone.
+ * @property {(Being|null)[]} [aimed]  The same for `aimed` on the card, when it has any.
+ * @property {Scripts|null} [scripts]  Of a card with `scripted`, unless it is gone.
+ */
 
 /**
  * Rolls everything again for one reroll, against the defense or difficulty of now. When it was the last one, the result is

@@ -7,7 +7,7 @@ import { connectHotbar } from "./apps/hotbar.mjs";
 import { request } from "./apps/request.mjs";
 import { connectTracker } from "./apps/tracker.mjs";
 import { loadWindow, openWindow, sheetOnDemand } from "./apps/windows.mjs";
-import { ACTION_TYPES, SYSTEM_ID } from "./config/constants.mjs";
+import { ACTION_TYPES, ACTOR_TYPES, SYSTEM_ID } from "./config/constants.mjs";
 import { registerStatusEffects } from "./config/status-effects.mjs";
 import { actorModels, trackableAttributes } from "./data/actor-models.mjs";
 import { chatModels } from "./data/chat-models.mjs";
@@ -33,9 +33,9 @@ async function loadGmQueries(attempt) {
 }
 const onGM = onDemand(
   [
-    ...["useAction", "checkSkill", "rollLuck", "rerollCard", "commitCard"],
-    ...["startFight", "takeTurn", "endTurn", "cancelTurn", "nextRound", "endFight", "settleFight"],
-    ...["settleActor", "restoreBasics", "renameTokens"],
+    ...["useAction", "rerollCard", "commitCard"],
+    ...["startFight", "takeTurn", "endTurn", "cancelTurn", "nextRound", "endFight", "settleFight", "retractBoost"],
+    ...["checkSkill", "rollLuck", "settleActor", "restoreBasics", "renameTokens"],
   ],
   loadGmQueries,
 );
@@ -52,7 +52,7 @@ const playing = (name) => [
 Hooks.once("init", () => {
   // Public surface for macros, modules and the browser console.
   game[SYSTEM_ID] = {
-    ...Object.fromEntries(["useItem", "checkSkill", "rollLuck", "finishCard"].map(playing)),
+    ...Object.fromEntries(["useItem", "checkSkill", "rollLuck", "finishCard", "retractBoost"].map(playing)),
     gallery: async () => {
       const module = await openWindow("gallery");
       return module && new module.Gallery().render({ force: true });
@@ -83,21 +83,13 @@ Hooks.once("init", () => {
   watchConnection();
 
   const { Actors, Items } = foundry.documents.collections;
-  const CharacterSheet = sheetOnDemand("CharacterSheet", "character-sheet", "unit-sheet");
-  const ActorSheet = sheetOnDemand("PlaceholderActorSheet", "placeholder-sheet");
-  const label = "ANIMAPRIME.Sheet.Placeholder";
-  Actors.registerSheet(SYSTEM_ID, CharacterSheet, {
-    types: ["character"],
-    makeDefault: true,
-    label: "ANIMAPRIME.Sheet.Character",
+  for (const type of ACTOR_TYPES) {
+    const name = `${type[0].toUpperCase()}${type.slice(1)}Sheet`;
+    const Sheet = sheetOnDemand(name, `${type}-sheet`, type === "goal" ? "small-sheet" : "unit-sheet");
     // Our windows look the same in both themes of Foundry, so there is none to choose.
-    themes: null,
-  });
-  Actors.registerSheet(SYSTEM_ID, ActorSheet, {
-    types: ["adversity", "ally", "vehicle", "goal"],
-    makeDefault: true,
-    label,
-  });
+    const options = { types: [type], makeDefault: true, label: `ANIMAPRIME.Sheet.Of.${type}`, themes: null };
+    Actors.registerSheet(SYSTEM_ID, Sheet, options);
+  }
   for (const [id, types] of Object.entries({ CardSheet: [...ACTION_TYPES], TraitSheet: ["skill", "resistance"] }))
     Items.registerSheet(SYSTEM_ID, sheetOnDemand(id, "item-sheet", "office"), {
       types,

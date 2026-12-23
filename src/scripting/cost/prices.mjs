@@ -161,6 +161,8 @@ export const TYPICAL = {
       countdown: 3,
     },
   },
+  /** Wounds are taken one by one, but for few strikes. */
+  eventWounds: 1,
   roll: { successes: 3, progress: 2, strike: 3, charge: 1, wounds: 1 },
   /** Dice in a roll: two in three succeed, which gives the 3 successes. */
   rollDice: 4.5,

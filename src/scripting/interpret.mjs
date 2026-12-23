@@ -1,5 +1,6 @@
 /** Runs a script on plain values and returns what should happen. It changes nothing it is given. */
 import { conditionStrength } from "../rules/conditions.mjs";
+import { renew } from "../rules/durations.mjs";
 import { hasAllWounds } from "../rules/fallen.mjs";
 import { threatReadout } from "../rules/readouts.mjs";
 import { effectiveDefense } from "../rules/strike.mjs";
@@ -26,6 +27,7 @@ import { validateScript } from "./validate.mjs";
  * @property {object} system            The actor's stored data as a plain object.
  * @property {Iterable<string>} conditions  Ids of the conditions it is under.
  * @property {Record<string, number>} [strengths]  Of those conditions that have a number, by id.
+ * @property {Record<string, import("../rules/durations.mjs").Lasts>} [lasting]  Of those that end by themselves, by id.
  * @property {import("../rules/sides.mjs").Side} [side]
  * @property {boolean} [isFallen]       It is knocked out. Its wounds say so by themselves, the GM's mark has to be told.
  *
@@ -37,8 +39,12 @@ import { validateScript } from "./validate.mjs";
  * @property {Unit[]} [units]           Everyone in the fight, the user included, no goals. The fallen may be in it: they are
  *   left out of groups and counts.
  * @property {number} [round]           Missing outside a fight.
+ * @property {{ unit: string, mark: string }|null} [turn]  Whose turn it is, and what tells it from all others.
  * @property {string} [boosted]         For a boost: the type of the card it boosts.
  * @property {object[]} [rolls]         After the roll: outcomes of src/rules, one per target. A maneuver has just one.
+ * @property {string} [fires]           What sets the card off, "" when it is used by hand. Missing: not checked.
+ * @property {Unit|null} [cause]        Of a card that fired: who did what set it off, if anybody.
+ * @property {number} [eventWounds]     And how many wounds that was.
  * @property {number[][]} [faces]       What `needsRoll` asked for so far, in order. Kept with the action, a repeat gives the
  *   same result.
  *
@@ -52,8 +58,9 @@ import { validateScript } from "./validate.mjs";
  * @property {import("./validate.mjs").Problem[]} problems  Of an invalid script.
  * @property {{ unit: string, path: string, value: number }[]} changes  Final values, one per unit and path.
  * @property {{ index: number, dice: number, sides: number }|null} roll  For `needsRoll`.
- * @property {{ unit: string, condition: string, active: boolean, strength?: number }[]} conditions  With a strength when
- *   the script gave one; otherwise it is the rules' own.
+ * @property {{ unit: string, condition: string, active: boolean, strength?: number,
+ *   lasts?: import("../rules/durations.mjs").Lasts }[]} conditions  With a strength when the script gave one; otherwise it is
+ *   the rules' own. Without `lasts` it has no end.
  * @property {number[]} dice            Bonus dice for the roll against each target, in the order of `targets`. A maneuver
  *   has one number. The next four are alike:
  * @property {number[]} modifier        To add to the flat modifier.
@@ -111,9 +118,10 @@ export function runScript(script, slot, context) {
     if (end.roll) return { ...ended("needsRoll", null, end.path), roll: end.roll };
     if (end.status !== "done") return ended(end.status, end.text || KEY + end.reason, end.path);
   }
-  // A card that will need a target is refused before anything is spent. A boost's blocks run with the action it boosts,
-  // which has targets of its own.
-  if (slot === "requirements" && !context.targets.length && context.actionType !== "boost") {
+  // A card that will need a target is refused before anything is spent. A boost that is only being armed has no targets yet:
+  // those of the action it is used with are asked for then.
+  const isArming = context.actionType === "boost" && !context.boosted;
+  if (slot === "requirements" && !context.targets.length && !isArming) {
     for (const later of ["before", "after"]) {
       const index = findTargetNeed(blocksOf(later));
       if (index >= 0) return ended("refused", `${KEY}noTarget`, [later, index]);
@@ -147,19 +155,29 @@ export function advance(context, { changes, conditions, raised }) {
     const held = conditionsOf(unit);
     for (const change of conditions) {
       if (change.unit !== unit.id) continue;
-      if (change.active) held.set(change.condition, change.strength);
+      if (change.active) held.set(change.condition, { strength: change.strength, lasts: change.lasts ?? null });
       else held.delete(change.condition);
     }
     const isFallen = Boolean(unit.isFallen) && !raised.includes(unit.id);
-    return { ...unit, system, conditions: [...held.keys()], strengths: Object.fromEntries(held), isFallen };
+    const each = (pick) => Object.fromEntries(Array.from(held, ([id, condition]) => [id, pick(condition)]));
+    return {
+      ...{ ...unit, system, conditions: [...held.keys()], isFallen },
+      ...{ strengths: each(({ strength }) => strength), lasting: each(({ lasts }) => lasts) },
+    };
   };
-  const [self, targets, units] = [[context.self], context.targets, context.units ?? []].map((list) => list.map(update));
-  return { ...context, self: self[0], targets, units };
+  const { self, targets, units = [], cause } = context;
+  const next = { ...context, self: update(self), targets: targets.map(update), units: units.map(update) };
+  return cause ? { ...next, cause: update(cause) } : next;
 }
 
-/** Conditions of a unit with their strength, undefined when it is not known. */
-const conditionsOf = ({ conditions, strengths }) =>
-  new Map(Array.from(conditions, (id) => [id, numberAt(strengths, id) ?? undefined]));
+/** Conditions of a unit: the strength, undefined when it is not known, and how long they last, null without end. */
+const conditionsOf = ({ conditions, strengths, lasting }) =>
+  new Map(
+    Array.from(conditions, (id) => [
+      id,
+      { strength: numberAt(strengths, id) ?? undefined, lasts: lasting?.[id] ?? null },
+    ]),
+  );
 
 /* -------------------------------------------- */
 /*  One run                                     */
@@ -167,8 +185,11 @@ const conditionsOf = ({ conditions, strengths }) =>
 
 /** Executes valid, completed blocks against working copies of the units' numbers. */
 class Run {
-  constructor(slot, { actionType, boosted, raisesFallen = false, self, targets, units, round = null, rolls, faces }) {
+  constructor(slot, context) {
+    const { actionType, boosted, raisesFallen = false, self, targets, units, round = null, rolls, faces } = context;
+    const { cause = null, eventWounds = null, turn = null } = context;
     Object.assign(this, { slot, raisesFallen, self, targets, fighters: units ?? [], round, rolls: rolls ?? [], faces });
+    Object.assign(this, { cause, eventWounds, turn });
     /** A maneuver has one roll, whoever its targets are. */
     this.hasOneRoll = (boosted ?? actionType) === "maneuver";
     this.steps = 0;
@@ -315,20 +336,25 @@ class Run {
 
   /** How the rules take a condition: whether the unit has it, or its strength. */
   held(unit, condition) {
-    return unit.active.has(condition) && (unit.active.get(condition) ?? true);
+    return unit.active.has(condition) && (unit.active.get(condition).strength ?? true);
   }
 
-  /** Without a strength it adds what is not there; with one, the condition takes it. Below 1 there is nothing to add. */
-  changeCondition({ who, change, condition, strength }, path) {
+  /** With a strength, a condition that is there takes it. Of a strength or a time below 1 there is nothing to add. */
+  changeCondition({ who, change, condition, strength, lasts, length }, path) {
     const unit = this.unit(who, path);
-    if (change === "remove") unit.active.delete(condition);
-    else if (strength === null) {
-      if (!unit.active.has(condition)) unit.active.set(condition, undefined);
-    } else {
-      const number = this.value(strength, path);
-      if (number === null) this.skip(unit, path);
-      else if (number > 0) unit.active.set(condition, number);
-    }
+    if (change === "remove") return void unit.active.delete(condition);
+    const held = unit.active.get(condition);
+    const number = strength === null ? undefined : this.value(strength, path);
+    const time = lasts === null ? undefined : this.value(length, path);
+    if (number === null || time === null) return this.skip(unit, path);
+    if (number < 1 || time < 1) return;
+    // The turn in which it is given does not count.
+    const mark = lasts === "turns" && this.turn?.unit === unit.id ? { last: this.turn.mark } : {};
+    const given = lasts === null ? null : { [lasts]: time, ...mark };
+    unit.active.set(condition, {
+      strength: number ?? held?.strength,
+      lasts: held ? renew(held.lasts, given) : given,
+    });
   }
 
   /** Inside `forEachTarget` it is for the roll against the target at hand, elsewhere for every roll. */
@@ -383,6 +409,8 @@ class Run {
       }
       case "dice":
         return this.total;
+      case "eventWounds":
+        return this.eventWounds;
       case "unitCount":
         return this.group(node).length;
       case "round":
@@ -441,7 +469,8 @@ class Run {
   /** Outside `forEachTarget`, "the target" is the first one. */
   unit(who, path) {
     if (who === "unit") return this.member;
-    const unit = who === "self" ? this.self : this.targets[this.current ?? 0];
+    const unit = { self: this.self, cause: this.cause }[who] ?? this.targets[this.current ?? 0];
+    if (who === "cause" && !this.cause) throw new End("refused", "noCause", path);
     if (!unit) throw new End("refused", "noTarget", path);
     return this.workingCopy(unit);
   }
@@ -496,9 +525,10 @@ class Run {
         const { path } = byId(STATS, stat);
         if (value !== numberAt(system, path)) changes.push({ unit: id, path: `system.${path}`, value });
       }
-      for (const [condition, strength] of active) {
-        if (held.has(condition) && held.get(condition) === strength) continue;
-        conditions.push({ unit: id, condition, active: true, ...(strength && { strength }) });
+      for (const [condition, { strength, lasts }] of active) {
+        const before = held.get(condition);
+        if (before && before.strength === strength && before.lasts === lasts) continue;
+        conditions.push({ unit: id, condition, active: true, ...(strength && { strength }), ...(lasts && { lasts }) });
       }
       for (const condition of held.keys())
         if (!active.has(condition)) conditions.push({ unit: id, condition, active: false });

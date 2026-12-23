@@ -4,6 +4,7 @@
  */
 import { ACTOR_TYPES } from "../config/constants.mjs";
 import { CONDITIONS } from "../rules/conditions.mjs";
+import { CAUSED_TRIGGERS } from "../rules/triggers.mjs";
 
 /**
  * @typedef {"requirements"|"before"|"after"} Slot
@@ -15,6 +16,8 @@ import { CONDITIONS } from "../rules/conditions.mjs";
  * @property {string} label       Localization key.
  * @property {string[]} [actionTypes]  Offered only on these action cards.
  * @property {string} [inside]    Offered only somewhere inside a block of this type.
+ * @property {string[]} [events]  Offered only on cards that these set off, see `TRIGGERS` in rules/triggers.mjs; "" is a card
+ *   that is used by hand.
  *
  * @typedef {object} Field
  * @property {string} name        The property that holds it.
@@ -25,7 +28,7 @@ import { CONDITIONS } from "../rules/conditions.mjs";
  * @property {boolean} [optional] May be missing, which means the same as `initial`. Readers never notice: `completeBlocks`.
  * @property {unknown} [initial]  What it holds in a new node. Without it, the default of its kind: see `defaultOf`. With
  *   null a new node lacks the field, and missing has a meaning of its own.
- * @property {Record<string, string[]>} [when]  It matters only while these required fields hold one of these. See `matters`.
+ * @property {Record<string, string[]>} [when]  It matters only while these fields hold one of these. See `matters`.
  * @property {string} [clause]    Localization key of how the sentence says it. Without anything to say it leaves no trace.
  * @property {Option[]} [options] For `choice`. The first one offered is the default.
  * @property {Field[]} [fields]   For `branches`.
@@ -38,6 +41,7 @@ import { CONDITIONS } from "../rules/conditions.mjs";
  * @property {Field[]} fields     In reading order.
  * @property {Slot[]} [slots]     Slots it may stand in; all when missing.
  * @property {string[]} [actionTypes]  Action cards it makes sense for; all when missing.
+ * @property {string[]} [events]  As for an option.
  */
 
 /** A bigger script is refused by validation; a longer run is stopped by the interpreter, with no change made. */
@@ -129,7 +133,13 @@ export const READOUTS = options("Readout", [
   "fatalOpening",
 ]);
 
-const WHO = [...options("Who", ["self", "target"]), { ...options("Who", ["unit"])[0], inside: "forEachUnit" }];
+const WHO = [
+  ...options("Who", ["self"]),
+  // Nobody is the target of the start of a turn or the end of a round.
+  { ...options("Who", ["target"])[0], events: ["", ...CAUSED_TRIGGERS] },
+  { ...options("Who", ["unit"])[0], inside: "forEachUnit" },
+  { ...options("Who", ["cause"])[0], events: CAUSED_TRIGGERS },
+];
 const CONDITION_OPTIONS = CONDITIONS.map(({ id }) => ({ id, label: `ANIMAPRIME.Condition.${id}` }));
 const ACTOR_TYPE_OPTIONS = ACTOR_TYPES.map((id) => ({ id, label: `TYPES.Actor.${id}` }));
 
@@ -311,6 +321,19 @@ export const BLOCKS = describe("Block", {
         when: { change: ["add"] },
         clause: `${KEY}Block.changeCondition.strength`,
       }),
+      // Missing means until something ends it. Of its bearer's turns, the one in which it is given does not count.
+      field("choice", "lasts", {
+        options: options("Lasts", ["rounds", "turns"]),
+        optional: true,
+        initial: null,
+        when: { change: ["add"] },
+        clause: `${KEY}Block.changeCondition.lasts`,
+      }),
+      field("value", "length", {
+        optional: true,
+        when: { change: ["add"], lasts: ["rounds", "turns"] },
+        clause: `${KEY}Block.changeCondition.length`,
+      }),
     ],
   },
   disarmBoost: { slots: ["after"], fields: [who] },
@@ -332,6 +355,7 @@ export const VALUES = describe("Value", {
     fields: [field("value", "face", { initial: { type: "number", number: 6 } })],
   },
   dice: { slots: ["before", "after"], fields: [] },
+  eventWounds: { events: CAUSED_TRIGGERS, fields: [] },
   math: {
     fields: [
       field("value", "left"),
@@ -388,15 +412,17 @@ function describe(group, entries) {
  * @property {Slot} [slot]
  * @property {string} [actionType]
  * @property {string[]} [inside]   Types of the blocks around it.
+ * @property {string} [fires]      What sets the card off; "" when it is used by hand.
  *
- * @param {{ slots?: Slot[], actionTypes?: string[], inside?: string }} item
+ * @param {{ slots?: Slot[], actionTypes?: string[], inside?: string, events?: string[] }} item
  * @param {Place} place
  */
-export function isOffered({ slots, actionTypes, inside }, place) {
+export function isOffered({ slots, actionTypes, inside, events }, place) {
   return (
     (!place.slot || !slots || slots.includes(place.slot)) &&
     (!place.actionType || !actionTypes || actionTypes.includes(place.actionType)) &&
-    (!place.inside || !inside || place.inside.includes(inside))
+    (!place.inside || !inside || place.inside.includes(inside)) &&
+    (place.fires === undefined || !events || events.includes(place.fires))
   );
 }
 

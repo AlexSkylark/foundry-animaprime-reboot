@@ -152,6 +152,7 @@
 | `--ap-font-body` | Inter | everything else | stated p2 |
 | `--ap-font-mono` | system monospace | scripts, developer views | ours |
 | `--ap-size-name` | 36 px, display bold | name of the unit | stated p2 |
+| `--ap-size-name-small` | 26 px, display bold | the same in a window of 420 px (G26, G27) | ours |
 | `--ap-size-passion` | 25 px, display italic | passion | stated p2 |
 | `--ap-size-section` | 22 px, display bold | "Traits and Abilities" | drawn p1 |
 | `--ap-size-background` | 21 px, display italic | background; also the action name in chat, bold | stated p2, chat drawn p1 |
@@ -341,7 +342,7 @@ Sizes are those of the compact sheet, 1024 x 736, page 1. "Drawn" and "proposed"
 ### Info band
 
 - 75 high, three parts: passion 240, resistances 300, rerolls 188. Upright lines `--ap-line-on-dark`, 52 high. Labels on one line.
-- **Passion:** `--ap-size-passion`, italic. Long: wraps; the band grows. Empty: a dash in muted text (proposed).
+- **Passion:** `--ap-size-passion`, italic. Long: wraps; the band grows. Empty: a dash in muted text (proposed). It is one of a fixed list (rules-spec Q59): a select while editing; a small ⓘ at the right of the label shows what the passion is and its trigger, on hover, focus and press, or on touch (ours).
 - **Resistances:** two columns of 125 px, rows of 18 px, each with a 5.6 px diamond in `--ap-line` and `--ap-size-body` text. Own scroll, two rows visible; "1–4 of 6" at the right tells which are visible of how many (guide p3). **Long names use both columns.** Up to four: no scroll bar and no count (proposed).
 - **Rerolls:** centred over Threat Dice; − and + in accent, as far apart as in a pool; number `--ap-size-counter`. Adversities and allies have none.
 
@@ -382,7 +383,7 @@ Sizes are those of the compact sheet, 1024 x 736, page 1. "Drawn" and "proposed"
 - 343 wide, two in a row, 10 px between, cut 8, `--ap-surface-paper`, line `--ap-line`. The whole card is the button that uses the action.
 - **Title band** 31.5 high in the colour of the type, `--ap-size-title`, 11 px from the left. **It continues around the icon** (guide p2): 42.5 px from the right it steps down 9.5 px along a slanted cut, and is 41 high from there. Line `--ap-line` below, following the step.
 - **Icon** 44 x 44 (owner, 2026-12-22; drawn 33), 4 px from top and right (stated), accent line, cut 5.7. The step of the band follows it: it begins 11 px further left and ends 11 px lower than drawn, and the text of the card starts beside it, not below.
-- **Body:** `--ap-size-body` on `--ap-leading-body`, 11 px at the sides, first line 54 px down (baseline). A named line ("**Damage type** Physical") starts 4 px lower than a normal line, its name bold.
+- **Body:** `--ap-size-body` on `--ap-leading-body`, 11 px at the sides, first line 54 px down (baseline). 10 px of air between two fields: the description, then each named line ("**Damage type** Physical"), its name bold (owner, 2026-12-22; drawn 4).
 - **Foot with cells** 29 high, `--ap-surface-cells`, line `--ap-line-on-paper` above. Cells are as wide as their content needs and share what is left, lines of 17 px between them; not equal quarters, since "DADOS 10d+2" needs 96 px of the 85. Label `--ap-size-label`, `--ap-tracking-tight`, muted; value bold `--ap-size-value`. One cell stands in the centre.
 - **No cells:** no foot, a divider with diamond instead.
 - **Height:** the taller card sets the height of the pair; foot and divider stand at the bottom of both. **If they do not fit, the action area scrolls; effects are never cut** (guide p2). Seen alone, _Basic Attack_ is 185 high.
@@ -487,6 +488,11 @@ Sizes are those of the compact sheet, 1024 x 736, page 1. "Drawn" and "proposed"
 | G42 | Cards outside a fight | They keep their colours, though no card can be used then (rules-spec Q48): with all of them grey one could not tell them apart. A click says why. In a fight, G10 holds |
 | G43 | Grip, pencil and bin of an item | In a row at the right, below a card or at the end of a line. The grip is what one drags to sort |
 | G44 | The GM gives and takes conditions | The + of G15 opens the strip into all conditions, those that hold in full colour and the others pale; a click changes one |
+| G45 | One of a few, all in view (the side; later the difficulties of a trait check) | Component `choice`: buttons side by side, cut 5, line `--ap-line-on-dark` on base. The pressed one is filled with `--ap-selection`, lined in accent, bold, with the diamond of a tab before its text |
+| G46 | The side of an adversity, ally, vehicle or goal | In the header, where a character has its race: the kind of the actor, then "Friendly side" or "Hostile side"; for the GM the choice of G45. On a goal it stands among the GM's controls, and its label says "Goal of the party" or "Goal of the enemies". While its tokens are on different sides neither is pressed, and a line says so |
+| G47 | Rerolls of a vehicle | A fourth counter beside the three pools, without their colours. The info band, where a character has them, is not there |
+| G48 | The GM's controls of a goal | Always in view, as it has no padlock. Name and picture are edited after the pencil of G40, and so is the number of completions |
+| G49 | The state of a goal | "Completed" with a diamond at both sides on `--ap-outcome-success`; the rounds left on `--ap-outcome-failure`; what it says of repeating as plain text below. A completed goal keeps a full bar, though its progress is 0 again |
 
 ---
 

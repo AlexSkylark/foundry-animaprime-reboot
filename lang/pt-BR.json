@@ -30,14 +30,32 @@
   },
   "ANIMAPRIME": {
     "Sheet": {
-      "Placeholder": "Ficha provisória",
-      "PlaceholderNotice": "Ficha temporária. A definitiva ainda não foi construída.",
-      "Character": "Ficha de personagem do Anima Prime",
+      "Of": {
+        "character": "Ficha de personagem do Anima Prime",
+        "adversity": "Ficha de adversidade do Anima Prime",
+        "ally": "Ficha de aliado do Anima Prime",
+        "vehicle": "Ficha de veículo do Anima Prime",
+        "goal": "Ficha de objetivo do Anima Prime"
+      },
+      "Side": {
+        "Label": "Lado",
+        "friendly": "Do grupo",
+        "hostile": "Dos inimigos",
+        "Undecided": "Há tokens dos dois lados. Escolha um.",
+        "Held": "Um efeito ativo prende um token ao lado em que está, então nem todos mudaram.",
+        "Of": {
+          "friendly": "Lado do grupo",
+          "hostile": "Lado inimigo"
+        }
+      },
+      "State": "Condições",
+      "NoTraits": "Veículos não têm traços nem habilidades.",
       "Name": "Nome",
       "Race": "Raça",
       "Profession": "Profissão",
       "Passion": "Paixão",
       "Background": "Antecedente",
+      "BackgroundHint": "No máximo duas palavras que dizem o que o personagem é.",
       "Personality": "Personalidade",
       "Traits": "Traços e Habilidades",
       "Resistances": "Resistências",
@@ -48,6 +66,7 @@
       "Scale": "Escala {scale}",
       "Tab": {
         "own": "Ações do Personagem",
+        "main": "Ações Principais",
         "basic": "Ações Básicas"
       },
       "Empty": {
@@ -87,6 +106,31 @@
       },
       "CardSheet": "Janela de carta",
       "TraitSheet": "Janela de traços e resistências"
+    },
+    "Goal": {
+      "Of": {
+        "friendly": "Objetivo do grupo",
+        "hostile": "Objetivo dos inimigos"
+      },
+      "Progress": "Progresso",
+      "Completed": "Concluído",
+      "MayRepeat": "Pode ser concluído mais de uma vez",
+      "Completions": {
+        "one": "Já foi concluído uma vez e pode ser concluído de novo",
+        "other": "Já foi concluído {count} vezes e pode ser concluído de novo"
+      },
+      "RoundsLeft": {
+        "one": "Falta 1 rodada",
+        "other": "Faltam {count} rodadas"
+      },
+      "Count": {
+        "progress": "Progresso",
+        "difficulty": "Dificuldade",
+        "rounds": "Rodadas até acabar",
+        "completions": "Vezes concluído"
+      },
+      "Reopen": "Reabrir",
+      "Complete": "Marcar como concluído"
     },
     "Window": {
       "NotLoaded": "Não foi possível carregar a janela. Verifique a conexão e abra de novo."
@@ -152,7 +196,7 @@
       "NobodyActs": "Ninguém assumiu o turno ainda. Uma unidade precisa assumi-lo primeiro.",
       "SomebodyElse": "É o turno de outra unidade. Agora só é possível usar reações.",
       "SeveralFights": "Esta unidade participa de mais de um combate em andamento e não pode fazer isso agora em todos eles. Um mestre pode encerrar o outro, ou adicionar a unidade a ele e retirá-la de novo.",
-      "NotLetIn": "{name} não participa do combate: um jogador mudou quem o token dela representa ou a adicionou enquanto ela está em outro combate. Para deixá-la participar, retire-a e adicione-a você mesmo.",
+      "NotLetIn": "{name} não participa do combate: um jogador mudou quem o token dela representa ou a adicionou enquanto ela está em outro combate ou outra unidade do mesmo ator já participa. Para deixá-la participar, retire-a e adicione-a você mesmo.",
       "UsedUp": {
         "turn": "{name} já foi usada neste turno tantas vezes quanto permitido: {times}.",
         "round": "{name} já foi usada nesta rodada tantas vezes quanto permitido: {times}.",
@@ -176,7 +220,14 @@
       "HasBegun": "O combate já começou.",
       "OnlyGM": "Agora só um mestre pode fazer isso.",
       "Looming": "O objetivo {name} é iminente. Rodadas restantes: {count}.",
-      "Expired": "O prazo do objetivo iminente {name} se esgotou."
+      "Expired": "O prazo do objetivo iminente {name} se esgotou.",
+      "FiresAlone": "{name} dispara sozinha quando chega o momento dela, então ninguém a usa."
+    },
+    "Boost": {
+      "OnlyOne": "{name} já está armado. Uma unidade tem um reforço por vez: use-o ou retire-o primeiro.",
+      "NotFor": "{name} está armado, e a próxima ação desta unidade precisa ser uma das que ele reforça. Use uma delas ou retire o reforço.",
+      "CardGone": "O cartão do reforço armado foi apagado. Retire o reforço no chat ou cancele o turno.",
+      "NotArmed": "Este reforço não está mais armado."
     },
     "Tracker": {
       "Round": "Rodada {round}",
@@ -280,7 +331,9 @@
       "ScriptLeftOut": "Algo que {name} faz por conta própria ficou de fora. O Mestre sabe por quê.",
       "ScriptStopped": "O script de {name} não foi executado: {reason} (Em: {path})",
       "ScriptSkipped": "O script de {name} tinha algo para {unit} que não se aplica, e isso ficou de fora.",
-      "NotesCut": "{count} notas de um script ficaram de fora, porque o cartão no chat está cheio."
+      "NotesCut": "{count} notas de um script ficaram de fora, porque o cartão no chat está cheio.",
+      "ChainCut": "{name} ia disparar, mas {count} cartas já tinham disparado umas às outras, então a cadeia termina aqui.",
+      "TooLate": "{name} foi cancelada: a luta acabou ou sua unidade foi a nocaute."
     },
     "Card": {
       "NotByGM": "Não exibido: só um Mestre pode criar um cartão destes.",
@@ -292,13 +345,15 @@
       "State": {
         "choosing": "Esperando a escolha dos dados. Carga paga: {charge}",
         "pending": "Em espera: nada foi aplicado ainda.",
+        "armed": "Armado para a próxima ação da unidade.",
         "cancelled": "Cancelado"
       },
       "Action": {
         "choose": "Escolher dados e rolar",
         "end": "Encerrar sem rolar",
         "reroll": "Rolar de novo",
-        "commit": "Aceitar"
+        "commit": "Aceitar",
+        "retract": "Retirar o reforço"
       },
       "Difficulty": "Dificuldade: {difficulty}",
       "SkillDifficulty": {
@@ -548,8 +603,10 @@
         },
         "changeCondition": {
           "label": "Alterar uma condição",
-          "summary": "condições do {who}: {change} {condition}{strength}",
-          "strength": " (força: {strength})"
+          "summary": "condições do {who}: {change} {condition}{strength}{lasts}{length}",
+          "strength": " (força: {strength})",
+          "length": ": {length})",
+          "lasts": " (termina depois de {lasts}"
         },
         "note": {
           "label": "Mostrar uma nota no cartão",
@@ -617,6 +674,10 @@
         "pick": {
           "label": "Menor ou maior de dois",
           "summary": "o {operator} entre ({left}, {right})"
+        },
+        "eventWounds": {
+          "label": "Ferimentos recém-sofridos",
+          "summary": "ferimentos recém-sofridos"
         }
       },
       "Test": {
@@ -687,12 +748,15 @@
         "dice": "Quantos",
         "sides": "Lados",
         "face": "Face",
-        "readout": "Parece no mínimo"
+        "readout": "Parece no mínimo",
+        "length": "Quantas vezes",
+        "lasts": "Termina sozinha depois de"
       },
       "Who": {
         "self": "usuário",
         "target": "alvo",
-        "unit": "combatente em questão"
+        "unit": "combatente em questão",
+        "cause": "causador"
       },
       "PoolChange": {
         "add": "ganhar",
@@ -761,14 +825,16 @@
         "wrongActionType": "Isto não se aplica a este tipo de ação.",
         "tooDeep": "Blocos demais uns dentro dos outros.",
         "tooLarge": "O script é grande demais.",
-        "wrongUnit": "Isto só pode ser usado dentro de \"Para cada combatente\"."
+        "wrongUnit": "Isto só pode ser usado dentro de \"Para cada combatente\".",
+        "wrongTrigger": "O que dispara esta carta não tem isso."
       },
       "Result": {
         "requirementNotMet": "Os requisitos desta ação não foram atendidos.",
         "noTarget": "Esta ação precisa de um alvo.",
         "tooManyRepeats": "O script desta ação repete vezes demais, então não foi aplicado.",
         "tooManySteps": "O script desta ação tem passos demais, então não foi aplicado.",
-        "tooManyDice": "O script desta ação rola dados demais, então não foi aplicado."
+        "tooManyDice": "O script desta ação rola dados demais, então não foi aplicado.",
+        "noCause": "Ninguém disparou esta carta."
       },
       "Phrase": {
         "nothing": "não fazer nada",
@@ -809,6 +875,10 @@
       "Pick": {
         "smaller": "menor",
         "larger": "maior"
+      },
+      "Lasts": {
+        "rounds": "rodadas, contando esta",
+        "turns": "turnos próprios, sem contar o atual"
       }
     },
     "Component": {
@@ -931,6 +1001,15 @@
       "Notes": "Anotações",
       "LongTab": "Ações compartilhadas pelo grupo inteiro"
     },
+    "Fires": {
+      "turnStart": "Começa o turno da unidade",
+      "roundEnd": "A rodada termina",
+      "struck": "A unidade é atacada",
+      "wounded": "A unidade é ferida",
+      "defeated": "A unidade é nocauteada por ferimentos",
+      "allyWounded": "Um aliado é ferido",
+      "allyDefeated": "Um aliado é nocauteado por ferimentos"
+    },
     "Item": {
       "Preview": "Como fica na ficha",
       "EditIcon": "Trocar a imagem",
@@ -1048,6 +1127,90 @@
         "Note": "Anotação",
         "EveryTarget": "Para cada alvo",
         "Remove": "Remover"
+      }
+    },
+    "Passion": {
+      "Trigger": "Gatilho: {trigger}",
+      "About": "O que significa {passion}",
+      "anger": {
+        "Name": "Raiva",
+        "Description": "Você guarda muita agressividade e reage com força aos ataques contra você.",
+        "Trigger": "Ganhe 1 dado de carga cada vez que uma unidade hostil rolar um golpe contra você enquanto seus dados de ameaça acumulados forem iguais ou superiores à sua defesa."
+      },
+      "bloodlust": {
+        "Name": "Sede de Sangue",
+        "Description": "Você se deleita em causar dor, principalmente pelo prazer de ver o oponente sofrer.",
+        "Trigger": "Ganhe 1 dado de carga sempre que rolar um golpe somando tantos dados de golpe quanto o limite dele."
+      },
+      "compassion": {
+        "Name": "Compaixão",
+        "Description": "Você se importa profundamente com as outras pessoas. Coloca os outros em primeiro lugar e sente a dor deles.",
+        "Trigger": "Ganhe 1 dado de carga cada vez que uma unidade aliada receber um acerto crítico ou devastador."
+      },
+      "glory": {
+        "Name": "Glória",
+        "Description": "Você se deleita com a vitória e os aplausos. Por que fazer algo se ninguém vai elogiar?",
+        "Trigger": "Ganhe 1 dado de carga cada vez que derrotar um personagem ou cumprir um objetivo."
+      },
+      "love": {
+        "Name": "Amor",
+        "Description": "Esta paixão é voltada a uma pessoa em particular. Pode ser um interesse romântico, alguém da família ou uma amizade muito próxima (mas precisa ser outro personagem de jogador). O sentimento não precisa ser correspondido.",
+        "Trigger": "Ganhe 1 dado de carga cada vez que um personagem rolar contra a pessoa amada um golpe que cause o máximo de ameaça ou seja um acerto crítico ou devastador."
+      },
+      "redemption": {
+        "Name": "Redenção",
+        "Description": "Você fez algo terrível e agora tenta compensar.",
+        "Trigger": "Ganhe 1 dado de carga adicional sempre que rolar uma proeza somando tantos dados de golpe quanto o limite dela."
+      },
+      "self-loathing": {
+        "Name": "Autodesprezo",
+        "Description": "Você odeia alguma parte de si, mas não necessariamente deseja morrer. Coloca-se de propósito em situações perigosas e se deleita com a dor.",
+        "Trigger": "Ganhe 3 dados de carga ao sofrer um ferimento que leve você à metade dos seus ferimentos ou mais. Se começar o combate nessa condição, ganhe 1 dado de carga."
+      },
+      "command": {
+        "Name": "Comando",
+        "Description": "O personagem gosta de estar no comando e tem prazer em ajudar os aliados a vencer.",
+        "Trigger": "Ganhe 1 dado de carga se ceder um ou mais dados a uma unidade amiga que tenta um golpe ou uma proeza, e essa ação render o máximo de ameaça ou de progresso, um acerto crítico ou a conclusão de um objetivo."
+      },
+      "connoisseur": {
+        "Name": "Refinamento",
+        "Description": "O personagem aprecia as coisas finas da vida, tem um olhar apurado e valoriza momentos de beleza e assombro transcendentes.",
+        "Trigger": "Ganhe 1 dado de carga ao testemunhar outra pessoa derrotar um alvo ou concluir um objetivo."
+      },
+      "cunning": {
+        "Name": "Astúcia",
+        "Description": "O personagem se orgulha da própria esperteza e de atrapalhar as ações dos inimigos.",
+        "Trigger": "Ganhe 1 dado de carga ao sabotar um objetivo hostil e causar nele o máximo de dano ao progresso ou reduzir o progresso a zero."
+      },
+      "harmony": {
+        "Name": "Harmonia",
+        "Description": "O personagem admira a coordenação e a união, e procura agir em conexão com os aliados.",
+        "Trigger": "Ganhe 1 dado de carga se receber um ou mais dados de uma unidade amiga ao realizar uma ação e pelo menos um desses dados tirar um sucesso."
+      },
+      "impulsiveness": {
+        "Name": "Impulsividade",
+        "Description": "O personagem age primeiro e pensa depois, e se deleita em ser o primeiro na linha de fogo.",
+        "Trigger": "Ganhe 1 dado de carga cada vez que realizar uma manobra de estilo imprudente."
+      },
+      "meditative": {
+        "Name": "Meditação",
+        "Description": "O personagem conta com a disciplina interior e se centra pelo foco.",
+        "Trigger": "Ganhe 1 dado de carga ao recuperar o fôlego."
+      },
+      "style": {
+        "Name": "Estilo",
+        "Description": "O personagem prefere estilo a substância, e prefere ainda mais o estilo que gera substância.",
+        "Trigger": "Ganhe 1 dado de carga cada vez que uma ação sua for ampliada por reforços."
+      },
+      "temperance": {
+        "Name": "Temperança",
+        "Description": "O personagem evita ações impulsivas e se esforça para manter o autocontrole.",
+        "Trigger": "Ganhe 1 dado de carga sempre que tiver 3 ou mais dados de golpe na reserva e realizar uma manobra de estilo defensivo."
+      },
+      "valor": {
+        "Name": "Bravura",
+        "Description": "O personagem admira a coragem e se esforça para demonstrá-la diante do perigo.",
+        "Trigger": "Ganhe 3 dados de carga no início de um conflito em que seu grupo não esteja em maior número que as unidades hostis, ou 1 se estiver."
       }
     }
   }

@@ -48,15 +48,18 @@ const FIELDS = {
 };
 const NUMBERS = ["cost", "sdl", "targets"];
 
-it("lets only a GM mark the basic maneuver and what brings back the knocked out, write scripts and speak about the cost", () => {
+it("lets only a GM say which card is the basic maneuver, which can bring back the knocked out or fire alone, write scripts and speak about the cost", () => {
   const manifest = JSON.parse(fs.readFileSync(new URL("../../system.json", import.meta.url), "utf8"));
   for (const type of ACTION_TYPES) {
-    const marks = type === "maneuver" ? ["basicManeuver", "raisesFallen"] : ["raisesFallen"];
+    // Without a roll and without a card of its own to go with.
+    const canFire = ["power", "reaction", "extra"].includes(type);
+    const marks = [...(type === "maneuver" ? ["basicManeuver"] : []), ...(canFire ? ["fires"] : []), "raisesFallen"];
     const scripts = ["script", "costing", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"];
     expect(manifest.documentTypes.Item[type].gmOnlyFields, type).toEqual([...marks, ...scripts]);
   }
 });
 
+/** The server guards it on the actor. On the copy of an unlinked token it does not (gate of WP-032, E2). */
 it("lets only a GM open the padlock of a unit's sheet and say what an adversity is", () => {
   const manifest = JSON.parse(fs.readFileSync(new URL("../../system.json", import.meta.url), "utf8"));
   for (const type of UNIT_TYPES) {
@@ -130,5 +133,16 @@ it("the basic strike of vehicles is a trade, not an upgrade (Q39)", () => {
     roll: "2d",
     sdl: 3,
     additionalEffect: expect.stringContaining("Add 1 threat to self"),
+  });
+});
+
+describe("the pictures of the basic actions", () => {
+  it.each(cards.map(({ path, card }) => [path, card.img]))("%s has one of its own", (_path, img) => {
+    const [, file] = img.split(`systems/${SYSTEM_ID}/`);
+    expect(fs.existsSync(new URL(`../../${file}`, import.meta.url))).toBe(true);
+  });
+
+  it("are all different", () => {
+    expect(new Set(cards.map(({ card }) => card.img)).size).toBe(cards.length);
   });
 });

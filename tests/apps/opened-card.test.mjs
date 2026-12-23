@@ -126,5 +126,5 @@ describe("rollOpened", () => {
 
 it("is what playing.mjs offers, with the dialog", async () => {
   const playing = await import("../../src/apps/playing.mjs");
-  expect(Object.keys(playing).sort()).toEqual(["checkSkill", "finishCard", "rollLuck", "useItem"]);
+  expect(Object.keys(playing).sort()).toEqual(["checkSkill", "finishCard", "retractBoost", "rollLuck", "useItem"]);
 });

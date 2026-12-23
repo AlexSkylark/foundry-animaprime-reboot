@@ -28,10 +28,10 @@ describe("who takes part", () => {
 
   it("is who comes later, whoever added them, once", () => {
     const roster = begun(at("a"));
-    const present = [at("a"), at("late"), at("late2", "late"), copy("g1", "goblin"), copy("g2", "goblin")];
+    const present = [at("a"), at("late"), at("late2", "late"), copy("g1", "goblin"), copy("g2", "ogre")];
     const next = updateRoster(roster, present);
-    expect(next).toMatchObject({ members: ["a", "late", "g1.goblin", "g2.goblin"], isChanged: true });
-    expect(next.newcomers).toEqual(["late", "g1.goblin", "g2.goblin"]);
+    expect(next).toMatchObject({ members: ["a", "late", "g1.goblin", "g2.ogre"], isChanged: true });
+    expect(next.newcomers).toEqual(["late", "g1.goblin", "g2.ogre"]);
     expect(updateRoster(next, present)).toEqual({ ...next, newcomers: [], fresh: [], isChanged: false });
     expect(updateRoster(begun(at("a")), [at("a"), at("late")], ["late"]).newcomers).toEqual(["late"]);
   });
@@ -101,6 +101,92 @@ describe("a token that a player makes somebody else", () => {
   });
 });
 
+describe("several units of one actor", () => {
+  const [linked, one, two] = [at("t1", "hero"), copy("t2", "hero"), copy("t3", "hero")];
+
+  it.each([
+    [linked, one],
+    [one, linked],
+    [one, two],
+  ])("do not join by a player's doing: %o, then %o", (first, second) => {
+    const roster = updateRoster(begun(at("a")), [first]);
+    expect(roster.newcomers).toEqual([first.id]);
+    expect(updateRoster(roster, [first, second])).toMatchObject({ members: ["a", first.id], isChanged: false });
+    expect(updateRoster(begun(at("a")), [first, second]).newcomers).toEqual([first.id]);
+    // The first still takes part when its player has taken it out.
+    expect(updateRoster(roster, [second]).newcomers).toEqual([]);
+    // Nor when a GM had brought the first.
+    expect(updateRoster(begun(at("a"), first), [first, second]).newcomers).toEqual([]);
+  });
+
+  it("join by a GM's doing, however many, and stay", () => {
+    const all = [linked, one, two];
+    const ids = all.map(({ id }) => id);
+    const roster = updateRoster(begun(at("a")), all, ids);
+    expect(roster).toMatchObject({ members: ["a", ...ids], newcomers: ids });
+    expect(updateRoster(roster, all)).toMatchObject({ members: ["a", ...ids], isChanged: false });
+    const later = updateRoster(updateRoster(begun(at("a")), [one]), all, [two.id]);
+    expect(later.newcomers).toEqual([two.id]);
+  });
+
+  it("are not mixed up with those of an actor whose name ends alike", () => {
+    expect(updateRoster(begun(at("superhero")), [linked]).newcomers).toEqual(["hero"]);
+  });
+});
+
+describe("every sequence of what a player can do with two tokens", () => {
+  const unitOf = ({ id, actor, isLinked }) => (isLinked ? at(id, actor) : copy(id, actor));
+  const presentOf = (tokens) => tokens.filter(({ isIn }) => isIn).map(unitOf);
+  const MOVES = [
+    (token) => ({ ...token, isLinked: !token.isLinked }),
+    (token) => ({ ...token, isIn: !token.isIn }),
+    (token) => ({ ...token, actor: token.actor === "hero" ? "spare" : "hero" }),
+  ];
+  const actorOf = (id) => id.split(".").at(-1);
+  const mostOfOneActor = (ids) =>
+    Math.max(0, ...["hero", "spare"].map((a) => ids.filter((id) => actorOf(id) === a).length));
+
+  /** Plays all sequences. The GM's page may also see only the outcome of several moves. */
+  function play(tokens, roster, dice, movesLeft, see) {
+    see(roster, dice);
+    if (!movesLeft) return;
+    tokens.forEach((token, index) => {
+      for (const move of MOVES) {
+        const next = tokens.with(index, move(token));
+        play(next, roster, dice, movesLeft - 1, see);
+        const { members, tokens: known, entered, fresh } = updateRoster(roster, presentOf(next));
+        play(next, { members, tokens: known, entered }, [...dice, ...fresh], movesLeft - 1, see);
+      }
+    });
+  }
+
+  it.each([
+    ["linked, in from the start", { isLinked: true, isIn: true }, {}],
+    ["a copy, in from the start", { isLinked: false, isIn: true }, {}],
+    ["linked, late", { isLinked: true, isIn: false }, {}],
+    ["a copy and a linked one, late", { isLinked: false, isIn: false }, {}],
+    ["two copies, late", { isLinked: false, isIn: false }, { isLinked: false }],
+  ])("gives one actor one unit and the dice once: %s", (_, first, second) => {
+    const tokens = [
+      { id: "t1", actor: "hero", ...first },
+      { id: "t2", actor: "hero", isLinked: true, isIn: false, ...second },
+    ];
+    const start = begun(at("a"), ...presentOf(tokens));
+    let states = 0;
+    let most = { units: 0, dice: 0, diceAgain: 0 };
+    play(tokens, start, [], 4, ({ members }, dice) => {
+      states += 1;
+      most = {
+        units: Math.max(most.units, mostOfOneActor(members)),
+        dice: Math.max(most.dice, mostOfOneActor(dice)),
+        diceAgain: Math.max(most.diceAgain, first.isIn ? dice.filter((id) => actorOf(id) === "hero").length : 0),
+      };
+    });
+    expect(states).toBe(1 + 12 + 12 ** 2 + 12 ** 3 + 12 ** 4);
+    expect(most).toEqual({ units: 1, dice: 1, diceAgain: 0 });
+  });
+});
+
 it("does not lock a unit into two fights by a player's doing, but lets it in once the other is over", () => {
   const roster = begun(at("a"));
   const busy = at("h1", "hero", { isElsewhere: true });
@@ -114,12 +200,13 @@ describe("whose pools are set on joining (Q54)", () => {
   const freshIn = (before, present, touched) => updateRoster(before, present, touched).fresh;
 
   it("are those of who comes for the first time, whoever added them", () => {
-    const present = [at("h1", "hero"), at("late"), at("late2", "late"), copy("g2", "goblin")];
-    expect(freshIn(roster, present)).toEqual(["late", "g2.goblin"]);
-    expect(freshIn(roster, present, ["late", "g2.goblin"])).toEqual(["late", "g2.goblin"]);
-    // Two that come together are two, as they would be at the start.
-    expect(freshIn(begun(at("a")), [at("b1", "boss"), copy("b2", "boss")])).toEqual(["boss"]);
-    expect(freshIn(begun(at("a")), [copy("b2", "boss"), at("b1", "boss")])).toEqual(["b2.boss", "boss"]);
+    const present = [at("h1", "hero"), at("late"), at("late2", "late"), copy("g2", "ogre")];
+    expect(freshIn(roster, present)).toEqual(["late", "g2.ogre"]);
+    expect(freshIn(roster, present, ["late", "g2.ogre"])).toEqual(["late", "g2.ogre"]);
+    // Copies do not count for each other, nor do two that a GM adds together, as they would not at the start.
+    expect(freshIn(roster, [copy("g2", "goblin")], ["g2.goblin"])).toEqual(["g2.goblin"]);
+    const both = [at("b1", "boss"), copy("b2", "boss")];
+    expect(freshIn(begun(at("a")), both, ["boss", "b2.boss"])).toEqual(["boss", "b2.boss"]);
   });
 
   it("are not those of who was in the fight before, also when a GM took them out", () => {

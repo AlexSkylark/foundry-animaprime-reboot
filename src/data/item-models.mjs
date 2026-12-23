@@ -5,6 +5,7 @@
 import { ACTION_TYPES } from "../config/constants.mjs";
 import { parseRollNotation } from "../rules/dice.mjs";
 import { GAIN } from "../rules/maneuver.mjs";
+import { TRIGGER_IDS } from "../rules/triggers.mjs";
 import {
   migrateAchievement,
   migrateAction,
@@ -149,6 +150,16 @@ class ActionModel extends TypeDataModel {
   }
 }
 
+/**
+ * What makes a card fire by itself (rules-spec §7), of those without a roll and without a card of its own to go with. Blank:
+ * it is used by hand. Only a GM can write it: see system.json.
+ */
+const fires = () =>
+  new StringField({
+    ...{ required: true, blank: true, initial: "" },
+    choices: Object.fromEntries(TRIGGER_IDS.map((id) => [id, `ANIMAPRIME.Fires.${id}`])),
+  });
+
 /** Actions that roll dice. */
 class RolledActionModel extends ActionModel {
   /**
@@ -234,7 +245,7 @@ export class AchievementModel extends RolledActionModel {
 
 export class PowerModel extends ActionModel {
   static defineSchema() {
-    return { ...actionSchema(), effect: text(), key: text() };
+    return { ...actionSchema(), effect: text(), key: text(), fires: fires() };
   }
 }
 
@@ -255,13 +266,13 @@ export class BoostModel extends ActionModel {
 
 export class ReactionModel extends ActionModel {
   static defineSchema() {
-    return { ...actionSchema(), effect: text(), trigger: text() };
+    return { ...actionSchema(), effect: text(), trigger: text(), fires: fires() };
   }
 }
 
 export class ExtraModel extends ActionModel {
   static defineSchema() {
-    return { ...actionSchema(), effect: text() };
+    return { ...actionSchema(), effect: text(), fires: fires() };
   }
 }
 

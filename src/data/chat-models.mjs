@@ -14,6 +14,7 @@ import { MAX_LISTED_DICE, MAX_POOL_DICE } from "../rules/dice.mjs";
 import { LUCK_OUTCOMES } from "../rules/luck.mjs";
 import { GAIN, MANEUVER_DICE, MANEUVER_STYLES } from "../rules/maneuver.mjs";
 import { SKILL_DIFFICULTIES } from "../rules/skill.mjs";
+import { TRIGGER_IDS } from "../rules/triggers.mjs";
 import {
   ACHIEVEMENT_DICE,
   GIVEN,
@@ -75,7 +76,8 @@ const unrolled = () => optional({ min: 0, validate: atMost(MAX_POOL_DICE) });
 
 /**
  * `choosing`: the charge is paid and the script ran as far as it does before the roll; the card waits for the player to
- * choose dice. `pending`: it waits for a reroll or the commit, and has changed nothing but what the roll cost.
+ * choose dice. `pending`: it waits for a reroll or the commit, and has changed nothing but what the roll cost. A boost is
+ * `pending` while it is armed, `committed` once it is used, and `cancelled` when it is taken back or lost.
  */
 export const CARD_STATES = /** @type {const} */ (["choosing", "pending", "committed", "cancelled"]);
 
@@ -129,8 +131,11 @@ class ActionCardModel extends PlayedCardModel {
       charge: count(),
       /** The card could bring back the knocked out, so its roll counts for them too. Missing when it could not. */
       raisesFallen: new BooleanField({ required: false, initial: undefined }),
-      /** The boost it was played with. */
-      boost: new SchemaField(played(), { nullable: true, initial: null }),
+      /** The boost it was played with. `scripted` as below, for the boost's own part. */
+      boost: new SchemaField(
+        { ...played(), scripted: new BooleanField({ required: false, initial: undefined }) },
+        { nullable: true, initial: null },
+      ),
       /** The script has something to do once the result is applied. Missing when it has not. */
       scripted: new BooleanField({ required: false, initial: undefined }),
       /**
@@ -277,6 +282,8 @@ export class ActionCardWithoutRollModel extends ActionCardModel {
     return {
       ...super.defineSchema(),
       actionType: choice(ACTION_TYPES, "power"),
+      /** What set it off, of a card that fired by itself. Missing when somebody used it. */
+      fired: new StringField({ required: false, choices: TRIGGER_IDS, initial: undefined }),
       targets: listOf(new SchemaField(being()), MOST_TARGETS),
     };
   }

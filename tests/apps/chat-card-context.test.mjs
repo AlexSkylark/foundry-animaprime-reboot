@@ -141,6 +141,9 @@ describe("any card", () => {
     const stateOf = (state) => show("strike", { ...strikeCard({}), state }).state;
     expect([stateOf("pending"), stateOf("cancelled")].every(Boolean)).toBe(true);
     expect(stateOf("committed")).toBe("");
+    // Without a roll only a boost waits, and it is paid already.
+    const boost = { ...card, actionType: "boost", targets: [], state: "pending" };
+    expect(show("action", boost)).toMatchObject({ state: expect.stringMatching(/^Armed/), stateId: "pending" });
   });
 });
 
@@ -300,6 +303,15 @@ describe("the buttons of a card that waits", () => {
     expect(cardActions({ ...waiting, isOwner: false })).toEqual([]);
   });
 
+  it("is one to take an armed boost back, for its owner, or for the GM when the unit is gone", () => {
+    const armed = { ...waiting, type: "action" };
+    expect(cardActions(armed)).toEqual(["retract"]);
+    expect(cardActions({ ...armed, isOwner: false })).toEqual([]);
+    expect(cardActions({ ...armed, owner: null, isOwner: false })).toEqual([]);
+    expect(cardActions({ ...armed, owner: null, isOwner: false, isGM: true })).toEqual(["retract"]);
+    for (const state of ["committed", "cancelled"]) expect(cardActions({ ...armed, state })).toEqual([]);
+  });
+
   it("are for the GM alone when the unit is gone", () => {
     expect(cardActions({ ...waiting, owner: null, isOwner: false })).toEqual([]);
     expect(cardActions({ ...waiting, owner: null, isOwner: false, isGM: true })).toEqual(["commit"]);
@@ -313,8 +325,14 @@ describe("the buttons of a card that waits", () => {
 describe.each(["en", "pt-BR"])("in %s", (language) => {
   it("has a name for every button", () => {
     const reader = { say: sayIn(language), isGM: false, nameOf };
-    const { actions } = cardContext("maneuver", maneuverCard({}), null, reader, ["choose", "reroll", "commit"]);
-    expect(actions.map(({ id }) => id)).toEqual(["choose", "reroll", "commit"]);
+    const { actions } = cardContext("maneuver", maneuverCard({}), null, reader, [
+      "choose",
+      "retract",
+      "reroll",
+      "commit",
+    ]);
+    expect(actions.map(({ id }) => id)).toEqual(["choose", "retract", "reroll", "commit"]);
+    expect(actions.every(({ label }) => label && !label.startsWith("ANIMAPRIME."))).toBe(true);
     expect(sayIn(language)("ANIMAPRIME.Card.State.choosing", { charge: 2 })).toMatch(/2/);
   });
 

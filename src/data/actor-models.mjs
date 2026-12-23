@@ -86,8 +86,10 @@ export class CharacterModel extends UnitModel {
       actionDiceMax: count(2),
       race: text(),
       concept: text(),
+      /** An id of PASSIONS, or what an old sheet had instead: see migrateCharacter. */
       passion: text(),
       profession: text(),
+      /** What the character is, in two words at most. The sheet sees to that; old ones may be longer. */
       background: text(),
       exp: count(0),
       expFragment: count(0),

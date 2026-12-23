@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { readStrike } from "../../src/data/roll-record.mjs";
 import { checkUse, mustOpen, prepareAction } from "../../src/net/action-logic.mjs";
+import { commitCard, prepareReroll } from "../../src/net/waiting-logic.mjs";
 import { openLedger } from "../../src/net/ledger.mjs";
 import { openCard, prepareChosen, scriptsOf } from "../../src/net/scripted-action.mjs";
-import { commitCard, prepareReroll } from "../../src/net/waiting-logic.mjs";
 import { BLOCKS, TESTS, VALUES } from "../../src/scripting/registry.mjs";
 import * as t from "../scripting/helpers.mjs";
 import { achievementCard, goal, maneuverCard, otherCard, strikeCard, unit } from "./action-helpers.mjs";
@@ -120,8 +120,10 @@ describe("every block, value and test", () => {
   };
   const idOf = (name) => name.replace(/ .*/, "");
 
+  // What only a card that fires by itself has is in fired-cards.test.mjs.
   it("has a case here", () => {
-    const known = [BLOCKS, VALUES, TESTS].flatMap((entries) => Object.keys(entries));
+    const all = [BLOCKS, VALUES, TESTS].flatMap(Object.values);
+    const known = all.filter(({ events }) => !events).map(({ id }) => id);
     expect(Object.keys(cases).map(idOf).sort()).toEqual(known.sort());
   });
   it.each(Object.entries(cases))("runs in an action: %s", (name, [slots, guard]) => {
@@ -492,6 +494,19 @@ describe("after the roll", () => {
       expect(opened.notices).toEqual([{ key: "ANIMAPRIME.Action.ScriptLeftOut", data: { name: "The strike" } }]);
       expect(opened.forGM).toHaveLength(1);
       expect(system.targets[0].faces).toHaveLength(2);
+    });
+
+    it("names the boost when it is the boost's script that fails", () => {
+      const before = [{ type: "boost", boosted: "strike", slots: { before: mayBreak } }];
+      const { opened } = play(strikeCard(), {}, { before, targets: [unit("foe")], roll: () => [1] });
+      expect(opened.notices).toEqual([{ key: "ANIMAPRIME.Action.ScriptLeftOut", data: { name: "The boost" } }]);
+    });
+
+    it("tells the card's own reason before the boost's need of a target", () => {
+      const before = [{ type: "boost", boosted: "maneuver", slots: { before: [pool("target", "add", 1, "threat")] } }];
+      const reason = (slots) => play(maneuverCard(), slots, { before }).refused;
+      expect(reason({}).key).toBe("ANIMAPRIME.Script.Result.noTarget");
+      expect(reason({ requirements: [{ ...need(never), message: "Not now" }] }).data).toEqual({ text: "Not now" });
     });
 
     it("opens nothing when it fails without a die", () => {

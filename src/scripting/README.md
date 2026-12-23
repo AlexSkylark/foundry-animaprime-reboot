@@ -31,6 +31,7 @@ Every block, value and test is `{ type, …fields }`, and `type` is its id in th
 
 - "The target" is the one at hand inside `forEachTarget`, elsewhere the first one. Without one, a requirement refuses. Later nothing does, or a player could try a card again until its die is good: a block that needs a target and finds none does nothing, the rest goes on, and `lacksTarget` is true. An `if` or a repeat whose test or number needs one is left out whole. The card says that a part was left out.
 - The requirements refuse a card without targets when `before` or `after` is certain to need one, whatever way it takes. Only typed-in numbers and the number of targets are known by then. If it depends on a unit's numbers, conditions or type, or on the roll, the requirements let it pass, and the part that needs a target is left out. So is a target needed in every case but by tests that only exclude each other ("if marked" and later "if not marked"). A GM who writes such a card adds a `require`.
+- A boost is asked for its need of a target not when it is armed but with the action it is used with (`boosted` in the context).
 - Later blocks see what earlier ones changed. The same unit id is the same unit, even as self and target.
 - Pools never go below 0. There is no upper limit, not even the focus maximum.
 - A number the unit does not have (focus of an adversity) makes a comparison false, and a pool change is `skipped`.

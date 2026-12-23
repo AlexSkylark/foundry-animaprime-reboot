@@ -4,7 +4,7 @@
  *   dist/system.json        manifest (version injected from package.json)
  *   dist/animaprime.mjs     what every client loads, with the chunk it shares with gm.mjs
  *   dist/gm.mjs             what only the GM's client runs, loaded on demand
- *   dist/gm-*.mjs, dist/scripted-action.mjs   the same, loaded by gm.mjs when it needs them
+ *   dist/gm-*.mjs, scripted-action.mjs, aftermath.mjs   the same, loaded by gm.mjs when it needs them
  *   dist/animaprime.css     the stylesheet every client loads
  *   dist/windows/<name>.mjs|css   a window, loaded when it is first opened (ADR-0009)
  *   dist/chunk-*.mjs        code that several of them use, so that it is there once; esbuild makes it
@@ -38,8 +38,11 @@ const PACKS = !args.has("--no-packs");
  */
 const WINDOWS = {
   play: {
-    code: ["character-sheet", "combat-tracker", "hotbar-row", "placeholder-sheet", "playing"],
-    styles: ["unit-sheet", "combat-tracker", "hotbar-row", "options-dialog", "placeholder-sheet"],
+    code: [
+      ...["character-sheet", "adversity-sheet", "ally-sheet", "vehicle-sheet", "goal-sheet", "brief-sheet"],
+      ...["combat-tracker", "hotbar-row", "playing"],
+    ],
+    styles: ["unit-sheet", "small-sheet", "combat-tracker", "hotbar-row", "options-dialog"],
   },
   office: { code: ["gallery", "item-sheet", "card-cost"], styles: ["gallery", "office"] },
 };
@@ -93,8 +96,9 @@ function bundleOptions() {
       // gm.mjs loads these on demand. Named here, so that they keep their names and are measured.
       { in: "src/gm-actors.mjs", out: "gm-actors" },
       { in: "src/gm-fights.mjs", out: "gm-fights" },
-      { in: "src/gm-later.mjs", out: "gm-later" },
+      { in: "src/net/waiting-cards.mjs", out: "waiting-cards" },
       { in: "src/net/scripted-action.mjs", out: "scripted-action" },
+      { in: "src/net/aftermath.mjs", out: "aftermath" },
       { in: "styles/animaprime.css", out: "animaprime" },
       ...Object.values(WINDOWS).flatMap(({ code, styles }) => [
         ...code.map((name) => ({ in: `src/apps/${name}.mjs`, out: `windows/${name}` })),
@@ -149,13 +153,17 @@ function measure({ outputs }) {
   const scripting = codeOf("src/scripting/", outputs, inOffice);
   const onGM = besides(["gm.mjs"], everyone);
   const later = everyone.union(onGM);
+  // It is there as soon as gm.mjs is, though gm.mjs does not wait for it.
+  const onFights = besides(["gm-fights.mjs"], later);
+  const scripts = besides(["scripted-action.mjs"], later.union(onFights));
   return {
     everyone: { js: sum(everyone), css: sum([`${rel(DIST)}/animaprime.css`]) },
     "the GM's queries": { js: sum(onGM) },
-    "checks, rerolls and commits": { js: sum(besides(["gm-later.mjs"], later)) },
-    "what looks after fights": { js: sum(besides(["gm-fights.mjs"], later)) },
+    "what looks after fights": { js: sum(onFights) },
+    "cards that wait": { js: sum(besides(["waiting-cards.mjs"], later)) },
     "what looks after actors": { js: sum(besides(["gm-actors.mjs"], later)) },
-    scripting: { js: sum(besides(["scripted-action.mjs"], later)) },
+    scripting: { js: sum(scripts) },
+    "cards that fire": { js: sum(besides(["aftermath.mjs"], later.union(onFights).union(scripts))) },
     "the windows of a player": { js: sum(played), css: styles(play) },
     "the back office": { js: sum(inOffice) - scripting, css: styles(office) },
     "the recommended cost": { js: codeOf("src/scripting/cost/", outputs, inOffice) },

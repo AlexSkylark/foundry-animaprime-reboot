@@ -1,6 +1,7 @@
 /**
- * What using a card, rolling again and committing do: numbers, choices and faces in; a card record and changes out. The
- * one place that decides it (rules-spec §4, "Order of an action"). The rules themselves are in src/rules.
+ * What using a card does, and what comes of a roll: numbers, choices and faces in; a card record and changes out. The
+ * one place that decides it (rules-spec §4, "Order of an action"), with waiting-logic.mjs for rolling again and committing.
+ * The rules themselves are in src/rules.
  *
  * Pure: no Foundry, no randomness. Whoever calls this fetches the numbers, rolls, and writes the answer at once.
  *
@@ -297,7 +298,7 @@ export function settle(ledger, type, system, owner, { targets, aimed, scripts })
     },
     notices: [
       ...Object.entries(skipped).map(([i, why]) => SKIPPED[why](records[i].name)),
-      ...(after?.refused ? [leftOut(system)] : []),
+      ...(after?.refused ? [leftOut({ name: after.leftOut ?? system.name })] : []),
     ],
     forGM: after?.forGM ?? [],
     // Never after a die.
@@ -327,8 +328,18 @@ export function finishRoll(ledger, type, system, update, owner, aim) {
   return { type, system: { ...update, ...settled.system }, changes: ledger.changes(), notices, forGM: gm };
 }
 
+/** The beings a card is aimed at, by the uuid it names them by, in its order: those its roll is for, once it is rolled. */
+export const targetsOf = (type, system) =>
+  system.state === "choosing"
+    ? system.aimed
+    : type === "strike"
+      ? system.targets
+      : type === "skill" || !system.target
+        ? []
+        : [system.target];
+
 /* -------------------------------------------- */
-/*  Using a card, or a trait                    */
+/*  Using a card                                */
 /* -------------------------------------------- */
 
 /** @typedef {{ card: Card, owner: Being, targets: Being[], scripts?: Scripts|null }} Action  Each target once. */
@@ -407,46 +418,3 @@ export const diceOf = (pools) => ({
 
 /** Those the outcome of a roll is for: a maneuver may do nothing to what it is aimed at. */
 export const struckBy = (type, { target }, targets) => (type === "maneuver" && !target ? [] : targets);
-
-/* -------------------------------------------- */
-/*  A card that is waiting                      */
-/* -------------------------------------------- */
-
-/** The beings a card is aimed at, by the uuid it names them by, in its order: those its roll is for, once it is rolled. */
-export const targetsOf = (type, system) =>
-  system.state === "choosing"
-    ? system.aimed
-    : type === "strike"
-      ? system.targets
-      : type === "skill" || !system.target
-        ? []
-        : [system.target];
-
-/**
- * @typedef {object} Waiting    A pending card, and those it concerns as they are now.
- * @property {string} type      Of the message.
- * @property {object} system    Its data, plain.
- * @property {Being|null} owner
- * @property {(Being|null)[]} targets  One for each of `targetsOf`; null when it is gone.
- * @property {(Being|null)[]} [aimed]  The same for `aimed` on the card, when it has any.
- * @property {Scripts|null} [scripts]  Of a card with `scripted`, unless it is gone.
- */
-
-/* -------------------------------------------- */
-/*  What comes later                            */
-/* -------------------------------------------- */
-
-/** @type {typeof import("../gm-later.mjs")|null} */
-let later = null;
-
-/**
- * A card is played before it is rolled again or committed, and checks are rare, so what they do is in files of their own,
- * which src/gm.mjs loads by itself and hands over here. Until then the functions below cannot be called.
- */
-export const bindLater = (module) => {
-  later = module;
-};
-export const prepareReroll = (waiting) => later.prepareReroll(waiting);
-export const commitCard = (waiting) => later.commitCard(waiting);
-export const prepareSkillCheck = (check) => later.prepareSkillCheck(check);
-export const prepareLuckRoll = (luck) => later.prepareLuckRoll(luck);

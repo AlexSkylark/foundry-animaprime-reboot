@@ -52,6 +52,8 @@ export async function useShortcut(item) {
  * @param {number|string} slot
  */
 export async function addShortcut(item, slot) {
+  // Pressing the mouse on the card gave it the focus, and with the focus in a sheet the number keys do nothing.
+  ui.hotbar.element?.ownerDocument.activeElement?.blur();
   const blocker = shortcutBlocker(item);
   if (blocker) return warn(...blocker);
   const command = `/card ${item.uuid}`;
@@ -86,7 +88,7 @@ function tipOf({ name, typeLabel, cells, lines }, reason) {
   const labelled = (label, words) => (label ? `<b>${text(label)}</b> ${text(words)}` : text(words));
   const paragraphs = [
     reason && `<strong>${text(reason)}</strong>`,
-    cells.map(({ title, value }) => labelled(title, value)).join(" · "),
+    cells.map(({ title, value }) => `<span>${labelled(title, value)}</span>`).join(" · "),
     ...lines.map(({ label, text: words }) => labelled(label, words)),
   ];
   const body = paragraphs.filter(Boolean).map((paragraph) => `<p>${paragraph}</p>`);
@@ -200,6 +202,7 @@ export class HotbarRow extends DrawsChanges(HandlebarsApplicationMixin(Applicati
     const item = actor?.items.get(target.closest("[data-item-id]").dataset.itemId);
     if (!item) return;
     const { activeElement } = target.ownerDocument;
+    game.tooltip.deactivate();
     await useOnce(item, { token: token ?? undefined });
     const { activeElement: now, body } = this.element.ownerDocument;
     if (activeElement === target && (!now || now === body)) this.element.querySelector(selectorOf(target))?.focus();

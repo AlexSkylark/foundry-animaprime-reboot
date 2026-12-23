@@ -1,7 +1,7 @@
 <section class="unit-sheet__background">
   <h3 class="unit-sheet__label">{{localize "ANIMAPRIME.Sheet.Background"}}</h3>
   {{#if isEditing}}
-  <span class="ap-field ap-cut"><input type="text" name="system.background" value="{{background}}" aria-label="{{localize "ANIMAPRIME.Sheet.Background"}}"></span>
+  <span class="ap-field ap-cut"><input type="text" name="system.background" value="{{background}}" aria-label="{{localize "ANIMAPRIME.Sheet.Background"}}" aria-description="{{localize "ANIMAPRIME.Sheet.BackgroundHint"}}" data-tooltip-text="{{localize "ANIMAPRIME.Sheet.BackgroundHint"}}"></span>
   {{else}}
   <p class="unit-sheet__origin-text">{{#if background}}{{background}}{{else}}{{localize "ANIMAPRIME.Sheet.None"}}{{/if}}</p>
   {{/if}}

@@ -6,6 +6,7 @@ import { ACTION_TYPES } from "../../config/constants.mjs";
 import { CONDITIONS, conditionStrength } from "../../rules/conditions.mjs";
 import { parseRollNotation } from "../../rules/dice.mjs";
 import { GAIN } from "../../rules/maneuver.mjs";
+import { TRIGGER_IDS } from "../../rules/triggers.mjs";
 import { LIMITS, emptyScript } from "../registry.mjs";
 import { validateScript } from "../validate.mjs";
 import { Pricer, limited, namer, toLines } from "./price.mjs";
@@ -18,7 +19,7 @@ import { readScript } from "./read.mjs";
  * @property {Addition[]} [added]        What the script does not say.
  * @property {Correction[]} [corrected]  What was read wrong.
  * @property {string[]} [ticked]         Ids of `ENHANCEMENTS` and `LIMITATIONS` that hold.
- * @property {keyof typeof PRICES.MOMENTS} [moment]  How often the moment of a reaction comes.
+ * @property {keyof typeof PRICES.MOMENTS} [moment]  How often the moment comes, of a reaction or a card that fires by itself.
  * @property {number|null} [targets]     How many targets the card has, when neither its field nor its script says.
  *
  * @typedef {object} Addition
@@ -91,7 +92,10 @@ export function recommendCost(card, owner) {
   const costing = card?.costing ?? {};
   const advice = [];
 
-  const script = scriptOf(card?.script, type, advice);
+  // A card that fires by itself takes no turn and has its moment, like a reaction (2.7).
+  const firesAlone = TRIGGER_IDS.includes(system.fires);
+  const delivered = firesAlone ? "reaction" : type;
+  const script = scriptOf(card?.script, { actionType: type, fires: firesAlone ? system.fires : undefined }, advice);
   // An achievement is on one goal.
   const targets = type === "achievement" ? 1 : (numberOf(system.targets, null) ?? numberOf(costing.targets, null));
   const read = readScript(script, { type, targets: targets === null ? null : Math.max(1, Math.round(targets)) });
@@ -99,7 +103,7 @@ export function recommendCost(card, owner) {
   const isManeuver =
     type === "maneuver" || (type === "boost" && boosted.length > 0 && boosted.every((id) => id === "maneuver"));
   const pricer = new Pricer({
-    type,
+    type: delivered,
     raisesFallen: system.raisesFallen === true,
     isManeuver,
     targets: read.targets,
@@ -124,11 +128,13 @@ export function recommendCost(card, owner) {
   drawbacks.push(...losses.map((line) => drawbackLine(line, pricer, credits.get(line))));
 
   // 3. The turn pays for part of a power.
-  const free = type === "power" ? spendTurn(gains) : 0;
+  const free = delivered === "power" ? spendTurn(gains) : 0;
 
   // 4. Enhancements, then limitations for the whole card, which with those of a line never go below the least.
   const factors = [];
-  const ticked = [...new Set(list(costing.ticked))];
+  // What the script says itself does not count again.
+  const isRead = (id) => id === "oneTurn" && read.items.some((item) => limitIds(item).includes(id));
+  const ticked = [...new Set(list(costing.ticked))].filter((id) => !isRead(id));
   const enhancement = ticked.reduce((sum, id) => {
     const enhancement = own(PRICES.ENHANCEMENTS, id);
     if (!enhancement || !fits(enhancement, type)) return sum;
@@ -136,7 +142,7 @@ export function recommendCost(card, owner) {
     return sum + enhancement.factor;
   }, 1);
   const idFor = namer();
-  for (const { id, about, label } of limitsOfCard(type, system, costing, read.limits, ticked)) {
+  for (const { id, about, label } of limitsOfCard(type, delivered, system, costing, read.limits, ticked)) {
     const name = about ? idFor(`needs.${about}`) : id;
     const often = about ? frequencyOf(corrections.get(name)?.often) : null;
     const { factor } = PRICES.LIMITATIONS[often ?? id];
@@ -152,11 +158,11 @@ export function recommendCost(card, owner) {
   const points = Math.min(LIMITS.result, round(Math.max(0, gained - lost)));
   const recommended = Math.round(points);
   // 7. The category.
-  const { category, cost } = discounted(recommended, type, system, owner);
+  const { category, cost } = discounted(recommended, delivered, system, owner);
 
   if (gained > 0 && lost > gained * PRICES.MUCH_DRAWBACK) advice.push({ id: "drawbacks" });
   const printed = numberOf(system.cost, null) ?? cost;
-  if (gained > 0 && printed <= 0 && isEndless(type, system)) advice.push({ id: "endless" });
+  if (gained > 0 && printed <= 0 && !firesAlone && isEndless(type, system)) advice.push({ id: "endless" });
   if (printed > 0 && lines.some(givesCharge)) advice.push({ id: "loop" });
   for (const { type, text = "" } of read.unread) advice.push({ id: "notRead", data: { type, text: textOf(text) } });
   const known = new Set([...lines, ...factors].map(({ id }) => id));
@@ -180,6 +186,8 @@ const isEndless = (type, { useLimit }) => PRICES.FREE_CARDS.includes(type) && nu
 const givesCharge = ({ who, name, amount, isCounted }) =>
   who === "self" && name === "charge" && amount > 0 && isCounted;
 
+const limitIds = ({ ways }) => ways.flatMap(({ limits }) => limits.map(({ id }) => id));
+
 /** A line without what only the calculation needs. */
 const shown = ({ value: _value, limits: _limits, isResource: _isResource, ...line }) => line;
 
@@ -187,9 +195,9 @@ const shown = ({ value: _value, limits: _limits, isResource: _isResource, ...lin
 const PLAIN = { factors: [], isTypical: false, isCounted: true, canCorrect: false };
 
 /** The script if it can be read. A damaged one is said so and left out: it would not run either. */
-function scriptOf(script, type, advice) {
+function scriptOf(script, place, advice) {
   if (script === undefined || script === null) return emptyScript();
-  if (!validateScript(script, { actionType: type }).length) return script;
+  if (!validateScript(script, place).length) return script;
   advice.push({ id: "badScript" });
   return emptyScript();
 }
@@ -298,9 +306,9 @@ function weigh(gains, factors, enhancement) {
 }
 
 /** The limitations of the whole card: from its requirements, its fields, and the GM. */
-function limitsOfCard(type, system, costing, requirements, ticked) {
+function limitsOfCard(type, delivered, system, costing, requirements, ticked) {
   const { times, per } = system.useLimit ?? {};
-  const moment = type === "reaction" ? own(PRICES.MOMENTS, costing.moment) : null;
+  const moment = delivered === "reaction" ? own(PRICES.MOMENTS, costing.moment) : null;
   const ids = [
     ...(type === "maneuver" && !system.basicManeuver ? ["noStyles"] : []),
     ...(moment ? [moment] : []),

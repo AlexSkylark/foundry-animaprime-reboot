@@ -1,0 +1,14 @@
+<div class="goal-sheet__controls"{{#unless isShown}} hidden{{/unless}}>
+  {{#if isOpen}}
+  <div class="goal-sheet__counts">{{#each counts}}{{> ap-pool}}{{/each}}</div>
+  {{#if side.choice}}
+  <div>
+    <h3 class="small-sheet__label" aria-hidden="true">{{side.choice.label}}</h3>
+    {{> ap-choice side.choice}}
+    {{#if side.hint}}<p class="small-sheet__hint">{{side.hint}}</p>{{/if}}
+  </div>
+  {{/if}}
+  <label class="goal-sheet__tick"><input type="checkbox" name="system.repeatable"{{#if repeatable}} checked{{/if}}><span>{{localize "ANIMAPRIME.Goal.MayRepeat"}}</span></label>
+  {{/if}}
+  {{#if finish}}<div class="goal-sheet__finish">{{> ap-button finish}}</div>{{/if}}
+</div>

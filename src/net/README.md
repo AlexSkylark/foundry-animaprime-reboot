@@ -7,14 +7,16 @@ The one channel through which a client asks the GM's client to act (ADR-0004, AD
 | `queries.mjs` | `registerQueries`, `startAnswering`, `askGM`, `QueryRefusal`, `QueryError` |
 | `documents.mjs` | For handlers: `findDocument`, `mayActFor`, `requireOwner`, `applyChanges` |
 | `on-demand.mjs` | Handlers that are registered in `init` and loaded when first used |
-| `use-action.mjs` | The queries `useAction`, `checkSkill`, `rollLuck`, `rerollCard`, `commitCard`: fetch, ask the logic, write once. GM's client only |
+| `use-action.mjs` | The queries `useAction`, `rerollCard`, `commitCard`: fetch, ask the logic, write once. The last two pass on to `waiting-cards.mjs`. GM's client only |
 | `action-logic.mjs` | What an action costs and does, from plain numbers and faces. No Foundry; the place for every such decision. GM's client only |
-| `waiting-logic.mjs`, `check-logic.mjs` | The same for a card that waits, rolled again or committed, and for skill checks and luck. In `src/gm-later.mjs`, not in `src/gm.mjs`; `action-logic.mjs` passes on to them |
+| `waiting-cards.mjs`, `waiting-logic.mjs` | A card that waits: rolled with its choice, rolled again, committed, or ended by a GM when its unit or its item is gone; and the logic of it. Loaded by `use-action.mjs` when somebody asks for the first time |
 | `scripted-action.mjs` | What a card's script does in an action, with the interpreter: requirements, before, after, and a card that is opened before its roll. Loaded by `use-action.mjs` when it is needed. No Foundry; dice through a function it is given |
+| `boosts.mjs` | Armed boosts: what one adds to an action, and what is written when it is armed, used, lost or given back. Loaded with `scripted-action.mjs` and with `fight.mjs`. GM's client only |
+| `checks.mjs`, `check-logic.mjs` | The queries `checkSkill` and `rollLuck`, and their logic. GM's client only |
 | `ledger.mjs` | The numbers and conditions of everybody in an action while it is worked out. No Foundry |
 | `action-checks.mjs` | What speaks against an action before anything is chosen; asked on both clients. No Foundry |
-| `fight.mjs` | The queries `startFight`, `takeTurn`, `endTurn`, `cancelTurn`, `nextRound`, `endFight`, `settleFight`: one step of the turn order each, with all that follows from it. GM's client only |
-| `turn-gate.mjs` | Whether a unit may use a card now: in a fight, standing, by turn and use limit; asked on both clients. And what to write down once it did |
+| `fight.mjs` | The queries `startFight`, `takeTurn`, `endTurn`, `cancelTurn`, `nextRound`, `endFight`, `settleFight`: one step of the turn order each, with all that follows from it. And `retractBoost`, which moves nothing. GM's client only |
+| `turn-gate.mjs` | Whether a unit may use a card now: in a fight, standing, by turn, use limit and armed boost; asked on both clients. And what to write down once it did |
 | `turn-watch.mjs` | Asks for `settleFight` after a change that touches the turn order: a unit that joins, is hidden, deleted, on another side. GM's client only |
 | `beings.mjs`, `pools.mjs` | Units and cards as plain values; where each number is stored |
 | `writes.mjs` | What was worked out as updates, effects given and taken, and defeat marks. GM's client only |
@@ -58,7 +60,7 @@ An id stands for one request with one set of choices. Every repeat gets the firs
 - `user` is the asker, vouched for by the server.
 - The same request id from the same user for the same query runs once. The last 500 per user are remembered, in memory: reloading the GM's client forgets them, as does a change of active GM or window.
 
-Handlers that no player's client needs go into `src/gm.mjs`, a file of its own in the build. `src/animaprime.mjs` registers them in `init` by name through `onDemand`, and a GM's client starts loading the file in `ready`. When it does not come within 5 s, or at all, the request is refused (`ANIMAPRIME.Query.NotLoaded`: nothing was done), and the next one loads it anew, under another address, since some browsers remember a failure. So nothing in `src/gm.mjs` or what only it imports may hold state: there may be two copies. It has three more files beside it, `src/gm-later.mjs`, `src/gm-fights.mjs` and `src/gm-actors.mjs`, loaded with it in the same way. A test that calls `rerollCard`, `commitCard`, `checkSkill` or `rollLuck` without `src/gm.mjs` first does what that file does: `bindLater(await import("…/src/gm-later.mjs"))`.
+Handlers that no player's client needs go into `src/gm.mjs`, a file of its own in the build. `src/animaprime.mjs` registers them in `init` by name through `onDemand`, and a GM's client starts loading the file in `ready`. When it does not come within 5 s, or at all, the request is refused (`ANIMAPRIME.Query.NotLoaded`: nothing was done), and the next one loads it anew, under another address, since some browsers remember a failure. So nothing in `src/gm.mjs` or what only it imports may hold state: there may be two copies. It has two more files beside it, `src/gm-fights.mjs` and `src/gm-actors.mjs`, loaded with it in the same way.
 
 What a handler must do:
 
@@ -80,6 +82,12 @@ What a handler must do:
 | `{ message, style, targets }` | Rolls a card in the state `choosing`. The targets are in the order of `system.aimed`, those that are gone included |
 
 `game["animaprime-reboot"].useItem` does the first two steps by itself; `finishCard(message, { choices })` goes on with a card that waits, as the button on it does. Both are in `src/apps/playing.mjs`, loaded when somebody plays.
+
+## An armed boost
+
+A card of the type `boost` is used like any other, and its answer has the state `pending`: it is armed. `armedBoostOf(unit)` of `turn-gate.mjs` finds it, on every client. While it is there, ask for the next card with `open: true`, or be refused with `Refusal.CardChanged` when the boost does something before the roll. Nothing in a request names the boost: the GM's client looks.
+
+`retractBoost` takes `{ boost }`, the id of the armed boost, which is that of its message. The owner of the unit or a GM may ask at any time; a repeat does nothing. `game["animaprime-reboot"].retractBoost(actor, { token })` finds the id itself.
 
 ## Moving a fight
 
