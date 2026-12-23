@@ -117,7 +117,7 @@ describe("a strike", () => {
     const system = strikeCard({ strikeDice: 3, threatDice: 2, resistance: 1, guardDice: 4, faces: [6, 6, 1, 1] });
     const [{ dice, facts, legend }] = show("strike", system).sections;
     expect(dice.map(({ face, sign, tone, label }) => [face, sign, tone, label])).toEqual([
-      ...Array(2).fill(["6", "", "success", "Ability die: success"]),
+      ...Array(2).fill(["6", "", "success", "Ability die: success, gives threat"]),
       ...Array(2).fill(["1", "", "plain", "Ability die: nothing"]),
       ["×3", "strike", "unrolled", "Strike die ×3: not rolled, guard dice"],
       ["×1", "threat", "unrolled", "Threat die: not rolled, guard dice"],
