@@ -122,8 +122,8 @@
 | `--ap-card-unusable` | #243B48 | title band of a card that cannot be used | ours, G10 |
 | `--ap-pool-focus` `--ap-pool-focus-top` `--ap-pool-focus-mid` | #DAC2FF #573E80 #2F244C | bright line and signs; fill at the top; fill at half | drawn p1, p3 |
 | `--ap-pool-strike` `--ap-pool-strike-top` `--ap-pool-strike-mid` | #FFB4A4 #803F45 #452831 | the same | drawn p1, p3 |
-| `--ap-pool-charge` `--ap-pool-charge-top` `--ap-pool-charge-mid` | #FFDA86 #795827 #423423 | the same | drawn p1, p3 |
-| `--ap-pool-threat` `--ap-pool-threat-top` `--ap-pool-threat-mid` | #98DFFF #225E80 #17364C | the same | drawn p1, p3 |
+| `--ap-pool-charge` `--ap-pool-charge-top` `--ap-pool-charge-mid` | #98DFFF #225E80 #17364C | the same | the blue drawn for threat; for charge by the owner, 2026-12-23 |
+| `--ap-pool-threat` `--ap-pool-threat-top` `--ap-pool-threat-mid` | #FFB057 #84481A #452A1C | the same | orange by the owner, 2026-12-23; the tones are ours |
 | `--ap-pool-end` | #121F30 | fill at the bottom, all pools | drawn p1, p3 |
 | `--ap-wound` `--ap-wound-line` `--ap-wound-empty` | #CF4F4D #FFBC97 #243B48 | wound taken, its line, wound not taken | drawn p1, p4 |
 | `--ap-wound-sign` | #D95655 | the drop before the wounds in the tracker: a little lighter than a wound, or it had less than 3:1 on the green and the blue row under the pointer | ours |
@@ -141,7 +141,7 @@
 | `--ap-die-line-success` `--ap-die-ledge-success` | #2F7D68 #5FAE98 | the same, success | as above |
 | `--ap-die-line-six` `--ap-die-ledge-six` | #2F6F92 #66A3C2 | the same, 6 | as above |
 | `--ap-die-line-strike` `--ap-die-ledge-strike` | #A3483C #CF7F70 | the same, a die that gives a strike die | as above |
-| `--ap-die-line-charge` `--ap-die-ledge-charge` | #8F6418 #C49A48 | the same, a die that gives a charge die | as above |
+| `--ap-die-line-charge` `--ap-die-ledge-charge` | #2F6F92 #66A3C2, those of a six | the same, a die that gives a charge die | as above |
 | `--ap-die-strike` `--ap-die-charge` `--ap-die-focus` `--ap-die-threat` | the `-top` colour of the pool | mark of the kind of a die | values drawn, use ours (G2) |
 | `--ap-die-progress` `--ap-die-other` | #174F4C #876537 | mark of a progress die; of bonus, edge and condition dice | ours, G2 |
 | `--ap-hover-on-dark` `--ap-hover-on-paper` | #243B48 #E8DDC5 | fill under the mouse | ours, G22 |
@@ -248,25 +248,25 @@ WCAG ratios. Text needs 4.5. For a gradient: the worst point under the text, the
 | Gold button, #172D37 | 8.23 | 10.68, 7.31 |
 | Chat title / its label, on `--ap-fill-chat-title` | 9.26 / 6.37 | 8.63, 11.79 / 5.93, 8.11 |
 | Card title: strike / maneuver / power / extra | 6.18 / 6.46 / 6.27 / 5.62 | 8.73, 5.87 / 8.64, 6.18 / 8.74, 5.97 / 7.69, 5.37 |
-| Pool label: focus / strike / charge / threat | 8.57 / 7.65 / 6.51 / 7.02 | top 7.74 / 6.86 / 5.75 / 6.25; half 12.60 / 11.63 / 10.66 / 11.16; bottom 14.73 |
-| Pool number: focus / strike / charge / threat | 11.62 / 10.64 / 9.57 / 10.09 | as the label |
+| Pool label: focus / strike / charge / threat | 8.57 / 7.65 / 7.02 / not measured | top 7.74 / 6.86 / 6.25 / 6.37; half 12.60 / 11.63 / 11.16 / 11.63; bottom 14.73 |
+| Pool number: focus / strike / charge / threat | 11.62 / 10.64 / 10.09 / not measured | as the label |
 | "/ 2", #DAC2FF | 8.20 | 5.46, 8.89, 10.39 |
 
-| Text                                              | Background            | Ratio                        |
-| ------------------------------------------------- | --------------------- | ---------------------------- |
-| Result: failure / partial / success               | its own bar           | 6.58 / 6.02 / 6.80           |
-| Face of a die, #172D37                            | plain / success / six | 13.94 / 10.20 / 9.52         |
-| Sign on − and +: focus / strike / charge / threat | base                  | 10.06 / 9.43 / 11.96 / 10.97 |
+| Text                                              | Background            | Ratio                       |
+| ------------------------------------------------- | --------------------- | --------------------------- |
+| Result: failure / partial / success               | its own bar           | 6.58 / 6.02 / 6.80          |
+| Face of a die, #172D37                            | plain / success / six | 13.94 / 10.20 / 9.52        |
+| Sign on − and +: focus / strike / charge / threat | base                  | 10.06 / 9.43 / 10.97 / 8.88 |
 
 | Ours, on the worst point | Ratio |
 | --- | --- |
 | Critical bar; title of achievement / boost / reaction / unusable card | 6.25; 5.75 / 7.31 / 10.38 / 10.38 |
-| Marks strike / focus / threat / progress on a success face; threat on a six | 5.51 / 6.22 / 5.02 / 6.62; 4.69 |
-| Maneuver dice: number on the strike / charge face; its mark | 8.40 / 10.65; 4.54 / 4.83 |
+| Marks strike / focus / threat / progress on a success face; threat on a six | 5.51 / 6.22 / 5.12 / 6.62; 4.78 |
+| Maneuver dice: number on the strike / charge face; its mark | 8.40 / 9.77; 4.54 / 4.81 |
 | Ring of a success on its face; ring of keyboard focus on panel / paper | 6.62; 8.44 / 8.26 |
 | Number of a lost die #526168 on a plain face; its red stroke (not text) | 6.26; 4.19 |
 | Die not rolled, on paper: "×3" and dashed outline #526168; its red stroke (not text) | 5.50; 3.69 |
-| Under the mouse: teal / gold button; signs of the pools and muted text on #243B48 | 5.55 / 8.73; 6.86 or more |
+| Under the mouse: teal / gold button; signs of the pools and muted text on #243B48 | 5.55 / 8.73; 6.47 or more |
 | Words of the levels 0 to 5 (G24) on panel; in the tracker on all grounds of its rows | 8.28 / 9.90 / 11.13 / 8.40 / 6.36 / 5.50; 5.01 or more |
 | Lit border of who acts (not text): on its row, on other rows, beside a lit heading; drop of the wounds on all rows | 6.55, 7.77 and 3.1 or more; 3.25 or more |
 | The queue at rest / under the pointer: names; grey text; levels 0 to 5, the lowest; drop (not text) | 13.25 / 11.18; 9.44 / 7.96; 5.94 / 5.01; 3.85 / 3.25 |
@@ -276,7 +276,7 @@ WCAG ratios. Text needs 4.5. For a gradient: the worst point under the text, the
 
 | Ours, marks and bars (at least 3)                                                               | Ratio              |
 | ----------------------------------------------------------------------------------------------- | ------------------ |
-| Line of a harmful condition #FFBC97 / sign of the threat (G24) #98DFFF, on panel                | 8.50 / 9.45        |
+| Line of a harmful condition #FFBC97 / sign of the threat (G24) #FFB057, on panel                | 8.50 / 7.65        |
 | Bar of a goal: fill #A6EAD6 / outline #837656, on its track; outline on panel                   | 11.76 / 3.59; 3.09 |
 | Line of a red bar or button #FFBCB3 on panel; the golden focus on a lit red / blue heading      | 8.63; 4.04 / 4.25  |
 | Brown line #876537 on paper / on a row under the mouse; line of a faulty block #CF4F4D on paper | 4.56 / 3.95; 3.69  |
@@ -528,10 +528,10 @@ Asked by the owner on 2026-12-23: no strip that says who acts, a maximum height 
 
 | # | What is missing | Why it matters | What we build | Origin |
 | --- | --- | --- | --- | --- |
-| G1 | The pools change colour. Before: charge blue, focus yellow, threat purple. In the proofs: **focus purple, strike red, charge gold, threat blue** | Players who know the old colours will confuse purple and blue for a while | Follow the proofs everywhere: pools, dice, costs, dialogs. Each pool also gets its sign (▲ ◆ ⬢ ▼) next to its name, so nobody depends on colour | ours |
+| G1 | The pools change colour. Before: charge blue, focus yellow, threat purple. In the proofs: **focus purple, strike red, charge gold, threat blue**. Since 2026-12-23, by the owner: **charge light blue, threat orange** | Players who know the old colours will confuse purple and blue for a while | Everywhere the same: pools, dice, costs, dialogs. Each pool also gets its sign (▲ ◆ ⬢ ▼) next to its name, so nobody depends on colour | ours |
 | G2 | Dice in chat are coloured by **result**. Which **kind** of die it is (ability, strike, focus, threat, progress, bonus, edge, condition), and dice that were lost, are not shown | A strike rolls up to seven kinds together, and players want to see what each brought. Green and blue also look the same to some people | The face keeps the colour of the result. **Success:** the outline is 3 px, in the darker tone of its own face; failure: 1 px. **Kind:** a 9 px sign in the upper left corner, the number moving 3 px right and down: ability none, strike ▲, focus ◆, threat ▼ and progress ■ in the token of the same name (`--ap-die-strike` and so on), and bonus ✚, edge (a chevron pointing up, for ❯ reads as "greater than"), condition ● in `--ap-die-other`, a brown, so that ✚ beside a number does not read as "+5". Extra dice of a maneuver: reckless ✚, quickened and supported ●. Below the dice, when there is more than one kind, a line in words: "▲ 3 strike ◆ 1 focus". **Success lost** (weakened, dazed...): `--ap-die-face`, number `--ap-text-on-paper-muted`, a 2 px stroke `--ap-wound` across, behind the number. **Not rolled** (resisted, guarded): only a dashed outline and "×3" in `--ap-text-on-paper-muted`, no stroke. The reason is written below the dice | ours |
 | G3 | Why is a 6 blue? | The rule has to be the same on every card | In a trait check three or more sixes are a critical success, so blue marks the dice that count toward it (**confirmed by the owner**, 2026-12-22). Blue therefore appears **only in trait checks**; elsewhere a 6 is a success like any other | ours |
-| G4 | The fourth result, **critical success**, and the names of the others | The rules have failure, partial success, success and critical success. The proofs have "Total Failure", "Partial Success" and "Total Success" | Critical: bar in the blue of threat (`--ap-pool-threat-top`, cream text, 6.25:1), to go with the blue sixes, with a gold diamond at both sides of the words. Keep the names of the rules | ours |
+| G4 | The fourth result, **critical success**, and the names of the others | The rules have failure, partial success, success and critical success. The proofs have "Total Failure", "Partial Success" and "Total Success" | Critical: bar in the blue of charge (`--ap-pool-charge-top`, cream text, 6.25:1), to go with the blue sixes, with a gold diamond at both sides of the words. Keep the names of the rules | ours |
 | G5 | Title colours for three of the seven types of card | A player finds a card by its colour | **The colours of the legacy cards are the base, adapted to the tones of the proofs** (owner, 2026-12-22): strike crimson, maneuver blue and power purple are as drawn; achievement green, boost orange, reaction cyan, extra grey. The drawn _Movement_ is green, not grey: the grey is confirmed by the owner, and keeps extras apart from achievements. Cream text on all seven, 4.7:1 or more at the light end. As colour alone is not enough, the name of the type stands in small capitals at the right end of the title band, in the colour of the title; if the title needs the room, it goes below the title, inside the band. Note: _Focus Mind_ is purple because it is a power, not because it is about focus | owner; tones ours |
 | G6 | Cards: the cost, a trigger, the gear of a card with a script, and room for five cells | Cost decides whether a card can be used. A strike has five values and Portuguese words are longer | **Cost** is the first cell, with ⬢, and only when it is above 0 (the four cards drawn all cost 0). Damage type stays a line of text, as drawn; trigger ("**Trigger** ...") and what a boost serves ("**For** strikes") too, the trigger first. **Up to four cells** as drawn. **Five:** the foot is 41 high with the label above the value, five columns of 68 px. Range in words. Labels: COST ROLL SDL TGTS RNG; in Portuguese CUSTO DADOS LIM. ALVOS ALC., full words in the tooltip. Gear: 14 px, cream, in the title band left of the icon, for whoever may open the card | ours |
 | G7 | Chat cards other than trait checks | Most cards in a fight are strikes and maneuvers | Same frame, label = type, icon = the card's. The bar says the result. **A hit with more than one wound on an enemy** reads "several wounds" for players, never the number, which would give the defense away; the GM and friendly targets get the number. **Green:** hit, goal completed, maneuver that gained dice. **Brown:** no hit but threat caused, progress added or taken. **Red:** miss, held, nothing gained. **Maneuver** dice take the light colour of what they gave, with its sign in the lower right corner: face `--ap-pool-strike` with ▲ `--ap-die-strike`, face `--ap-pool-charge` with ⬢ `--ap-die-charge`. **Power, reaction, extra:** no dice and no bar, the card's text on paper, targets listed below. **Conditions:** one row each: chip (on an enemy without strength), die, result in words. **Trait check with help:** "+ help" after the difficulty | ours |

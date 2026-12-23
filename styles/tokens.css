@@ -73,19 +73,20 @@
     --ap-card-reaction: linear-gradient(90deg, #16586a, #287386);
     --ap-card-unusable: var(--ap-wound-empty);
 
-    /* Pools: the bright line, then the fill from top to middle; all end in pool-end. Drawn, pages 1 and 3. */
+    /* Pools: the bright line, then the fill from top to middle; all end in pool-end. Drawn, pages 1 and 3; the blue of charge and the
+       orange of threat by the owner. */
     --ap-pool-focus: #dac2ff;
     --ap-pool-focus-top: #573e80;
     --ap-pool-focus-mid: #2f244c;
     --ap-pool-strike: #ffb4a4;
     --ap-pool-strike-top: #803f45;
     --ap-pool-strike-mid: #452831;
-    --ap-pool-charge: #ffda86;
-    --ap-pool-charge-top: #795827;
-    --ap-pool-charge-mid: #423423;
-    --ap-pool-threat: #98dfff;
-    --ap-pool-threat-top: #225e80;
-    --ap-pool-threat-mid: #17364c;
+    --ap-pool-charge: #98dfff;
+    --ap-pool-charge-top: #225e80;
+    --ap-pool-charge-mid: #17364c;
+    --ap-pool-threat: #ffb057;
+    --ap-pool-threat-top: #84481a;
+    --ap-pool-threat-mid: #452a1c;
     --ap-pool-end: #121f30;
 
     /* How bad it is for an enemy, from fine to the worst. Ours, asked by the owner (G24). Text on dark surfaces, the lower
@@ -126,7 +127,7 @@
     --ap-outcome-partial-text: #fad899;
     --ap-outcome-success: #174f4c;
     --ap-outcome-success-text: #a6ead6;
-    --ap-outcome-critical: var(--ap-pool-threat-top);
+    --ap-outcome-critical: var(--ap-pool-charge-top);
     --ap-outcome-critical-text: var(--ap-text-on-dark);
 
     /* Dice: faces by result, drawn. Outline and lower edge are darker tones of the face, asked by the owner; marks by kind are ours (G2). */
@@ -141,8 +142,8 @@
     --ap-die-ledge-six: #66a3c2;
     --ap-die-line-strike: #a3483c;
     --ap-die-ledge-strike: #cf7f70;
-    --ap-die-line-charge: #8f6418;
-    --ap-die-ledge-charge: #c49a48;
+    --ap-die-line-charge: var(--ap-die-line-six);
+    --ap-die-ledge-charge: var(--ap-die-ledge-six);
     --ap-die-strike: var(--ap-pool-strike-top);
     --ap-die-charge: var(--ap-pool-charge-top);
     --ap-die-focus: var(--ap-pool-focus-top);
