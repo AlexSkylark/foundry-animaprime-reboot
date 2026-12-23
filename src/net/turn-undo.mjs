@@ -8,8 +8,8 @@
  * - turns that cards gave or took in another fight stay once that fight has another round;
  * - a condition that a card gave goes, also when a GM has changed its strength since;
  * - a condition that a card ended comes back unless the unit is under it again;
- * - one that is back already, for the turn in which it ended was cancelled, is as it was then once more, unless a GM has
- *   ended it since.
+ * - one that is back already, for the turn in which it ended was cancelled, stays, and what steps before that turn did to
+ *   it is undone; what somebody changed since stays, also that they ended it.
  *
  * @typedef {import("./turn-log.mjs").Changes} Changes
  * @typedef {import("./turn-log.mjs").Step} Step
@@ -25,6 +25,7 @@ import {
   openEntries,
   plain,
   readDice,
+  sourceOf,
   without,
   writeDice,
 } from "./turn-log.mjs";
@@ -111,6 +112,8 @@ class Reversal {
   /** By uuid of the effect. Those that come back, and those that go; who is in both was away in between, and stays. */
   #restored = new Map();
   #removed = new Map();
+  /** By uuid of an effect that came back, how it was when it did, with what somebody has changed in it since. */
+  #cameBack = new Map();
   /** Uuids of effects that somebody else has ended since they were given. */
   #endedSince = new Set();
   /** Uuids of the effects that were not there yet. */
@@ -129,9 +132,17 @@ class Reversal {
     for (const id of made) {
       const uuid = `${at}.ActiveEffect.${id}`;
       const effect = actor?.effects.find((one) => one.id === id);
+      const known = this.#restored.get(uuid);
+      if (known) this.#cameBack.set(uuid, asItWas(known));
+      else if (effect) {
+        const source = sourceOf(effect);
+        for (const [path, value] of Object.entries(this.#fields.get(uuid)?.fields ?? {}))
+          foundry.utils.setProperty(source, path, value);
+        this.#cameBack.set(uuid, source);
+      } else this.#endedSince.add(uuid);
       this.neverGiven.add(uuid);
       this.#fields.delete(uuid);
-      if (!this.#restored.delete(uuid) && !effect) this.#endedSince.add(uuid);
+      this.#restored.delete(uuid);
       if (effect) this.#removed.set(uuid, { actor, id, effect });
     }
   }
@@ -141,12 +152,14 @@ class Reversal {
     for (const source of lost) {
       const uuid = `${at}.ActiveEffect.${source._id}`;
       this.neverGiven.delete(uuid);
-      if (actor && !this.#endedSince.has(uuid)) this.#restored.set(uuid, { actor, source });
+      if (actor && !this.#endedSince.has(uuid))
+        this.#restored.set(uuid, { actor, source, cameBack: this.#cameBack.get(uuid), values: new Map() });
     }
   }
 
   #change({ at, path, by, added, removed, old, now, round }) {
-    const restored = this.#restored.get(at)?.source;
+    const known = this.#restored.get(at);
+    const restored = known?.source;
     const document = restored ? null : find(at);
     if (!restored && !document) return;
     if (round !== undefined && document.system.round !== round) return;
@@ -157,15 +170,17 @@ class Reversal {
     if (by !== undefined) value = current - by;
     else if (added) value = [...without(current, added), ...removed];
     else if (now === undefined || isSame(current, now)) value = old;
-    if (restored) foundry.utils.setProperty(restored, path, value);
-    else this.#fields.set(at, { document, fields: { ...fields, [path]: value } });
+    if (restored) {
+      known.values.set(path, [...(known.values.get(path) ?? [current]), value]);
+      foundry.utils.setProperty(restored, path, value);
+    } else this.#fields.set(at, { document, fields: { ...fields, [path]: value } });
   }
 
   writes() {
     const changes = [];
     // The server refuses to delete and create the same document in one go.
     const staying = [...this.#removed.keys()].filter((uuid) => this.#restored.has(uuid));
-    for (const { document, fields } of [...this.#fields.values(), ...staying.map((uuid) => this.#asItWas(uuid))]) {
+    for (const { document, fields } of [...this.#fields.values(), ...staying.map((uuid) => this.#fieldsOf(uuid))]) {
       if (document.documentName === "ChatMessage" && this.#cards.has(document.id)) continue;
       const update = Object.fromEntries(
         Object.entries(fields)
@@ -183,15 +198,19 @@ class Reversal {
     for (const [uuid, { actor, id }] of this.#removed)
       if (!staying.includes(uuid))
         others.push({ action: "delete", documentName: "ActiveEffect", parent: actor, ids: [id] });
-    for (const [uuid, { actor, source }] of this.#restored)
-      if (!staying.includes(uuid) && !this.#isThere(actor, source))
+    for (const [uuid, known] of this.#restored) {
+      if (staying.includes(uuid)) continue;
+      const { actor } = known;
+      const source = asItWas(known);
+      if (!this.#isThere(actor, source))
         others.push({ action: "create", documentName: "ActiveEffect", parent: actor, data: [source], keepId: true });
+    }
     return { changes, others };
   }
 
-  /** What steps change of an effect, as it was. */
-  #asItWas(uuid) {
-    const { statuses, flags } = this.#restored.get(uuid).source;
+  /** Of an effect that stays, what steps change in effects. */
+  #fieldsOf(uuid) {
+    const { statuses, flags } = asItWas(this.#restored.get(uuid));
     const fields = { statuses, [`flags.${SYSTEM_ID}`]: flags?.[SYSTEM_ID] };
     return { document: this.#removed.get(uuid).effect, fields };
   }
@@ -202,6 +221,21 @@ class Reversal {
     const held = new Set(effects.filter(({ active }) => active).flatMap((one) => [...one.statuses]));
     return effects.some(({ id }) => id === _id) || statuses.every((id) => held.has(id));
   }
+}
+
+/**
+ * An effect that a step had ended, with what was undone in it. If it had come back since, that is how it is now, and only
+ * what steps changed before goes back in it: a value that it never had by them is somebody's own, and stays.
+ * @param {{ source: object, cameBack?: object, values: Map<string, any[]> }} known  `values` by path: all that it had while
+ *   its steps were undone, the last one being that of the source.
+ */
+function asItWas({ source, cameBack, values }) {
+  if (!cameBack) return source;
+  for (const [path, had] of values) {
+    const now = plain(foundry.utils.getProperty(cameBack, path));
+    if (had.some((value) => isSame(value, now))) foundry.utils.setProperty(cameBack, path, had.at(-1));
+  }
+  return cameBack;
 }
 
 /** For an update: Foundry would put an object together with what is there, and leave alone what is missing. */
