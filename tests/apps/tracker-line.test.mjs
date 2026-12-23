@@ -17,7 +17,7 @@ const WIDTHS = Object.fromEntries(
     " .:": [3.22, 3.27, 3.22],
     "/": [4.32, 4.44, 4.66],
     "·": [3.46, 3.64, 4.01],
-    A: [8.45, 8.68, 9.13],
+    AÀ: [8.45, 8.68, 9.13],
     C: [8.77, 8.8, 8.88],
     D: [8.66, 8.66, 8.67],
     E: [7.21, 7.24, 7.29],
@@ -32,7 +32,7 @@ const WIDTHS = Object.fromEntries(
     aáã: [6.74, 6.81, 6.97],
     bdp: [7.35, 7.42, 7.56],
     cç: [6.86, 6.93, 7.06],
-    e: [7, 7.05, 7.15],
+    eê: [7, 7.05, 7.15],
     f: [4, 4.09, 4.3],
     g: [7.36, 7.44, 7.58],
     hnu: [7.1, 7.22, 7.47],
@@ -76,7 +76,7 @@ const CIRCLE = 11;
 /** Below 7 px from one to the next they cannot be counted. */
 const STEP = found(/inline-size: 0;\s+min-inline-size: ([\d.]+)px;/);
 /** Its square, or its word in each language. */
-const BUTTON = { sign: 24, en: 40, "pt-BR": 60.9 };
+const BUTTON = { sign: 24, en: 48, "pt-BR": 68.9 };
 
 const parts = ({ numbers: { wounds, threat }, below, take }, language) => ({
   wounds:

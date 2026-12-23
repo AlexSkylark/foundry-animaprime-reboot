@@ -100,19 +100,20 @@ export function headerPart(fight, fights, { isGM }, say) {
 }
 
 /**
- * What has to be done for the fight to go on. While a unit acts, or a side chooses, there are only the buttons for it, if the
+ * What has to be done for the turn to go on. While a unit acts, or a side chooses, there are only the buttons for it, if the
  * reader has any: the row and the heading show who it is, and `spoken` says it to who does not see the page.
  *
  * A player reads the same words when a unit acts that they do not see, when only such units may go, and when nobody can act
  * any more: which of these it is would tell that there is somebody.
  *
- * During a fight a player has it below the lists (`isBelow`). There, as for the GM, it keeps its place when it is empty
- * (`isKept`), or what is above or below it would move under the pointer. Who has no unit never has a button in it.
+ * During a fight it is below the lists (`isBelow`), for the GM above the buttons of the fight. There it keeps its place when it is
+ * empty (`isKept`), or what is above it would move under the pointer. A player without a unit never has a button in it. A second
+ * click on a button of it must meet none of the fight, so those have no place in here.
  */
 export function nowPart(fight, units, reader, say) {
   const { isGM } = reader;
-  const isBelow = !isGM && fight?.round > 0;
-  const isKept = isGM || (isBelow && units.some(({ isOwner }) => isOwner));
+  const isBelow = fight?.round > 0;
+  const isKept = isBelow && (isGM || units.some(({ isOwner }) => isOwner));
   const now = (text, buttons = [], spoken = "") => ({ text, buttons, spoken, isBelow, isKept });
   if (!fight) return now(say(`${KEY}Now.NoFight`));
   if (!fight.round)
@@ -128,8 +129,7 @@ export function nowPart(fight, units, reader, say) {
   const redo = !isGM && fight.canRedo ? [stepButton(say, "goForward", { label: "Redo" })] : [];
   const side = units.find(isFree)?.side;
   if (side) return now("", redo, say(`${KEY}Now.Choosing.${teamOf(side, units, reader)}`));
-  if (!isGM) return now(say(`${KEY}Now.Waiting`), redo);
-  return now("", [stepButton(say, "nextRound", { isMain: true })], say(`${KEY}Now.Over`));
+  return isGM ? now("", [], say(`${KEY}Now.Over`)) : now(say(`${KEY}Now.Waiting`), redo);
 }
 
 /** Whose colour a unit has. An ally of the adversaries is one of them. */
@@ -150,19 +150,18 @@ export function queuePart(fight, { isGM }, say) {
   return { name: say(`${KEY}Queue`), steps: isGM && fight?.round ? steps() : [] };
 }
 
-/** The GM's steps that are not about one turn. */
+/** The GM's steps that are not about one turn. When everybody has acted, the next round is what comes. */
 export function footerPart(fight, units, { isGM }, say) {
   if (!isGM || !fight?.round) return { buttons: [] };
-  // When everybody has acted, the button for it stands at the top.
-  const isOver = !units.some(({ states }) => states.includes("free") || states.includes("acting"));
-  return { buttons: [stepButton(say, "endCombat"), ...(isOver ? [] : [stepButton(say, "nextRound")])] };
+  const isMain = !units.some(({ states }) => states.includes("free") || states.includes("acting"));
+  return { buttons: [stepButton(say, "endCombat"), stepButton(say, "nextRound", { isMain })] };
 }
 
 /**
- * Up to so many wounds are circles: as many as the sheet draws, of the GM, who sees those not taken too, what has room. Full is a
- * line with the button and, for the GM, the longest word.
+ * Up to so many wounds are circles: as many as the sheet draws, and what has room in a line that is full: that of the GM, who sees
+ * those not taken too, and of a player that with the button and a word.
  */
-const MOST_WOUNDS = { player: 9, gm: 6, full: 4 };
+const MOST_WOUNDS = { player: 9, full: 6 };
 
 /** Beside more there is no room for scale and turns. */
 const FEW_WOUNDS = 3;
@@ -174,7 +173,7 @@ const woundsFor = ({ isGM }, { wounds, maxWounds }) => (isGM ? maxWounds : wound
 function circlesOf(unit, { isGM, isFull }) {
   const { wounds, maxWounds } = unit;
   const all = woundsFor({ isGM }, unit);
-  const isMany = all > MOST_WOUNDS[isFull ? "full" : isGM ? "gm" : "player"];
+  const isMany = all > MOST_WOUNDS[isGM || isFull ? "full" : "player"];
   return {
     circles: Array.from({ length: isMany ? 0 : all }, (_, i) => ({ isTaken: i < wounds })),
     total: isMany ? String(wounds) : "",
@@ -193,10 +192,9 @@ function numbersOf(unit, { word, band }, { isGM, isSecret, canTake }, say) {
   const suffered = isSecret
     ? say(`${KEY}Wounds`, { count: wounds })
     : say("ANIMAPRIME.Component.Wounds.Count", { wounds, max: maxWounds });
-  const isFull = canTake && (isSecret || (isGM && band === "fatalOpening"));
   const dice = isGM ? say(`${KEY}ThreatOf`, { threat, defense }) : say(`${KEY}Threat`, { count: threat });
   return {
-    wounds: { label: suffered, ...circlesOf(unit, { isGM, isFull }) },
+    wounds: { label: suffered, ...circlesOf(unit, { isGM, isFull: canTake && isSecret }) },
     threat: isSecret
       ? { label: say(`${KEY}Exposure`, { word }), value: "", of: "", word }
       : {

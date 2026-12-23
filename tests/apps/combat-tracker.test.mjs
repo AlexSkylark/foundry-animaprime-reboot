@@ -666,7 +666,7 @@ describe("drawing again", () => {
     await tracker.render();
     expect(names("friendly")).toEqual(["Hero"]);
     // The side that chooses is called by who is in it.
-    expect(look()).toEqual({ drawn: ["now"], moves: 0 });
+    expect(look()).toEqual({ drawn: ["below"], moves: 0 });
     fight.combatants.push(combatant);
     await tracker.render();
     expect(names("friendly")).toEqual(["Hero", "Allies", "Third"]);
@@ -831,12 +831,30 @@ describe("the buttons", () => {
       expect(await pressWith("goBack", last)).toEqual([other]);
     });
 
-    it("of a player are the last thing in the panel, and have the focus before the side that chooses", async () => {
-      expect(Object.keys(AnimaPrimeCombatTracker.PARTS).at(-1)).toBe("below");
-      const [strip, choice] = [".ap-now:has(*)", "[data-choosing], .ap-unit.active button"];
+    it("of the turn stand below the lists and before those of the fight, and have the focus before the side that chooses", async () => {
+      expect(Object.keys(AnimaPrimeCombatTracker.PARTS).slice(-2)).toEqual(["below", "footer"]);
+      const [strip, choice, empty] = [".ap-now:has(*)", "[data-choosing], .ap-unit.active button", "[data-empty]"];
       await open();
       expect(await pressWith("previousTurn", { [strip]: {}, [choice]: {} })).toEqual([strip]);
-      expect(await pressWith("nextTurn", { [choice]: {} })).toEqual([choice]);
+      expect(await pressWith("nextTurn", { [choice]: {}, [empty]: {} })).toEqual([choice]);
+      // Nobody is left: the keyboard waits before the next round, not on it.
+      expect(await pressWith("nextTurn", { [empty]: {} })).toEqual([empty]);
+    });
+
+    it("do nothing at the second click of a double click, but for the arrows", async () => {
+      await open(fight, GM);
+      const { actions } = AnimaPrimeCombatTracker.DEFAULT_OPTIONS;
+      const clicked = async (name, detail, heading = null) => {
+        const done = vi.fn();
+        tracker.viewed = { [name]: done };
+        const button = { name, dataset: { action: name }, ownerDocument: {}, closest: () => heading };
+        await actions[name].call(tracker, { detail }, button);
+        return done.mock.calls.length;
+      };
+      for (const detail of [0, 1]) expect(await clicked("nextRound", detail)).toBe(1);
+      // The last is "Redo turn" of a player, which comes to the place of "Cancel turn".
+      for (const step of ["nextRound", "endCombat", "goForward"]) expect(await clicked(step, 2)).toBe(0);
+      for (const arrow of ["goBack", "goForward"]) expect(await clicked(arrow, 5, {})).toBe(1);
     });
   });
 
@@ -1014,7 +1032,7 @@ describe("the unit that acts", () => {
     expect(status.said).toEqual(["", choice, "Foe 8 is acting", choice]);
   });
 
-  it("is not in the strip with the buttons of the turn, which is a gap or not there without them", () => {
+  it("is not in the strip with the buttons of the turn, which is plain ground or not there without them", () => {
     const strip = read("templates/combat/now.hbs");
     expect(strip).toMatch(
       /^<div [^>]*\{\{#unless text\}\}\{\{#unless buttons\}\}\{\{#if isKept\}\} data-empty\{\{else\}\} hidden\{\{\/if\}\}/,

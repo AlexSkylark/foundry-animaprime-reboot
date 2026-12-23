@@ -54,9 +54,8 @@
 
   .ap-now {
     /* As high without buttons as with them. */
-    min-block-size: calc(3 * var(--step) - 42px);
+    min-block-size: calc(3 * var(--step) - 43px);
     align-content: center;
-    border-block-end: var(--ap-line-width) solid var(--ap-line);
     background: var(--ap-selection);
     text-align: center;
 
@@ -64,7 +63,7 @@
       margin-block-start: var(--ap-space-1);
     }
 
-    /* Then it is only a gap. */
+    /* Then it is only the ground of the panel. */
     &[data-empty] {
       border-color: transparent;
       background: var(--ap-surface-base);
@@ -449,8 +448,7 @@
     gap: var(--ap-space-1);
   }
 
-  /* Always there and whole (rules-spec Q69): with the longest numbers and the sign of the button the longest word fills the
-     line. */
+  /* Always there and whole (rules-spec Q69): it has room beside the longest numbers and the sign of the button. */
   .ap-unit__stage {
     font-weight: 500;
   }
@@ -492,8 +490,7 @@
     }
   }
 
-  /* The word of a player: 2 px higher and lower than its line, with 8 px beside it. In a line that is full these are less, on
-     both sides alike. */
+  /* The word of a player: 2 px higher and lower than its line, with 8 px beside it. */
   .ap-unit__line > .ap-button[name] {
     --step: 28px;
 
@@ -501,7 +498,6 @@
     font-size: var(--ap-size-note);
 
     > * {
-      min-inline-size: 0;
       padding: 0 var(--ap-space-2);
     }
 

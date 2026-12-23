@@ -1186,7 +1186,7 @@
         "exposed": "exposto",
         "vulnerable": "vulnerável",
         "defenseless": "indefeso",
-        "fatalOpening": "totalmente aberto"
+        "fatalOpening": "à mercê"
       },
       "Pick": {
         "smaller": "menor",
@@ -1351,7 +1351,7 @@
           "hasCondition": "Se alguém tem uma condição agora.",
           "isType": "Se alguém é personagem, adversidade, aliado, veículo ou objetivo.",
           "isOnSide": "Se alguém luta do mesmo lado de quem usa a carta.",
-          "threatReads": "O que os jogadores leem da ameaça de alguém, de resguardado a totalmente aberto. Vale também para tudo que é pior.",
+          "threatReads": "O que os jogadores leem da ameaça de alguém, de “resguardado” a “à mercê”. Vale também para tudo que é pior.",
           "roll": "Se o golpe acertou ou se o objetivo foi concluído.",
           "all": "Verdadeiro só quando todos os testes dentro dele são.",
           "any": "Verdadeiro quando pelo menos um dos testes dentro dele é.",
@@ -1426,7 +1426,7 @@
         "exposed": "Exposto",
         "vulnerable": "Vulnerável",
         "defenseless": "Indefeso",
-        "fatalOpening": "Totalmente aberto"
+        "fatalOpening": "À mercê"
       },
       "Chip": {
         "edge": "Vantagem",

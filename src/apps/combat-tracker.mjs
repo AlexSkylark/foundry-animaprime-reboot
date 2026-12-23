@@ -232,8 +232,8 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
     queue: { template: template("band") },
     friendly: { template: template("band") },
     hostile: { template: template("band") },
-    footer: { template: template("footer") },
     below: { template: template("now") },
+    footer: { template: template("footer") },
   };
 
   /** What each row was last drawn from, and its element, by its key. */
@@ -336,11 +336,13 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
 
   /**
    * The step may be done and its button gone. Whoever uses the keyboard goes on from what happens now: the buttons for the turn,
-   * or else the side that chooses or the unit that acts. Where there is no further way back, the way forward is beside it.
+   * or else the side that chooses or the unit that acts, or the empty place of those buttons, right before the next round. Where
+   * there is no further way back, the way forward is beside it.
    */
   #focusAgain(control) {
     const other = WAYS.includes(control.name) && ".ap-band button:enabled";
-    focusIn(this.element, selectorOf(control), other, ".ap-now:has(*)", "[data-choosing], .ap-unit.active button");
+    const next = "[data-choosing], .ap-unit.active button";
+    focusIn(this.element, selectorOf(control), other, ".ap-now:has(*)", next, "[data-empty]");
   }
 
   /** @inheritDoc */
@@ -426,7 +428,9 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
     }
   }
 
-  static #takeStep(_event, target) {
+  /** The second click of a double click is not meant for what the first one has brought. Only the arrows, in a heading, are pressed fast. */
+  static #takeStep({ detail }, target) {
+    if (detail > 1 && !target.closest(".ap-band")) return;
     return this.#ask(target, () => this.viewed?.[target.dataset.action]());
   }
 

@@ -67,14 +67,14 @@ describe("the row of a unit", () => {
     expect(of(PLAYER, 10, 12)).toEqual(drawn("", "10"));
   });
 
-  it("has fewer circles beside the longest word and the button", () => {
+  it("has fewer circles where the room is short, whatever the stage is", () => {
     const of = (one, reader, wounds, more) => {
       const full = { ...one, wounds, maxWounds: wounds + 1, threat: 99, isOwner: true, states: ["free"], ...more };
       const { circles: drawn, total, quiet } = unitRow(full, reader, say).numbers.wounds;
       return total ? total + quiet : drawn.length;
     };
-    expect([3, 4, 11].map((wounds) => of(unit("a"), GM, wounds))).toEqual([4, "4/5", "11/12"]);
-    expect([4, 5].map((wounds) => of(foe(), PLAYER, wounds))).toEqual([4, "5"]);
+    expect([3, 5, 6, 11].map((wounds) => of(unit("a"), GM, wounds))).toEqual([4, 6, "6/7", "11/12"]);
+    expect([6, 7].map((wounds) => of(foe(), PLAYER, wounds))).toEqual([6, "7"]);
     expect([{ threat: 1 }, { states: ["acting"] }].map((more) => of(unit("a"), GM, 5, more))).toEqual([6, 6]);
     // Of a friend a player reads no word.
     expect(of(unit("a"), PLAYER, 9)).toBe(9);
@@ -458,14 +458,14 @@ describe("who acts now", () => {
     for (const reader of [PLAYER, GM]) expect(now(units, reader)).toMatchObject(said);
   });
 
-  it("is below the lists for a player, and keeps its place for whoever may ever have a button in it", () => {
+  it("is below the lists during a fight, and keeps its place for whoever may ever have a button in it", () => {
     const place = (units, reader, fight) => {
       const { isBelow, isKept } = now(units, reader, fight);
       return [isBelow, isKept];
     };
-    // Or the arrows below it, or the buttons above it, would move, and a second click would meet something else.
+    // Or the lists above it, with the buttons in them, would move, and a second click would meet something else.
     for (const states of [["free"], ["acting"], ["acted"]]) {
-      expect(place([unit("a", { states })], GM)).toEqual([false, true]);
+      expect(place([unit("a", { states })], GM)).toEqual([true, true]);
       expect(place([unit("a", { states }), unit("b", { isOwner: true })], PLAYER)).toEqual([true, true]);
       expect(place([unit("a", { states })], PLAYER)).toEqual([true, false]);
     }
@@ -503,16 +503,19 @@ describe("who acts now", () => {
     expect(bandPart("hostile", [foe({ states: ["acted"] })], GM, say).note).toBe("");
   });
 
-  it("lets the GM close a round in which nobody can act any more, with one button", () => {
+  it("lets the GM close a round in which nobody can act any more, with a button that is always at one place", () => {
     const units = [unit("a", { states: ["acted"] })];
     const over = now(units, GM);
-    expect(over).toMatchObject({ text: "", spoken: "Nobody is left to act in this round." });
-    expect(actions(over)).toEqual(["nextRound"]);
-    expect(actions(footerPart(running, units, GM, say))).toEqual(["endCombat"]);
-    expect(actions(footerPart(running, [unit("a", { states: ["free"] })], GM, say))).toEqual([
-      "endCombat",
-      "nextRound",
-    ]);
+    // Never among the buttons of the turn, where the second click on one of them could meet it.
+    expect(over).toMatchObject({ text: "", buttons: [], spoken: "Nobody is left to act in this round." });
+    const steps = (states) =>
+      footerPart(running, [unit("a", { states })], GM, say).buttons.map(({ action, isMain }) => [action, isMain]);
+    const isNext = (isMain) => [
+      ["endCombat", false],
+      ["nextRound", isMain],
+    ];
+    expect(steps(["acted"])).toEqual(isNext(true));
+    for (const state of ["free", "acting"]) expect(steps([state])).toEqual(isNext(false));
   });
 });
 
