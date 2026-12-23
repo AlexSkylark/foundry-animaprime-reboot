@@ -28,8 +28,8 @@ const COSTING = "system.costing";
 const SCRIPT = "system.script";
 const FIRES = "system.fires";
 const RATING = "system.rating";
-/** The field of a trait: the draft holds its level, the item its dice. */
-const LEVEL = { integer: true, min: -UNTRAINED_DICE };
+/** The field of a trait: the draft holds its level, the item its dice. The owner wants no level below 1. */
+const LEVEL = { integer: true, min: 1 };
 /** The script editor needs more room than a card. */
 const SCRIPT_SIZE = { width: 1120, height: 800 };
 const FACES = [1, 2, 3, 4, 5, 6].map((face) => `system.gain.r${face}`);

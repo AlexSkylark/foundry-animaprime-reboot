@@ -257,11 +257,8 @@ describe("storing", () => {
     };
     expect(await stored("2")).toBe(4);
     expect(await stored("+3")).toBe(5);
-    expect(await stored("0")).toBe(2);
-    expect(await stored("-1")).toBe(1);
-    expect(await stored("−2")).toBe(0);
-    // Already so, and less than no dice.
-    for (const typed of ["1", "+1", "-3", "", "x"]) expect(await stored(typed)).toBeUndefined();
+    // Already so, and below the least level.
+    for (const typed of ["1", "+1", "0", "-1", "", "x"]) expect(await stored(typed)).toBeUndefined();
     expect(await stored("2", "resistance")).toBe(2);
     expect(await stored("-1", "resistance")).toBeUndefined();
   });

@@ -384,7 +384,7 @@ Asked by the owner on 2026-12-23: "there is no division between the sidebar and 
 ### Trait row and rating hexagon
 
 - Row at least 35 high (31 drawn; 4 more for air around the rating: owner, 2026-12-23); **each extra line adds 17** (guide p3). Text 37 px from the edge of the column, at most 185 wide (proposed; the breaks drawn agree). Line `--ap-line-on-paper` between rows, 236 wide.
-- **Rating:** the level, which is what the trait adds to the 2 dice of a generic roll ("+1" for three dice: owner, 2026-12-23; the stored `rating` stays the number of dice, and the window of the trait takes and shows the level) in a long hexagon of 38 × 21 px (drawn as a diamond of 25; the owner asked for the hexagon on 2026-12-23) at the right, `--ap-surface-rating` with `--ap-line`, bold `--ap-size-body`, **centred on the height of the name**.
+- **Rating:** the level, which is what the trait adds to the 2 dice of a generic roll ("+1" for three dice: owner, 2026-12-23; the stored `rating` stays the number of dice, and the window of the trait takes and shows the level, 1 or more) in a long hexagon of 38 × 21 px (drawn as a diamond of 25; the owner asked for the hexagon on 2026-12-23) at the right, `--ap-surface-rating` with `--ap-line`, bold `--ap-size-body`, **centred on the height of the name**.
 - **Selected:** `--ap-fill-selection`, 264 wide (254 beside a scroll bar), over the whole item with all its lines; bold text on dark; a 6 px accent diamond before it; rating hexagon in accent. It hides the lines above and below it.
 - Default, selected and long drawn. Clicking a row rolls it. Hover: `--ap-surface-rating` behind the row (proposed). Editing G19, empty list G20.
 
