@@ -14,6 +14,7 @@
  * @property {number} defense   With conditions.
  * @property {boolean} isFallen
  * @property {Record<string, true|number>} conditions
+ * @property {Record<string, import("./lasting.mjs").Time>} times  Of the conditions that end by themselves.
  * @property {{ id: string, icon: string }[]} allConditions  Icons as paths.
  * @property {(item: object) => { key: string, data?: object }|null} refusalOf  Why a card cannot be used now.
  * @property {Set<string>} asking       Ids of the items whose roll is being asked for.
@@ -50,6 +51,8 @@ export const COUNTS = {
   woundsMax: { path: "health.max", isSetup: true },
   defense: { path: "defense", isSetup: true },
   scale: { path: "powerScale", isSetup: true, least: -Infinity },
+  // Also in play when it is not the usual one. Foundry takes it from a GM only (system.json).
+  turns: { path: "turns", isGMOnly: true, least: 1 },
 };
 
 /** Follows a path like "counter.value". */
@@ -201,26 +204,33 @@ export function poolPart(pool, { stored, mayChange }, say) {
  * @param {SheetView} view
  */
 export function chipsPart(view, say) {
-  const { stored, conditions, allConditions, mayChange, isEditing, isGM, isChoosingConditions } = view;
+  const { stored, conditions, times, allConditions, mayChange, isEditing, isGM, isChoosingConditions } = view;
   const isHostileToReader = Boolean(view.isSecret);
   const known = allConditions.filter(({ id }) => id in conditions);
   const { name: counterName } = stored.counter;
 
   const counts = Object.entries(COUNTS)
-    .map(([kind, { path, isSetup, least = 0 }]) => ({ kind, value: read(stored, path), isSetup, least }))
+    .map(([kind, { path, isSetup, isGMOnly, least = 0 }]) => ({
+      ...{ kind, value: read(stored, path), isSetup, isGMOnly, least },
+    }))
     // Only characters have focus, only vehicles a maximum of charge.
     .filter(({ value }) => value !== undefined)
-    .filter(({ kind, value, isSetup }) => isEditing || (!isSetup && (value || (kind === "counter" && counterName))))
-    .map(({ kind, value, isSetup, least }) => {
+    .filter(({ kind, value, isSetup, isGMOnly, least }) => {
+      // Even its name alone would tell that an enemy has more than one turn.
+      if (isGMOnly) return (isEditing && isGM) || (value !== least && !isHostileToReader);
+      return isEditing || (!isSetup && (value || (kind === "counter" && counterName)));
+    })
+    .map(({ kind, value, isSetup, isGMOnly, least }) => {
       const name = kind === "counter" ? counterName : isSetup ? say(`${KEY}Setup.${kind}`) : undefined;
-      const chip = countChip({ kind, value, name, canEdit: mayChange, isHostileToReader }, say);
+      const canEdit = mayChange && (isGM || !isGMOnly);
+      const chip = countChip({ kind, value, name, canEdit, isHostileToReader }, say);
       if (chip.less) chip.less.isDisabled = value <= least;
       return chip;
     });
   return {
     isShown: isEditing || counts.length > 0 || known.length > 0,
     conditions: known.map(({ id, icon }) =>
-      conditionChip({ id, strength: conditions[id], icon, isHostileToReader }, say),
+      conditionChip({ id, strength: conditions[id], icon, time: times[id], isHostileToReader }, say),
     ),
     counts,
     counterName: isEditing && isGM ? { value: counterName } : null,
@@ -230,7 +240,7 @@ export function chipsPart(view, say) {
       ? allConditions.map(({ id, icon }) => ({
           id,
           isOn: id in conditions,
-          chip: conditionChip({ id, strength: conditions[id], icon }, say),
+          chip: conditionChip({ id, strength: conditions[id], icon, time: times[id] }, say),
         }))
       : null,
   };

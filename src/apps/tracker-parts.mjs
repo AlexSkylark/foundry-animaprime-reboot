@@ -7,6 +7,10 @@
  *
  * @typedef {(key: string, data?: object) => string} Say
  *
+ * @typedef {{ left: number, extra: number, lost: number, more: number }} Turns  Of a unit in this round: those it may still
+ *   take besides one in progress, how many of those a card gave it, those it will lose, and actions that the turn in
+ *   progress has beyond the usual one.
+ *
  * @typedef {object} UnitEntry  A unit of the fight that the reader may know of.
  * @property {string} id          Of the combatant that stands for the unit.
  * @property {string} name        Of its token.
@@ -16,6 +20,7 @@
  * @property {boolean} isOwner    The reader may take, end and cancel its turn.
  * @property {boolean} isOnScene  Its token is on the scene that is looked at.
  * @property {string[]} states    Keys of `ANIMAPRIME.Tracker.State`.
+ * @property {Turns|null} [turns]  Null before the fight and for who takes no part.
  * @property {boolean} isHidden   It takes no turn. Only the GM and its owner know.
  * @property {boolean} isMarked   A GM has marked it as knocked out, whatever its wounds.
  * @property {number} wounds      Taken.
@@ -23,7 +28,7 @@
  * @property {number} threat
  * @property {number} defense     With conditions.
  * @property {number} scale       Power scale.
- * @property {{ id: string, icon: string }[]} conditions  Icons as paths.
+ * @property {{ id: string, icon: string, time?: import("./lasting.mjs").Time|null }[]} conditions  Icons as paths.
  *
  * @typedef {object} GoalEntry
  * @property {string} id          Uuid of its token.
@@ -41,7 +46,7 @@
  * @property {boolean} canResume  The turn that ended last can be taken up again.
  */
 import { hasSecretDefense } from "../rules/sides.mjs";
-import { readouts, woundTrack } from "./components.mjs";
+import { readouts, timeText, woundTrack } from "./components.mjs";
 
 const KEY = "ANIMAPRIME.Tracker.";
 
@@ -127,14 +132,41 @@ function controlsOf({ id, isHidden, isMarked, isOnScene }, { isGM, canPing }, sa
 }
 
 /**
+ * What is out of the ordinary with the turns of a unit, in words. What cards give and take is played openly. How many turns
+ * an enemy has by itself is a number of the enemy, so the count of those left is not for players.
+ */
+function turnWords({ states, turns }, isSecret, say) {
+  if (!turns) return [];
+  const { left, extra, lost, more } = turns;
+  const isActing = states.includes("acting");
+  return [
+    ["left", !isSecret && !isActing && left > 1 && left],
+    ["after", !isSecret && isActing && left],
+    ["extra", extra],
+    ["more", more],
+    ["lost", lost],
+  ]
+    .filter(([, count]) => count)
+    .map(([key, count]) => say(`${KEY}Turns.${key}`, { count }));
+}
+
+/** In words, with the time it still lasts. */
+function conditionView({ id, icon, time }, isSecret, say) {
+  const name = say(`ANIMAPRIME.Condition.${id}`);
+  return { icon, name: time && !isSecret ? `${name}. ${timeText(time, say)}` : name };
+}
+
+/**
  * @param {UnitEntry} unit
  * @param {Reader} reader
  * @param {Say} say
  */
 export function unitRow(unit, reader, say) {
-  const { id, name, img, isOwner, states, scale, conditions } = unit;
+  const { id, name, img, isOwner, scale, conditions } = unit;
   const { wounds, maxWounds, threat, defense } = unit;
   const isSecret = isSecretTo(reader, unit);
+  // That an enemy will have another turn, a player learns when it may take it.
+  const states = unit.states.map((state) => (isSecret && state === "again" ? "acted" : state));
   const isFallen = states.includes("fallen");
   const canTake = isOwner && states.includes("free");
   const signed = scale > 0 ? `+${scale}` : `−${-scale}`;
@@ -152,8 +184,11 @@ export function unitRow(unit, reader, say) {
     readouts: isSecret && !isFallen ? readouts({ threat, defense, wounds, maxWounds }, say) : null,
     scale: scale && !isSecret ? say("ANIMAPRIME.Sheet.Scale", { scale: signed }) : "",
     // The button says that it may act.
-    states: states.filter((state) => state !== "free" || !canTake).map((state) => say(`${KEY}State.${state}`)),
-    conditions: conditions.map((one) => ({ icon: one.icon, name: say(`ANIMAPRIME.Condition.${one.id}`) })),
+    states: [
+      ...states.filter((state) => state !== "free" || !canTake).map((state) => say(`${KEY}State.${state}`)),
+      ...turnWords(unit, isSecret, say),
+    ],
+    conditions: conditions.map((one) => conditionView(one, isSecret, say)),
     controls: controlsOf(unit, reader, say),
     take: canTake ? { label: say("ANIMAPRIME.Turn.Take"), spoken: say(`${KEY}TakeAs`, { name }) } : null,
   };

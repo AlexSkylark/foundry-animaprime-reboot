@@ -57,6 +57,12 @@ The script and exact steps are in `work/packages/WP-016-combat-documents.md`.
 | C12 | A player unlinks the own token in a running fight (`actorLink: false`), takes its combatant out and adds it again, links it again; the same with another actor of theirs. Then the GM takes it out and adds it | No second turn, no card, no "Take turn", with the reason; the GM reads who takes no part. Linked again it is who it was. Whom the GM adds acts from the next round on | WP-016 |
 | C13 | A player adds the own unit to a second running fight and takes it out | Nothing changes in the first fight, where it can go on using cards. The GM reads that it takes no part in the second | WP-016 |
 | C14 | A player adds an own unit to a running fight, in the middle of a round; in both languages | Without a GM's doing it takes part: it can be aimed at, but takes no turn and uses no card, reactions included, with the reason. From the next round on it is like the others. A unit new to the fight has the dice of a beginning at once; taken out and added again, by a player or a GM, it gets none. Of two tokens of one actor, one of them unlinked, only the first joins, in either order, and the GM reads so; a GM can add the second | WP-016 |
+| C15 | GM: an adversity and a character at 2 turns each round; play a round, with the page of a player open | The character: "turns left: 2", in its first turn "turns after this one: 1", then "acts again this round", and "has acted" only after the second. The GM reads the same of the adversity. The player reads of it "has acted" after the first turn, and "may act" when it may go again | WP-036c |
+| C16 | A card that gives a turn, one that takes the next, one that gives one more action; at a friend and at a visible enemy, then at a hidden one | "extra turns", "turns it will lose", "extra actions this turn" on both pages, gone when used up; nothing of the hidden one on the player's | WP-036c |
+| C17 | Fight with units of one turn each | Word for word as before | WP-036c |
+| C18 | Add a unit to a running fight, as GM and as a player; again one that is not let in (C12) | Never "takes no part" before "acts from the next round on"; the one that is not let in reads "takes no part" after 3 seconds | WP-036c |
+| C19 | Take `windows/combat-tracker.mjs` away, reload with the combat tab open, put it back, click the tab. Again with another tab open | One message each time it fails; the tracker appears at the click | WP-036c |
+| C20 | C15 and C16 in the narrowest sidebar, in Portuguese, with a long name | The words wrap, nothing is cut | WP-036c |
 
 ## D. Conditions (WP-016, 019)
 
@@ -81,10 +87,17 @@ The character sheet (WP-032). Later sheets repeat these steps. Details in `work/
 | E9 ✔ | Watch the page while one pool, a wound, a condition, experience and the prototype token change | One part each; nothing for the last two | WP-032 |
 | E10 ✔ | 720 × 560, 1024 × 736 and 1560 wide, both languages, locked and editing | No text leaves its box, nothing scrolls sideways | WP-032 |
 | E11 | The production build: open the sheet, use a card, pop out | As the development build | WP-051 |
+| E12 | GM: edit each of the four kinds of unit, change "Turns each round" with − and +, also by keyboard; stop editing | Not below 1. Outside editing only there when it is not 1. On a player's open sheet it is without buttons | WP-036c |
+| E13 | Give conditions for rounds and for turns of the bearer, in its own turn and outside it; end turns and rounds; look at the sheet, the reduced window, the GM's list and the tracker | An hourglass with the number, in words in the tooltip; the number goes down as the time does; in the turn in which it was given it says "after this one" | WP-036c |
+| E14 | The cost of a card of an adversity, with 1 and with 2 turns each round | With 2 it counts as the category below | WP-036c |
 
 ## F. Information asymmetry (WP-033, 034, 036, 038)
 
 As a player, for hostile units and goals: only coarse readouts are visible; search the page DOM for the exact threat / health / progress numbers and confirm they are absent (`document.body.innerHTML.includes(...)`), on sheets, tracker, chat cards and tooltips.
+
+| # | Step | Expect | Run by |
+| --- | --- | --- | --- |
+| F1 | As a player, before and after its first turn, search the page for the turns of an enemy that has 2 each round, and for the time of a condition on it, in the tracker and in the reduced window | Neither, nor the words "Turns each round" | WP-036c |
 
 ## G. Multi-client and authority (WP-013, 014, 016)
 

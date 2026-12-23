@@ -112,7 +112,7 @@ export const itemsOf = (list) =>
 
 const UNIT = () => ({
   ...{ health: { value: 1, max: 3 }, defense: 4, effectiveDefense: 4, powerScale: 0, enableEdit: false },
-  ...{ strikeDice: 3, chargeDice: 0, threatDice: 1, reroll: 2, edgeDice: 0, guardDice: 0 },
+  ...{ strikeDice: 3, chargeDice: 0, threatDice: 1, reroll: 2, edgeDice: 0, guardDice: 0, turns: 1 },
   ...{ counter: { value: 0, name: "" }, isDefeated: false },
 });
 const SYSTEMS = {

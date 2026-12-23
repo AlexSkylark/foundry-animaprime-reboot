@@ -102,8 +102,8 @@ export function samples(say, changes, open) {
     [13, 6],
   ].map(([threat, taken]) => enemy(threat, taken));
 
-  const condition = ({ id, icon }, strength = null, isHostileToReader = false) =>
-    parts.conditionChip({ id, strength, icon: assetPath(`icons/${icon}`), isHostileToReader }, say);
+  const condition = ({ id, icon }, strength = null, isHostileToReader = false, time = null) =>
+    parts.conditionChip({ id, strength, icon: assetPath(`icons/${icon}`), time, isHostileToReader }, say);
   const shielded = CONDITIONS.find(({ id }) => id === "shielded");
   const count = (id, kind, value, { name, canEdit = true, isHostileToReader } = {}) =>
     sample(id, parts.countChip({ kind, value: now(id, value), name, canEdit, isHostileToReader }, say));
@@ -115,7 +115,7 @@ export function samples(say, changes, open) {
   ];
   const chips = [
     ...CONDITIONS.map((each, i) => ({ id: `s${i}`, it: condition(each) })),
-    { id: "s", it: condition(shielded, 4) },
+    { id: "s", it: condition(shielded, 4, false, { kind: "rounds", count: 2 }) },
     ...counts(false),
   ];
   const hostileChips = [condition(shielded, 4, true), ...counts(true).map(({ it }) => it)];

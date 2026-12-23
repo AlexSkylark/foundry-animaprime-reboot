@@ -13,6 +13,7 @@
  * @property {number} defense   With conditions.
  * @property {boolean} isFallen
  * @property {Record<string, true|number>} conditions
+ * @property {Record<string, import("./lasting.mjs").Time>} times  Of the conditions that end by themselves.
  * @property {{ id: string, icon: string }[]} allConditions  Icons as paths.
  * @property {boolean} isSecret  The reader may not know its numbers.
  */

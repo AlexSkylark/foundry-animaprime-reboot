@@ -159,15 +159,19 @@ export function readouts({ threat, defense, wounds, maxWounds }, say) {
 
 const HELPFUL = ["supported", "shielded", "quickened", "empowered"];
 
+/** How long a condition still lasts, in words. @param {import("./lasting.mjs").Time} time  @param {Say} say */
+export const timeText = ({ kind, count }, say) => say(`${KEY}Lasts.${kind}`, { count });
+
 /**
  * @param {object} input
  * @param {string} input.id  Of the condition.
  * @param {true|number|null} [input.strength]  Shown only when it is not the rules' own, and never to a hostile reader.
  * @param {string} input.icon  Path.
+ * @param {import("./lasting.mjs").Time|null} [input.time]  How long it still lasts, never to a hostile reader either.
  * @param {boolean} [input.isHostileToReader]  The unit is an enemy of who looks.
  * @param {Say} say
  */
-export function conditionChip({ id, strength = null, icon, isHostileToReader }, say) {
+export function conditionChip({ id, strength = null, icon, time = null, isHostileToReader }, say) {
   const value = conditionStrength(id, strength ?? true);
   const isShown = !isHostileToReader && value !== conditionStrength(id, true);
   return {
@@ -176,13 +180,14 @@ export function conditionChip({ id, strength = null, icon, isHostileToReader }, 
     icon,
     isHelpful: HELPFUL.includes(id),
     value: isShown ? String(value) : "",
+    time: time && !isHostileToReader ? { count: String(time.count), label: timeText(time, say) } : null,
   };
 }
 
 /**
- * Edge dice, guard dice, the GM's counter or an armed boost.
+ * Edge dice, guard dice, the GM's counter, an armed boost or the turns in a round.
  * @param {object} input
- * @param {"edge"|"guard"|"counter"|"boost"} input.kind
+ * @param {"edge"|"guard"|"counter"|"boost"|"turns"} input.kind
  * @param {number|null} [input.value]
  * @param {string} [input.name]  The counter's or the boost's own.
  * @param {boolean} [input.canEdit]
