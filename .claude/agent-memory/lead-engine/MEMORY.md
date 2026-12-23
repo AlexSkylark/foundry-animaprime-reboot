@@ -17,4 +17,4 @@
 - [What the server checks in v14](what-the-server-checks-v14.md) — only keys an update names; no GM-only storage in a world
 - [Empty objects in matchers](empty-objects-in-matchers.md) — `toMatchObject({ x: {} })` accepts any object; test "nothing" with toEqual
 - [Mutation runs by test name](mutation-exit-codes.md) — exit codes hide flakes; print the failing tests, repeat the control
-- [Undo by record](undo-by-record.md) — records keyed by number; probe on real classes found what fakes hid; random rounds as proof
+- [Undo by record](undo-by-record.md) — owner dropped the exact rewind for plain states per turn; random rounds and real classes as proof

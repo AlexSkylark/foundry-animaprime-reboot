@@ -112,12 +112,18 @@ it("tells the sides apart", () => {
   }
 });
 
+/** The coloured ground of the heading of who chooses, at both its ends. */
+const bands = ["maneuver", "achievement", "strike"].flatMap((type) =>
+  tokens.match(new RegExp(`--ap-card-${type}: linear-gradient\\(90deg, (#[0-9a-f]{6}), (#[0-9a-f]{6})\\)`)).slice(1, 3),
+);
+
+it("can read the headings, quiet and lit", () => {
+  for (const side of SIDES) expect(contrast(colour(`side-${side}-lit`), grounds[side]), side).toBeGreaterThan(4.5);
+  expect(contrast(colour("text-on-dark-muted"), queue)).toBeGreaterThan(4.5);
+  for (const band of bands) expect(contrast(colour("text-on-dark"), channels(band)), band).toBeGreaterThan(4.5);
+});
+
 it("has around who acts a border that is seen without its hue, as strong for each side, and like no other frame", () => {
-  const bands = ["maneuver", "achievement", "strike"].flatMap((type) =>
-    tokens
-      .match(new RegExp(`--ap-card-${type}: linear-gradient\\(90deg, (#[0-9a-f]{6}), (#[0-9a-f]{6})\\)`))
-      .slice(1, 3),
-  );
   const lit = SIDES.map((side) => colour(`side-${side}-lit`));
   for (const [i, side] of SIDES.entries()) {
     const own = contrast(lit[i], queue);
@@ -126,7 +132,7 @@ it("has around who acts a border that is seen without its hue, as strong for eac
     for (const [name, ground] of Object.entries(grounds)) expect(contrast(lit[i], ground), name).toBeGreaterThan(3);
     for (const band of bands) expect(contrast(lit[i], channels(band)), band).toBeGreaterThan(3);
     expect(distance(lit[i], lit[(i + 1) % 3]), side).toBeGreaterThan(9);
-    // The gold of the focus and of the side that chooses, and the red of a portrait at the worst stage.
+    // The gold of the focus, and the red of a portrait at the worst stage.
     expect(distance(lit[i], colour("accent")), side).toBeGreaterThan(9);
     expect(distance(lit[i], levels[5]), side).toBeGreaterThan(9);
     // The portrait beside it has the colour of the side as well, and is quieter.

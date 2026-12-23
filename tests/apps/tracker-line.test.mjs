@@ -11,62 +11,70 @@ const read = (file) => readFileSync(new URL(`../../${file}`, import.meta.url), "
 const css = read("styles/windows/combat-tracker.css");
 const found = (pattern) => Number(css.match(pattern)[1]);
 
-/** Inter at 12 px, plain and bold, measured in a browser. Another letter in a word needs its width here. */
+/** Inter at 12 px, plain, medium and bold, measured in a browser. "To" stands closer. Another letter in a word needs its width here. */
 const WIDTHS = Object.fromEntries(
   Object.entries({
-    " .:": [3.22, 3.22],
-    "/": [4.32, 4.66],
-    "·": [3.46, 4.01],
-    A: [8.45, 9.13],
-    C: [8.77, 8.88],
-    D: [8.66, 8.67],
-    E: [7.21, 7.29],
-    F: [7.08, 7.04],
-    G: [8.95, 9.01],
-    I: [3.22, 3.37],
-    O: [9.18, 9.25],
-    R: [7.72, 7.88],
-    S: [7.7, 7.86],
-    T: [7.75, 8.01],
-    V: [8.45, 9.13],
-    aáã: [6.74, 6.97],
-    bdp: [7.35, 7.56],
-    cç: [6.86, 7.06],
-    e: [7, 7.15],
-    f: [4, 4.3],
-    g: [7.36, 7.58],
-    hnu: [7.1, 7.47],
-    ijl: [2.91, 3.25],
-    k: [6.59, 6.96],
-    m: [10.51, 10.95],
-    oóõ: [7.2, 7.36],
-    r: [4.7, 4.97],
-    s: [6.33, 6.72],
-    t: [3.93, 4.28],
-    vy: [6.74, 7.22],
-    x: [6.55, 6.96],
-    "0123456789+−": [7.78, 8.12],
+    " .:": [3.22, 3.27, 3.22],
+    "/": [4.32, 4.44, 4.66],
+    "·": [3.46, 3.64, 4.01],
+    A: [8.45, 8.68, 9.13],
+    C: [8.77, 8.8, 8.88],
+    D: [8.66, 8.66, 8.67],
+    E: [7.21, 7.24, 7.29],
+    F: [7.08, 7.07, 7.04],
+    G: [8.95, 8.97, 9.01],
+    I: [3.22, 3.27, 3.37],
+    O: [9.18, 9.2, 9.25],
+    R: [7.72, 7.78, 7.88],
+    S: [7.7, 7.75, 7.86],
+    T: [7.75, 7.83, 8.01],
+    V: [8.45, 8.68, 9.13],
+    aáã: [6.74, 6.81, 6.97],
+    bdp: [7.35, 7.42, 7.56],
+    cç: [6.86, 6.93, 7.06],
+    e: [7, 7.05, 7.15],
+    f: [4, 4.09, 4.3],
+    g: [7.36, 7.44, 7.58],
+    hnu: [7.1, 7.22, 7.47],
+    ijl: [2.91, 3.02, 3.25],
+    k: [6.59, 6.71, 6.96],
+    m: [10.51, 10.66, 10.95],
+    oóõ: [7.2, 7.25, 7.36],
+    r: [4.7, 4.79, 4.97],
+    s: [6.33, 6.46, 6.72],
+    t: [3.93, 4.04, 4.28],
+    vy: [6.74, 6.9, 7.22],
+    x: [6.55, 6.69, 6.96],
+    "+−": [7.94, 8.01, 8.14],
+    1: [4.88, 4.98, 5.17],
+    2: [7.32, 7.39, 7.56],
+    4: [7.75, 7.88, 8.12],
+    "0356789": [7.57, 7.75, 8.09],
   }).flatMap(([letters, widths]) => [...letters].map((letter) => [letter, widths])),
 );
-const widthOf = (text, isBold = false) =>
+const PLAIN = 0;
+const MEDIUM = 1;
+const BOLD = 2;
+const widthOf = (text, weight = PLAIN) =>
   [...text].reduce((sum, letter) => {
     if (!WIDTHS[letter]) throw new Error(`No width for "${letter}" of "${text}"`);
-    return sum + WIDTHS[letter][Number(isBold)];
-  }, 0);
+    return sum + WIDTHS[letter][weight];
+  }, 0) - (text.startsWith("To") ? 0.9 : 0);
 
-const EM = 12;
 const GAP = 3;
 /** 300 px, less a scroll bar, the paddings, and the portrait with the gap beside it, which goes into both by a little. */
 const [, ...PORTRAIT] = css.match(
   /\.ap-unit__picture \{[^}]*inline-size: (\d+)px[^}]*margin-inline: (-\d+)px (-\d+)px/s,
 );
-const ROOM = 300 - 10 - 2 * 6 - PORTRAIT.reduce((sum, part) => sum + Number(part), 8);
+const ROOM = 300 - 10 - 2 * 8 - PORTRAIT.reduce((sum, part) => sum + Number(part), 8);
 const DROP = 13.3;
-const TRIANGLE = 11;
+const TRIANGLE = 12;
+/** The figures of the threat have one width: bold at 13 px, and plain at 12. */
+const DIGIT = 8.41;
+const SMALL_DIGIT = 7.79;
 const CIRCLE = 11;
 /** Below 7 px from one to the next they cannot be counted. */
 const STEP = found(/inline-size: 0;\s+min-inline-size: ([\d.]+)px;/);
-const COLUMN = found(/inline-size: ([\d.]+)em;\s+min-inline-size: min-content;/) * EM;
 /** Its square, or its word in each language. It stands 4 px in the padding. */
 const BUTTON = { sign: 24 - 4, en: 40 - 4, "pt-BR": 60.9 - 4 };
 
@@ -74,12 +82,12 @@ const parts = ({ numbers: { wounds, threat }, below, take }, language) => ({
   wounds:
     DROP +
     (wounds.circles.length && (wounds.circles.length - 1) * STEP + CIRCLE + (wounds.circles.length > 7 ? GAP : 0)) +
-    widthOf(wounds.total, true) +
+    widthOf(wounds.total, BOLD) +
     widthOf(wounds.quiet),
-  threat: threat.of
-    ? Math.max(COLUMN, TRIANGLE + threat.value.length * 9.05 + widthOf(`/${threat.of}`))
-    : TRIANGLE + threat.value.length * 9.05,
-  word: widthOf(threat.word, true),
+  threat:
+    TRIANGLE + threat.value.length * DIGIT + (threat.of ? widthOf("/") + String(threat.of).length * SMALL_DIGIT : 0),
+  // The word is 4 px from its numbers.
+  word: widthOf(threat.word, MEDIUM) + 1,
   // Of several notes the last ones may end in an ellipsis.
   note: below ? widthOf(below.notes[0].value) + (below.notes.length > 1 ? 18 : 0) : 0,
   button: take ? BUTTON[take.label ? language : "sign"] : 0,
@@ -137,9 +145,16 @@ it("leaves the circles far enough apart to be counted", () => {
   expect(STEP).toBeGreaterThanOrEqual(7);
 });
 
+it("begins the threat at one place for up to three circles, by those that are drawn", () => {
+  const [, least, fixed, each] = css.match(/max\((\d+)px, (\d+)px \+ var\(--count\) \* (\d+)px\)/).map(Number);
+  expect(least).toBeGreaterThanOrEqual(fixed + 3 * each);
+  // Not by how many wounds the unit can take: for an enemy a player would read it from the width.
+  expect(read("templates/combat/row.hbs")).toContain('style="--count: {{wounds.circles.length}}"');
+});
+
 describe.each(Object.keys(languages))("the first line of a turn in the queue, in %s", (language) => {
   const say = sayIn(language);
-  const [, size] = read("styles/tokens.css").match(/--ap-size-speaker: (\d+)px/);
+  const [, size] = read("styles/tokens.css").match(/--ap-size-window: (\d+)px/);
   const NAME = found(/\.ap-unit__name \{[^}]*min-inline-size: ([\d.]+)em/) * Number(size);
   const GAP = 6;
   const ICON = 16;
@@ -157,7 +172,7 @@ describe.each(Object.keys(languages))("the first line of a turn in the queue, in
             for (const states of [["acting"], ["acted"], ["again"], ["hidden", "acted"]]) {
               const entry = {
                 ...{ id: "a", name: "A", img: "", side: "friendly", isAlly: false, isOwner: false, isOnScene: true },
-                ...{ wounds, maxWounds: 12, threat, defense: 5, scale, states, turns, places: [0], blockers: [null] },
+                ...{ wounds, maxWounds: 12, threat, defense: 5, scale, states, turns, places: [0] },
                 conditions: Array.from({ length: count }, () => ({ id: "dazed", icon: "" })),
               };
               const [row] = lists([entry], [], reader, say).turns;
@@ -168,16 +183,15 @@ describe.each(Object.keys(languages))("the first line of a turn in the queue, in
   it.each([
     ["the GM", true],
     ["a player", false],
-  ])("has room for a short name, all signs and the way back, for %s", (_, isGM) => {
+  ])("has room for a short name and all signs, for %s", (_, isGM) => {
     let widest = [0];
-    for (const [what, { conditions = [], more, above, controls = [], back }] of firstLines({ isGM, canPing: true })) {
-      expect(Boolean(back)).toBe(isGM);
+    for (const [what, { conditions = [], more, above, controls = [] }] of firstLines({ isGM, canPing: true })) {
       const always = [NAME, ...conditions.map(() => ICON), more && widthOf(more.value)];
       // A word like "hidden" may end in an ellipsis; its room is what is left. Buttons stand 4 px in the padding.
       const atRest = above && widthOf(above.value) + (above.icon ? 3.3 + 12 : 0);
       const inUse = controls.length && controls.length * SQUARE - 4;
       for (const between of [atRest, inUse]) {
-        const all = [...always, between, back && SQUARE - 4].filter(Boolean);
+        const all = [...always, between].filter(Boolean);
         const width = all.reduce((sum, part) => sum + part, (all.length - 1) * GAP);
         if (width > widest[0]) widest = [width, what];
       }
