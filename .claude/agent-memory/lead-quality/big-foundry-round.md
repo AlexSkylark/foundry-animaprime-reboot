@@ -1,0 +1,31 @@
+---
+name: big-foundry-round
+description: Method and traps of the long round over C, N, L, O, WP-035 and WP-036 in Foundry 14.371 (build db59a64); read before planning the next one
+metadata:
+  type: reference
+---
+
+What found defects on 2026-12-22, and what faked results. Basics are in [[driving-foundry-v14]].
+
+**What found them**
+
+- **Reload and ask the server.** Pages show right numbers that were never stored (first write to a token whose `delta` is null). Ask with `SocketInterface.dispatch('modifyDocument', {type: 'Scene', action: 'get', operation: {query: {_id}}})` or reload.
+- **Write past the UI as the player**, embedded documents included: `tokenDoc.actor.update({items: [...]})` is an ActorDelta update and skips `gmOnlyFields`.
+- **Real mouse and keyboard on forms:** type in a field, then click the next control at once. A redraw on `change` between mouse down and up swallows the click; `element.click()` never shows it. Log mousedown, change, mouseup, click.
+- **Escape has two traps:** Foundry ignores it while a field or a form's button has the focus, and when a window refuses to close it opens its main menu (with "Return to Setup") over the page.
+- **Focus after a button that disappears** falls to `body`; then Space pauses the game.
+- A sampler on the player's page (text and redrawn parts every 250 ms, with time) while the GM works shows flicker, leaks and needless redraws, and saves tab switches.
+- A matrix scene, five types × rights × sides, covers who sees which sheet in one call.
+
+**What fakes a result**
+
+- The first call after switching tabs is refused; prime the tab with a trivial call, send the real one in the next message.
+- Hidden tabs slow `setTimeout`: wait with a Worker's timer. A popped-out window made by automation is `hidden`, so `requestAnimationFrame` never runs and nothing is redrawn: not a defect.
+- Popping out needs a real click; from a script the browser blocks it.
+- Measure a focus ring inside the `focusin` handler, not later.
+- After a second window of one GM closes, the first request waits 10 s and asks "no answer". By design.
+- Importing an actor from a compendium replaces the world's actor with the same id. Foundry's behaviour.
+- Tokens outside the fight keep their threat, so strikes at them roll more dice.
+- The round ends by itself after the last turn; "nobody can act" shows only when the last unit falls or is hidden while its side chooses (Q27).
+
+**Pictures:** `computer zoom` with `save_to_disk`; a 1024 × 736 window at left 60, top 10 is region [34, 5, 618, 426] on a 2752 px wide page.
