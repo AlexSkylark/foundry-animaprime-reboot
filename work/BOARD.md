@@ -70,7 +70,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 039 | Cards on the hotbar, row of basic actions | interface | done | [WP-039](packages/WP-039-hotbar-actions.md); M1–M10 observed in Foundry; not seen: a second player, a cancelled turn of a character |
 | 040 | GM tools | interface | blocked: 014 |  |
 | 041 | Settings and localization completion | interface | blocked: Phase 3 |  |
-| 042 | Visual script editor | interface | in progress | brief on branch `wp/042-script-editor` |
+| 042 | Visual script editor | interface | gate | brief on branch `wp/042-script-editor` |
 | 043 | Multi-language support | interface | blocked: 015, 041 | Owner's request, 2026-12-22 |
 
 ## Phase 4 — Release
