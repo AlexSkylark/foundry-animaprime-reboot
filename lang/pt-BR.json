@@ -1544,7 +1544,7 @@
         "name": "Nome",
         "cost": "Custo de carga",
         "rating": "Valor",
-        "dice": "Dados rolados (2 + nível)",
+        "level": "Nível",
         "trigger": "Gatilho",
         "actionTypes": "Reforça estas ações",
         "description": "Texto da carta",
@@ -1565,6 +1565,7 @@
       },
       "Hint": {
         "actionTypes": "Nenhuma marcada: qualquer ação.",
+        "level": "Nível 1 rola 3 dados.",
         "roll": "Por exemplo, 2d ou 2d+1.",
         "targets": "99 quer dizer todos.",
         "key": "Uma anotação de vocês; a carta não a mostra.",

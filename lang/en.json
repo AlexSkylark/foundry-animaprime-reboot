@@ -1544,7 +1544,7 @@
         "name": "Name",
         "cost": "Charge cost",
         "rating": "Rating",
-        "dice": "Dice rolled (2 + level)",
+        "level": "Level",
         "trigger": "Trigger",
         "actionTypes": "Boosts these actions",
         "description": "Card text",
@@ -1565,6 +1565,7 @@
       },
       "Hint": {
         "actionTypes": "None ticked: any action.",
+        "level": "Level 1 rolls 3 dice.",
         "roll": "Such as 2d or 2d+1.",
         "targets": "99 means all.",
         "key": "A note for yourselves; the card does not show it.",

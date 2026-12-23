@@ -16,7 +16,7 @@ const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export const textOf = (value) => (value === null || value === undefined ? "" : String(value).replace(/\r\n?/g, "\n"));
 
 /** What fits into a number field here. It is far above anything in play, and keeps typing errors out. */
-const DIGITS = /^\d{1,6}$/;
+const DIGITS = /^\+?\d{1,6}$/;
 
 /**
  * What a typed value means.
