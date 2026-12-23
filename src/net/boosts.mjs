@@ -15,6 +15,7 @@
  */
 import { distinctUnits, fightsOf, unitById, unitOfCombatant } from "../documents/units.mjs";
 import { withoutUse } from "../rules/use-limits.mjs";
+import { forgetCards } from "./turn-log.mjs";
 
 const everyFight = () => game.combats.contents;
 
@@ -27,12 +28,13 @@ export function endCard(id, state) {
 /**
  * Takes boosts out of all fights and ends their cards.
  * @param {(boost: ArmedBoost) => "committed"|"cancelled"|null} fateOf  The state its card ends in; null for one that stays.
+ * @param {Combat[]} [fights]
  * @returns {Changes}
  */
-function takeOut(fateOf) {
+function takeOut(fateOf, fights = everyFight()) {
   const ended = new Map();
   const changes = [];
-  for (const fight of everyFight()) {
+  for (const fight of fights) {
     const { boosts } = fight.system;
     const left = boosts.filter((boost) => !fateOf(boost));
     if (left.length < boosts.length) changes.push({ document: fight, update: { "system.boosts": left } });
@@ -100,55 +102,91 @@ const arm = (unit, boost) =>
 /**
  * What an action, or its commit, means for boosts. One that was used is armed. Of any other card, the boost it was used with
  * is spent, and those that its scripts took from others are lost; what was paid for them stays paid.
- * @param {{ changes: import("./ledger.mjs").BeingChange[], system: object }} result  Of the action.
+ * @param {{ changes: import("./ledger.mjs").BeingChange[], system: object, given?: ArmedBoost[] }} result  Of the action.
+ *   `given` are boosts that go back in the same write, see `giveAllBack`.
  * @param {ArmedBoost|null} [used]
  * @param {{ unit: Unit, item: Item, id: string }} [played]  With the id of the request, when a card was used.
  * @returns {Changes}
  */
-export function boostsAfter({ changes, system }, used = null, { unit, item, id } = {}) {
+export function boostsAfter({ changes, system, given = [] }, used = null, { unit, item, id } = {}) {
   if (item?.type === "boost") return arm(unit, { id, item: item.uuid, charge: system.charge });
   const robbed = new Set(changes.filter(({ disarmed }) => disarmed).map((change) => change.id));
-  return takeOut((boost) => (boost.id === used?.id ? "committed" : robbed.has(boost.unit) ? "cancelled" : null));
+  const isGone = ({ id: one, unit: owner }) => robbed.has(owner) || given.some((boost) => boost.id === one);
+  return takeOut((boost) => (boost.id === used?.id ? "committed" : isGone(boost) ? "cancelled" : null));
 }
 
 /* -------------------------------------------- */
 /*  Without one                                 */
 /* -------------------------------------------- */
 
+/** The uses of a fight without those of these boosts, when the GM has limited them. The same list when there are none. */
+const usesWithout = ({ system: { uses, boosts } }, given) =>
+  boosts
+    .filter((boost) => given.some(({ id }) => id === boost.id))
+    .reduce((left, { item, round, unit }) => withoutUse(left, { item, round, turn: unit }), uses);
+
+/** Their uses come back, and that they were armed is no longer to be undone. @returns {Changes} */
+const forgetIn = (fights, given) => [
+  ...fights
+    .map((fight) => ({ document: fight, update: { "system.uses": usesWithout(fight, given) } }))
+    .filter(({ document, update }) => update["system.uses"] !== document.system.uses),
+  ...forgetCards(
+    fights,
+    given.map(({ id }) => id),
+  ),
+];
+
 /**
- * As though the boost had never been used: its charge comes back (Q6), and its use, when the GM has limited them.
- * @param {ArmedBoost|null} boost
- * @param {{ fight: Combat, uses: import("../rules/use-limits.mjs").CardUse[] }} [cancelled]  Of a cancelled turn, the uses
- *   that are left without it.
+ * As though the boost had never been used: its charge comes back (Q6), and its use.
+ * @param {ArmedBoost} boost
  * @returns {Changes}
  */
-export function giveBack(boost, cancelled) {
-  const changes = boost ? [...takeOut(({ id }) => (id === boost.id ? "cancelled" : null)), ...refund(boost)] : [];
-  for (const fight of everyFight()) {
-    const { boosts, uses } = fight.system;
-    const here = boosts.find(({ id }) => id === boost?.id);
-    const kept = fight === cancelled?.fight ? cancelled.uses : uses;
-    const left = here ? withoutUse(kept, { item: here.item, round: here.round, turn: here.unit }) : kept;
-    if (left.length < uses.length) changes.push({ document: fight, update: { "system.uses": left } });
-  }
-  return changes;
+export const giveBack = (boost) => [
+  ...takeOut(({ id }) => (id === boost.id ? "cancelled" : null)),
+  ...refund(boost),
+  ...forgetIn(everyFight(), [boost]),
+];
+
+/**
+ * No boost is kept for another turn (Q62): what is armed in a fight as a turn in it ends is given back, in the other fights
+ * too. The charge and the uses of this fight are not written yet, for what else the end brings goes on from them.
+ * @param {Combat} fight
+ * @returns {{ given: ArmedBoost[], units: Unit[], charges: { id: string, pools: object, ended: [] }[],
+ *   uses: import("../rules/use-limits.mjs").CardUse[], changes: Changes }}  `given` is for `boostsAfter`, which takes them out.
+ */
+export function giveAllBack(fight) {
+  const { boosts: given } = fight.system;
+  const paid = given.map(({ unit, charge }) => ({ unit: charge ? unitById(unit) : null, charge }));
+  const owners = paid.filter(({ unit }) => unit);
+  return {
+    given,
+    units: owners.map(({ unit }) => unit),
+    charges: owners.map(({ unit: { id, actor }, charge }) => ({
+      ...{ id, pools: { chargeDice: actor._source.system.chargeDice + charge }, ended: [] },
+    })),
+    uses: usesWithout(fight, given),
+    changes: forgetIn(
+      everyFight().filter((one) => one !== fight),
+      given,
+    ),
+  };
 }
 
 /**
- * What is armed in a fight that is about to be deleted ends with it. Who goes on in another one keeps its pools, and gets
- * the charge back unless the boost is armed there too.
+ * The same for a fight that is about to be deleted. The pools of who does not go on in another one are emptied anyway.
  * @param {Combat} fight
  * @returns {Changes}
  */
 export function endBoosts(fight) {
+  const { boosts: given } = fight.system;
   const others = everyFight().filter((one) => one !== fight);
-  const isArmedThere = ({ id }) => others.some(({ system }) => system.boosts.some((one) => one.id === id));
-  return fight.system.boosts
-    .filter((boost) => !isArmedThere(boost))
-    .flatMap((boost) => {
-      const goesOn = fightsOf({ id: boost.unit }).some((one) => one !== fight);
-      return [...endCard(boost.id, "cancelled"), ...(goesOn ? refund(boost) : [])];
-    });
+  const isGiven = ({ id }) => given.some((boost) => boost.id === id);
+  return [
+    ...takeOut((boost) => (isGiven(boost) ? "cancelled" : null), others),
+    ...given.flatMap(({ id }) => endCard(id, "cancelled")),
+    ...given.filter(({ unit }) => fightsOf({ id: unit }).some((one) => one !== fight)).flatMap(refund),
+    ...forgetIn(others, given),
+  ];
 }
 
 /** @param {unknown} id  @returns {ArmedBoost|null} */

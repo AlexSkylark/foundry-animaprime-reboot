@@ -80,7 +80,7 @@ beforeEach(() => {
   vi.stubGlobal("canvas", { tokens: { setTargets } });
   vi.stubGlobal("CONFIG", { specialStatusEffects: { DEFEATED: "dead" } });
   const fight = {
-    system: { hasBegun: true, uses: [], boosts: [], members: [hero.uuid] },
+    system: { hasBegun: true, uses: [], actions: [], boosts: [], members: [hero.uuid] },
     actingUnit: { id: hero.uuid },
   };
   vi.stubGlobal("game", {

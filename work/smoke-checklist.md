@@ -209,15 +209,22 @@ The script, the exact steps and the expected output are in `work/packages/WP-022
 | N7 | As a player: use "broken", "all", and "before" with the chat set to blind | The GM reads the reason and the player only that it has a mistake; no page of a player names the hidden unit; the player may choose for the blind card but not see it | WP-022 |
 | N8 | Which page loads `scripted-action.mjs`, `waiting-cards.mjs`, `gm-fights.mjs`, `gm-actors.mjs`, `windows/playing.mjs`; take the first away, reload the GM, use a card with a script and one without | The first four on the GM's page only, the first one with the first script, the second with the first choice, reroll or commit; refused with nothing spent; the other card works | WP-022 |
 | N9 | The cards in both languages, at the width of the sidebar: one that waits for a choice, one with ten notes, one with 40 dice of a script | Readable, nothing cut; the notes show `<b>` as text | WP-022, 038 |
-| N10 | `wp019.run()` as GM, with fixed dice. The script and the output are in `work/packages/WP-019-boosts.md` | The package's table, line by line; every page shows the same cards | WP-019 |
+| N10 | `wp019.run()` as GM, with fixed dice. The script and the output are in `work/packages/WP-019-boosts.md` | Lines 1 to 6 as in the package; line 7, a second strike in the turn, is refused (Q65), and what follows is no longer comparable: N19 and N24 instead; every page shows the same cards | WP-019, 029 |
 | N11 | As a player, through the interface: arm Power Strike, try a maneuver, reload, strike two targets | The refusal names the boost; after the reload it is still armed; one roll with two more dice against each target; the boost's card no longer waits | WP-019 |
-| N12 | As a player: arm Power Strike and press "Take the boost back" on its card, on two pages at once. Again in somebody else's turn. Look for the button as another player | The charge is back once; the other player has no button | WP-019 |
-| N13 | Arm Power Strike, then cancel the turn as GM. Arm it again, strike, then cancel | The charge is back the first time only | WP-019 |
+| N12 | As a player: arm Power Strike and press "Take the boost back" on its card, on two pages at once. Look for the button as another player | The charge is back once; the other player has no button | WP-019 |
+| N13 | Arm Power Strike, then cancel the turn as GM. Arm it again, strike, then cancel | Both times everything is back: the charge, the dice of the strike, the wounds (changed by Q55) | WP-019 |
 | N14 | `wp019.rights()` as a player with a boost armed | A refusal, or nothing changed, in every line | WP-019 |
 | N15 | The attack of WP-022b: `wp022b.attack()` as the player who owns an unlinked token, then use the card, arm a forged boost, let a forged card fire, ask for the basic actions. The script is in `work/packages/WP-022b-gm-only-fields-on-tokens.md` | Each is refused or does not fire, no number changes; the GM gets one question, naming token, card and what differs | WP-022b |
 | N16 | In that question: "Depois", use again, "Está certo, manter", use; forge again, use, "Como no ator", use | Asked again; works; refused; works as on the actor. The link opens the card. Nothing in the console | WP-022b |
 | N17 | As GM: change the script on one token, use it; F5, use it; copy and paste that token, use the copy; change the card of the actor, use an older copy | No question at any point | WP-022b |
 | N18 | As GM: drag a forged card from its token to another actor | Nothing is created, a warning and the question | WP-022b |
+| N19 | `wp029.run()`, `wp029.more()` and `wp029.limits()` as GM. The script and the output are in `work/packages/WP-029-undo-a-turn.md` | "yes" throughout; the known dice first, then new ones; the change by hand stays; the lines of `limits` word for word | WP-029 |
+| N20 | `wp029.begin()`, reload the GM's page, `wp029.finish()`; the same with a second GM who cancels | As before, with the same dice | WP-029 |
+| N21 | `wp029.secrets()` on a player's page, with cards used and a turn cancelled | No roll that is on no card; the write by hand is refused | WP-029 |
+| N22 | As a player, with cards only: strike, look at the dice, cancel, take the turn, strike another target with more dice | The wounds are gone and the card says "Cancelled"; the same faces first | WP-029 |
+| N23 | With a boost armed: a reaction it is not for, then the strike | The reaction works, the boost stays armed and goes with the strike | WP-029 |
+| N24 | Arm a boost, then end the turn as its player; again with "next round" as GM, and by hiding the unit | Each time its card says "Cancelled", and charge and use are back, once | WP-029 |
+| N25 | As a player and as GM: a strike, then a power, a boost for strikes, an extra and a reaction, from the sheet and the row of basic cards | The power and the boost are refused with the reason, and shown so before the click; extra and reaction work. After cancelling all can be used again | WP-029 |
 
 ## O. Sheets of the other actors (WP-033 and WP-034 now)
 

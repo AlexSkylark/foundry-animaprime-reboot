@@ -13,6 +13,7 @@ import { describeBeing, describeCard } from "./beings.mjs";
 import { applyChanges, findDocument, mayActFor } from "./documents.mjs";
 import { requireTrustedCards } from "./gm-only.mjs";
 import { QueryRefusal } from "./queries.mjs";
+import { followCard, freeAction } from "./turn-log.mjs";
 import {
   NO_SCRIPTS,
   aftermath,
@@ -23,6 +24,7 @@ import {
   loadAftermath,
   loadScripting,
   roll,
+  rollDice,
   scripting,
   scriptsOf,
   tellGM,
@@ -39,11 +41,12 @@ const ROLL_CARDS = ["skill", "maneuver", "strike", "achievement"];
  * @returns {Promise<ActionAnswer>}
  */
 export async function rerollCard(data, { user }) {
-  const { message, waiting, units } = await readCard(data, user);
+  const { message, waiting, units, followed } = await readCard(data, user);
   // Asked for before, by this request or by somebody else who saw the same roll.
   if (waiting.system.rerolls > data.rerolls) return answerFor(message);
   requirePending(waiting, data.rerolls);
-  return update(message, roll(prepareReroll(waiting), waiting.system.name), units, waiting);
+  const again = (purpose) => followed.dice(`again ${data.rerolls + 1} ${purpose}`);
+  return update(message, roll(prepareReroll(waiting), waiting.system.name, again), units, waiting, followed);
 }
 
 /**
@@ -53,14 +56,14 @@ export async function rerollCard(data, { user }) {
  * @returns {Promise<ActionAnswer>}
  */
 export async function commitCard(data, { user }) {
-  const { message, waiting, units, item } = await readCard(data, user);
+  const { message, waiting, units, item, followed } = await readCard(data, user);
   if (waiting.system.state === "committed") return answerFor(message);
   if (waiting.system.state === "choosing" && user.isGM && !(waiting.owner && item))
-    return update(message, { system: { state: "cancelled" }, changes: [], notices: [] }, units, waiting);
+    return update(message, { system: { state: "cancelled" }, changes: [], notices: [] }, units, waiting, followed);
   requirePending(waiting, data.rerolls);
   const result = applyWaiting(waiting);
   if (result.ask) return askBack(result.ask, data, message);
-  return update(message, result, units, waiting);
+  return update(message, result, units, waiting, followed);
 }
 
 /**
@@ -68,7 +71,7 @@ export async function commitCard(data, { user }) {
  * who has paid may roll, like one who has rolled may commit.
  */
 export async function rollOpened(data, { user }) {
-  const { message, waiting, units, item } = await readCard(data, user);
+  const { message, waiting, units, item, followed } = await readCard(data, user);
   // Asked for before, by this request or in another window.
   if (waiting.system.state !== "choosing") return answerFor(message);
   // It waits beyond its turn, but not beyond its fight, nor for one that is knocked out (Q57). What ends them ends the card
@@ -76,12 +79,15 @@ export async function rollOpened(data, { user }) {
   const [unit] = units;
   if (waiting.owner && (waiting.owner.isFallen || !fightsOf(unit).length)) {
     const notices = [{ key: "ANIMAPRIME.Action.TooLate", data: { name: waiting.system.name } }];
-    return update(message, { system: { state: "cancelled" }, changes: [], notices }, units, waiting);
+    return update(message, { system: { state: "cancelled" }, changes: [], notices }, units, waiting, followed);
   }
   if (!item) throw new QueryRefusal("ANIMAPRIME.Refusal.CardGone");
   const targets = Array.isArray(data.targets) ? data.targets : [];
   const chosen = { card: describeCard(item), choices: { style: data.style, targets } };
-  return update(message, roll(prepareChosen(waiting, chosen), waiting.system.name), units, waiting);
+  const rolled = roll(prepareChosen(waiting, chosen), waiting.system.name, followed.dice);
+  // Nobody was left to roll against, so the card did nothing and its charge is back (Q58): so is the action of its turn.
+  const freed = rolled.system.state === "cancelled" ? freeAction(message.id) : [];
+  return update(message, rolled, units, waiting, followed, freed);
 }
 
 /* ---- Finding the card ---- */
@@ -107,13 +113,15 @@ function findCard(data, user) {
   const item = type === "skill" ? null : itemOf(system);
   const isScripted = Boolean(system.scripted) || system.state === "choosing";
   if (isScripted && unit && item && system.state !== "committed") requireTrustedCards(unit, item, system.boost);
+  const followed = followCard({ card: message.id, unit, item: system.item, roll: rollDice });
   const { scripts, fighters } =
-    isScripted && unit && item ? scriptsOf(item, unit, system.boost, data.answers) : NO_SCRIPTS;
+    isScripted && unit && item ? scriptsOf(item, unit, system.boost, data.answers, followed) : NO_SCRIPTS;
   const describe = (one) => one && describeBeing(one);
   return {
     message,
     isScripted,
     item,
+    followed,
     waiting: {
       type,
       system,
@@ -151,18 +159,25 @@ function requirePending({ system }, rerolls) {
 
 /* ---- Writing ---- */
 
-/** Writes what changes in a card together with all it changes elsewhere. */
-async function update(message, result, units, { owner: acting }) {
+/** Writes what changes in a card together with all it changes elsewhere, and what a cancelled turn has to take back. */
+async function update(message, result, units, { owner: acting }, followed, freed = []) {
   const { system, notices, forGM = [] } = result;
   const { type, whisper, blind } = message;
-  const context = { whisper, blind, user: message.system.user, cause: acting?.id ?? null };
+  const context = {
+    whisper,
+    blind,
+    user: message.system.user,
+    cause: acting?.id ?? null,
+    roll: followed.dice("fired"),
+  };
   const after = withAftermath({ ...result, type }, units, (all) => scripting?.boostsAfter(all) ?? [], context);
   const fields = Object.fromEntries(Object.entries(system).map(([field, value]) => [`system.${field}`, value]));
   const writes = writesFor(after.changes, after.units);
   // Its own unit was knocked out: that the card waits no more is in `fields`.
-  const changes = writes.changes.filter(({ document }) => document !== message);
+  const changes = [...writes.changes.filter(({ document }) => document !== message), ...after.alongside, ...freed];
   const others = after.cards.length ? [...writes.others, createCards(after.cards)] : writes.others;
-  await applyChanges([...changes, ...after.alongside, { document: message, update: fields }], others);
+  const all = [...changes, { document: message, update: fields }];
+  await applyChanges([...all, ...followed.log(all, others)], others);
   tellGM([...forGM, ...after.forGM]);
   return answerFor(message, notices);
 }

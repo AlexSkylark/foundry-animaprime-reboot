@@ -248,11 +248,13 @@
       "OnlyGM": "Only a Gamemaster can do this now.",
       "Looming": "The goal {name} is looming. Rounds left: {count}.",
       "Expired": "The looming goal {name} has expired.",
+      "ActionUsed": "This unit has used the action of this turn. End the turn, or cancel it to choose again.",
       "FiresAlone": "{name} fires by itself when its moment comes, so nobody uses it."
     },
     "Boost": {
+      "TooLate": "{name} goes only with cards that take the turn, and this unit has used its action. End the turn, or cancel it.",
       "OnlyOne": "{name} is armed already. A unit has one boost at a time: use it, or take it back first.",
-      "NotFor": "{name} is armed, and this unit's next action must be one that it is for. Use one, or take the boost back.",
+      "NotFor": "{name} is armed, and this unit's next action must be one that it is for. Use one, or take the boost back. Reactions are allowed.",
       "CardGone": "The card of the armed boost was deleted. Take the boost back in the chat, or cancel the turn.",
       "NotArmed": "This boost is no longer armed."
     },
