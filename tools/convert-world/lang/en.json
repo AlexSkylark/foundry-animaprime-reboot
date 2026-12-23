@@ -1,6 +1,6 @@
 {
   "command": {
-    "usage": "Converts a world of the old system \"animaprime\" into one of Anima Prime: REBOOT. The old world is only read.\n\n  node tools/convert-world/index.mjs <folder of the old world> <empty folder for the result>\n\nOptions:\n  --id <id>         id of the new world (otherwise that of the old one with \"-reboot\" after it)\n  --one-basic-set   units that carry several sets of basic cards get one present set instead",
+    "usage": "Converts a world of the old system \"animaprime\" into one of Anima Prime: REBOOT. The old world is only read.\n\n  node tools/convert-world/index.mjs <folder of the old world> <empty folder for the result>\n\nOptions:\n  --id <id>           id of the new world (otherwise that of the old one with \"-reboot\" after it)\n  --keep-basic-sets   units that carry several sets of basic cards keep them, instead of getting one present set",
     "working": "Converting. With a long chat log this can take a minute.",
     "done": "Done. The new world:\n{world}\n\nRead the report before you open it:\n{reports}\n\nThen close Foundry and move the folder \"{id}\" into Data/worlds.",
     "unexpected": "The conversion broke off. The old world is untouched, and nothing was left in {folder}. Please report this:"
@@ -30,8 +30,15 @@
     "lost": { "title": "Not taken over" },
     "done": { "title": "Changed by the conversion" }
   },
-  "slots": { "requirements": "requirements", "before": "before the roll", "after": "after the roll" },
-  "sides": { "friendly": "with the players", "hostile": "against the players" },
+  "slots": {
+    "requirements": "requirements",
+    "before": "before the roll",
+    "after": "after the roll"
+  },
+  "sides": {
+    "friendly": "with the players",
+    "hostile": "against the players"
+  },
   "fields": {
     "targets": "targets",
     "range": "range",
@@ -83,13 +90,28 @@
       "text": "An older version had stored another number. The one the old sheet showed was kept.",
       "entry": "older number {was}, kept {is}"
     },
+    "otherPassion": {
+      "title": "Passions that are not on the list",
+      "text": "A passion is now one of sixteen. The sheet keeps showing the old text until you choose one.",
+      "entry": "“{was}”"
+    },
+    "longBackground": {
+      "title": "Backgrounds of more than two words",
+      "text": "A background now says in two words at most what the character is. The old one stays until you change it.",
+      "entry": "“{was}”"
+    },
     "otherBasicManeuver": {
       "title": "Basic maneuvers under another name",
       "text": "Only the system's own Basic Maneuver has styles (aggressive, cunning and so on). These maneuvers are marked as basic but were not recognised, so they have none. “Restore basic actions” on the sheet gives the unit the present cards."
     },
+    "basicsRenewed": {
+      "title": "Units that got one new set of basic cards",
+      "text": "Each has the present set now. All its old basic cards are gone, with any change made to them. To keep them, convert again with --keep-basic-sets.",
+      "entry": "{is} instead of {was}"
+    },
     "tooManyBasics": {
       "title": "Units with several sets of basic cards",
-      "text": "“Restore basic actions” on the sheet leaves one present set. To do it for all of them, convert again with --one-basic-set; changes made to their basic cards are lost then.",
+      "text": "They were kept, as asked. “Restore basic actions” on the sheet leaves one present set; changes made to the basic cards are lost then.",
       "entry": "{was} basic cards instead of {is}"
     },
     "outdatedBasics": {
@@ -143,6 +165,11 @@
       "text": "They are not in the world's folder, only their addresses are. If the website or the account goes away, so do they. Save those that matter to you.",
       "entry": "{address}"
     },
+    "basicsGone": {
+      "title": "Basic cards under other names",
+      "text": "They were in the sets that were replaced, and no present card has these names. If one of them was a card of your own, build it again, or convert again with --keep-basic-sets.",
+      "entry": "{cards}"
+    },
     "lostField": {
       "title": "Fields without a place",
       "text": "The new system has no such field.",
@@ -171,16 +198,12 @@
     },
     "scripts": { "title": "Cards whose script was translated into blocks" },
     "basicManeuvers": { "title": "Basic maneuvers marked, so that they have styles" },
-    "basicsRenewed": {
-      "title": "Units that got one new set of basic cards",
-      "text": "Their old basic cards are gone, with any change made to them.",
-      "entry": "{is} instead of {was}"
-    },
     "shielded": { "title": "Shielded units whose +2 defense now comes from the condition itself" },
     "conditionByName": {
       "title": "Conditions recognised by their name",
       "text": "The effect had only a name. Now it is the condition."
     },
+    "passions": { "title": "Passions recognised by their name" },
     "systemFile": { "title": "Addresses of the system's own files" },
     "systemPack": { "title": "Links to the system's compendiums" },
     "worldFile": { "title": "Addresses of files in the world's folder" },

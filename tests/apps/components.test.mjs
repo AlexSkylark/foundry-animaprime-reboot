@@ -271,6 +271,9 @@ describe("an action card", () => {
       { label: "Trigger", text: "T" },
       { label: "Effect", text: "E" },
     ]);
+    // What sets it off, of one that fires by itself.
+    const [, fires] = card("reaction", { ...system, fires: "allyWounded" }).lines;
+    expect(fires).toEqual({ label: "Fires by itself", text: "An ally is wounded" });
   });
 
   it("says what a boost serves", () => {

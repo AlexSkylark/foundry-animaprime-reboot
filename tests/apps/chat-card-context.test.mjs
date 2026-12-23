@@ -49,7 +49,8 @@ function maneuverCard({ style = "regular", hampering = false, faces = [1, 3, 6],
   const aimed = ["cunning", "methodical", "supportive"].includes(style);
   return { ...card, ...record, target: aimed ? { ...target, hampering } : null, outcomes: [readManeuver(record)] };
 }
-const resultsOf = (view) => view.rolls.flatMap(({ results }) => results);
+const resultsOf = (view) => view.sections.map(({ result }) => result?.text);
+const factsOf = (view) => view.sections[0].facts;
 
 describe("what was not applied", () => {
   const skip = (system, skipped) => ({ ...system, target: { ...system.target, skipped } });
@@ -58,9 +59,9 @@ describe("what was not applied", () => {
     const hit = strikeCard({ defense: 1 });
     const system = { ...hit, targets: [{ ...hit.targets[0], skipped: "gone" }] };
     for (const isGM of [true, false]) {
-      const view = show("strike", system, { isGM });
-      expect(resultsOf(view)).toEqual(["Drone is no longer there: nothing was applied."]);
-      expect(view.rolls[0].dice).toHaveLength(4);
+      const [{ dice, result }] = show("strike", system, { isGM }).sections;
+      expect(result).toEqual({ tone: "cancelled", text: "Drone is no longer there: nothing was applied." });
+      expect(dice).toHaveLength(4);
     }
     const completed = ["Drone was completed in the meantime: nothing was applied."];
     expect(resultsOf(show("achievement", skip(achievementCard(1, [6]), "completed")))).toEqual(completed);
@@ -68,25 +69,24 @@ describe("what was not applied", () => {
 
   it("of a maneuver may be the part of its target or of its owner", () => {
     const system = maneuverCard({ style: "methodical" });
-    expect(resultsOf(show("maneuver", skip(system, "completed")))).toEqual([
-      ...["Strike dice: +1", "Charge dice: +1", "Drone was completed in the meantime: nothing was applied."],
-    ]);
-    expect(resultsOf(show("maneuver", { ...system, skipped: "gone" }))).toEqual([
-      ...["The unit that rolled is no longer there: it gained nothing.", "Drone: +1 progress"],
-    ]);
-    const defensive = maneuverCard({ style: "defensive" });
-    expect(resultsOf(show("maneuver", { ...defensive, skipped: "gone" }))).toHaveLength(1);
+    const view = show("maneuver", skip(system, "completed"));
+    expect(resultsOf(view)).toEqual(["+1 strike die · +1 charge die"]);
+    expect(factsOf(view)).toEqual(["Drone was completed in the meantime: nothing was applied."]);
+    const ownerless = show("maneuver", { ...system, skipped: "gone" });
+    expect(resultsOf(ownerless)).toEqual(["The unit that rolled is no longer there: it gained nothing."]);
+    expect(factsOf(ownerless)).toEqual(["Drone: +1 progress"]);
+    const defensive = show("maneuver", { ...maneuverCard({ style: "defensive" }), skipped: "gone" });
+    expect(factsOf(defensive)).toEqual(["Defensive style: 1 strike die given up"]);
   });
 });
 
 describe("a strike", () => {
   it("does not tell a player how many wounds, while the defense is secret", () => {
     const system = strikeCard({ scale: 2, defense: 3 });
-    expect(resultsOf(show("strike", system))).toEqual(["Obliterating hit! Drone takes several wounds."]);
-    expect(resultsOf(show("strike", system, { isGM: true }))).toEqual(["Obliterating hit! Drone takes 2 wounds."]);
-    expect(resultsOf(show("strike", { ...system, ...strikeCard({ scale: 2, defense: 3, secret: false }) }))).toEqual([
-      "Obliterating hit! Drone takes 2 wounds.",
-    ]);
+    expect(resultsOf(show("strike", system))).toEqual(["8 successes · Hit: several wounds"]);
+    expect(resultsOf(show("strike", system, { isGM: true }))).toEqual(["8 successes · Hit: 2 wounds"]);
+    const open = strikeCard({ scale: 2, defense: 3, secret: false });
+    expect(resultsOf(show("strike", open))).toEqual(["8 successes · Hit: 2 wounds"]);
   });
 
   it("shows a player the same whatever the defense, when the kind of outcome is the same", () => {
@@ -95,26 +95,46 @@ describe("a strike", () => {
     expect(seen({ defense: 1, scale: 2 })).toBe(seen({ defense: 3, scale: 2 }));
   });
 
-  it.each([
-    [{ defense: 3 }, "Critical hit! Drone takes a wound."],
-    [{ defense: 4, faces: [6, 6, 1, 1] }, "Drone gains 2 threat."],
-    [{ defense: 4, faces: [1, 1, 1, 1] }, "The strike misses Drone."],
-    [{ abilityDice: 1, bonusDice: 3, faces: [1, 6, 1, 1] }, "Drone withstands the strike."],
-  ])("%j", (options, result) => {
-    expect(resultsOf(show("strike", strikeCard(options)))).toEqual([result]);
+  it("says by how much power scale changed the result, as the owner wants it (G38)", () => {
+    const facts = (scale) => factsOf(show("strike", strikeCard({ scale, defense: 9 })));
+    expect(facts(2)).toEqual(["Includes 4 from power scale"]);
+    expect(facts(1 / 2)).toEqual(["Lower power scale: 2 successes lost"]);
+    expect(facts(1)).toEqual([]);
   });
 
-  it("shows every die rolled, and counts those that were not", () => {
+  it.each([
+    [{ defense: 3 }, "success", "4 successes · Hit"],
+    [{ defense: 4, faces: [6, 6, 1, 1] }, "partial", "2 successes · +2 threat"],
+    [{ defense: 4, faces: [1, 1, 1, 1] }, "failure", "Missed"],
+    [{ abilityDice: 1, bonusDice: 3, faces: [1, 6, 1, 1] }, "failure", "1 success · Withstood"],
+    // A tie is no hit (rules-spec §4).
+    [{ abilityDice: 1, bonusDice: 3, faces: [1, 6, 1, 1], defense: 1 }, "failure", "1 success · Withstood"],
+  ])("%j", (options, tone, text) => {
+    expect(show("strike", strikeCard(options)).sections[0].result).toEqual({ tone, text });
+  });
+
+  it("shows every die rolled, counts those that were not, and says why in words", () => {
     const system = strikeCard({ strikeDice: 3, threatDice: 2, resistance: 1, guardDice: 4, faces: [6, 6, 1, 1] });
-    expect(show("strike", system).rolls[0].dice).toEqual([
-      { kind: "ability", face: "6", result: "success", label: "Ability die: success" },
-      { kind: "ability", face: "6", result: "success", label: "Ability die: success" },
-      { kind: "ability", face: "1", result: "none", label: "Ability die: nothing" },
-      { kind: "ability", face: "1", result: "none", label: "Ability die: nothing" },
-      { kind: "strike", face: "×3", result: "voided", label: "Strike die ×3: not rolled, guard dice" },
-      { kind: "threat", face: "×1", result: "voided", label: "Threat die: not rolled, guard dice" },
-      { kind: "threat", face: "×1", result: "voided", label: "Threat die: not rolled, resisted" },
+    const [{ dice, facts, legend }] = show("strike", system).sections;
+    expect(dice.map(({ face, sign, tone, label }) => [face, sign, tone, label])).toEqual([
+      ...Array(2).fill(["6", "", "success", "Ability die: success"]),
+      ...Array(2).fill(["1", "", "plain", "Ability die: nothing"]),
+      ["×3", "strike", "unrolled", "Strike die ×3: not rolled, guard dice"],
+      ["×1", "threat", "unrolled", "Threat die: not rolled, guard dice"],
+      ["×1", "threat", "unrolled", "Threat die: not rolled, resisted"],
     ]);
+    expect(facts).toEqual(["Guard: 4 dice not rolled", "Resistance: 1 die not rolled"]);
+    expect(legend).toEqual([]);
+  });
+
+  it("has a section for each target, and from the fourth on only name and result until it is opened", () => {
+    for (const count of [1, 3, 5]) {
+      const one = strikeCard({});
+      const targets = Array.from({ length: count }, (_, i) => ({ ...one.targets[0], name: `Drone ${i + 1}` }));
+      const { sections } = show("strike", { ...one, targets, outcomes: targets.map(readStrike) });
+      expect(sections.map(({ title }) => title)).toEqual(targets.map(({ name }) => name));
+      expect(sections.map(({ isFolded }) => isFolded)).toEqual([false, false, false, true, true].slice(0, count));
+    }
   });
 });
 
@@ -127,23 +147,60 @@ it("shows few elements however many dice were not rolled", () => {
     guardDice: 1_000_013,
     faces: [6, 6, 1, 1],
   });
-  expect(show("strike", system).rolls[0].dice.length).toBeLessThan(20);
+  expect(show("strike", system).sections[0].dice.length).toBeLessThan(20);
 });
 
 describe("any card", () => {
   it("keeps its name and picture when the item is gone, and passes the item's texts on as they were written", () => {
-    expect(show("strike", strikeCard({}))).toMatchObject({ name: "Laser", img: "laser.webp", texts: [] });
+    expect(show("strike", strikeCard({}))).toMatchObject({
+      name: "Laser",
+      img: "laser.webp",
+      texts: [],
+      textsLabel: "",
+    });
     const texts = { description: "<b>x</b>", effect: "", additionalEffect: "y" };
-    expect(show("strike", strikeCard({}), { texts }).texts).toEqual(["<b>x</b>", "y"]);
+    // Beside a roll they are only looked up; without one they are what the card is about.
+    expect(show("strike", strikeCard({}), { texts })).toMatchObject({
+      texts: ["<b>x</b>", "y"],
+      textsLabel: "Text of the card",
+    });
+    expect(show("action", { ...card, actionType: "power", targets: [] }, { texts }).textsLabel).toBe("");
   });
 
-  it("says that it waits or was cancelled, not that it was committed", () => {
-    const stateOf = (state) => show("strike", { ...strikeCard({}), state }).state;
-    expect([stateOf("pending"), stateOf("cancelled")].every(Boolean)).toBe(true);
-    expect(stateOf("committed")).toBe("");
-    // Without a roll only a boost waits, and it is paid already.
+  it("says that it waits, and nothing once it is committed", () => {
+    const waitingOf = (state) => show("strike", { ...strikeCard({}), state }).waiting;
+    expect(waitingOf("pending").text).toBeTruthy();
+    expect(waitingOf("committed")).toBeNull();
+  });
+
+  it("that was cancelled says so instead of what would have come of it", () => {
+    const view = show("strike", { ...strikeCard({ defense: 1 }), state: "cancelled" });
+    expect(resultsOf(view)).toEqual([undefined, "Cancelled"]);
+    expect([view.isCancelled, view.waiting]).toEqual([true, null]);
+    // No ring for a success that never counted.
+    expect(view.sections[0].dice.every(({ tone }) => tone === "plain")).toBe(true);
+  });
+
+  it("draws the rest when its record does not add up", () => {
+    const outcomes = {
+      map: () => {
+        throw new Error("5 faces for 4 dice");
+      },
+    };
+    const view = show("strike", { ...strikeCard({}), outcomes, notes: [], scriptDice: [] });
+    expect(view.problem.message).toBe("5 faces for 4 dice");
+    expect([view.name, view.sections.length, Boolean(view.waiting)]).toEqual(["Laser", 1, true]);
+    expect(show("strike", strikeCard({})).problem).toBeNull();
+  });
+
+  it("of an armed boost says so, which is paid and waits for no roll, and has a button that is no step forward", () => {
     const boost = { ...card, actionType: "boost", targets: [], state: "pending" };
-    expect(show("action", boost)).toMatchObject({ state: expect.stringMatching(/^Armed/), stateId: "pending" });
+    const reader = { say: sayIn("en"), isGM: false, nameOf };
+    const { waiting } = cardContext("action", boost, null, reader, { actions: ["retract"] });
+    expect(waiting.text).toMatch(/^Armed/);
+    expect(waiting.actions).toMatchObject([{ action: "card.retract", isMain: false }]);
+    // Others read it too.
+    expect(show("action", boost).waiting).toMatchObject({ text: waiting.text, actions: [] });
   });
 });
 
@@ -194,19 +251,45 @@ cards.push(
 
 describe("what else a card tells", () => {
   it("a damage type that was chosen, for the target it was chosen for", () => {
-    const facts = (damage) => show("strike", strikeCard({ damage })).rolls[0].facts.slice(1);
-    expect([facts("ice"), facts(""), facts(undefined)]).toEqual([
-      ["Damage type chosen: ice"],
-      ["Damage type chosen: none"],
-      [],
+    const facts = (damage) => factsOf(show("strike", strikeCard({ damage })));
+    expect([facts("ice"), facts(""), facts(undefined)]).toEqual([["Damage type: ice"], ["No damage type"], []]);
+  });
+
+  it("the outcome of luck, in words and not by the die alone, and never in blue (G3)", () => {
+    const { kind, name, sections } = show("luck", { state: "committed", face: 6, outcome: "positive" });
+    expect({ kind, name }).toEqual({ kind: "", name: "Luck roll" });
+    expect(sections[0].result).toEqual({ tone: "success", text: "Positive" });
+    expect(sections[0].dice[0]).toMatchObject({ face: "6", tone: "success", label: "Luck die: positive" });
+  });
+
+  it("the difficulty of a check beside its label, and blue sixes there only", () => {
+    const system = { ...card, name: "", faces: [6, 4, 1], difficulty: 4, help: true, outcome: "success" };
+    const view = show("skill", system);
+    expect([view.name, view.note, factsOf(view)]).toEqual(["Untrained", "hard (4+)", ["With help: 1 more die"]]);
+    expect(view.sections[0].dice.map(({ tone }) => tone)).toEqual(["six", "success", "plain"]);
+    expect(view.sections[0].result).toEqual({ tone: "success", text: "2 successes · Success" });
+  });
+
+  it("what the dice of a maneuver give, by sign and in words", () => {
+    const [{ dice, legend }] = show("maneuver", maneuverCard({ style: "aggressive" })).sections;
+    expect(dice.map(({ gain }) => gain)).toEqual(["", "strike", "charge"]);
+    expect(legend).toEqual([
+      { sign: "strike", text: "gives a strike die" },
+      { sign: "charge", text: "gives a charge die" },
     ]);
   });
 
-  it("the outcome of luck, in words and not by the die alone", () => {
-    const { kind, name, rolls } = show("luck", { state: "committed", face: 4, outcome: "positive" });
-    expect({ kind, name }).toEqual({ kind: "Luck roll", name: "" });
-    const label = "Luck die: positive";
-    expect(rolls).toEqual([{ dice: [{ kind: "luck", face: "4", result: "positive", label }], results: ["Positive"] }]);
+  it("each condition as a chip, with its die and what came of it", () => {
+    const conditions = [
+      { id: "burning", face: 6, ended: true, threatGain: 0 },
+      { id: "doomed", face: null, ended: false, threatGain: 2 },
+    ];
+    const { sections } = show("condition", { state: "committed", conditions });
+    expect(sections.map(({ chip, dice, result }) => [chip.name, chip.value, dice.length, result.text])).toEqual([
+      ["Burning", "", 1, "It ends"],
+      ["Doomed", "", 0, "+2 threat"],
+    ]);
+    expect(sections[0].chip.icon).toMatch(/icons\/candlebright\.svg$/);
   });
 
   it("the name each reader may know, wherever a card names a being", () => {
@@ -219,8 +302,8 @@ describe("what else a card tells", () => {
       show("achievement", { ...achievementCard(1, [6]), target: { ...achievementCard(1, [6]).target, name: "" } }),
       show("action", power),
     ];
-    expect([views[0].rolls[0].target, views[2].rolls[0].target, views[3].targets[0]]).toEqual(Array(3).fill("Unknown"));
-    for (const view of views.slice(0, 3)) expect(resultsOf(view).at(-1)).toContain("Unknown");
+    expect([views[0].sections[0].title, views[2].sections[0].title]).toEqual(["Unknown", "Unknown"]);
+    expect([factsOf(views[1]).at(-1), views[3].aimed]).toEqual(["Unknown: +1 threat", "Target: Unknown"]);
   });
 });
 
@@ -235,8 +318,8 @@ describe("what scripts add to a card", () => {
     for (const type of ["strike", "achievement", "maneuver"]) {
       const system = { ...card, state: "choosing", charge: 2, given, aimed, notes: [], scriptDice: [], targets: [] };
       const view = showNotes(type, { ...system, target: null, outcomes: [] });
-      expect(view).toMatchObject({ rolls: [], targets: ["Drone", "Unknown"], stateId: "choosing" });
-      expect(view.state).toContain("2");
+      expect(view).toMatchObject({ sections: [], aimed: "Targets: Drone, Unknown", state: "choosing" });
+      expect(view.waiting.text).toContain("2");
     }
   });
 
@@ -251,16 +334,17 @@ describe("what scripts add to a card", () => {
     ];
     const strike = { ...strikeCard({ defense: 1 }), notes, scriptDice, aimed: [] };
     const view = showNotes("strike", strike);
-    expect(view.rolls).toHaveLength(2);
-    expect(view.rolls[1].results).toEqual(["Mind {the} <b>gap</b>", "Drone: Down it goes"]);
-    expect(view.rolls[1].dice.map(({ face, kind }) => [kind, face])).toEqual([
+    expect(view.sections).toHaveLength(2);
+    expect(view.sections[1].notes).toEqual(["Mind {the} <b>gap</b>", "Drone: Down it goes"]);
+    expect(view.sections[1].dice.map(({ face, kind }) => [kind, face])).toEqual([
       ["script", "7"],
       ["script", "1"],
       ["script", "2"],
     ]);
+    expect(view.sections[1].legend.map(({ text }) => text)).toEqual(["2d8", "1d6"]);
     // Before the roll they are about those the card is aimed at.
     const opened = { ...card, state: "choosing", charge: 0, given, aimed, notes, scriptDice: [], targets: [] };
-    expect(showNotes("strike", opened).rolls[0].results[1]).toBe("Drone: Down it goes");
+    expect(showNotes("strike", opened).sections[0].notes[1]).toBe("Drone: Down it goes");
   });
 
   it("nothing on a card without them", () => {
@@ -272,6 +356,23 @@ describe("what scripts add to a card", () => {
     for (const language of Object.keys(languages))
       expect(sayIn(language)("ANIMAPRIME.Card.ScriptDie", { sides: 8, face: 7 })).toMatch(/8.*7|7.*8/);
   });
+});
+
+it("leaves room for a button on a card that does not wait, as to take back a boost", () => {
+  const reader = { say: sayIn("en"), isGM: false, nameOf };
+  const { waiting } = cardContext("strike", { ...strikeCard({}), state: "committed" }, null, reader, {
+    actions: ["commit"],
+  });
+  expect(waiting).toMatchObject({ text: "", actions: [{ action: "card.commit" }] });
+});
+
+it("says of a card that fired by itself what set it off, and nothing of one that somebody used", () => {
+  const reaction = { ...card, state: "committed", actionType: "reaction", targets: [target] };
+  const { Card, Fires } = languages.en.ANIMAPRIME;
+  expect(Object.keys(Card.Fired)).toEqual(Object.keys(Fires));
+  for (const fired of Object.keys(Fires))
+    expect(show("action", { ...reaction, fired }).details).toEqual([Card.Fired[fired]]);
+  expect(show("action", reaction).details).toEqual([]);
 });
 
 describe("the buttons of a card that waits", () => {
@@ -325,28 +426,34 @@ describe("the buttons of a card that waits", () => {
 describe.each(["en", "pt-BR"])("in %s", (language) => {
   it("has a name for every button", () => {
     const reader = { say: sayIn(language), isGM: false, nameOf };
-    const { actions } = cardContext("maneuver", maneuverCard({}), null, reader, [
-      "choose",
-      "retract",
-      "reroll",
-      "commit",
+    const may = { actions: ["choose", "retract", "reroll", "commit"], rerollsLeft: 2 };
+    const { actions } = cardContext("maneuver", maneuverCard({}), null, reader, may).waiting;
+    expect(actions.map(({ action, isMain }) => [action, isMain])).toEqual([
+      ["card.choose", true],
+      ["card.retract", false],
+      ["card.reroll", false],
+      ["card.commit", true],
     ]);
-    expect(actions.map(({ id }) => id)).toEqual(["choose", "retract", "reroll", "commit"]);
+    expect(actions[2].label).toContain("2");
     expect(actions.every(({ label }) => label && !label.startsWith("ANIMAPRIME."))).toBe(true);
     expect(sayIn(language)("ANIMAPRIME.Card.State.choosing", { charge: 2 })).toMatch(/2/);
   });
 
   it("has a text for everything each card can say", () => {
-    for (const [type, system] of cards) expect(() => show(type, system, { language, isGM: true })).not.toThrow();
-    for (const [type, system] of cards) expect(() => show(type, system, { language })).not.toThrow();
+    for (const [type, system] of cards)
+      for (const isGM of [true, false]) expect(show(type, system, { language, isGM }).problem).toBeNull();
   });
 
   it("has a name for every die and a word for everything that keeps one from counting", () => {
     const say = sayIn(language);
     const keys = [
       ...[...DIE_KINDS, ...MANEUVER_DICE].map((kind) => `Die.${kind}`),
-      ...[...VOID_REASONS, "dazed", "defensive"].map((reason) => `VoidedBy.${reason}`),
+      ...[...VOID_REASONS, "dazed", "defensive"].flatMap((reason) => [
+        `VoidedBy.${reason}`,
+        `Lost.${reason}.one`,
+        `Lost.${reason}.other`,
+      ]),
     ];
-    for (const key of keys) expect(say(`ANIMAPRIME.Card.${key}`)).toBeTruthy();
+    for (const key of keys) expect(say(`ANIMAPRIME.Card.${key}`, { count: 2 })).toBeTruthy();
   });
 });

@@ -13,6 +13,7 @@ import { ActorWindow, FIGHT_EVENTS, allConditions } from "./actor-window.mjs";
 import { cardCheck } from "./card-check.mjs";
 import { request } from "./request.mjs";
 import { COUNTS, PART_CONTENT, POOLS, listOf } from "./unit-parts.mjs";
+import { openWindow } from "./windows.mjs";
 
 const { DialogV2 } = foundry.applications.api;
 
@@ -282,7 +283,8 @@ export class UnitSheet extends ActorWindow {
 
   static async #deleteItem(_event, target) {
     if (!this.isEditable) return;
-    await this.#itemOf(target)?.deleteDialog();
+    const item = this.#itemOf(target);
+    await (item && (await openWindow("confirm-delete", "options-dialog"))?.confirmDelete(item));
     this._focusAgain(target);
   }
 

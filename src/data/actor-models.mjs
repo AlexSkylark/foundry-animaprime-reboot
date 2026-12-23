@@ -4,7 +4,7 @@
  * Field names are kept from the legacy system so existing worlds load as they
  * are; see docs/legacy-analysis.md §3 for the mapping and what was dropped.
  */
-import { SYSTEM_ID } from "../config/constants.mjs";
+import { ADVERSITY_CATEGORIES, SYSTEM_ID } from "../config/constants.mjs";
 import { heldConditions } from "../rules/conditions.mjs";
 import { hasAllWounds } from "../rules/fallen.mjs";
 import { effectiveDefense } from "../rules/strike.mjs";
@@ -113,12 +113,7 @@ export class AdversityModel extends UnitModel {
       category: new StringField({
         required: true,
         blank: false,
-        choices: {
-          common: "ANIMAPRIME.Cost.Category.common",
-          subBoss: "ANIMAPRIME.Cost.Category.subBoss",
-          boss: "ANIMAPRIME.Cost.Category.boss",
-          majorBoss: "ANIMAPRIME.Cost.Category.majorBoss",
-        },
+        choices: Object.fromEntries(ADVERSITY_CATEGORIES.map((id) => [id, `ANIMAPRIME.Cost.Category.${id}`])),
         initial: "common",
       }),
     };

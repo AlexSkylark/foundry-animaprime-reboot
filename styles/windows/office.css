@@ -309,7 +309,7 @@
       inline-size: 300px;
     }
 
-    :is(.item-sheet__fields, .item-sheet__preview, .item-sheet__script, .item-cost, .item-cost__told) {
+    :is(.item-sheet__fields, .item-sheet__preview, .item-cost, .item-cost__told) {
       display: flex;
       flex-direction: column;
       gap: var(--ap-space-3);
@@ -392,6 +392,25 @@
       :not([data-gain="nothing"]) > & {
         color: var(--ap-text-on-dark);
       }
+    }
+
+    /* The script editor fills its tab and scrolls by itself. */
+    .item-sheet__script.active {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-block-size: 0;
+    }
+
+    .item-sheet__notes:not(:empty) {
+      flex: none;
+      padding: var(--ap-space-3) var(--office-side);
+    }
+
+    .item-sheet__editor {
+      flex: 1;
+      display: flex;
+      min-block-size: 0;
     }
 
     /* The recommended cost, beside the card and in its tab. */

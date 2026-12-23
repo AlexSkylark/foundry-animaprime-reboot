@@ -1,0 +1,445 @@
+{
+  "bonusDice": {
+    "before": [
+      {
+        "type": "forEachTarget",
+        "blocks": [
+          {
+            "type": "addDice",
+            "what": "dice",
+            "amount": {
+              "type": "number",
+              "number": 2
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "bonusAgainst": {
+    "before": [
+      {
+        "type": "forEachTarget",
+        "blocks": [
+          {
+            "type": "if",
+            "branches": [
+              {
+                "test": {
+                  "type": "hasCondition",
+                  "who": "target",
+                  "condition": "marked"
+                },
+                "blocks": [
+                  {
+                    "type": "addDice",
+                    "what": "dice",
+                    "amount": {
+                      "type": "number",
+                      "number": 2
+                    }
+                  }
+                ]
+              }
+            ],
+            "else": []
+          }
+        ]
+      }
+    ]
+  },
+  "bonusPerWound": {
+    "before": [
+      {
+        "type": "addDice",
+        "what": "dice",
+        "amount": {
+          "type": "pick",
+          "operator": "smaller",
+          "left": {
+            "type": "stat",
+            "who": "self",
+            "stat": "wounds"
+          },
+          "right": {
+            "type": "number",
+            "number": 3
+          }
+        }
+      }
+    ]
+  },
+  "nearMiss": {
+    "after": [
+      {
+        "type": "forEachTarget",
+        "blocks": [
+          {
+            "type": "if",
+            "branches": [
+              {
+                "test": {
+                  "type": "all",
+                  "tests": [
+                    {
+                      "type": "not",
+                      "test": {
+                        "type": "roll",
+                        "result": "hit"
+                      }
+                    },
+                    {
+                      "type": "compare",
+                      "left": {
+                        "type": "roll",
+                        "result": "successes"
+                      },
+                      "operator": "atLeast",
+                      "right": {
+                        "type": "number",
+                        "number": 2
+                      }
+                    }
+                  ]
+                },
+                "blocks": [
+                  {
+                    "type": "changeCondition",
+                    "who": "target",
+                    "change": "add",
+                    "condition": "burning"
+                  }
+                ]
+              }
+            ],
+            "else": []
+          }
+        ]
+      }
+    ]
+  },
+  "onHit": {
+    "after": [
+      {
+        "type": "forEachTarget",
+        "blocks": [
+          {
+            "type": "if",
+            "branches": [
+              {
+                "test": {
+                  "type": "roll",
+                  "result": "hit"
+                },
+                "blocks": [
+                  {
+                    "type": "changePool",
+                    "who": "target",
+                    "change": "add",
+                    "amount": {
+                      "type": "number",
+                      "number": 2
+                    },
+                    "pool": "threat"
+                  }
+                ]
+              }
+            ],
+            "else": []
+          }
+        ]
+      }
+    ]
+  },
+  "condition": {
+    "after": [
+      {
+        "type": "forEachTarget",
+        "blocks": [
+          {
+            "type": "changeCondition",
+            "who": "target",
+            "change": "add",
+            "condition": "weakened"
+          }
+        ]
+      }
+    ]
+  },
+  "everyEnemy": {
+    "after": [
+      {
+        "type": "forEachUnit",
+        "group": "enemies",
+        "blocks": [
+          {
+            "type": "changePool",
+            "who": "unit",
+            "change": "add",
+            "amount": {
+              "type": "number",
+              "number": 1
+            },
+            "pool": "threat"
+          }
+        ]
+      }
+    ]
+  },
+  "rally": {
+    "after": [
+      {
+        "type": "forEachTarget",
+        "blocks": [
+          {
+            "type": "changePool",
+            "who": "target",
+            "change": "add",
+            "amount": {
+              "type": "number",
+              "number": 1
+            },
+            "pool": "strike"
+          },
+          {
+            "type": "changePool",
+            "who": "target",
+            "change": "remove",
+            "amount": {
+              "type": "number",
+              "number": 1
+            },
+            "pool": "threat"
+          }
+        ]
+      }
+    ]
+  },
+  "heal": {
+    "after": [
+      {
+        "type": "forEachTarget",
+        "blocks": [
+          {
+            "type": "changePool",
+            "who": "target",
+            "change": "remove",
+            "amount": {
+              "type": "number",
+              "number": 1
+            },
+            "pool": "wounds"
+          }
+        ]
+      }
+    ]
+  },
+  "drawback": {
+    "after": [
+      {
+        "type": "changePool",
+        "who": "self",
+        "change": "add",
+        "amount": {
+          "type": "number",
+          "number": 1
+        },
+        "pool": "threat"
+      }
+    ]
+  },
+  "payFocus": {
+    "requirements": [
+      {
+        "type": "require",
+        "test": {
+          "type": "compare",
+          "left": {
+            "type": "stat",
+            "who": "self",
+            "stat": "focus"
+          },
+          "operator": "atLeast",
+          "right": {
+            "type": "number",
+            "number": 1
+          }
+        },
+        "message": "ANIMAPRIME.ScriptEditor.Refuse.payFocus"
+      }
+    ],
+    "after": [
+      {
+        "type": "changePool",
+        "who": "self",
+        "change": "remove",
+        "amount": {
+          "type": "number",
+          "number": 1
+        },
+        "pool": "focus"
+      }
+    ]
+  },
+  "singleTarget": {
+    "requirements": [
+      {
+        "type": "require",
+        "test": {
+          "type": "compare",
+          "left": {
+            "type": "targetCount"
+          },
+          "operator": "equal",
+          "right": {
+            "type": "number",
+            "number": 1
+          }
+        },
+        "message": "ANIMAPRIME.ScriptEditor.Refuse.singleTarget"
+      }
+    ]
+  },
+  "needsCondition": {
+    "requirements": [
+      {
+        "type": "require",
+        "test": {
+          "type": "hasCondition",
+          "who": "target",
+          "condition": "marked"
+        },
+        "message": "ANIMAPRIME.ScriptEditor.Refuse.needsCondition"
+      }
+    ]
+  },
+  "lastBreath": {
+    "requirements": [
+      {
+        "type": "require",
+        "test": {
+          "type": "all",
+          "tests": [
+            {
+              "type": "compare",
+              "left": {
+                "type": "math",
+                "left": {
+                  "type": "stat",
+                  "who": "self",
+                  "stat": "wounds"
+                },
+                "operator": "add",
+                "right": {
+                  "type": "number",
+                  "number": 1
+                }
+              },
+              "operator": "atLeast",
+              "right": {
+                "type": "stat",
+                "who": "self",
+                "stat": "woundsMax"
+              }
+            },
+            {
+              "type": "compare",
+              "left": {
+                "type": "stat",
+                "who": "self",
+                "stat": "threat"
+              },
+              "operator": "atLeast",
+              "right": {
+                "type": "stat",
+                "who": "self",
+                "stat": "defense"
+              }
+            }
+          ]
+        },
+        "message": "ANIMAPRIME.ScriptEditor.Refuse.lastBreath"
+      }
+    ]
+  },
+  "chance": {
+    "after": [
+      {
+        "type": "rollDice",
+        "dice": {
+          "type": "number",
+          "number": 1
+        },
+        "sides": {
+          "type": "number",
+          "number": 6
+        }
+      },
+      {
+        "type": "if",
+        "branches": [
+          {
+            "test": {
+              "type": "compare",
+              "left": {
+                "type": "dice"
+              },
+              "operator": "atLeast",
+              "right": {
+                "type": "number",
+                "number": 5
+              }
+            },
+            "blocks": [
+              {
+                "type": "changePool",
+                "who": "self",
+                "change": "add",
+                "amount": {
+                  "type": "number",
+                  "number": 1
+                },
+                "pool": "charge"
+              }
+            ]
+          }
+        ],
+        "else": []
+      }
+    ]
+  },
+  "spikes": {
+    "after": [
+      {
+        "type": "changePool",
+        "who": "cause",
+        "change": "add",
+        "amount": {
+          "type": "number",
+          "number": 1
+        },
+        "pool": "threat"
+      }
+    ]
+  },
+  "shortCondition": {
+    "after": [
+      {
+        "type": "forEachTarget",
+        "blocks": [
+          {
+            "type": "changeCondition",
+            "who": "target",
+            "change": "add",
+            "condition": "marked",
+            "lasts": "turns",
+            "length": {
+              "type": "number",
+              "number": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

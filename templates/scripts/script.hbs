@@ -1,0 +1,16 @@
+<div>
+  {{#if unreadable}}
+  <ul class="script-problems">{{#each unreadable}}<li>{{this}}</li>{{/each}}</ul>
+  {{#if canEdit}}<button type="button" class="ap-bare script-button" data-action="startAgain">{{localize "ANIMAPRIME.ScriptEditor.StartAgain"}}</button>{{/if}}
+  {{else}}
+  <ul class="script-problems">{{#each others}}{{> ap-script-problem}}{{/each}}</ul>
+  {{#each slots}}
+  <section class="script-slot">
+    <h3>{{label}} <small>{{localize (concat "ANIMAPRIME.ScriptEditor.SlotHint." id)}}</small></h3>
+    <ul class="script-problems">{{#each problems}}{{> ap-script-problem}}{{/each}}</ul>
+    <p class="script-hint">{{#unless list.blocks}}{{localize (concat "ANIMAPRIME.ScriptEditor.SlotEmpty." id)}}{{/unless}}</p>
+    {{> ap-script-list list}}
+  </section>
+  {{/each}}
+  {{/if}}
+</div>

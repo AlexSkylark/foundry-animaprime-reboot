@@ -15,7 +15,7 @@
  * @property {boolean} mayChange  The GM.
  * @property {boolean} isEditing  The GM has pressed the pencil.
  */
-import { stepper } from "./components.mjs";
+import { counted, stepper } from "./components.mjs";
 import { sidePart } from "./unit-parts.mjs";
 
 const KEY = "ANIMAPRIME.Goal.";
@@ -27,9 +27,6 @@ export const GOAL_COUNTS = {
   rounds: "loomingTurns",
   completions: "completions",
 };
-
-/** The text for one, or for any other number. */
-const counted = (key, count, say) => say(`${KEY}${key}.${count === 1 ? "one" : "other"}`, { count });
 
 /** @param {GoalView} view */
 function headerPart({ name, img, side, mayChange, isEditing }, say) {
@@ -59,12 +56,12 @@ function progressPart({ system, stored, side, isSecret }, say) {
 function statePart({ stored, isSecret, mayChange }, say) {
   const { completed, loomingTurns, repeatable, completions } = stored;
   let note = "";
-  if (repeatable && completions && !isSecret) note = counted("Completions", completions, say);
+  if (repeatable && completions && !isSecret) note = counted(KEY + "Completions", completions, say);
   // The GM has it beside the box to tick.
   else if (repeatable && !mayChange) note = say(`${KEY}MayRepeat`);
   return {
     completed: completed ? say(`${KEY}Completed`) : "",
-    looming: !completed && loomingTurns > 0 ? counted("RoundsLeft", loomingTurns, say) : "",
+    looming: !completed && loomingTurns > 0 ? counted(KEY + "RoundsLeft", loomingTurns, say) : "",
     note,
   };
 }

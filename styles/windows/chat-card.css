@@ -1,0 +1,227 @@
+/*
+ * What chat cards have beyond the frame of styles/components/chat.css: the message around them, which is one frame with the
+ * card, and the parts that open (docs/visual-identity.md, G7 to G9). Comes with the first card.
+ */
+@layer system.animaprime.apps {
+  /* Foundry's message: its head becomes the head of the card, its parchment and border go. */
+  .animaprime.ap-message {
+    --line: var(--ap-line-soft);
+    --line-w: var(--ap-line-width);
+    --c: var(--ap-cut-card);
+    --inside: calc(var(--ap-cut-card) - 0.586 * var(--line-w));
+
+    gap: 0;
+    padding: var(--line-w);
+    border: 0;
+    border-radius: 0;
+    background: var(--line);
+    box-shadow: none;
+    color: var(--ap-text-on-dark);
+    clip-path: polygon(
+      var(--c) 0,
+      calc(100% - var(--c)) 0,
+      100% var(--c),
+      100% calc(100% - var(--c)),
+      calc(100% - var(--c)) 100%,
+      var(--c) 100%,
+      0 calc(100% - var(--c)),
+      0 var(--c)
+    );
+
+    &:has([data-waiting]) {
+      --line: var(--ap-accent);
+      --line-w: var(--ap-line-width-frame);
+    }
+
+    > .message-header {
+      gap: 0 var(--ap-space-2);
+      padding: 9px var(--ap-space-3) var(--ap-space-2);
+      border-block-end: var(--ap-line-width) solid var(--ap-line-soft);
+      background: var(--ap-surface-panel);
+      color: var(--ap-text-on-dark-muted);
+      font-family: var(--ap-font-body);
+      font-size: var(--ap-size-meta);
+      clip-path: polygon(
+        var(--inside) 0,
+        calc(100% - var(--inside)) 0,
+        100% var(--inside),
+        100% 100%,
+        0 100%,
+        0 var(--inside)
+      );
+
+      .message-sender {
+        flex: 1 1 60%;
+        color: var(--ap-text-on-dark);
+        font-family: var(--ap-font-display);
+        font-size: var(--ap-size-speaker);
+        font-weight: 700;
+        overflow-wrap: anywhere;
+        white-space: normal;
+      }
+
+      .message-metadata {
+        flex: none;
+        font-size: inherit;
+      }
+
+      a {
+        color: inherit;
+
+        &:hover {
+          color: var(--ap-accent);
+        }
+      }
+    }
+
+    > .message-content {
+      padding: 0;
+      clip-path: polygon(
+        0 0,
+        100% 0,
+        100% calc(100% - var(--inside)),
+        calc(100% - var(--inside)) 100%,
+        var(--inside) 100%,
+        0 calc(100% - var(--inside))
+      );
+    }
+
+    .ap-chat {
+      max-inline-size: none;
+      padding: 0;
+
+      &::before,
+      &::after {
+        content: none;
+      }
+    }
+
+    .ap-chat__clip {
+      clip-path: none;
+    }
+  }
+
+  /* Styles and difficulties are written small, for they also stand inside a sentence. */
+  .ap-chat__note::first-letter {
+    text-transform: uppercase;
+  }
+
+  .ap-chat__detail {
+    color: var(--ap-text-on-dark-muted);
+    font-size: var(--ap-size-note);
+
+    & + &::before {
+      content: "· ";
+    }
+  }
+
+  /* A little air between two fields of the card. */
+  .ap-chat__text > p + p {
+    margin-block-start: var(--ap-space-gap);
+  }
+
+  .animaprime .ap-chat__aimed {
+    padding: var(--ap-space-2) var(--ap-space-3);
+    font-weight: 700;
+  }
+
+  .ap-chat__fold > summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--ap-space-2);
+    padding: var(--ap-space-1) var(--ap-space-3);
+    background: var(--ap-surface-base);
+    color: var(--ap-text-on-dark-muted);
+    font-size: var(--ap-size-note);
+    list-style: none;
+    cursor: var(--cursor-pointer);
+
+    /* Points down, and up once it is open. */
+    &::after {
+      content: "";
+      inline-size: var(--ap-box-sign);
+      block-size: var(--ap-box-mark);
+      margin-inline-start: auto;
+      background: currentColor;
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+    }
+
+    &:hover {
+      color: var(--ap-accent);
+    }
+
+    &:focus-visible {
+      outline: var(--ap-line-width-glyph) solid var(--ap-focus-on-dark);
+      outline-offset: calc(-1 * var(--ap-line-width-glyph));
+    }
+  }
+
+  .ap-chat__fold[open] > summary::after {
+    rotate: 180deg;
+  }
+
+  .ap-chat__section.ap-chat__fold > summary {
+    min-block-size: 28px;
+    font-size: var(--ap-size-body);
+
+    > b {
+      color: var(--ap-text-on-dark);
+      overflow-wrap: anywhere;
+    }
+
+    &[data-tone="success"] {
+      background: var(--ap-outcome-success);
+      color: var(--ap-outcome-success-text);
+    }
+
+    &[data-tone="partial"] {
+      background: var(--ap-outcome-partial);
+      color: var(--ap-outcome-partial-text);
+    }
+
+    &[data-tone="failure"] {
+      background: var(--ap-outcome-failure);
+      color: var(--ap-outcome-failure-text);
+    }
+  }
+
+  /* Two closed ones touch. */
+  .ap-chat__section.ap-chat__fold {
+    border-block-start: var(--ap-line-width) solid var(--ap-surface-base);
+  }
+
+  .ap-chat__roll {
+    /* Nothing was rolled and there is nothing to say. */
+    &:not(:has(*)) {
+      display: none;
+    }
+
+    /* A condition: what it is, and its die beside it. */
+    &:has(> .ap-chip) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: var(--ap-space-2) var(--ap-space-3);
+    }
+  }
+
+  .animaprime .ap-chat__remark {
+    white-space: pre-line;
+
+    & + :is(&, .ap-chat__dice) {
+      margin-block-start: var(--ap-space-gap);
+    }
+  }
+
+  .animaprime .ap-chat__facts {
+    margin-block-start: var(--ap-space-2);
+    color: var(--ap-text-on-paper-muted);
+    font-size: var(--ap-size-note);
+
+    &:first-child {
+      margin-block-start: 0;
+    }
+  }
+}

@@ -144,7 +144,7 @@
       color: var(--ap-text-on-paper);
     }
 
-    .ap-chat .ap-chat__text {
+    .ap-chat__text {
       padding: var(--ap-space-gap) var(--side);
       white-space: pre-line;
     }
@@ -179,12 +179,6 @@
         align-items: center;
         gap: var(--ap-space-1);
       }
-    }
-
-    .ap-chat .ap-chat__reason {
-      margin-block-start: var(--ap-space-1);
-      color: var(--ap-text-on-paper-muted);
-      font-size: var(--ap-size-note);
     }
 
     .ap-chat .ap-chat__result {

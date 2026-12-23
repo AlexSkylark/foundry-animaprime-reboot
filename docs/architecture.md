@@ -111,13 +111,13 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 
 | Measure | Budget | Legacy |
 | --- | --- | --- |
-| What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (55.7 kB on 2026-12-22, with WP-027 and WP-035) | ~180 kB unminified, 27 requests |
-| `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (22.4 kB on 2026-12-22; beside it `gm-fights.mjs` 13.6, `gm-actors.mjs` 7.5, `waiting-cards.mjs` 4.7 and, for cards that fire, 5.6 kB) | in the above |
-| `scripted-action.mjs`: the interpreter and what runs scripts in an action, loaded on demand by the GM's client | ≤ 30 kB (28.0 kB on 2026-12-22) | in the above |
+| What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (50.5 kB on 2026-12-22, with WP-027, 035, 037 and 038) | ~180 kB unminified, 27 requests |
+| `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (22.5 kB on 2026-12-22; beside it `gm-fights.mjs` 13.7, `gm-actors.mjs` 7.5, `waiting-cards.mjs` 4.8 and, for cards that fire, 5.6 kB) | in the above |
+| `scripted-action.mjs`: the interpreter and what runs scripts in an action, loaded on demand by the GM's client | ≤ 30 kB (28.2 kB on 2026-12-22) | in the above |
 | The recommended cost (`src/scripting/cost`), a file of its own, loaded when a GM edits a card | ≤ 30 kB (25.7 kB on 2026-12-22) | not there |
 | `animaprime.css`, production build | ≤ 40 kB (38.6 kB on 2026-12-22) | 88 kB |
-| Windows a player can open, each a file loaded at its first opening (ADR-0009), all together | ≤ 75 kB code, ≤ 32 kB styles (58.8 and 21.5 kB on 2026-12-22, before the new dialogs; raised that day from 60 and 25 kB: with the sheets of all five types of actor, the tracker and the dialogs built, nobody opens them all, and the entry is 6 kB below its own limit) | in the above |
-| Back office and gallery, the same way, without scripting and cost | ≤ 60 kB code, ≤ 15 kB styles (26.4 and 7.8 kB on 2026-12-22: the gallery, the windows of cards and traits) | in the above |
+| Windows a player can open, each a file loaded at its first opening (ADR-0009), all together | ≤ 80 kB code, ≤ 32 kB styles (78.6 and 30.5 kB on 2026-12-22, all built up to WP-038, and with the passions; 80 leaves room for what the dialog and the cards still have to say about boosts and cards that fire. Raised that day from 60 and 25 kB to 75 and 32: with the sheets of all five types of actor, the tracker and the dialogs built, nobody opens them all, and the entry is well below its own limit. Then the code to 77 kB: the drawing of the chat cards moved here from the entry, which every client loads, and no feature was to be cut for some hundred bytes) | in the above |
+| Back office and gallery, the same way, without scripting and cost | ≤ 60 kB code, ≤ 15 kB styles (52.3 and 13.6 kB on 2026-12-22: the gallery, the windows of cards and traits, and the script editor, which is 23.0 and 5.6 kB of it) | in the above |
 | Runtime npm dependencies | 0 | 0 (plus 2 modules) |
 | External network requests | 0 | Google Fonts |
 | Database writes to resolve one action | ≤ 1 per affected document + 1 message | 4–10 sequential |
@@ -130,6 +130,8 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 **Scripting is a file of its own** (2026-12-22). With all of `src/scripting` in it, the entry measured 61.9 kB before there was a pipeline, a sheet or a tracker; without it, 37.8 kB. Scripts run on the GM's client only (ADR-0008) and only the GM edits them, so players never need this code. `src/net/use-action.mjs` loads it with a dynamic `import()` when a card with a script is used, and nothing the entry imports may import `src/scripting` statically.
 
 **Playing a card is loaded on demand too** (2026-12-22, WP-022). `src/apps/playing.mjs` holds the checks before a card is used, its dialog and what goes on with a card that waits for a choice. With scripts and the hotbar the entry measured 60.6 kB with it, 52.8 without. What it shares with the GM's client then counts for `gm.mjs`, which had no room for it, so fights and their turns became `gm-fights.mjs`, as actors became `gm-actors.mjs`. Both are loaded with `gm.mjs`, and nothing waits for them. With armed boosts (WP-019) skill checks and the luck roll moved from `gm.mjs` to `gm-actors.mjs`: it was 316 bytes over the limit with them.
+
+**Chat cards are drawn by a file on demand** (2026-12-22, WP-038). `chat-cards.mjs`, in the entry, only hangs onto the hooks of the chat; `windows/chat-card.mjs` and its styles come with the first card. Foundry puts a message into the log when it is ready, so nothing jumps. With it the entry got about 5 kB smaller, and what a player can open larger by that much and the new dialogs.
 
 The converter of old scripts stays out of all of these, and is loaded only when a world is converted (WP-053).
 

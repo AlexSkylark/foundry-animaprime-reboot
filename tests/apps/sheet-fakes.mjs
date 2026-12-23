@@ -62,6 +62,8 @@ export class FakeSheet {
 export const create = vi.fn(async (data) => ({ ...data }));
 export const loadTemplates = vi.fn(async () => []);
 export const browse = vi.fn();
+/** Of confirm-delete.mjs, which a sheet loads when somebody deletes. */
+export const confirmDelete = vi.fn();
 export const hooks = { on: vi.fn(), off: vi.fn(), onError: vi.fn() };
 export const warn = vi.fn();
 /** By what name `fromUuidSync` finds a document. */
@@ -180,7 +182,6 @@ export function makeActor({ type, level = 3, disposition = 1, tokens = "linked",
 
 const itemOf = (type, system, id = type) => ({
   ...{ id, uuid: `Item.${id}`, name: `A ${type}`, type, img: `${type}.webp`, sort: 5, system },
-  deleteDialog: vi.fn(),
   sheet: { render: vi.fn() },
 });
 /** A card of its own, a basic one, a trait and a resistance. */

@@ -1,0 +1,14 @@
+<div>
+  <h3>{{localize "ANIMAPRIME.ScriptEditor.InWords"}}</h3>
+  {{#each words}}<p>{{this}}</p>{{/each}}
+  {{#unless words}}<p class="script-hint">{{localize "ANIMAPRIME.ScriptEditor.DoesNothing"}}</p>{{/unless}}
+  {{#if chosen}}
+  <h3>{{chosen.label}}</h3>
+  <p>{{chosen.text}}</p>
+  {{/if}}
+  {{#if actions}}
+  <div class="script-actions" role="group" aria-label="{{localize "ANIMAPRIME.ScriptEditor.Actions"}}">
+    {{#each actions}}<button type="button" class="ap-bare script-button" data-action="{{action}}" data-way="{{way}}"{{#if isOff}} aria-disabled="true"{{/if}}>{{localize (concat "ANIMAPRIME.ScriptEditor.Do." way)}}</button>{{/each}}
+  </div>
+  {{/if}}
+</div>
