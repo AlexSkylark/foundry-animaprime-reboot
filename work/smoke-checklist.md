@@ -194,7 +194,7 @@ As GM and as a player, in both languages. What to measure is in `work/packages/W
 | M9 | Tab into the row, use a card, close its dialog | Ring, name and text; focus comes back; after a click with the mouse the number keys still work | WP-039 |
 | M10 | Change pages of the bar and drop a macro while the row is there; change other actors | The row stays; it is not drawn again | WP-039 |
 
-## N. Scripts and boosts (WP-022, WP-019; then WP-027, 042)
+## N. Scripts and boosts (WP-022, WP-019; then WP-027)
 
 The script, the exact steps and the expected output are in `work/packages/WP-022-scripts-in-the-pipeline.md`.
 
@@ -259,3 +259,27 @@ A fight with two characters of a player, an ally, five hostile adversities with 
 | P18 | Old messages of WP-014 to 022; one whose card and unit are deleted; a whisper, a blind roll, a message of a player with text only | All draw. "Para: …" stands in the head. The message with text is Foundry's own look | WP-038 |
 | P19 | Names of 48 letters for card, unit and targets, at 300 px of the sidebar and in a popped-out message | Nothing leaves its box, nothing scrolls sideways | WP-038 |
 | P20 | `game["animaprime-reboot"].gallery()` | The chat samples as before, with a closed section, reasons in words and a red button | WP-031, 037 |
+| P21 | A strike with a script that adds dice for one of two targets, then one after arming a boost that adds dice; a maneuver with a boost | The last line of the dialog names them ("2 dados de efeitos", with "contra …" where the targets differ). As many dice are rolled as it tells, with the threat of the target | WP-037, 019 |
+| P22 | A reaction whose `system.fires` is "allyWounded"; look at it on the sheet and as a basic action in the row of the hotbar; then have an ally wounded | It looks like a card that cannot be used, with "dispara sozinha…" as the reason and what sets it off among its lines. Its card in the chat says "Disparou sozinha: um aliado foi ferido" | WP-038, 027 |
+
+## Q. Script editor (WP-042 now)
+
+In the tab "Automação" of a card's window. GM and player in two browsers, Portuguese. The words to look for are in `work/packages/WP-042-script-editor.md`.
+
+| # | Step | Expect | From |
+| --- | --- | --- | --- |
+| Q1 | Open a boost without a script, then the tab | The window grows to 1120 × 800 or to the page; three columns; the file `script-editor` is loaded only now | WP-042 |
+| Q2 | Build _Power Strike_ by the package's walk, "Salvar carta", reload, open again; play the card | The same script; two bonus dice for each target | WP-042 |
+| Q3 | Q2 with the keyboard only | The focus is always visible and never lost; Enter in a field of the script does not save the card | WP-042 |
+| Q4 | Drag blocks from the left, by their handle, into a loop and out, with Ctrl, and to where they do not fit; also in Firefox | A line shows the place; Ctrl copies; elsewhere no line | WP-042 |
+| Q5 | Change script and cost, change tabs, let somebody rename the card meanwhile, then save | Nothing is lost by the tab or the drawing; one Save stores both | WP-042 |
+| Q6 | Change the script here and on another GM's page; change the cost here; save | The question stands above the script and at the foot; the cost is stored, the script is not, and the window stays open at the question. Either answer can be undone | WP-042 |
+| Q7 | Take away a needed value, "Ir ao próximo problema", save, play the card | Marked at its control; stored with a warning; the card refuses, nothing is spent | WP-042, 022 |
+| Q8 | Close with changes; then "Cancelar" | The first asks, the second does not | WP-042 |
+| Q9 | "Exemplos": patterns and shipped cards; add one | Told in words; it goes behind what is there | WP-042 |
+| Q10 | A card in a locked compendium | Tabs, search and the handles of blocks work; nothing can be changed | WP-042 |
+| Q11 | A script of 65 blocks: type numbers, add blocks | A number does not lag; note how long adding takes | WP-042 |
+| Q12 | Window at 860 and 1120 px, popped out, both themes | Nothing cut off, no text over another; dragging works popped out | WP-042 |
+| Q13 | A player opens a card of their own | No tab, no file `script-editor` | WP-042 |
+| Q14 | A reaction of a unit in a fight: "O que dispara esta carta" to "A unidade é atacada", add the example "Espinhos", save; strike the unit | The blocks offer "causador" at once; one update; the card fires, the attacker has 1 threat more; by hand it is refused | WP-042, 027 |
+| Q15 | Then set it to "A rodada termina" without touching the blocks; and give a condition "Termina sozinha depois de", 1 turn of its own | "causador" is marked with the reason, saving warns; the condition is gone after the next turn of its bearer | WP-042, 027 |

@@ -24,6 +24,14 @@ function sayItWaits(uuid) {
   return tell("info", message?.visible === false ? "Action.Blind" : "Action.Waits");
 }
 
+/** What its script and the boost gave the roll, for those who are left. A maneuver has one amount, whomever it is aimed at. */
+function givenBy(uuid, targets) {
+  const { type, system } = foundry.utils.fromUuidSync(uuid) ?? {};
+  if (!system?.given || type === "maneuver") return system?.given ?? null;
+  const ofThoseLeft = (amounts) => amounts.filter((_amount, i) => targets[i]);
+  return { dice: ofThoseLeft(system.given.dice), abilityFactor: ofThoseLeft(system.given.abilityFactor) };
+}
+
 /**
  * Lets the user choose, and has the card rolled. Closing the dialog leaves it waiting.
  * @param {object} card
@@ -52,7 +60,7 @@ export async function rollOpened({ uuid, item, unit, targets, known = [], choice
   });
   const action = describe();
   if (!action.card.roll) return tell("warn", "Refusal.BadRoll", { name: item.name });
-  const options = optionsOf(action, { ...readerOf(left), isPaid: true });
+  const options = optionsOf(action, { ...readerOf(left), isPaid: true, given: givenBy(uuid, targets) });
   // The pools may have changed while the dialog was open.
   const checkNow = (some) => checkChoices(describe(), some);
   const chosen = choices ?? (isToAsk(options) ? await chooseOptions(options, checkNow) : {});

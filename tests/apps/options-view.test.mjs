@@ -93,6 +93,30 @@ describe("the lines around them", () => {
     expect(added({ card: otherCard("power"), targets: [foe("a")] })).toBe("");
   });
 
+  it("say what the owner adds to a maneuver", () => {
+    const owner = unit("hero", { conditions: { quickened: 2, supported: 1 }, pools: { edgeDice: 1 } });
+    expect(added({ card: maneuverCard(), owner, targets: [] })).toBe(
+      "Entram sozinhos: 2 dados de Acelerado, 1 dado de Apoiado, 1 dado de vantagem.",
+    );
+  });
+
+  it("say what scripts and an armed boost have given, by target only where it differs", () => {
+    const given = (dice, abilityFactor = dice.map(() => 1)) => ({ dice, abilityFactor });
+    const said = (options) => show(options).body.added.replace(/^Entram sozinhos: (a ameaça [^,.]*(, )?)?/, "");
+    const at = (amounts) => said(strike([foe("a"), foe("b")], { given: amounts }));
+    expect(at(given([2, 2]))).toBe("2 dados de efeitos.");
+    expect(at(given([0, 1]))).toBe("1 dado de efeitos contra b.");
+    expect(at(given([1, 0], [3, 1]))).toBe("1 dado de efeitos contra a, os dados da própria carta ×3 contra a.");
+    expect(at(given([0, 0]))).toBe(".");
+    const maneuver = optionsOf({ card: maneuverCard(), owner: hero, targets: [] }, { given: given([3]) });
+    expect(said(maneuver)).toBe("3 dados de efeitos.");
+    // They do not count where the rules leave them out (Q38).
+    const onGoal = (side) =>
+      optionsOf({ card: achievementCard(), owner: hero, targets: [goal("g", { side })] }, { given: given([2]) });
+    expect(said(onGoal("friendly"))).toBe("o progresso do objetivo, 2 dados de efeitos.");
+    expect(said(onGoal("hostile"))).toBe("");
+  });
+
   it("say what the card costs and rolls, and what the gold button does", () => {
     const said = (options) => {
       const { head, foot } = show(options);

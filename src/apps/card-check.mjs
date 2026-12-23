@@ -18,7 +18,8 @@ const isForTheClick = ({ key }) => key === "ANIMAPRIME.Turn.NoFight" || key.star
  */
 export function cardCheck(actor) {
   const unit = actingUnitOf(actor);
-  if (!unit) return () => null;
+  // A card that fires by itself is used by nobody, wherever it is.
+  if (!unit) return (item) => (item.system.fires ? mayActNow(unit, item) : null);
   const owner = describeBeing(unit);
   return (item) => {
     const refused = mayActNow(unit, item) ?? checkAction({ card: describeCard(item), owner, targets: [] });

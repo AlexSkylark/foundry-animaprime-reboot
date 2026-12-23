@@ -18,6 +18,8 @@
  *   to choose. A style with a refusal does not go with what is targeted.
  * @property {{ strikeDice: number, focusDice: number }|null} budget  Most dice of its own, all targets together.
  * @property {Record<string, number>} added  Dice of the owner that are added without being chosen, by kind.
+ * @property {{ dice: number, factor: number }[]} gifts  What scripts and an armed boost have added, for each target; one
+ *   for a maneuver. `factor` is what the dice of the card are multiplied by.
  * @property {TargetOptions[]} targets
  *
  * @typedef {object} TargetOptions
@@ -38,7 +40,7 @@
  */
 import { budgetOf, checkStyle } from "../net/action-checks.mjs";
 import { chargeCost } from "../rules/conditions.mjs";
-import { availableStyles } from "../rules/maneuver.mjs";
+import { availableStyles, maneuverPool } from "../rules/maneuver.mjs";
 import { healthReadout, threatReadout } from "../rules/readouts.mjs";
 import { isHampering } from "../rules/sides.mjs";
 import { skillPoolSize } from "../rules/skill.mjs";
@@ -92,10 +94,24 @@ function addedBy({ card, owner, targets }) {
   } else if (card.type === "achievement") {
     const hampering = targets.some(({ side }) => isHampering(owner.side, side));
     pool = achievementPool({ abilityDice: 0, edgeDice, supported: conditions.supported, hampering });
+  } else if (card.type === "maneuver") {
+    pool = maneuverPool(0, { edgeDice, quickened: conditions.quickened, supported: conditions.supported });
   }
   const counts = {};
   for (const kind of pool.rolled) counts[kind] = (counts[kind] ?? 0) + 1;
   return counts;
+}
+
+/** The dice of a script that the rules let into each pool. @param {{ dice: number[], abilityFactor: number[] }|null} given */
+function giftsOf({ card: { type }, owner, targets }, given) {
+  if (!given) return [];
+  const { dice, abilityFactor } = given;
+  if (type === "maneuver") return [{ dice: maneuverPool(0, { bonusDice: dice[0] }).rolled.length, factor: 1 }];
+  return targets.map(({ side }, i) => {
+    const added = { abilityDice: 0, bonusDice: dice[i] };
+    if (type === "strike") return { dice: strikePool(added).rolled.length, factor: abilityFactor[i] ?? 1 };
+    return { dice: achievementPool({ ...added, hampering: isHampering(owner.side, side) }).rolled.length, factor: 1 };
+  });
 }
 
 /**
@@ -107,9 +123,11 @@ function addedBy({ card, owner, targets }) {
  *   What is not said is secret.
  * @param {string[]} [reader.images]  Of the targets, from target-reader.mjs.
  * @param {boolean} [reader.isPaid]   The charge is paid already.
+ * @param {{ dice: number[], abilityFactor: number[] }|null} [reader.given]  Of an opened card, what its script and the boost
+ *   gave the roll, in the order of the targets. All of it stands on the card once it is rolled, so it is no secret.
  * @returns {Options}
  */
-export function optionsOf(action, { isGM = false, known = [], images = [], isPaid = false } = {}) {
+export function optionsOf(action, { isGM = false, known = [], images = [], isPaid = false, given = null } = {}) {
   const { card, owner, targets } = action;
   const { name, img = "", type } = card;
   const addsDice = type === "strike" || type === "achievement";
@@ -122,6 +140,7 @@ export function optionsOf(action, { isGM = false, known = [], images = [], isPai
     styles: styles.length > 1 ? styles.map((id) => ({ id, refusal: checkStyle(action, id) })) : [],
     budget: addsDice ? budgetOf(card, owner) : null,
     added: addedBy(action),
+    gifts: giftsOf(action, given),
     targets: targets.map((target, i) => {
       const seen = seenOf(target, action, { isGM, isKnown: Boolean(known[i]) });
       const hampers = type === "achievement" && isHampering(owner.side, target.side);
@@ -149,7 +168,7 @@ export const isToAsk = ({ type, styles }) => type !== "maneuver" || styles.lengt
 export const skillOptions = (name, { img = "", rating = null } = {}) => ({
   ...{ name, img, type: "skill", cost: 0, isPaid: false },
   ...{ dice: skillPoolSize({ rating }), diceWithHelp: skillPoolSize({ rating, help: true }) },
-  ...{ styles: [], budget: null, added: {}, targets: [] },
+  ...{ styles: [], budget: null, added: {}, gifts: [], targets: [] },
 });
 
 /**

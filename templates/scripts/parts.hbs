@@ -1,0 +1,14 @@
+{{~#each parts~}}
+{{~#if text~}}<span>{{text}}</span>
+{{~else if select~}}{{~> ap-script-select select does="choice"~}}
+{{~else if number~}}<input type="number" class="script-input" step="1" min="-{{number.most}}" max="{{number.most}}" value="{{number.value}}" data-change="number" data-path="{{number.path}}" aria-label="{{number.label}}"{{#if number.isFaulty}} aria-invalid="true"{{/if}}{{#if number.isOff}} disabled{{/if}}>
+{{~else if area~}}<textarea class="script-input" rows="1" maxlength="{{area.most}}" data-change="text" data-path="{{area.path}}" aria-label="{{area.label}}"{{#if area.isFaulty}} aria-invalid="true"{{/if}}{{#if area.isOff}} disabled{{/if}}>
+{{area.value}}</textarea>
+{{~else if node~}}{{~#if node.isValue~}}<span class="script-value" data-about="{{node.about}}"><span>{{~> ap-script-parts node~}}</span>{{~> ap-script-select node.kinds does="kind"~}}</span>
+{{~else~}}<span class="script-test" data-about="{{node.about}}">{{~> ap-script-select node.kinds does="kind"~}}<span>{{~> ap-script-parts node~}}</span></span>
+{{~/if~}}
+{{~else if add~}}<button type="button" class="ap-bare script-link" data-action="addField" data-path="{{add.path}}">+ {{add.word}}</button>
+{{~else if more~}}<button type="button" class="ap-bare script-link" data-action="addItem" data-path="{{more.path}}" aria-label="{{more.label}}">+ {{more.word}}</button>
+{{~else if drop~}}<button type="button" class="ap-bare script-drop-part" data-action="drop" data-path="{{drop.path}}" aria-label="{{drop.label}}">×</button>
+{{~/if~}}
+{{~/each~}}

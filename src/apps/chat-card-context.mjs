@@ -298,6 +298,7 @@ export function cardContext(type, system, texts, reader, { actions = [], rerolls
   // As the GM wrote them. The template escapes them.
   const cardTexts = [description, effect, additionalEffect].filter(Boolean);
   const details = [
+    ...(system.fired ? [say(`${KEY}Fired.${system.fired}`)] : []),
     ...(system.boost ? [say(`${KEY}Boosted`, system.boost)] : []),
     ...(system.rerolls ? [say(`${KEY}Rerolled`, { count: system.rerolls })] : []),
   ];

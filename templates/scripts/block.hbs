@@ -1,0 +1,13 @@
+<li class="script-block" data-path="{{path}}" data-group="{{group}}" data-about="{{about}}"{{#if problems}} data-faulty{{/if}}>
+  <span role="button" tabindex="0" class="script-grip" draggable="{{canEdit}}" data-action="choose" data-path="{{path}}" data-keyboard-focus aria-label="{{grip}}"></span>
+  <div class="script-rows" role="group" aria-label="{{label}}">
+    {{#each rows}}
+    {{#if parts}}<div class="script-row">{{> ap-script-parts}}</div>
+    {{else if list}}{{> ap-script-list list}}
+    {{else if more}}<button type="button" class="ap-bare script-link" data-action="addItem" data-path="{{more.path}}">+ {{more.word}}</button>
+    {{/if}}
+    {{/each}}
+  </div>
+  {{#if canEdit}}<button type="button" class="ap-bare script-remove" data-action="remove" data-path="{{path}}" data-keyboard-focus aria-label="{{localize "ANIMAPRIME.ScriptEditor.Do.remove"}}">×</button>{{/if}}
+  <ul class="script-problems">{{#each problems}}{{> ap-script-problem}}{{/each}}</ul>
+</li>
