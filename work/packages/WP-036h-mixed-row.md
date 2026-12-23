@@ -12,12 +12,18 @@
 
 The owner's words (2026-12-23): a mix of the two variants, playing with size and opacity of the letters for a harmonious cell, a dividing line between the cells, and more spacing. With it three findings of the fourth round in Foundry.
 
+Then, of the pictures (2026-12-23): almost there; the cells need a light tint in the colour of their side, blue for players, green for allies, red for adversaries, and a stronger tone when it is the current turn.
+
 ## Result
 
 | What | How |
 | --- | --- |
 | The mix | Names in the display type of A; the word of the stage in the plain type of B, without its box and without the italic, the underline and the stroke of A; numbers strong, all else 12 px and grey, the signs fainter. "Tracker row" in `docs/visual-identity.md` |
-| Line | 1 px between two units and above "Aliados", nowhere beside a band |
+| Line | 1 px between two units, nowhere beside a band or the heading "Aliados" |
+| Tint | 40% of a new colour of the side over base; by side and kind, so that a hostile ally is red. Goals have none |
+| Current turn | The full colour of the side, and the golden line at the left 4 px instead of 2: in brightness alone the tones are close, as text needs both dark |
+| Under the pointer | Brighter and greyer, not stronger in colour |
+| "Aliados" | A slim green band in the colours of the achievement cards; with allies alone their band is green too, which was blue |
 | Space | 53 px a row instead of 43. Name to numbers 24 px instead of 20, numbers to the next name 29 instead of 22 |
 | Units in a sidebar of 900 px, both bands in sight | GM 13 instead of 16, while somebody acts; a player 14 instead of 17 |
 | A cut name had no tooltip for the pointer | The button has it, not the text in it: Foundry's `button > *` lets the pointer through |
@@ -27,24 +33,32 @@ The owner's words (2026-12-23): a mix of the two variants, playing with size and
 
 ## Contrast
 
-|  | Panel | Under the pointer | Acting |
-| --- | --- | --- | --- |
-| Name and word, stages 0 to 5 | 8.28 / 9.90 / 11.13 / 8.40 / 6.36 / 5.50 | 7.00 / 8.38 / 9.41 / 7.11 / 5.38 / 4.65 | 7.19 / 8.61 / 9.67 / 7.30 / 5.52 / 4.78 |
-| Numbers | 12.28 | 10.38 | 10.67 |
-| Grey text | 8.75 | 7.39 | 7.60 |
-| Signs, 70% of the grey | 5.10 | 4.50 | 4.57 |
-| Line (not text) | 2.08 | 1.76 | 1.81 |
+| Ground                             | Stages 0 to 5                             | Numbers | Grey text | Signs | Line |
+| ---------------------------------- | ----------------------------------------- | ------- | --------- | ----- | ---- |
+| Goal #172F40                       | 8.28 / 9.90 / 11.13 / 8.40 / 6.36 / 5.50  | 12.28   | 8.75      | 5.10  | 2.08 |
+| Goal, hover #243B4A                | 7.00 / 8.38 / 9.42 / 7.11 / 5.38 / 4.66   | 10.39   | 7.40      | 4.50  | 1.76 |
+| Main, rest #0C2746                 | 8.97 / 10.74 / 12.06 / 9.11 / 6.89 / 5.96 | 13.31   | 9.48      | 5.38  | 2.26 |
+| Main, hover #1A334F                | 7.66 / 9.16 / 10.30 / 7.77 / 5.88 / 5.09  | 11.36   | 8.09      | 4.80  | 1.93 |
+| Main, acting #052E66               | 7.90 / 9.46 / 10.62 / 8.02 / 6.07 / 5.25  | 11.72   | 8.35      | 4.85  | 1.99 |
+| Main, acting, hover #0D356A        | 7.24 / 8.67 / 9.74 / 7.36 / 5.56 / 4.82   | 10.75   | 7.65      | 4.56  | 1.82 |
+| Allies, rest #0A2B29               | 8.99 / 10.76 / 12.09 / 9.13 / 6.91 / 5.98 | 13.34   | 9.50      | 5.40  | 2.26 |
+| Allies, hover #183734              | 7.65 / 9.16 / 10.29 / 7.77 / 5.88 / 5.09  | 11.36   | 8.09      | 4.81  | 1.92 |
+| Allies, acting #00381E             | 7.92 / 9.48 / 10.66 / 8.05 / 6.09 / 5.27  | 11.75   | 8.37      | 4.88  | 1.99 |
+| Allies, acting, hover #093E25      | 7.23 / 8.65 / 9.72 / 7.34 / 5.55 / 4.81   | 10.72   | 7.64      | 4.56  | 1.82 |
+| Adversaries, rest #2E1D29          | 9.47 / 11.33 / 12.73 / 9.62 / 7.27 / 6.30 | 14.05   | 10.01     | 5.62  | 2.38 |
+| Adversaries, hover #3A2A34         | 8.05 / 9.64 / 10.83 / 8.18 / 6.18 / 5.35  | 11.94   | 8.51      | 5.00  | 2.02 |
+| Adversaries, acting #5C141D        | 7.98 / 9.55 / 10.73 / 8.11 / 6.13 / 5.31  | 11.84   | 8.43      | 4.78  | 2.01 |
+| Adversaries, acting, hover #611C24 | 7.38 / 8.83 / 9.92 / 7.49 / 5.67 / 4.90   | 10.94   | 7.80      | 4.54  | 1.85 |
 
-`tests/apps/level-colours.test.mjs` computes them from the tokens.
+Signs are 70% of the grey, the line is no text. `tests/apps/level-colours.test.mjs` computes them from the tokens.
 
 ## Sizes
 
-| `npm run build:prod`        | Before | After  | Limit  |
-| --------------------------- | ------ | ------ | ------ |
-| Windows of a player, code   | 84,124 | 84,251 | 85,000 |
-| Windows of a player, styles | 31,868 | 31,786 | 32,000 |
-
-Without WP-038c, which was merged into main meanwhile. What everyone loads and the back office are unchanged.
+| `npm run build:prod`        | Main before (with WP-038c) | Mix    | Tint   | Limit  |
+| --------------------------- | -------------------------- | ------ | ------ | ------ |
+| Windows of a player, code   | 84,377                     | 84,504 | 84,579 | 85,000 |
+| Windows of a player, styles | 31,840                     | 31,758 | 31,937 | 32,000 |
+| Everyone, styles            | 39,275                     | 39,275 | 39,356 | 40,000 |
 
 ## Checked
 
@@ -54,4 +68,4 @@ Without WP-038c, which was merged into main meanwhile. What everyone loads and t
 
 ## Not checked
 
-Nothing of this was run in Foundry: C29 to C33 of the smoke checklist.
+Nothing of this was run in Foundry: C29 to C35 of the smoke checklist.

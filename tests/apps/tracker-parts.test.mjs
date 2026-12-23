@@ -277,6 +277,20 @@ it("puts each unit in the list of its side, and allies last under a heading of t
   expect(["friendly", "hostile"].map((side) => bandPart(side, alone, say).name)).toEqual(["Allies", "Adversaries"]);
 });
 
+it("gives a unit the colour of its side, however it stands, and a goal none", () => {
+  for (const reader of [GM, PLAYER])
+    for (const states of [[], ["acting"], ["acted"], ["fallen"]]) {
+      const units = [unit("hero"), unit("ally", { isAlly: true }), foe(), foe({ id: "helper", isAlly: true })];
+      const rows = units.map((one) => unitRow({ ...one, states }, reader, say));
+      expect(rows.map(({ tint }) => tint)).toEqual(["friendly", "allies", "hostile", "hostile"]);
+    }
+  expect(goalRow(goal(), GM, say)).not.toHaveProperty("tint");
+  const tintOf = (side, units) => bandPart(side, units, say).tint;
+  expect(tintOf("friendly", [unit("hero"), unit("ally", { isAlly: true })])).toBe("friendly");
+  expect(tintOf("friendly", [unit("ally", { isAlly: true })])).toBe("allies");
+  expect(tintOf("hostile", [foe({ isAlly: true })])).toBe("hostile");
+});
+
 describe("who acts now", () => {
   const now = (units, reader = PLAYER, fight = running) => nowPart(fight, units, reader, say);
 
@@ -338,8 +352,13 @@ describe("who acts now", () => {
 
 it("marks the band of the side that chooses, in words", () => {
   const units = [unit("a", { states: ["free"] }), foe()];
-  expect(bandPart("friendly", units, say)).toEqual({ sign: "shield", name: "Main", note: "choosing who acts" });
-  expect(bandPart("hostile", units, say)).toEqual({ sign: "sword", name: "Adversaries", note: "" });
+  expect(bandPart("friendly", units, say)).toEqual({
+    tint: "friendly",
+    sign: "shield",
+    name: "Main",
+    note: "choosing who acts",
+  });
+  expect(bandPart("hostile", units, say)).toEqual({ tint: "hostile", sign: "sword", name: "Adversaries", note: "" });
 });
 
 it("leaves fights and their end to the GM", () => {

@@ -79,7 +79,7 @@
   }
 
   /* One line, whole in the tooltip. */
-  :is(.ap-now__text > span, .ap-unit__name > span, .ap-unit__standing) {
+  :is(.ap-now__text > span, .ap-unit__name > span, .ap-unit__standing, .ap-unit__rest) {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -104,6 +104,33 @@
     }
   }
 
+  [data-tint="friendly"] {
+    --side: var(--ap-side-friendly);
+    --band: var(--ap-card-maneuver);
+  }
+
+  [data-tint="allies"] {
+    --side: var(--ap-side-allies);
+    --band: var(--ap-card-achievement);
+  }
+
+  [data-tint="hostile"] {
+    --side: var(--ap-side-hostile);
+    --band: var(--ap-card-strike);
+  }
+
+  :is(.ap-band, .ap-unit__divider) {
+    margin: 0;
+    padding: 0 var(--ap-box-mark);
+    background: var(--band) border-box;
+    color: var(--ap-text-on-dark);
+    font-weight: 700;
+  }
+
+  :is(.ap-band__note, .ap-unit__divider) {
+    font-size: var(--ap-size-note);
+  }
+
   /* It stays in sight while its side is scrolled. */
   .ap-band {
     position: sticky;
@@ -112,20 +139,11 @@
     display: flex;
     align-items: baseline;
     gap: var(--ap-space-2);
-    margin: 0;
-    padding: 0 var(--ap-box-mark);
     border: var(--ap-line-width-glyph) solid transparent;
-    background: var(--ap-card-maneuver) border-box;
-    color: var(--ap-text-on-dark);
     font-family: var(--ap-font-display);
     font-size: var(--ap-size-window);
-    font-weight: 700;
     line-height: 1.1;
     text-shadow: none;
-
-    &[data-application-part="hostile"] {
-      background-image: var(--ap-card-strike);
-    }
 
     &[data-choosing] {
       border-color: var(--ap-accent);
@@ -139,7 +157,6 @@
   .ap-band__note {
     margin-inline-start: auto;
     font-family: var(--ap-font-body);
-    font-size: var(--ap-size-note);
   }
 
   /* Two lines of 24 px, as high as a button, and a line between two rows: 53 px, a goal 29. Three levels: the name, the
@@ -157,24 +174,29 @@
     line-height: var(--ap-leading-body);
     cursor: var(--cursor-pointer);
 
-    /* Also above the heading of the allies, but not below it, nor beside a band. */
-    + li {
+    /* Not beside a band, nor the heading of the allies. */
+    + .ap-unit {
       border-block-start: var(--ap-line-width) solid var(--ap-line-on-dark);
     }
 
-    &:is(:hover, .hover) {
-      background: var(--ap-hover);
-    }
+    /* A light tint of the side, and its full tone for who acts. A goal has none. */
+    --ground: color-mix(in srgb, var(--side) 40%, var(--ap-surface-base));
 
-    /* Darker than what is selected elsewhere, or red could not be read on it. */
+    background: var(--ground);
+
     &.active {
-      background: color-mix(in srgb, var(--ap-selection) 60%, var(--ap-surface-base));
+      --ground: var(--side);
+      --lift: 3.5%;
 
       &::before {
         border: 0;
-        border-inline-start: var(--ap-line-width-glyph) solid var(--ap-accent);
+        border-inline-start: var(--ap-space-1) solid var(--ap-accent);
         border-radius: 0;
       }
+    }
+
+    &:is(:hover, .hover) {
+      background: color-mix(in srgb, var(--ap-text-on-dark) var(--lift, 6%), var(--ground, var(--ap-surface-panel)));
     }
 
     &[data-acted] .ap-unit__picture > img {
@@ -194,14 +216,6 @@
     > i {
       color: var(--ap-text-on-dark);
     }
-  }
-
-  .ap-unit__divider {
-    margin: 0;
-    padding: var(--ap-space-1) var(--ap-box-mark) 0;
-    color: var(--ap-label);
-    font-size: var(--ap-size-note);
-    font-weight: 700;
   }
 
   .ap-unit__picture {
@@ -313,8 +327,6 @@
   .ap-unit__rest {
     flex-shrink: 1e4;
     margin-inline-start: auto;
-    overflow: hidden;
-    text-overflow: ellipsis;
 
     span > span {
       display: inline-block;
@@ -333,7 +345,6 @@
     > .ap-bare {
       inline-size: var(--ap-box-chip);
       block-size: var(--ap-box-chip);
-      color: var(--ap-muted);
 
       /* The sign, not the place to click, ends where the words above it end. */
       &:last-child {

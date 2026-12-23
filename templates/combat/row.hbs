@@ -1,7 +1,7 @@
 {{#if divider}}
-<li class="ap-unit__divider" data-tooltip-text="{{order}}">{{divider}}<span class="ap-sr">. {{order}}</span></li>
+<li class="ap-unit__divider" data-tint="allies" data-tooltip-text="{{order}}">{{divider}}<span class="ap-sr">. {{order}}</span></li>
 {{else}}
-<li class="ap-unit{{#unless isGoal}} combatant{{/unless}}{{#if isActing}} active{{/if}}" data-combatant-id="{{#unless isGoal}}{{id}}{{/unless}}"{{#if isGoal}} data-token="{{id}}"{{/if}}{{#if band}} data-band="{{band}}"{{/if}}{{#if isFallen}} data-fallen{{/if}}{{#if hasActed}} data-acted{{/if}} data-action="activateCombatant"{{#if isActing}} aria-current="true"{{/if}}>
+<li class="ap-unit{{#unless isGoal}} combatant{{/unless}}{{#if isActing}} active{{/if}}" data-combatant-id="{{#unless isGoal}}{{id}}{{/unless}}"{{#if isGoal}} data-token="{{id}}"{{/if}}{{#if tint}} data-tint="{{tint}}"{{/if}}{{#if band}} data-band="{{band}}"{{/if}}{{#if isFallen}} data-fallen{{/if}}{{#if hasActed}} data-acted{{/if}} data-action="activateCombatant"{{#if isActing}} aria-current="true"{{/if}}>
   {{#if isGoal}}
   <i class="fa-solid fa-{{sign}}" aria-hidden="true"></i>
   {{else}}

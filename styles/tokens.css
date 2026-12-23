@@ -97,6 +97,12 @@
     --ap-level-4: #ff9548;
     --ap-level-5: #ff7a80;
 
+    /* The sides in the tracker: ground of the row of who acts; at rest a part of it over base. Ours, asked by the owner
+       (G23). As dark as all text on them needs, also under the mouse. */
+    --ap-side-friendly: #052e66;
+    --ap-side-allies: #00381e;
+    --ap-side-hostile: #5c141d;
+
     /* Wounds. Drawn, pages 1 and 4. */
     --ap-wound: #cf4f4d;
     --ap-wound-line: #ffbc97;

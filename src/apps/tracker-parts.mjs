@@ -114,11 +114,14 @@ export function nowPart(fight, units, { isGM }, say) {
   return now(say(`${KEY}Now.Over`), [stepButton(say, "nextRound", { isMain: true }), ...resume]);
 }
 
+/** Whose colour a unit has. An ally of the adversaries is one of them. */
+const tintOf = ({ side, isAlly }) => (side === "friendly" && isAlly ? "allies" : side);
+
 /** The band above the units of a side. Allies have a heading of their own, unless they are all there is. */
 export function bandPart(side, units, say) {
   const isChoosing = sideToGo(units) === side;
-  const team = teamOf(side, units) === "allies" ? "allies" : side;
-  return { sign: SIGNS[side], name: say(`${KEY}Team.${team}`), note: isChoosing ? say(`${KEY}Chooses`) : "" };
+  const tint = teamOf(side, units) === "allies" ? "allies" : side;
+  return { tint, sign: SIGNS[side], name: say(`${KEY}Team.${tint}`), note: isChoosing ? say(`${KEY}Chooses`) : "" };
 }
 
 /** The GM's steps that are not about one turn. */
@@ -251,7 +254,7 @@ export function unitRow(unit, reader, say) {
   const most = isFull ? 2 : MOST_ICONS;
   const rest = icons.length > most ? icons.splice(most - 1) : [];
   return {
-    ...{ id, name, img, isFallen, band },
+    ...{ id, name, img, isFallen, band, tint: tintOf(unit) },
     isActing: states.includes("acting"),
     hasActed: states.includes("acted"),
     // The wounds of a fallen enemy are all it can take, and that is secret.
