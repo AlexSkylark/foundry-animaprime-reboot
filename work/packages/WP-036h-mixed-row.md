@@ -16,6 +16,8 @@ Then, of the pictures (2026-12-23): almost there; the cells need a light tint in
 
 Of the tint (2026-12-23): the blue more subtle and darker, the lit one a little brighter.
 
+After that (2026-12-23): take away the strip "x is acting", and give the sections (main and allies, adversaries) a maximum height, so that they do not crush the goals below.
+
 ## Result
 
 | What | How |
@@ -32,6 +34,10 @@ Of the tint (2026-12-23): the blue more subtle and darker, the lit one a little 
 | A cut name had no tooltip for the pointer | The button has it, not the text in it: Foundry's `button > *` lets the pointer through |
 | 0.4 px between "10/12" and the threat | 4 px, with a scroll bar 3 |
 | "age de novo" cut to "age …" | Where scale and turns both stand in the first line, "age de novo" and "já agiu" are in their tooltip. "já agiu" also gives way to a second word, such as "oculto no mapa" |
+| The strip on top | Without "… está agindo"; only the buttons of the turn, and nothing at all for who has none. The text is still spoken, once for each turn |
+| Heights | Goals as high as they need, up to 30%; the two sides share the rest, and one may use what the other leaves. "Tracker lists" in `docs/visual-identity.md` |
+| Scrolling | Each side by itself, its band stays. The row that acts is brought into sight when its turn begins and when the tab opens, never else. The lists are in a part that is not drawn again, so they stay where they are scrolled |
+| In sight, 8 and 10 units, 3 goals, GM, while a unit acts | 900 px: 5 and 6 whole units; 500 px: 2 and 2. All goals and the foot each time |
 | Height at which the row buttons answer | All 24 px, where it was 17 to 21 |
 
 ## Contrast
@@ -57,18 +63,19 @@ Signs are 70% of the grey, in the main row that acts 80%; the line is no text. `
 
 ## Sizes
 
-| `npm run build:prod`        | Main before (with WP-038c) | Mix    | Tint   | Limit  |
-| --------------------------- | -------------------------- | ------ | ------ | ------ |
-| Windows of a player, code   | 84,377                     | 84,504 | 84,579 | 85,000 |
-| Windows of a player, styles | 31,840                     | 31,758 | 31,995 | 32,000 |
-| Everyone, styles            | 39,275                     | 39,275 | 39,389 | 40,000 |
+| `npm run build:prod`        | Main before (with WP-038c) | Mix    | Tint   | Lists  | Limit  |
+| --------------------------- | -------------------------- | ------ | ------ | ------ | ------ |
+| Windows of a player, code   | 84,377                     | 84,504 | 84,579 | 84,917 | 85,000 |
+| Windows of a player, styles | 31,840                     | 31,758 | 31,995 | 31,970 | 32,000 |
+| Everyone, styles            | 39,275                     | 39,275 | 39,389 | 39,389 | 40,000 |
 
 ## Checked
 
 - `npm run check` and `npm run build:prod`.
 - In a headless browser with Foundry's own styles, at 300 px, both languages, GM and player, with and without a scroll bar: no word of a stage cut or covered.
 - With a real pointer and the Tab key in that browser, on Foundry's own `TooltipManager` and our listeners: each cut name shows its tooltip, no other does; rows do not move under the pointer. The same script finds the three findings in the old source.
+- The lists: our tracker on Foundry's real `CombatTracker` and its styles in a headless browser, with made-up documents and no server. Fights of 4 and 7, 8 and 10, 1 and 10 units, one side, none; 0, 2, 3 and 12 goals; 900 and 500 px; popped out. The lists stay where they are scrolled through changed wounds, conditions and the end of a turn; the row that acts comes into sight once; Tab forward and back, no focus behind a band or an edge.
 
 ## Not checked
 
-Nothing of this was run in Foundry: C29 to C35 of the smoke checklist.
+Nothing of this was run in Foundry: C29 to C41 of the smoke checklist. No screen reader was used, and no browser but Edge.

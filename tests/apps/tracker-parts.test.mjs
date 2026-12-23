@@ -295,24 +295,22 @@ describe("who acts now", () => {
   const now = (units, reader = PLAYER, fight = running) => nowPart(fight, units, reader, say);
 
   it("says that there is no fight, or that it has not begun, and lets the GM begin it", () => {
-    expect(now([], GM, null)).toEqual({ before: "", after: "", text: "There is no fight.", buttons: [], sign: "" });
+    expect(now([], GM, null)).toEqual({ text: "There is no fight.", buttons: [], sign: "", spoken: "" });
     const waiting = { ...running, round: 0, canResume: false };
     expect(actions(now([unit("a")], GM, waiting))).toEqual(["startCombat"]);
     expect(now([unit("a")], PLAYER, waiting)).toMatchObject({ text: "The fight has not begun yet.", buttons: [] });
   });
 
-  it("names the acting unit, and gives its owner the end and the cancelling of the turn", () => {
+  it("only speaks of the unit that acts, and gives its owner the end and the cancelling of the turn", () => {
     const acting = { states: ["acting"] };
-    expect(now([unit("a", acting)])).toEqual({
-      ...{ before: "", text: "Unit a", after: " is acting" },
-      ...{ buttons: [], sign: "shield" },
-    });
+    const spoken = "Unit a is acting";
+    expect(now([unit("a", acting)])).toEqual({ text: "", buttons: [], sign: "", spoken });
     const own = now([unit("a", { ...acting, isOwner: true })]);
+    expect(own).toMatchObject({ text: "", sign: "", spoken });
     expect(own.buttons.map(({ label, isMain }) => [label, isMain])).toEqual([
       ["End turn", true],
       ["Cancel turn", false],
     ]);
-    expect(now([foe(acting)]).sign).toBe("sword");
   });
 
   it("names the side that chooses, and lets the GM take up the last turn", () => {
@@ -334,7 +332,7 @@ describe("who acts now", () => {
   it("does not tell a player of somebody they do not see", () => {
     // An unseen unit acts, an unseen one may go, or nobody can act: the same words.
     expect(now([unit("a", { states: ["acted"] })])).toEqual({
-      ...{ before: "", after: "", text: "Waiting for the Gamemaster", buttons: [], sign: "" },
+      ...{ text: "Waiting for the Gamemaster", buttons: [], sign: "", spoken: "" },
     });
     expect(bandPart("hostile", [foe({ states: ["acted"] })], say).note).toBe("");
   });

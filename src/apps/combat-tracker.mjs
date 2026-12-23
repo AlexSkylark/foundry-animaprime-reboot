@@ -68,15 +68,10 @@ function standingsIn(fight) {
 /** Whether players see a combatant: the same as `visible` of the Combatant, which is about the current user. */
 const isShownToAll = ({ hidden, token, actor }) => !hidden && (actor?.type === "character" || !token?.hidden);
 
-/** @returns {Map<string, { unit: import("../documents/units.mjs").Unit, combatants: Combatant[] }>} by the unit's id */
+/** @returns {Map<string, Combatant[]>}  The combatants of each unit, by its id. */
 function beingsIn(fight) {
-  const beings = new Map();
-  for (const combatant of fight.combatants) {
-    const unit = unitOfCombatant(combatant);
-    if (!unit) continue;
-    if (!beings.has(unit.id)) beings.set(unit.id, { combatants: [] });
-    beings.get(unit.id).combatants.push(combatant);
-  }
+  const beings = Map.groupBy(fight.combatants, (one) => unitOfCombatant(one)?.id);
+  beings.delete(undefined);
   return beings;
 }
 
@@ -90,7 +85,7 @@ const isOnScene = ({ token }) => Boolean(token?.parent.isView);
 function unitsIn(fight) {
   const standingOf = standingsIn(fight);
   const entries = [];
-  for (const [id, { combatants }] of beingsIn(fight)) {
+  for (const [id, combatants] of beingsIn(fight)) {
     const seen = combatants.filter(({ visible }) => visible);
     const combatant = seen.find(isOnScene) ?? seen[0];
     if (!combatant) continue;
@@ -127,7 +122,7 @@ function unitsIn(fight) {
 function goalsOf(fight) {
   const beings = beingsIn(fight);
   return goalTokensInFight(fight).flatMap((units) => {
-    const { combatants } = beings.get(units[0].id) ?? { combatants: [] };
+    const combatants = beings.get(units[0].id) ?? [];
     if (combatants.length && !combatants.some(({ visible }) => visible)) return [];
     const seen = units.find(({ token }) => game.user.isGM || !token.hidden);
     return seen ? [{ id: seen.token.uuid, name: nameOf(seen), side: seen.side, system: seen.actor.system }] : [];
@@ -229,6 +224,9 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
   /** The keys of the rows of each list. */
   #lists = {};
 
+  /** What tells the turn whose row was brought into sight from all others. */
+  #turn;
+
   /** While something is being asked, so that a second click does not ask twice. */
   #isAsking = false;
 
@@ -273,7 +271,8 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
       friendly: bandPart("friendly", units, say),
       hostile: bandPart("hostile", units, say),
       footer: footerPart(view, units, reader, say),
-      // No part of its own: see `_renderHTML`.
+      // No parts of their own: see `_onRender` and `_renderHTML`.
+      turn: fight?.turnOf()?.mark,
       lists: lists(units, fight ? goalsOf(fight) : [], reader, say),
     };
   }
@@ -311,9 +310,42 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
     }
 
     if (!focused || content.contains(page.activeElement)) return;
-    // The step may be done and its button gone. Whoever uses the keyboard goes on from what happens now.
+    // The step may be done and its button gone. Whoever uses the keyboard goes on from what happens now: the buttons on top,
+    // or else the unit that acts.
     const again = selectorOf(focused) && content.querySelector(selectorOf(focused));
-    (again || content.querySelector('[data-application-part="now"]')).focus();
+    (again || content.querySelector(".ap-now:not([hidden]), .ap-unit.active button"))?.focus();
+  }
+
+  /** @inheritDoc */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    const { now, turn } = context.described;
+    // Always the same element, or a change in it would not be spoken.
+    const status = this.element.querySelector('[role="status"]');
+    if (status.textContent !== now.spoken) status.textContent = now.spoken;
+    // Once for each turn: from then on the list is where its reader has scrolled it to.
+    if (turn !== this.#turn) this.#showActing();
+    this.#turn = turn;
+  }
+
+  /** @inheritDoc */
+  _onActivate() {
+    super._onActivate();
+    this.#showActing();
+  }
+
+  /**
+   * Scrolls the list of the unit that acts, and nothing around it, just so far that its row is in sight below the band. In a
+   * tab that is not open this does nothing.
+   */
+  #showActing() {
+    const row = this.element.querySelector(".ap-unit.active");
+    const section = row?.closest("section");
+    if (!section) return;
+    const { top, bottom } = row.getBoundingClientRect();
+    const list = section.getBoundingClientRect();
+    const hidden = Math.min(top - list.top - section.firstElementChild.offsetHeight, 0);
+    section.scrollTop += hidden || Math.max(bottom - list.bottom, 0);
   }
 
   /** @inheritDoc */
@@ -334,17 +366,15 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
     // Only a name that is cut needs a tooltip. Its button has it: Foundry lets the pointer through all that is in one.
     const isCut = (holder) => {
       const text = holder?.querySelector("span");
-      if (!text) return false;
-      if (text.scrollWidth > text.clientWidth) holder.dataset.tooltipText = text.textContent.trim();
-      else delete holder.dataset.tooltipText;
-      return "tooltipText" in holder.dataset;
+      const isShort = text?.scrollWidth > text?.clientWidth;
+      if (isShort) holder.dataset.tooltipText = text.textContent.trim();
+      else delete holder?.dataset.tooltipText;
+      return isShort;
     };
     // Foundry looks for one with the `pointerenter` that comes right after this, but not for the keyboard.
     this.element.addEventListener("pointerover", ({ target }) => isCut(target.closest("[data-if-cut]")));
     this.element.addEventListener("focusin", ({ target }) => {
-      // The line on top has the focus as a whole.
-      const holder = target.matches("[data-if-cut]") ? target : target.querySelector("[data-if-cut]");
-      if (target.matches(":focus-visible") && isCut(holder)) game.tooltip.activate(holder);
+      if (target.matches("[data-if-cut]:focus-visible") && isCut(target)) game.tooltip.activate(target);
       else game.tooltip.deactivate();
     });
     this.element.addEventListener("focusout", () => game.tooltip.deactivate());

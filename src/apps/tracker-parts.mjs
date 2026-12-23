@@ -87,14 +87,14 @@ export function headerPart(fight, fights, { isGM }, say) {
 }
 
 /**
- * Who acts now, or who has to do something for the fight to go on.
+ * What has to be done for the fight to go on, and by whom. While a unit acts there are only the buttons of its turn, if the
+ * reader has any: its row shows who it is, and `spoken` says it to who does not see the page.
  *
  * A player reads the same words when a unit acts that they do not see, when only such units may go, and when nobody can act
  * any more: which of these it is would tell that there is somebody.
  */
 export function nowPart(fight, units, { isGM }, say) {
-  // Of the line only `text` may be cut.
-  const now = (text, buttons = [], sign = "", [before, after] = ["", ""]) => ({ before, text, after, buttons, sign });
+  const now = (text, buttons = [], sign = "", spoken = "") => ({ text, buttons, sign, spoken });
   if (!fight) return now(say(`${KEY}Now.NoFight`));
   if (!fight.round)
     return now(say(`${KEY}Now.NotBegun`), isGM ? [stepButton(say, "startCombat", { isMain: true })] : []);
@@ -104,8 +104,7 @@ export function nowPart(fight, units, { isGM }, say) {
     const buttons = acting.isOwner
       ? [stepButton(say, "nextTurn", { isMain: true }), stepButton(say, "previousTurn")]
       : [];
-    // What happens stays whole beside a long name.
-    return now(acting.name, buttons, SIGNS[acting.side], say(`${KEY}Now.Acting`, { name: "\n" }).split("\n"));
+    return now("", buttons, "", say(`${KEY}Now.Acting`, { name: acting.name }));
   }
   const resume = isGM && fight.canResume ? [stepButton(say, "previousTurn", { label: "Resume" })] : [];
   const side = sideToGo(units);
@@ -244,8 +243,8 @@ export function unitRow(unit, reader, say) {
   const isFull = isAbove && scaled && turns.length > 0;
   // The button says that the unit may act.
   const told = states.filter((state) => state !== "free" || !canTake);
-  // The ground of the row and the line on top tell who acts, so the name has the room of the word. Beside another word, or
-  // scale and turns, the picture has to tell alone who has acted.
+  // The ground of the row tells who acts, so the name has the room of the word. Beside another word, or scale and turns, the
+  // picture has to tell alone who has acted.
   const isSpare = (state) =>
     state === "acting" || (state === "acted" && (isFull || told.length > 1)) || (state === "again" && isFull);
   const inWords = (chosen) => chosen.map((state) => brief(say(`${KEY}Short.${state}`), say(`${KEY}State.${state}`)));

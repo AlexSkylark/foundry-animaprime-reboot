@@ -16,7 +16,21 @@ class FakeElement {
     return { activeElement: null };
   }
   contains = (other) => other === this;
-  querySelector = (selector) => this.children.find(({ dataset }) => selector === `[data-list="${dataset.list}"]`);
+  querySelector = (selector) => {
+    if (selector === '[role="status"]') return status;
+    if (selector === ".ap-unit.active") return this.children.flatMap(({ children }) => children).find(isActing);
+    return this.children.find(({ dataset }) => selector === `[data-list="${dataset.list}"]`);
+  };
+  /** The rows of a list stand below its band, in the section around it, if a test has given it one. */
+  closest() {
+    return this.parent.section;
+  }
+  getBoundingClientRect() {
+    const { children, section } = this.parent;
+    if (!section.clientHeight) return { top: 0, bottom: 0 };
+    const top = 100 + BAND + children.indexOf(this) * ROW - section.scrollTop;
+    return { top, bottom: top + ROW };
+  }
   remove() {
     this.parent.children = this.parent.children.filter((one) => one !== this);
     this.parent = null;
@@ -34,14 +48,30 @@ class FakeElement {
     this.parent = null;
   }
 }
+const ROW = 50;
+const BAND = 20;
 /** What was put into a list since the last look. */
 let moves = [];
 const page = new FakeElement();
 page.children = ["friendly", "hostile", "goals"].map((list) =>
   Object.assign(new FakeElement(), { dataset: { list }, parent: page }),
 );
+const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
+const STYLES = "styles/windows/combat-tracker.css";
+const isActing = ({ html }) => JSON.parse(html).isActing;
+/** What a screen reader is told, and how often. */
+const status = {
+  said: [""],
+  get textContent() {
+    return this.said.at(-1);
+  },
+  set textContent(text) {
+    this.said.push(text);
+  },
+};
 
 class FakeTracker {
+  element = page;
   options = this.constructor.DEFAULT_OPTIONS;
   isPopout = false;
   viewed = null;
@@ -73,6 +103,7 @@ class FakeTracker {
     const result = await this._renderHTML(context, options);
     this._replaceHTML(result, page, options);
     if (options.isFirstRender) await this._onFirstRender(context, options);
+    await this._onRender(context, options);
     this.isDrawn = true;
     return this;
   }
@@ -85,6 +116,8 @@ class FakeTracker {
   async _preFirstRender() {}
   async _preRender() {}
   async _onFirstRender() {}
+  async _onRender() {}
+  _onActivate() {}
   async _renderHTML(context, options) {
     for (const part of options.parts) {
       const content = await this._preparePartContext(part, context, options);
@@ -278,7 +311,7 @@ beforeEach(() => {
   documents.clear();
   scene.tokens = [];
   for (const event of Object.keys(hooks)) delete hooks[event];
-  for (const list of page.children) list.children = [];
+  for (const list of page.children) Object.assign(list, { children: [], section: undefined });
   for (const mock of [ask, hover, pan, mouseDown, openWindow]) mock.mockClear();
   vi.stubGlobal("ui", {});
   vi.stubGlobal("game", { user: GM, combats: { contents: [] }, i18n: { localize: sayIn("en") } });
@@ -739,11 +772,10 @@ it("has a tooltip only for a text that is cut", async () => {
     heard.focusin({ target });
     return tooltip.activate.mock.calls.length;
   };
-  const byMouse = { ...button, matches: (selector) => selector !== ":focus-visible" };
+  const byMouse = { ...button, matches: (selector) => !selector.includes(":focus-visible") };
   expect([focus(90), focus(180, byMouse), focus(180)]).toEqual([0, 0, 1]);
-  // The line on top, which has the focus as a whole, and a button without a name.
-  const line = { matches: (selector) => selector === ":focus-visible", querySelector: () => button };
-  expect([focus(180, line), focus(180, { ...line, querySelector: () => null })]).toEqual([2, 2]);
+  // Another button.
+  expect(focus(180, { matches: (selector) => selector === ":focus-visible" })).toBe(1);
   expect(tooltip.activate).toHaveBeenLastCalledWith(button);
   tooltip.deactivate.mockClear();
   heard.focusout();
@@ -756,15 +788,104 @@ it("has a tooltip only for a text that is cut", async () => {
   );
 });
 
-it("cuts of the line on top only the name, and never takes the word of the threat away", () => {
-  const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
-  expect(read("templates/combat/now.hbs")).toMatch(
-    /data-if-cut>.*\{\{before\}\}<span>\{\{text\}\}<\/span>\{\{after\}\}<\/p>/,
-  );
+describe("the unit that acts", () => {
+  /** Gives the lists a height on the page, and says how far each is scrolled. In a closed tab nothing has a height. */
+  const layOut = (height) =>
+    page.children.map((list) => {
+      const section = { clientHeight: height, scrollTop: 0 };
+      const at = (length) => (section.clientHeight ? length : 0);
+      Object.defineProperty(section, "firstElementChild", { get: () => ({ offsetHeight: at(BAND) }) });
+      section.getBoundingClientRect = () => ({ top: at(100), bottom: at(100) + section.clientHeight });
+      Object.assign(list, { section });
+      return section;
+    });
+  beforeEach(() => {
+    status.said = [""];
+    for (let i = 1; i < 10; i++) addCombatant(fight, addToken(addActor(`Foe ${i}`, "adversity")));
+  });
+  const act = (index) => {
+    const { uuid } = fight.combatants[index].actor;
+    begin(fight, { side: "hostile", acting: uuid, acted: [...fight.system.turn.acted, uuid] });
+  };
+
+  it("is brought into sight in its own list, once for each turn", async () => {
+    const [friendly, hostile] = layOut(140);
+    begin(fight);
+    await open();
+    expect(hostile.scrollTop).toBe(0);
+    act(9);
+    await tracker.render();
+    // The ninth of ten rows ends at the lower edge.
+    expect([friendly.scrollTop, hostile.scrollTop]).toEqual([0, BAND + 9 * ROW - 140]);
+    // The reader looks at others, and something changes.
+    hostile.scrollTop = 30;
+    foe.name = "Renamed";
+    await tracker.render();
+    expect(names("hostile")[0]).toBe("Renamed");
+    expect(hostile.scrollTop).toBe(30);
+    // In sight already.
+    act(2);
+    await tracker.render();
+    expect(hostile.scrollTop).toBe(30);
+    // Above, where the band stays: right below it.
+    hostile.scrollTop = 200;
+    act(3);
+    await tracker.render();
+    expect(hostile.scrollTop).toBe(2 * ROW);
+  });
+
+  it("is brought into sight when the tab is opened, also when its turn began before", async () => {
+    const [, hostile] = layOut(0);
+    begin(fight);
+    await open();
+    act(9);
+    await tracker.render();
+    expect(hostile.scrollTop).toBe(0);
+    hostile.clientHeight = 140;
+    tracker._onActivate();
+    expect(hostile.scrollTop).toBe(BAND + 9 * ROW - 140);
+    hostile.scrollTop = 0;
+    foe.name = "Renamed";
+    await tracker.render();
+    expect(hostile.scrollTop).toBe(0);
+  });
+
+  it("is told to a screen reader when the turn begins, and not again", async () => {
+    layOut(140);
+    begin(fight);
+    await open();
+    act(9);
+    await tracker.render();
+    foe.name = "Renamed";
+    await tracker.render();
+    expect(status.said).toEqual(["", "Foe 8 is acting"]);
+  });
+
+  it("is not in the strip on top, which only has the buttons of the turn, and is not there without them", () => {
+    const strip = read("templates/combat/now.hbs");
+    expect(strip).toMatch(
+      /^<div [^>]*\{\{#unless text\}\}\{\{#unless buttons\}\} hidden\{\{\/unless\}\}\{\{\/unless\}\}>/,
+    );
+    expect(strip).not.toContain("spoken");
+    // What speaks is in the part that is never drawn again.
+    expect(read("templates/combat/tracker.hbs")).toContain('<p class="ap-sr" role="status"></p>');
+  });
+});
+
+it("scrolls each side by itself, and leaves the goals their place", () => {
+  const styles = read(STYLES);
+  const [, tracker] = styles.match(/\n {2}\.ap-tracker \{(.*?)\n {2}\}/s);
+  expect(tracker).toMatch(/grid-template-rows: repeat\(2, minmax\(0, max-content\)\) fit-content\(30%\);/);
+  expect(tracker).toMatch(/> section \{\s+overflow: hidden auto;/);
+  // The lists and what scrolls them are in a part without anything that changes: how far they are scrolled is not lost.
+  expect(read("templates/combat/tracker.hbs")).not.toMatch(/\{\{(?!localize)/);
+});
+
+it("never takes the word of the threat away", () => {
   // The buttons stand in the first line, the word in the second, where nothing is hidden for them.
   const [first, second] = read("templates/combat/row.hbs").split('<div class="ap-unit__line">').slice(1);
   expect([first.includes("ap-unit__controls"), second.includes("ap-unit__stage")]).toEqual([true, true]);
-  const styles = read("styles/windows/combat-tracker.css");
+  const styles = read(STYLES);
   const [, stage] = styles.match(/\n {2}\.ap-unit__stage \{([^{}]*)/);
   expect(stage).not.toMatch(/overflow|wrap/);
   const used = styles.slice(styles.indexOf(".ap-unit:is(:hover, :focus-within) {"));

@@ -40,7 +40,7 @@
   }
 
   .ap-now,
-  .ap-tracker__steps:not([hidden]) {
+  .ap-tracker__steps {
     flex: none;
     padding: var(--ap-space-1) var(--ap-space-2);
     border-block-start: var(--ap-line-width) solid var(--ap-line);
@@ -49,13 +49,14 @@
   .ap-now {
     border-block-end: var(--ap-line-width) solid var(--ap-line);
     background: var(--ap-selection);
+    text-align: center;
+
+    > strong + .ap-buttons {
+      margin-block-start: var(--ap-space-1);
+    }
 
     &:focus-visible {
       outline: var(--ap-line-width-glyph) solid var(--ap-ring);
-    }
-
-    .ap-buttons {
-      margin-block-start: var(--ap-space-1);
     }
   }
 
@@ -64,40 +65,36 @@
     outline-offset: calc(-1 * var(--ap-line-width-glyph));
   }
 
-  :is(.ap-now__text, .ap-band, .ap-unit__number, .ap-unit__threat) {
+  :is(.ap-band, .ap-unit__number, .ap-unit__threat) {
     display: flex;
     align-items: baseline;
   }
 
-  .ap-now__text {
-    justify-content: center;
-    margin: 0;
-    font-weight: 700;
-    white-space: pre;
-
-    > i {
-      flex: none;
-      margin-inline-end: var(--ap-space-1);
-    }
-  }
-
   /* One line, whole in the tooltip. */
-  :is(.ap-now__text > span, .ap-unit__name > span, .ap-unit__standing, .ap-unit__rest) {
+  :is(.ap-unit__name > span, .ap-unit__standing, .ap-unit__rest) {
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
+  /* The goals have the height they need, up to 30%. The two sides share the rest: what one leaves is for the other, and none
+     is higher than its rows. Each scrolls by itself. */
   .ap-tracker {
-    scrollbar-color: var(--ap-scroll-thumb) var(--ap-scroll-track);
+    display: grid;
+    grid-template-rows: repeat(2, minmax(0, max-content)) fit-content(30%);
 
-    > section:not(:has(li)) {
-      display: none;
-    }
+    > section {
+      overflow: hidden auto;
+      scrollbar-color: var(--ap-scroll-thumb) var(--ap-scroll-track);
+      /* What gets the focus is not hidden by the band. */
+      scroll-padding-block-start: var(--ap-box-chip);
 
-    ol {
-      margin: 0;
-      padding: 0;
-      list-style: none;
+      &:last-child {
+        grid-row: 3;
+      }
+
+      &:not(:has(li)) {
+        display: none;
+      }
     }
 
     .ap-label {
@@ -345,14 +342,12 @@
 
   .ap-unit__controls {
     display: none;
+    /* The last sign, not the place to click, ends where the words above it end. */
+    margin-inline-end: calc(-1 * var(--ap-space-1));
+
     > .ap-bare {
       inline-size: var(--ap-box-chip);
       block-size: var(--ap-box-chip);
-
-      /* The sign, not the place to click, ends where the words above it end. */
-      &:last-child {
-        margin-inline-end: calc(-1 * var(--ap-space-1));
-      }
 
       &:is(:hover, [aria-pressed]) {
         color: var(--ap-accent);
