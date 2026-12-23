@@ -220,6 +220,12 @@
       "Looming": "O objetivo {name} é iminente. Rodadas restantes: {count}.",
       "Expired": "O prazo do objetivo iminente {name} se esgotou."
     },
+    "Boost": {
+      "OnlyOne": "{name} já está armado. Uma unidade tem um reforço por vez: use-o ou retire-o primeiro.",
+      "NotFor": "{name} está armado, e a próxima ação desta unidade precisa ser uma das que ele reforça. Use uma delas ou retire o reforço.",
+      "CardGone": "O cartão do reforço armado foi apagado. Retire o reforço no chat ou cancele o turno.",
+      "NotArmed": "Este reforço não está mais armado."
+    },
     "Tracker": {
       "Round": "Rodada {round}",
       "Menu": "Mais opções deste combate",
@@ -334,12 +340,14 @@
       "State": {
         "choosing": "Esperando a escolha dos dados. Carga paga: {charge}",
         "pending": "Em espera: nada foi aplicado ainda.",
+        "armed": "Armado para a próxima ação da unidade.",
         "cancelled": "Cancelado"
       },
       "Action": {
         "choose": "Escolher dados e rolar",
         "reroll": "Rolar de novo",
-        "commit": "Aceitar"
+        "commit": "Aceitar",
+        "retract": "Retirar o reforço"
       },
       "Difficulty": "Dificuldade: {difficulty}",
       "SkillDifficulty": {

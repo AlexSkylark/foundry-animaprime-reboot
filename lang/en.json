@@ -220,6 +220,12 @@
       "Looming": "The goal {name} is looming. Rounds left: {count}.",
       "Expired": "The looming goal {name} has expired."
     },
+    "Boost": {
+      "OnlyOne": "{name} is armed already. A unit has one boost at a time: use it, or take it back first.",
+      "NotFor": "{name} is armed, and this unit's next action must be one that it is for. Use one, or take the boost back.",
+      "CardGone": "The card of the armed boost was deleted. Take the boost back in the chat, or cancel the turn.",
+      "NotArmed": "This boost is no longer armed."
+    },
     "Tracker": {
       "Round": "Round {round}",
       "Menu": "More for this fight",
@@ -334,12 +340,14 @@
       "State": {
         "choosing": "Waiting for the choice of dice. Charge paid: {charge}",
         "pending": "Waiting: nothing has been applied yet.",
+        "armed": "Armed for this unit's next action.",
         "cancelled": "Cancelled"
       },
       "Action": {
         "choose": "Choose dice and roll",
         "reroll": "Roll again",
-        "commit": "Accept"
+        "commit": "Accept",
+        "retract": "Take the boost back"
       },
       "Difficulty": "Difficulty: {difficulty}",
       "SkillDifficulty": {

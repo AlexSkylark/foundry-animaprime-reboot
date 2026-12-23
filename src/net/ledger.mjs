@@ -9,7 +9,7 @@
  * @property {string[]} ended             Conditions to take away.
  * @property {{ id: string, strength?: number }[]} [given]  Conditions to give, once those are taken away. Missing when none.
  * @property {true} [raised]              It is knocked out no longer: Foundry's defeat mark goes.
- * @property {true} [disarmed]            Its armed boost is lost. Nothing is armed yet, so nobody writes it (WP-019).
+ * @property {true} [disarmed]            Its armed boost is lost: `boostsAfter` in boosts.mjs writes it.
  *
  * @typedef {object} Entry
  * @property {Being} being                As it was.

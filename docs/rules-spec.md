@@ -107,7 +107,7 @@ Example: a weakened owner rolls ability dice 5, 5, 1 at equal scale and does not
 
 **Costs:** the strike, focus and edge dice used, and `cost` charge (+1 if hexed). All are paid by the time the roll is made, not when it is applied (Q9).
 
-**Order of an action** (decided by the orchestrator, 2026-12-22; Q9, Q37). Every step works on what the one before it left. ✅ `src/net/action-logic.mjs`; steps 2 and 6 in `src/net/scripted-action.mjs`, the boost's part with WP-019.
+**Order of an action** (decided by the orchestrator, 2026-12-22; Q9, Q37). Every step works on what the one before it left. ✅ `src/net/action-logic.mjs`; steps 2 and 6 in `src/net/scripted-action.mjs`, the boost's part from `boosts.mjs`.
 
 1. The owner pays the card's charge. Whether it is hexed is read here.
 2. What happens _before_ the roll: the boost's part first, then the action's. The player chooses dice from the pools as this leaves them, so a strike die gained here can be used at once.
@@ -166,11 +166,16 @@ Same machinery as strikes against a **goal**: progress dice instead of threat, `
 
 A wound removes every condition of the unit, good and bad (Q3, Q37); one that comes with an item stays as long as the item does. ✅ All temporary effects are removed when combat ends.
 
-## 7. Powers, boosts, reactions, extras ✅ paid and posted, turn · ⬜ armed boost (WP-019), scripts ✅
+## 7. Powers, boosts, reactions, extras ✅
 
 - No roll. The owner confirms, pays `cost` (+1 if hexed), and the card is posted. Effects are text unless scripted: a script can refuse the card (_requirements_), and act _before_ and _after_ the roll, or once when there is none (§4).
 - **Reactions** may be used on someone else's turn. Everything else requires it to be the owner's turn. While a side is choosing, nobody has the turn and nothing can be used, reactions included. **Cards are used in a fight only** (Q48): a unit that is in no running fight cannot use any; what is settled outside a fight is settled with traits and skills. Skill checks and the luck roll need neither fight nor turn. A unit that is knocked out uses no card, not even a reaction (Q49). ✅ `src/net/turn-gate.mjs`
-- A **boost** stays armed for its owner until their next action resolves. While armed, only actions of the boost's `actionTypes` may be used; the boost's before-resolve effect is combined with that action's. Cancelling the turn, or retracting the boost, disarms it (Q6: the charge is refunded).
+- A **boost** stays armed for its owner until their next action resolves. While armed, only actions of the boost's `actionTypes` may be used; the boost's before-resolve effect is combined with that action's. Cancelling the turn, or retracting the boost, disarms it (Q6: the charge is refunded). ✅ `turn-gate.mjs`, `boosts.mjs`. The points below were not settled; they are built the plainest way, each pinned by a test, and wait for the owner (Result of WP-019):
+  - One armed boost for each unit. A boost that names no type goes with any action. The unit's own reactions and extras are actions too: they are restricted, and they use the boost up.
+  - It is used up when the next action is rolled (opened, for a card that acts before the roll), and stays used if the turn is cancelled after that. Until then it outlives turns and rounds.
+  - With a maneuver its bonus dice count once. With an action that has no roll all of the boost happens at once, except the dice.
+  - Taken away by an enemy's card, its charge is lost. A wound does not take it. The end of the fight ends it.
+  - Whoever takes it back gets a limited use of it back as well.
 - **Use limit.** The GM may limit how often a unit can use a card: so many times per turn, per round or per fight (`useLimit`). Without a number there is no limit, and no shipped card has one. It is a tool, not a rule of balance (Q35). ✅ `use-limits.mjs`. The turn is the one in progress, whoever takes it; uses count for each unit and card; a cancelled turn gives its uses back, though what the cards did stays (Q50).
 
 ## 8. Turn structure ✅ `turn-order.mjs`, `roster.mjs` and readouts ✅ `readouts.mjs`
@@ -222,7 +227,7 @@ For the game's author. Each has a recommendation, or the owner's decision once t
 | Q3 | Does a wound clear the target's conditions? | Code _tries_ to (`effects.clear()`) but it has no lasting effect | **Decided 2026-12-22:** yes: a wound removes every condition of the target, good and bad. Implemented. |
 | Q4 | Strike hits on `total > defense`, goal completes on `total >= difficulty`. Intentional asymmetry? | As stated | **Decided 2026-12-22:** intentional, keep it. A strike must beat the defense, an achievement must reach the difficulty; the interface shows the total needed where the reader may know it (§4). Implemented. |
 | Q5 | On completing a goal, progress resets to 0 and nothing else marks it complete. | As stated | **Decided 2026-12-22:** some goals can be completed once, others repeatedly; a field on the goal says which (§5). Implemented. |
-| Q6 | A cancelled or retracted boost keeps the charge it cost. | No refund | **Decided 2026-12-22:** refund the charge on cancel or retract. WP-019. |
+| Q6 | A cancelled or retracted boost keeps the charge it cost. | No refund | **Decided 2026-12-22:** refund the charge on cancel or retract. ✅ `boosts.mjs`. |
 | Q7 | The shift-click "difficult" flag on skill rolls is accepted and ignored. | No effect | Drop it. |
 | Q8 | Vehicles get rerolls; adversities and allies never do. | As stated | Confirm. |
 | Q9 | Maneuver cost is paid at roll time, strike cost at commit time. | As stated | **Decided 2026-12-22** (orchestrator, told to the owner): every action is paid at the roll, not when its result is applied (§4). Implemented. |
@@ -247,7 +252,7 @@ For the game's author. Each has a recommendation, or the owner's decision once t
 | Q28 | The vehicles' basic maneuver is marked too. May a vehicle choose a style with it? | No: only characters choose styles | **Decided 2026-12-22:** no, characters only. |
 | Q29 | An action that needs a target is used without one. | Not refused consistently | **Decided 2026-12-22:** refuse it with a warning; nothing is spent. Implemented. |
 | Q30 | May a card raise Focus above its maximum? | Yes, never checked | **Decided 2026-12-22:** yes. Golden rule: a card may do anything and break the rules of the system, unless that is unreasonable. The engine stops only what makes no sense (a pool below 0, an endless script). |
-| Q31 | A boost and the boosted action both give bonus dice. | The action's own are lost | **Decided 2026-12-22:** they add up; of two factors for the ability dice the larger counts. The sums are built (WP-022), arming a boost is WP-019. |
+| Q31 | A boost and the boosted action both give bonus dice. | The action's own are lost | **Decided 2026-12-22:** they add up; of two factors for the ability dice the larger counts. ✅ `scripted-action.mjs`, `boosts.mjs`. |
 | Q32 | A card says "the target" and several are targeted. | Only the first one is changed | **Decided 2026-12-22:** keep; "for each target" is a block of its own. |
 | Q33 | May scripts heal, wound or grant rerolls? | No surveyed card does | Yes, by the golden rule of Q30 (orchestrator's reading, told to the owner). Which effects to build comes from the catalogue in `docs/card-effects.md`. WP-024. |
 | Q34 | Who may change sides during a fight? | No: its type decides in the tracker, its token for achievements | **Decided 2026-12-22:** adversities, allies, vehicles and goals, by the disposition of their token. Characters never. A friendly adversity counts as an ally wherever sides matter (goals, targets, acting after the human players), and a hostile ally as an adversity (orchestrator's reading). A defense is secret while its unit is hostile and may be shown while it is friendly, whatever the type; allies are controlled by the GM only. WP-025. |

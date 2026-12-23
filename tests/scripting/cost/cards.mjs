@@ -47,7 +47,6 @@ export const SHIPPED_SCRIPTS = {
   "Defensive Maneuvers": power([
     repeat(2, when(isAtLeast("self", "strike", 1), [lose("self", "strike"), lose("self", "threat")])),
   ]),
-  "Supercharge Engine": boost([forEach(bonus(2))]),
 };
 export const scriptOfShipped = ({ name, system }) => SHIPPED_SCRIPTS[name]?.script ?? system.script ?? script();
 
