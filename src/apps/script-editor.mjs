@@ -389,7 +389,7 @@ export class ScriptEditor {
     const refused = whyNot(this.script, spot.list, [read(this.script, from)], this.#card, from);
     if (refused) return ui.notifications.warn(say(refused));
     const moved = move(this.script, from, spot);
-    const place = placeName(moved.script, moved.path.slice(0, -1), say);
+    const place = placeName(moved.script, moved.path.slice(0, -1), say, this.#card);
     return this.#put(moved, { message: word("Moved", { place }) });
   }
 

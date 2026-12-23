@@ -854,6 +854,10 @@
         "after": {
           "label": "After the roll",
           "summary": "After the roll: {blocks}"
+        },
+        "effects": {
+          "label": "Effects",
+          "summary": "Effects: {blocks}"
         }
       },
       "Block": {

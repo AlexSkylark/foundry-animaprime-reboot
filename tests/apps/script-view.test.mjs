@@ -5,7 +5,7 @@ import * as tree from "../../src/apps/script-tree.mjs";
 import * as view from "../../src/apps/script-view.mjs";
 import { ACTION_TYPES } from "../../src/config/constants.mjs";
 import { DOT_CLEANSE_FACE } from "../../src/rules/conditions.mjs";
-import { BLOCKS, SLOTS, TESTS, VALUES, isOffered, matters } from "../../src/scripting/registry.mjs";
+import { BLOCKS, SLOTS, TESTS, VALUES, isOffered, isSlotShown, matters } from "../../src/scripting/registry.mjs";
 import { validateScript } from "../../src/scripting/validate.mjs";
 import {
   always,
@@ -234,6 +234,24 @@ describe("a script on the screen", () => {
     expect(slots(script({}), "strike")).toEqual(["requirements", "before", "after"]);
     expect(slots(script({}), "power")).toEqual(["requirements", "after"]);
     expect(slots(script({ before: [{ type: "stop" }] }), "power")).toEqual(["requirements", "before", "after"]);
+  });
+
+  it("shows one list of effects, and no roll in its name, for a card that rolls nothing itself", () => {
+    const labels = (value, type) => view.slotsFor(value, { actionType: type }).map(({ label }) => pt(label));
+    const isOne = (type) => expect(labels(script({}), type), type).toEqual(["Requisitos", "Efeitos"]);
+    for (const type of ["power", "extra", "reaction", "boost"]) isOne(type);
+    for (const type of ["maneuver", "strike", "achievement"])
+      expect(labels(script({}), type)).toEqual(["Requisitos", "Antes da rolagem", "Depois da rolagem"]);
+    // Those of a boost run before the roll of the action it goes with.
+    expect(view.slotsFor(script({}), { actionType: "boost" }).at(-1).id).toBe("before");
+    // What is stored in the other part stays to be seen, and then both need their names.
+    const both = ["Requisitos", "Antes da rolagem", "Depois da rolagem"];
+    const stop = [{ type: "stop" }];
+    expect(labels(script({ after: stop }), "boost")).toEqual(both);
+    expect(view.targetOf("changePool", script({ after: stop }), ["after"], { actionType: "boost" })).toEqual([
+      "before",
+    ]);
+    expect(view.wordsOf(script({ after: stop }), { actionType: "power" }, pt)[0]).toMatch(/^Efeitos: /);
   });
 });
 
@@ -591,7 +609,7 @@ describe("what may be added", () => {
   it("is what the registry offers this card, and says where it goes", () => {
     for (const actionType of ACTION_TYPES)
       for (const slot of Object.values(SLOTS)) {
-        if (!isOffered(slot, { actionType })) continue;
+        if (!isSlotShown(slot.id, { actionType })) continue;
         for (const { id, elsewhere } of items({ card: { actionType }, at: [slot.id] })) {
           const target = view.targetOf(id, script({}), [slot.id], { actionType });
           expect(tree.whyNot(script({}), target, [{ type: id }], { actionType })).toBeNull();
@@ -599,7 +617,7 @@ describe("what may be added", () => {
         }
         const offered = Object.values(BLOCKS).filter((entry) =>
           Object.values(SLOTS).some(
-            (each) => isOffered(each, { actionType }) && isOffered(entry, { slot: each.id, actionType }),
+            (each) => isSlotShown(each.id, { actionType }) && isOffered(entry, { slot: each.id, actionType }),
           ),
         );
         expect(items({ card: { actionType }, at: [slot.id] })).toHaveLength(offered.length);
@@ -640,7 +658,7 @@ describe("what may be added", () => {
       {
         index: 2,
         label: "Power Strike",
-        about: "Antes da rolagem: para cada alvo, adicionar dados de bônus: 2.",
+        about: "Efeitos: para cada alvo, adicionar dados de bônus: 2.",
       },
     ]);
   });
@@ -678,9 +696,9 @@ it("lets a GM build Power Strike from nothing by what is on the screen", () => {
     ({ script: value, path: at } = tree.put(value, spot, [tree.newBlock(value, offer.id, spot.list, card)]));
   };
 
-  // "+ Adicionar bloco" below "Antes da rolagem".
-  at = JSON.parse(draw(value, card.actionType).slots.find(({ label }) => label === "Antes da rolagem").list.path);
-  expect(says()).toBe("Antes da rolagem");
+  // "+ Adicionar bloco" below "Efeitos".
+  at = JSON.parse(draw(value, card.actionType).slots.find(({ label }) => label === "Efeitos").list.path);
+  expect(says()).toBe("Efeitos");
   add("Para cada alvo");
   expect(says()).toBe("Para cada alvo");
   add("Alterar esta rolagem");
@@ -697,7 +715,7 @@ it("lets a GM build Power Strike from nothing by what is on the screen", () => {
   expect([amount.value, others]).toEqual([1, []]);
   value = tree.write(value, JSON.parse(amount.path), 2);
 
-  expect(view.wordsOf(value, card, pt)).toEqual(["Antes da rolagem: para cada alvo, adicionar dados de bônus: 2."]);
+  expect(view.wordsOf(value, card, pt)).toEqual(["Efeitos: para cada alvo, adicionar dados de bônus: 2."]);
   expect(validateScript(value, card)).toEqual([]);
   const shipped = saved.find(({ name }) => name === "Power Strike");
   const words = view.wordsOf(shipped.script, { actionType: shipped.actionType }, pt);

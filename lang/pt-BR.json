@@ -854,6 +854,10 @@
         "after": {
           "label": "Depois da rolagem",
           "summary": "Depois da rolagem: {blocks}"
+        },
+        "effects": {
+          "label": "Efeitos",
+          "summary": "Efeitos: {blocks}"
         }
       },
       "Block": {

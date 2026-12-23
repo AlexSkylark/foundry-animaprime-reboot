@@ -5,7 +5,7 @@
  * A block is drawn as its own sentence: the `summary` of its entry in the registry, with a control at the place of each
  * field. The blocks inside follow below. So a block added to the registry needs no line here.
  */
-import { BLOCKS, LIMITS, SLOTS, defaultOf, isOffered, matters } from "../scripting/registry.mjs";
+import { BLOCKS, LIMITS, SLOTS, defaultOf, isOffered, isSlotShown, matters, slotOf } from "../scripting/registry.mjs";
 import { PHRASES, summarize } from "../scripting/summarize.mjs";
 import { validateScript } from "../scripting/validate.mjs";
 import { findWarnings } from "../scripting/warnings.mjs";
@@ -30,9 +30,11 @@ const KEY = "ANIMAPRIME.ScriptEditor.";
 /** As it stands in an attribute of the page. */
 export const pathText = (path) => JSON.stringify(path);
 
-/** The slots to show: those the card has, and one it lacks but that holds blocks, so that they can be taken out. */
+/** The slots to show, as the card calls them: those it has, and one it lacks but that holds blocks, to take them out. */
 export const slotsFor = (script, card) =>
-  Object.values(SLOTS).filter((slot) => isOffered(slot, card) || asList(script?.[slot.id]).length);
+  Object.keys(SLOTS)
+    .filter((id) => isSlotShown(id, card) || asList(script?.[id]).length)
+    .map((id) => slotOf(id, script, card));
 
 /** Whether there are slots to show at all. */
 export const isReadable = (script) => isRecord(script) && script.version === 1;
@@ -50,8 +52,8 @@ function optionOf(script, path, say) {
 const capital = (text) => text.replace(/^\s*\p{L}/u, (letter) => letter.toUpperCase());
 
 /** How the list at a path is called: its slot, or the block around it with the part or the option of it. */
-export function placeName(script, list, say) {
-  if (list.length === 1) return say(SLOTS[list[0]].label);
+export function placeName(script, list, say, card) {
+  if (list.length === 1) return say(slotOf(list[0], script, card).label);
   const block = nearest(script, list.slice(0, -1));
   const name = say(BLOCKS[read(script, block).type].label);
   const { label, optional } = fieldAt(script, list);
@@ -203,7 +205,7 @@ export function scriptView({ script, card, canEdit }, say) {
     path: pathText(path),
     blocks: asList(read(script, path)).map((each, i, { length }) => block(each, [...path, i], length)),
     canEdit,
-    add: say(`${KEY}AddTo`, { place: placeName(script, path, say) }),
+    add: say(`${KEY}AddTo`, { place: placeName(script, path, say, card) }),
   });
 
   /** What stands below one another in a block: sentences and lists of blocks. */
@@ -321,7 +323,7 @@ function search(items, query) {
 export function targetOf(id, script, at, card) {
   const entry = BLOCKS[id];
   const { list } = spotAt(script, at);
-  const fits = (slot) => isOffered(entry, { slot, ...card }) && isOffered(SLOTS[slot], card);
+  const fits = (slot) => isOffered(entry, { slot, ...card }) && isSlotShown(slot, card);
   if (fits(list[0])) return at;
   const other = Object.keys(SLOTS).find(fits);
   return other ? [other] : null;
@@ -329,13 +331,13 @@ export function targetOf(id, script, at, card) {
 
 /** @param {{ script: object, card: import("./script-tree.mjs").Card, at: Path, query: string }} input */
 export function paletteView({ script, card, at, query }, say) {
-  const place = placeName(script, spotAt(script, at).list, say);
+  const place = placeName(script, spotAt(script, at).list, say, card);
   const items = Object.values(BLOCKS).flatMap((entry) => {
     const target = targetOf(entry.id, script, at, card);
     const label = say(entry.label);
     const about = say(`${KEY}About.block.${entry.id}`);
     if (!target) return [];
-    const elsewhere = target === at ? "" : say(SLOTS[target[0]].label);
+    const elsewhere = target === at ? "" : say(slotOf(target[0], script, card).label);
     return [{ id: entry.id, group: groupOf(entry), label, about, elsewhere }];
   });
   const found = search(items, query);
@@ -347,6 +349,7 @@ export function paletteView({ script, card, at, query }, say) {
 export function examplesView(examples, { card, query }, say) {
   const items = examples.flatMap(({ name, script }, index) => {
     if (validateScript(script, card).length) return [];
+    if (Object.keys(SLOTS).some((id) => !isSlotShown(id, card) && asList(script[id]).length)) return [];
     const about = wordsOf(script, card, say).join(" ");
     return about ? [{ index, label: name, about }] : [];
   });
@@ -362,9 +365,9 @@ export function examplesView(examples, { card, query }, say) {
 export function wordsOf(script, card, say) {
   const faulty = new Set(validateScript(script, card).map(({ path }) => path[0]));
   const filled = slotsFor(script, card).filter(({ id }) => asList(script[id]).length);
-  return filled.map(({ id, label }) => {
+  return filled.map(({ id, label, summary }) => {
     if (faulty.has(id)) return say(`${KEY}NoWords`, { slot: say(label) });
-    const words = summarize(script, id, say);
+    const words = summarize(script, id, say, summary);
     return /[.!?]"$/.test(words) ? words : `${words}.`;
   });
 }

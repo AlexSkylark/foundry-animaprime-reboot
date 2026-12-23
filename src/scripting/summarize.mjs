@@ -18,8 +18,9 @@ export const PHRASES = Object.fromEntries(
  * @param {import("./registry.mjs").Script} script
  * @param {import("./registry.mjs").Slot} slot
  * @param {(key: string, data?: Record<string, string>) => string} format  As `game.i18n.format`.
+ * @param {string} [words]  For the slot, when the card calls it something else (`slotOf`).
  */
-export function summarize(script, slot, format) {
+export function summarize(script, slot, format, words = SLOTS[slot].summary) {
   const join = (key, texts) => texts.reduce((left, right) => format(key, { left, right }));
 
   const sentence = (entries, node) => {
@@ -73,7 +74,7 @@ export function summarize(script, slot, format) {
   };
 
   const blocks = Object.hasOwn(script, slot) ? completeBlocks(script[slot], { slot }) : [];
-  return format(SLOTS[slot].summary, { blocks: sequence(blocks) });
+  return format(words, { blocks: sequence(blocks) });
 }
 
 /** Nothing chosen, nothing written, or no blocks. */

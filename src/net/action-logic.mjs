@@ -288,7 +288,7 @@ export function settle(ledger, type, system, owner, { targets, aimed, scripts })
     ? null
     : owner && scripts
       ? scripts.runAfter(ledger, type, system, owner, aimed)
-      : withoutScript(system, owner ? "CardGone" : "OwnerGone");
+      : withoutScript(type, system, owner ? "CardGone" : "OwnerGone");
   if (after?.ask) return after;
   return {
     system: {
@@ -309,9 +309,9 @@ export function settle(ledger, type, system, owner, { targets, aimed, scripts })
 }
 
 /** The script cannot do its part any more. */
-function withoutScript({ name }, why) {
+function withoutScript(type, { name }, why) {
   const refused = refusal(why);
-  const path = { key: "ANIMAPRIME.Script.Slot.after.label" };
+  const path = { key: `ANIMAPRIME.Script.Slot.${type === "action" ? "effects" : "after"}.label` };
   return { refused, forGM: [{ key: `${ACTION}ScriptStopped`, data: { name, reason: refused, path } }] };
 }
 

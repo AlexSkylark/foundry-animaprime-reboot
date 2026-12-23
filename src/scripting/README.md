@@ -31,6 +31,7 @@ Every block, value and test is `{ type, …fields }`, and `type` is its id in th
 
 ## What a script means
 
+- A card that rolls nothing itself has one list of effects for the GM, "Effects" (`slotOf`, `isSlotShown`; owner, 2026-12-23). For a power, extra or reaction it is stored in `after` and runs at once; for a boost in `before`, so it runs before the roll of the action it goes with. A boost with an `after` still runs it; the editor shows it but offers none.
 - "The target" is the one at hand inside `forEachTarget`, elsewhere the first one. Without one, a requirement refuses. Later nothing does, or a player could try a card again until its die is good: a block that needs a target and finds none does nothing, the rest goes on, and `lacksTarget` is true. An `if` or a repeat whose test or number needs one is left out whole. The card says that a part was left out.
 - The requirements refuse a card without targets when `before` or `after` is certain to need one, whatever way it takes. Only typed-in numbers and the number of targets are known by then. If it depends on a unit's numbers, conditions or type, or on the roll, the requirements let it pass, and the part that needs a target is left out. So is a target needed in every case but by tests that only exclude each other ("if marked" and later "if not marked"). A GM who writes such a card adds a `require`.
 - A boost is asked for its need of a target not when it is armed but with the action it is used with (`boosted` in the context).
