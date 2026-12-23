@@ -271,6 +271,39 @@ describe("storing", () => {
     expect(item._source.system.cost).toBe(4);
   });
 
+  /** Does something while the server is at work on the next Save. */
+  const meanwhile = (act, isRefused = false) => {
+    const store = item.update.getMockImplementation();
+    item.update.mockImplementationOnce(async (changes) => {
+      act();
+      if (!isRefused) await store(changes);
+    });
+  };
+
+  it("does not speak of a refusal when more was typed while it was being stored, and stays open", async () => {
+    type("system.cost", "4");
+    meanwhile(() => type("name", "New"));
+    await submit();
+    expect([item._source.system.cost, warn.mock.calls, sheet.rendered]).toEqual([4, [], true]);
+    expect((await described()).foot.info).toBe(sayIn("en")("ANIMAPRIME.Item.NotSaved"));
+    // The same field again, now with something that makes no sense.
+    meanwhile(() => type("system.cost", "x"));
+    await submit();
+    expect([item._source.name, warn.mock.calls, sheet.rendered]).toEqual(["New", [], true]);
+    // It does not ask whether to forget it either.
+    expect(confirm).not.toHaveBeenCalled();
+    type("system.cost", "5");
+    await submit();
+    expect([item._source.system.cost, sheet.rendered]).toEqual([5, false]);
+  });
+
+  it("does speak of it when more was typed, but what was sent is not stored", async () => {
+    type("system.cost", "4");
+    meanwhile(() => type("name", "New"), true);
+    await submit();
+    expect([warn.mock.calls.length, sheet.rendered]).toEqual([1, true]);
+  });
+
   it("stores once however often it is asked", async () => {
     type("system.cost", "4");
     await Promise.all([submit(), submit()]);
@@ -395,6 +428,12 @@ describe("the script", () => {
     put(next) {
       this.change(next);
       this.options.onChange();
+    }
+    /** As if somebody were still in a field. */
+    typing = null;
+    finishTyping() {
+      if (this.typing) this.put(this.typing);
+      this.typing = null;
     }
     async receive(stored) {
       if (super.receive(stored) !== "same") this.options.onChange();
@@ -554,6 +593,25 @@ describe("the script", () => {
     await submit();
     expect(item.update).not.toHaveBeenCalled();
     expect(sheet.rendered).toBe(false);
+  });
+
+  it("keeps what is typed in it while it is being stored, whether the field was left or not", async () => {
+    for (const isLeft of [true, false]) {
+      await open();
+      editor.put(script(stop));
+      const store = item.update.getMockImplementation();
+      item.update.mockImplementationOnce(async (changes) => {
+        if (isLeft) editor.put(script(stop, note));
+        else editor.typing = script(stop, note);
+        await store(changes);
+      });
+      await submit();
+      expect(item._source.system.script).toEqual(script(stop));
+      expect([warn.mock.calls, sheet.rendered, editor.hasConflict]).toEqual([[], true, false]);
+      await submit();
+      expect([item._source.system.script, sheet.rendered]).toEqual([script(stop, note), false]);
+      editor = undefined;
+    }
   });
 
   it("stays changed when it was refused", async () => {
