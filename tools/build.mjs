@@ -40,11 +40,14 @@ const WINDOWS = {
   play: {
     code: [
       ...["character-sheet", "adversity-sheet", "ally-sheet", "vehicle-sheet", "goal-sheet", "brief-sheet"],
-      ...["combat-tracker", "hotbar-row", "playing"],
+      ...["chat-card", "combat-tracker", "confirm-delete", "hotbar-row", "playing"],
     ],
-    styles: ["unit-sheet", "small-sheet", "combat-tracker", "hotbar-row", "options-dialog"],
+    styles: ["unit-sheet", "small-sheet", "chat-card", "combat-tracker", "hotbar-row", "options-dialog"],
   },
-  office: { code: ["gallery", "item-sheet", "card-cost"], styles: ["gallery", "office"] },
+  office: {
+    code: ["gallery", "item-sheet", "card-cost", "script-editor"],
+    styles: ["gallery", "office", "script-editor"],
+  },
 };
 
 const STATIC_DIRS = ["templates", "lang", "assets"];

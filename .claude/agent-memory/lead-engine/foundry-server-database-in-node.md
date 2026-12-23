@@ -13,6 +13,8 @@ False failures come from the stand-ins, not from the data:
 - `game.packs` must be a Map (in the real server it is `db.packs`), or each card with a `compendiumSource` warns "Cannot read properties of undefined (reading 'get')". The value is kept even so.
 - Migrate Setting and User first, as the server does, or macros fail.
 
+**False successes too:** the server keeps scenes in memory (`dist/components/document-cache.mjs`). With a stub for `game.documentCache` two writes to a token without a delta both survive; with the real class the first is lost, as on the real server. Use the real class for anything that writes twice, and empty it before reading the result.
+
 Found with it (WP-053): the server updates v11 core shapes itself, by `_stats.coreVersion` of each document. Opening a LevelDB only to read rewrites its files; a copy without `LOCK` and `LOG` opens well; on Windows a held `LOCK` answers EBUSY.
 
 **How to apply:** for anything about stored worlds, before asking for a run in Foundry. It is not proof that a world opens there. See [[foundry-common-runs-in-node]], [[imitated-server-for-writes]], [[mutation-runs-need-a-control]].

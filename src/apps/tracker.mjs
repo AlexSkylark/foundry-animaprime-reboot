@@ -10,6 +10,8 @@ export function connectTracker() {
   CONFIG.ui.combat = class extends foundry.applications.sidebar.tabs.CombatTracker {
     /** Also when it was not asked to appear: after a failure, the next change of a fight tries again. @override */
     async render(options) {
+      // At once, as the real one does.
+      if (options?.combat !== undefined) this._configureRenderOptions({ combat: options.combat });
       // While the world is being drawn, a slow computer may take too long to load it: once more before it is a failure.
       await loadWindow("combat-tracker").catch(() => {});
       const module = await openWindow("combat-tracker");

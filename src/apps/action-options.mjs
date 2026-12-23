@@ -2,54 +2,177 @@
  * What there is to choose before an action or a skill check, as plain values for whoever asks the player (`chooseOptions`,
  * see play.mjs). Pure.
  *
- * It leaves out what the player may not know: no defense, no difficulty, no total needed. A better dialog (WP-037) that
- * shows them where they are no secret must ask `hasSecretDefense` first.
+ * It leaves out what the reader may not know. Of a hostile unit a player gets the words of the readouts, of a hostile goal
+ * nothing: no defense, difficulty, total needed or power scale (rules-spec §4 and §8). That is left out here, before
+ * anything is copied, so no window can show it by mistake.
  *
  * @typedef {object} Options
  * @property {string} name
+ * @property {string} img
  * @property {string} type     Of the item. "skill" for a skill check: difficulty and help are to be chosen, nothing else.
  * @property {number} cost     Charge dice it takes, hexed included.
+ * @property {boolean} [isPaid]  The charge was paid when the card was opened.
+ * @property {number} dice     Rolled whatever is chosen, at each target. 0 when nothing is rolled.
+ * @property {number} [diceWithHelp]  Of a skill check.
  * @property {{ id: string, refusal: import("../net/action-checks.mjs").Notice|null }[]} styles  Empty when there is none
  *   to choose. A style with a refusal does not go with what is targeted.
  * @property {{ strikeDice: number, focusDice: number }|null} budget  Most dice of its own, all targets together.
- * @property {{ name: string, bonusCounts: boolean, modifier: number, damage: string|null }[]} targets
- *   `modifier` and `damage` are those of the card; the player may change them. `damage` is null where it means nothing.
+ * @property {Record<string, number>} added  Dice of the owner that are added without being chosen, by kind.
+ * @property {{ dice: number, factor: number }[]} gifts  What scripts and an armed boost have added, for each target; one
+ *   for a maneuver. `factor` is what the dice of the card are multiplied by.
+ * @property {TargetOptions[]} targets
+ *
+ * @typedef {object} TargetOptions
+ * @property {string} name
+ * @property {string} image      Empty when there is none to show.
+ * @property {boolean} bonusCounts
+ * @property {number} modifier   Of the card; the player may change it.
+ * @property {string|null} damage  The same. null where it means nothing.
+ * @property {boolean} isHampering
+ * @property {SeenBeing|null} seen  null when the reader does not even know who it is.
+ *
+ * @typedef {{ kind: "goal", isHostile: boolean, progress?: number, difficulty?: number, needed?: number }
+ *   | { kind: "unit", health: string|null, threat: string }
+ *   | { kind: "unit", wounds: number, maxWounds: number, threatDice: number, defense: number, needed: number,
+ *       factor: number }} SeenBeing
+ *   `health` and `threat` are keys of the readouts, null once defeated. `needed` is the total with which it is hit or
+ *   completed, only where there is one to reach; `factor` is what power scale makes of every success.
  */
 import { budgetOf, checkStyle } from "../net/action-checks.mjs";
 import { chargeCost } from "../rules/conditions.mjs";
-import { availableStyles } from "../rules/maneuver.mjs";
+import { availableStyles, maneuverPool } from "../rules/maneuver.mjs";
+import { healthReadout, threatReadout } from "../rules/readouts.mjs";
 import { isHampering } from "../rules/sides.mjs";
+import { skillPoolSize } from "../rules/skill.mjs";
+import {
+  achievementPool,
+  effectiveDefense,
+  powerScaleFactor,
+  resolveAchievement,
+  resolveStrike,
+  strikePool,
+} from "../rules/strike.mjs";
+
+/** The first total that is enough, asked of the rules themselves: a roll without dice and with that many successes. */
+const NO_ROLL = { pool: { rolled: [], resisted: [], guarded: [], cut: 0 }, faces: [] };
+const totalToHit = (defense) =>
+  [defense, defense + 1].find((modifier) => resolveStrike({ ...NO_ROLL, modifier, defense }).hit);
+const totalToComplete = (difficulty) =>
+  [difficulty, difficulty + 1].find((modifier) => resolveAchievement({ ...NO_ROLL, modifier, difficulty }).completed);
+
+/** @returns {SeenBeing|null} */
+function seenOf(target, { card, owner }, { isGM, isKnown }) {
+  const { side, pools, maxWounds } = target;
+  if (target.isHidden && !isGM) return null;
+  if (target.type === "goal") {
+    const seen = { kind: "goal", isHostile: side === "hostile" };
+    if (!isKnown) return seen;
+    const { difficulty } = target;
+    Object.assign(seen, { progress: pools.progressDice, difficulty });
+    const isToComplete = card.type === "achievement" && !isHampering(owner.side, side);
+    return isToComplete ? { ...seen, needed: totalToComplete(difficulty) } : seen;
+  }
+  const defense = effectiveDefense(target.defense ?? 0, target.conditions);
+  const [wounds, threatDice] = [pools.wounds ?? 0, pools.threatDice ?? 0];
+  if (!isKnown) {
+    const health = healthReadout(wounds, maxWounds)?.key ?? null;
+    return { kind: "unit", health, threat: threatReadout(threatDice, defense).key };
+  }
+  const known = { kind: "unit", wounds, maxWounds, threatDice, defense };
+  if (card.type !== "strike") return known;
+  const factor = powerScaleFactor(owner.powerScale ?? 0, target.powerScale ?? 0);
+  return { ...known, needed: totalToHit(defense), factor };
+}
+
+/** The dice the owner itself adds to every target: those its pool would hold without any of the card or the player. */
+function addedBy({ card, owner, targets }) {
+  const { pools, conditions } = owner;
+  const { edgeDice } = pools;
+  let pool = { rolled: [] };
+  if (card.type === "strike") {
+    pool = strikePool({ abilityDice: 0, edgeDice, empowered: conditions.empowered });
+  } else if (card.type === "achievement") {
+    const hampering = targets.some(({ side }) => isHampering(owner.side, side));
+    pool = achievementPool({ abilityDice: 0, edgeDice, supported: conditions.supported, hampering });
+  } else if (card.type === "maneuver") {
+    pool = maneuverPool(0, { edgeDice, quickened: conditions.quickened, supported: conditions.supported });
+  }
+  const counts = {};
+  for (const kind of pool.rolled) counts[kind] = (counts[kind] ?? 0) + 1;
+  return counts;
+}
+
+/** The dice of a script that the rules let into each pool. @param {{ dice: number[], abilityFactor: number[] }|null} given */
+function giftsOf({ card: { type }, owner, targets }, given) {
+  if (!given) return [];
+  const { dice, abilityFactor } = given;
+  if (type === "maneuver") return [{ dice: maneuverPool(0, { bonusDice: dice[0] }).rolled.length, factor: 1 }];
+  return targets.map(({ side }, i) => {
+    const added = { abilityDice: 0, bonusDice: dice[i] };
+    if (type === "strike") return { dice: strikePool(added).rolled.length, factor: abilityFactor[i] ?? 1 };
+    return { dice: achievementPool({ ...added, hampering: isHampering(owner.side, side) }).rolled.length, factor: 1 };
+  });
+}
 
 /**
  * @param {{ card: import("../net/action-checks.mjs").Card, owner: import("../net/action-checks.mjs").Being,
  *           targets: import("../net/action-checks.mjs").Being[] }} action  One that `checkAction` let pass.
+ * @param {object} [reader]
+ * @param {boolean} [reader.isGM]
+ * @param {boolean[]} [reader.known]  For each target whether its numbers are to be read, from target-reader.mjs.
+ *   What is not said is secret.
+ * @param {string[]} [reader.images]  Of the targets, from target-reader.mjs.
+ * @param {boolean} [reader.isPaid]   The charge is paid already.
+ * @param {{ dice: number[], abilityFactor: number[] }|null} [reader.given]  Of an opened card, what its script and the boost
+ *   gave the roll, in the order of the targets. All of it stands on the card once it is rolled, so it is no secret.
  * @returns {Options}
  */
-export function optionsOf({ card, owner, targets }) {
-  const { name, type } = card;
+export function optionsOf(action, { isGM = false, known = [], images = [], isPaid = false, given = null } = {}) {
+  const { card, owner, targets } = action;
+  const { name, img = "", type } = card;
   const addsDice = type === "strike" || type === "achievement";
   const styles =
     type === "maneuver" ? availableStyles({ ownerType: owner.type, isBasicManeuver: card.isBasicManeuver }) : [];
   return {
-    name,
-    type,
-    cost: chargeCost(card.cost, owner.conditions),
-    styles: styles.length > 1 ? styles.map((id) => ({ id, refusal: checkStyle({ card, owner, targets }, id) })) : [],
+    ...{ name, img, type, isPaid },
+    cost: isPaid ? 0 : chargeCost(card.cost, owner.conditions),
+    dice: card.roll?.dice ?? 0,
+    styles: styles.length > 1 ? styles.map((id) => ({ id, refusal: checkStyle(action, id) })) : [],
     budget: addsDice ? budgetOf(card, owner) : null,
-    targets: targets.map((target) => ({
-      name: target.name,
-      bonusCounts: !(type === "achievement" && isHampering(owner.side, target.side)),
-      modifier: Math.max(0, card.roll?.modifier ?? 0),
-      damage: type === "strike" ? card.damage : null,
-    })),
+    added: addedBy(action),
+    gifts: giftsOf(action, given),
+    targets: targets.map((target, i) => {
+      const seen = seenOf(target, action, { isGM, isKnown: Boolean(known[i]) });
+      const hampers = type === "achievement" && isHampering(owner.side, target.side);
+      return {
+        name: target.name,
+        image: seen ? (images[i] ?? "") : "",
+        bonusCounts: !hampers,
+        modifier: Math.max(0, card.roll?.modifier ?? 0),
+        damage: type === "strike" ? card.damage : null,
+        isHampering: hampers,
+        seen,
+      };
+    }),
   };
 }
 
-/** @param {string} name  Of the trait. @returns {Options} */
-export const skillOptions = (name) => ({ name, type: "skill", cost: 0, styles: [], budget: null, targets: [] });
+/** Whether there is something to ask. A maneuver without styles is rolled at once; all else is at least confirmed. */
+export const isToAsk = ({ type, styles }) => type !== "maneuver" || styles.length > 0;
 
 /**
- * What the player chose, from the fields of the form (names as in templates/dialogs/action-options.hbs).
+ * @param {string} name  Of the trait.
+ * @param {{ img?: string, rating?: number|null }} [trait]  Without a rating, the check of the untrained.
+ * @returns {Options}
+ */
+export const skillOptions = (name, { img = "", rating = null } = {}) => ({
+  ...{ name, img, type: "skill", cost: 0, isPaid: false },
+  ...{ dice: skillPoolSize({ rating }), diceWithHelp: skillPoolSize({ rating, help: true }) },
+  ...{ styles: [], budget: null, added: {}, gifts: [], targets: [] },
+});
+
+/**
+ * What the player chose, from the fields of the dialog (named `strikeDice.0` for the first target, see options-view.mjs).
  * @param {Options} options
  * @param {Record<string, any>} form
  * @returns {{ style?: string, targets?: object[], difficulty?: number, help?: boolean }}

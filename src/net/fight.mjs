@@ -207,10 +207,8 @@ function endOfRound(fight) {
     changes.push({ document: goal.actor, update: { "system.loomingTurns": loomingTurns } });
     texts.push([expired ? "Expired" : "Looming", { name: nameOf(goal), count: loomingTurns }]);
   }
-  return {
-    changes,
-    tell: () => texts.forEach(([key, data]) => ui.notifications.warn(game.i18n.localize(TURN + key, data))),
-  };
+  const say = ([key, data]) => ui.notifications.warn(game.i18n.localize(TURN + key, data), { console: false });
+  return { changes, tell: () => texts.forEach(say) };
 }
 
 /** What is armed goes back as a turn ends, and the cards that fire with the round go on from there, if there are any. */

@@ -34,7 +34,7 @@ describe("the result", () => {
     const nothing = {
       ...{ status: "done", message: null, path: null, problems: [], changes: [], conditions: [] },
       ...{ dice: [0, 0], modifier: [0, 0], ignoredResistance: [0, 0], extraWounds: [0, 0], abilityFactor: [1, 1] },
-      ...{ notes: [], skipped: [], disarmed: [], raised: [], roll: null },
+      ...{ notes: [], skipped: [], disarmed: [], raised: [], roll: null, lacksTarget: false },
     };
     expect(after([])).toEqual(nothing);
     expect(runScript({ version: 1 }, "before", context())).toEqual(nothing);
@@ -834,12 +834,32 @@ describe("a card that needs a target and has none", () => {
   const has = { type: "hasCondition", who: "target", condition: "marked" };
   const some = compare(count, "atLeast", n(1));
 
-  it("is refused where the target is needed", () => {
-    expect(after([pool("self", "add", 1, "strike"), onTarget], none)).toMatchObject({
-      ...noTarget,
-      path: ["after", 1],
-    });
-    expect(require([need(has)], none)).toMatchObject(noTarget);
+  it("is refused by a requirement that needs one", () => {
+    expect(require([need(has)], none)).toMatchObject({ ...noTarget, lacksTarget: false });
+  });
+  it("goes on after a block that finds none: that one does nothing, and the result says so", () => {
+    const dice = pool("self", "add", 1, "strike");
+    for (const slot of [after, before]) {
+      const result = slot([onTarget, dice], none);
+      expect(result).toMatchObject({ status: "done", message: null, path: null, lacksTarget: true });
+      expect(values(result)).toEqual({ "self system.strikeDice": 4 });
+    }
+    expect(after([dice], none).lacksTarget).toBe(false);
+    expect(after([onTarget]).lacksTarget).toBe(false);
+  });
+  it("leaves out a whole if or repeat whose test or number needs one, and only the block in it that does", () => {
+    const dice = pool("self", "add", 1, "strike");
+    const kept = (...blocks) => values(after(blocks, none))["self system.strikeDice"];
+    expect(kept(when(has, [dice], [dice]))).toBeUndefined();
+    expect(kept(repeat(stat("target", "threat"), dice))).toBeUndefined();
+    expect(kept(repeat(2, onTarget, dice))).toBe(5);
+    expect(kept(when(always, [onTarget, dice]), dice)).toBe(5);
+  });
+  it("reads no total of dice whose number needs one", () => {
+    const needsTarget = { type: "rollDice", dice: stat("target", "threat"), sides: n(6) };
+    const add = pool("self", "add", { type: "dice" }, "strike");
+    const result = after([t.rollDice(1, 6), needsTarget, add], { ...none, faces: [[4]] });
+    expect(result).toMatchObject({ status: "done", changes: [], lacksTarget: true, skipped: [{ unit: "self" }] });
   });
   it("is refused by the requirements already, whatever the need is", () => {
     const needs = {
@@ -905,10 +925,10 @@ describe("a card that needs a target and has none", () => {
     };
     for (const [name, blocks] of Object.entries(needs)) {
       expect(refusedUpFront({ after: blocks }), name).toBe(true);
-      expect(after(blocks, none), name).toMatchObject(noTarget);
+      expect(after(blocks, none), name).toMatchObject({ status: "done", lacksTarget: true });
     }
   });
-  it("is let pass when only a number or a roll can tell, and refused when it gets there", () => {
+  it("is let pass when only a number or a roll can tell, and never refused after that", () => {
     const marked = { type: "hasCondition", who: "self", condition: "marked" };
     const open = {
       "one way of an if": [when(marked, [onTarget])],
@@ -921,10 +941,12 @@ describe("a card that needs a target and has none", () => {
       "not known": [when({ type: "not", test: { type: "all", tests: [always, marked] } }, [], [onTarget])],
     };
     for (const [name, blocks] of Object.entries(open)) expect(refusedUpFront({ after: blocks }), name).toBe(false);
-    expect(after(open["the other way"], none)).toMatchObject(noTarget);
+    expect(after(open["the other way"], none)).toMatchObject({ status: "done", lacksTarget: true });
   });
   it("is let pass when it is a boost, whose blocks run with the next action", () => {
     expect(refusedUpFront({ before: [onTarget] }, { actionType: "boost" })).toBe(false);
+    // With that action it is known.
+    expect(refusedUpFront({ before: [onTarget] }, { actionType: "boost", boosted: "power" })).toBe(true);
   });
   it("is told the GM's own reason first", () => {
     const own = script({ requirements: [need(some, "Pick an ally")], after: [onTarget] });

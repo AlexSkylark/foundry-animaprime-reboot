@@ -232,6 +232,22 @@ describe("a card that fires", () => {
     expect(fired[0].system.scriptDice).toEqual([{ sides: 6, faces: [5, 5] }]);
   });
 
+  it("fires whatever its own dice said: what it needs and does not find, or a limit, stops nothing after a die", () => {
+    const user = hero();
+    const onOne = (...blocks) => ({ after: [t.rollDice(1, 6), when(compare(t.total, "equal", n(1)), blocks)] });
+    const tooMuch = t.repeat(t.math(stat("self", "strike"), "multiply", n(99)), pool("self", "add", 1, "guard"));
+    for (const slots of [onOne(pool("cause", "add", 1, "threat")), onOne(tooMuch)]) {
+      const fires = (face) =>
+        fire([wounded(user, null)], [passive(user, "wounded", slots, { cost: 1 })], [user], { roll: () => [face] });
+      for (const face of [1, 2]) {
+        const { fired, pools } = fires(face);
+        expect(fired[0].system).toMatchObject({ charge: 1, scriptDice: [{ faces: [face] }] });
+        expect(pools).toEqual({ hero: { chargeDice: 3 } });
+      }
+      expect([fires(1).forGM.length, fires(2).forGM.length]).toEqual([1, 0]);
+    }
+  });
+
   it("does not name a unit that players do not see", () => {
     const [user, ghost] = [hero(), foe({ isHidden: true })];
     const back = passive(user, "struck", { after: [pool("cause", "add", 1, "threat")] });

@@ -54,6 +54,40 @@ export class ResistanceModel extends TypeDataModel {
 /** Blocks as they are, damaged ones too: src/scripting/validate.mjs refuses what cannot run, and nothing repairs it silently. */
 const blocks = () => new ArrayField(new AnyField());
 
+/**
+ * What the GM says about the recommended cost: src/scripting/README.md, "The recommended cost". It names no choices on
+ * purpose: the calculation passes over a word it does not know, and such a word must neither make a card invalid nor be
+ * lost. Words stay as they were written, spaces too: a correction names its line by them.
+ */
+function costingSchema() {
+  const word = (initial = "") => new StringField({ required: true, blank: true, trim: false, initial });
+  /** Null for what the GM left open. */
+  const open = () => new StringField({ required: true, nullable: true, blank: false, trim: false, initial: null });
+  const number = (options) => new NumberField({ required: true, nullable: true, initial: null, ...options });
+  return {
+    /** What the script does not say. */
+    added: new ArrayField(
+      new SchemaField({
+        effect: word(),
+        amount: number(),
+        who: word("target"),
+        as: word("gain"),
+        everyTarget: new BooleanField({ initial: false }),
+        often: open(),
+        note: word(),
+      }),
+    ),
+    /** What was read wrong. One that fits no line any more stays, and the GM is told. */
+    corrected: new ArrayField(new SchemaField({ line: word(), amount: number(), as: open(), often: open() })),
+    /** Enhancements and limitations that hold. */
+    ticked: new ArrayField(word()),
+    /** How often the moment of a reaction comes. */
+    moment: word("often"),
+    /** How many targets, for a card that does not say. */
+    targets: number({ integer: true, min: 1 }),
+  };
+}
+
 /** Fields every action card has. */
 function actionSchema() {
   return {
@@ -92,6 +126,8 @@ function actionSchema() {
       before: blocks(),
       after: blocks(),
     }),
+    /** Advice about the cost, for the GM. Only a GM can write it: see system.json. Hidden from players, but not secret. */
+    costing: new SchemaField(costingSchema()),
     /** Scripts of the legacy system, as they were. They do nothing; WP-053 turns them into `script`. */
     scriptValidations: text(),
     scriptBeforeResolve: text(),

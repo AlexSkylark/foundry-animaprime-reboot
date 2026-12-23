@@ -4,7 +4,7 @@
  * Field names are kept from the legacy system so existing worlds load as they
  * are; see docs/legacy-analysis.md §3 for the mapping and what was dropped.
  */
-import { SYSTEM_ID } from "../config/constants.mjs";
+import { ADVERSITY_CATEGORIES, SYSTEM_ID } from "../config/constants.mjs";
 import { heldConditions } from "../rules/conditions.mjs";
 import { hasAllWounds } from "../rules/fallen.mjs";
 import { effectiveDefense } from "../rules/strike.mjs";
@@ -102,7 +102,23 @@ export class CharacterModel extends UnitModel {
   }
 }
 
-export class AdversityModel extends UnitModel {}
+export class AdversityModel extends UnitModel {
+  static defineSchema() {
+    return {
+      ...unitSchema(),
+      /**
+       * How big a foe it is, which makes its cards cheaper in the recommended cost (docs/recommended-cost.md, 4). Only a GM
+       * can write it: see system.json. No page shows it to a player, but like every field it reaches their browsers.
+       */
+      category: new StringField({
+        required: true,
+        blank: false,
+        choices: Object.fromEntries(ADVERSITY_CATEGORIES.map((id) => [id, `ANIMAPRIME.Cost.Category.${id}`])),
+        initial: "common",
+      }),
+    };
+  }
+}
 
 export class AllyModel extends UnitModel {}
 

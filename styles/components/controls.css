@@ -74,6 +74,16 @@
       }
     }
 
+    /* What cannot be undone. Ours. */
+    .ap-button--danger {
+      --inner: var(--ap-outcome-failure-text);
+      --fill: var(--ap-outcome-failure);
+
+      &:hover:not(:disabled) {
+        --fill: var(--ap-card-strike);
+      }
+    }
+
     .ap-button:disabled {
       --line: var(--ap-off-line);
       --inner: transparent;

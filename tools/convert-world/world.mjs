@@ -8,7 +8,8 @@ import { SYSTEM_ID } from "../../src/config/constants.mjs";
 import { sideOf } from "../../src/rules/sides.mjs";
 import { forgetCards, settleBasics } from "./basics.mjs";
 import { readRecords, writeRecords } from "./database.mjs";
-import { convertDocument } from "./documents.mjs";
+import { giveDeltas } from "./deltas.mjs";
+import { convertDocument, passionsByName } from "./documents.mjs";
 import { ConversionError, checkFolders, copyWorld, readManifest } from "./files.mjs";
 import { loadModels } from "./models.mjs";
 import { Notes } from "./notes.mjs";
@@ -29,10 +30,14 @@ async function readSystem() {
       basicCards.push({ pack, ...JSON.parse(await fs.readFile(path.join(packs, pack, file), "utf8")) });
 
   const assets = await fs.readdir(path.join(ROOT, "assets"), { recursive: true, withFileTypes: true });
+  const languages = [];
+  for (const file of await fs.readdir(path.join(ROOT, "lang")))
+    languages.push(JSON.parse(await fs.readFile(path.join(ROOT, "lang", file), "utf8")));
   const { version } = JSON.parse(await fs.readFile(path.join(ROOT, "package.json"), "utf8"));
   return {
     version,
     basicCards,
+    passions: passionsByName(languages),
     assets: assets
       .filter((one) => one.isFile())
       .map((one) => path.relative(path.join(ROOT, "assets"), path.join(one.parentPath, one.name)))
@@ -107,10 +112,10 @@ function checkLinkedSides(actors, scenes, notes) {
  * @param {string} options.to    Folder for the result, empty or not there yet. It gets the folder of the new world, named
  *   after its id, and the reports.
  * @param {string} [options.id]  Of the new world: its folder must be named so.
- * @param {boolean} [options.renewBasics]  Units with several sets of basic cards get one new set instead.
+ * @param {boolean} [options.keepBasics]  Otherwise units with several sets of basic cards get one new set instead.
  * @returns {Promise<{ world: string, reports: string[], documents: Record<string, number>, notes: Notes }>}
  */
-export async function convertWorld({ from, to, id: wantedId, renewBasics = false }) {
+export async function convertWorld({ from, to, id: wantedId, keepBasics = false }) {
   const folders = await checkFolders(from, to);
   const manifest = await readManifest(folders.from);
   checkManifest(manifest);
@@ -120,7 +125,7 @@ export async function convertWorld({ from, to, id: wantedId, renewBasics = false
 
   const world = path.join(folders.to, id);
   try {
-    return await convertCopy({ folders, manifest, oldWorld, id, world, renewBasics });
+    return await convertCopy({ folders, manifest, oldWorld, id, world, keepBasics });
   } catch (err) {
     // The folder was empty before, so all of this is ours. The next try needs it empty again.
     await fs.rm(world, { recursive: true, force: true, maxRetries: 5 }).catch(() => {});
@@ -128,8 +133,8 @@ export async function convertWorld({ from, to, id: wantedId, renewBasics = false
   }
 }
 
-async function convertCopy({ folders, manifest, oldWorld, id, world, renewBasics }) {
-  const { version, assets, basicCards } = await readSystem();
+async function convertCopy({ folders, manifest, oldWorld, id, world, keepBasics }) {
+  const { version, assets, basicCards, passions } = await readSystem();
   const references = makeReferences({ systemId: SYSTEM_ID, assets, oldWorld, newWorld: id });
   const notes = new Notes();
   const names = await copyWorld(folders.from, world, notes);
@@ -145,15 +150,19 @@ async function convertCopy({ folders, manifest, oldWorld, id, world, renewBasics
   for (const name of names.toSorted((a, b) => (b === "data/actors") - (a === "data/actors")))
     for (const [key, actor] of databases.get(name))
       if (key.startsWith("!actors!") && !actors.has(actor._id)) actors.set(actor._id, actor);
-  const context = { models: await loadModels(), references, notes, basicCards, findActor: (one) => actors.get(one) };
+  const findActor = (one) => actors.get(one);
+  const context = { models: await loadModels(), references, notes, basicCards, passions, findActor };
 
   const gone = new Map();
   for (const [name, records] of databases) {
     const converted = convertRecords(records, context);
-    for (const one of settleBasics(converted, { basicCards, renew: renewBasics, notes })) gone.set(...one);
+    for (const one of settleBasics(converted, { basicCards, keep: keepBasics, notes })) gone.set(...one);
     databases.set(name, converted);
   }
-  if (gone.size) for (const records of databases.values()) forgetCards(records, gone);
+  for (const records of databases.values()) {
+    if (gone.size) forgetCards(records, gone);
+    giveDeltas(records, notes);
+  }
   checkLinkedSides(databases.get("data/actors"), databases.get("data/scenes") ?? new Map(), notes);
 
   for (const [name, records] of databases) await writeRecords(path.join(world, name), records);

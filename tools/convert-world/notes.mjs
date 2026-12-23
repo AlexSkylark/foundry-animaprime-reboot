@@ -4,13 +4,14 @@
 export const PARTS = {
   look: [
     ...["readAs", "boostedActions", "boostsAnything", "scriptNotRead", "scriptNeverRan", "focusMaximum"],
-    ...["otherBasicManeuver", "tooManyBasics", "outdatedBasics"],
+    ...["otherPassion", "longBackground"],
+    ...["otherBasicManeuver", "basicsRenewed", "tooManyBasics", "outdatedBasics"],
     ...["sideOfToken", "sideOfPrototype", "sidesDisagree", "fightReset", "goals", "macro"],
     ...["unknownType", "tokenWithoutActor", "missingFile", "remoteFile"],
   ],
-  lost: ["lostField", "flags", "setting", "damagedRecord", "packNotRead", "fileNotCopied"],
+  lost: ["basicsGone", "lostField", "flags", "setting", "damagedRecord", "packNotRead", "fileNotCopied"],
   done: [
-    ...["scripts", "basicManeuvers", "basicsRenewed", "shielded", "conditionByName"],
+    ...["scripts", "basicManeuvers", "shielded", "conditionByName", "passions", "deltas"],
     ...["systemFile", "systemPack", "worldFile", "forgeCore"],
     ...["looseFlags", "chatButtons", "sheetChoices", "leftovers"],
   ],

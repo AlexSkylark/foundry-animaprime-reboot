@@ -24,7 +24,8 @@
  * @property {Given|null} given
  * @property {{ text: string, target: number|null }[]} notes  `target` is a place among the targets.
  * @property {{ sides: number, faces: number[] }[]} scriptDice
- * @property {Notice} [refused]   A script stopped, and did nothing at all.
+ * @property {Notice} [refused]   A script stopped, and did nothing at all. With `scriptDice` the card goes on all the same:
+ *   refused after a die, it could be tried until the die is good.
  * @property {string} [leftOut]   Its name.
  * @property {Notice[]} forGM
  *
@@ -42,6 +43,7 @@ import {
 import { CONDITIONS, chargeCost } from "../rules/conditions.mjs";
 import { lastingOf } from "../rules/durations.mjs";
 import { runScript } from "../scripting/interpret.mjs";
+import { emptyScript } from "../scripting/registry.mjs";
 import { refusal } from "./action-checks.mjs";
 import {
   ACTION,
@@ -49,6 +51,7 @@ import {
   SKIPPED,
   diceOf,
   finishRoll,
+  leftOut,
   named,
   openFor,
   played,
@@ -93,13 +96,16 @@ export function scriptsOf({ parts, gone = null, roll, fighters, round, turn }) {
       ),
 
     /**
-     * They see the units as they are before anything is paid. A boost was asked when it was armed, and is not asked again.
+     * They see the units as they are before anything is paid. A boost was asked when it was armed, and is not asked again;
+     * only whether it needs a target can be told no sooner than here.
      * @returns {Refused|null}
      */
     checkRequirements(action) {
-      const own = parts.filter(({ boosted }) => !boosted);
+      const asked = parts
+        .map((part) => (part.boosted ? { ...part, script: { ...part.script, requirements: [] } } : part))
+        .sort((one, other) => Boolean(one.boosted) - Boolean(other.boosted));
       const aim = { self: action.owner, targets: action.targets };
-      const { refused, forGM } = run(openFor(action), "requirements", aim, own);
+      const { refused, forGM } = run(openFor(action), "requirements", aim, asked);
       return refused ? { refused, forGM } : null;
     },
 
@@ -148,6 +154,9 @@ const OUTCOMES = {
 /* -------------------------------------------- */
 /*  Running a script                            */
 /* -------------------------------------------- */
+
+/** The note on a card of which something needed a target and found none. */
+const NO_TARGET = "ANIMAPRIME.Card.NoTarget";
 
 const POOL_AT = Object.fromEntries(Object.entries(POOL_PATHS).map(([pool, path]) => [`system.${path}`, pool]));
 
@@ -226,10 +235,12 @@ export function runSlot(ledger, { parts, roll, fighters, round, turn, event }, s
       if (!told.refused) Object.assign(told, { refused: refusalOf(name, result), leftOut: name });
       // The GM is told of what is wrong with a script, and of one that did not do its part after the roll.
       if (result.status === "failed" || slot === "after") told.forGM.push(stoppedNotice(name, result));
-      continue;
+      // Whatever dice it rolled are on the card, and that is all it did.
+      result = runScript(emptyScript(), slot, context);
     }
     apply(ledger, result);
     told.given = addUp(told.given, result);
+    if (result.lacksTarget) told.notes.push({ text: NO_TARGET, target: null });
     told.notes.push(...result.notes);
     told.scriptDice.push(...dice);
     for (const id of new Set(result.skipped.map(({ unit }) => unit)))
@@ -267,7 +278,9 @@ function withoutCard(name) {
 
 /** Notes and dice of scripts added to those on the card, as many as it holds. */
 export function addToCard({ notes = [], scriptDice = [] }, told) {
-  const all = [...notes, ...told.notes];
+  const all = [...notes, ...told.notes].filter(
+    ({ text }, i, list) => text !== NO_TARGET || list.findIndex((note) => note.text === NO_TARGET) === i,
+  );
   let length = 0;
   const kept = all.filter(({ text }, i) => i < MOST_NOTES && (length += text.length) <= LONGEST_NOTES);
   return {
@@ -291,7 +304,7 @@ export function openCard(action) {
   const ledger = openFor(action);
   ledger.change(owner, { chargeDice: owner.pools.chargeDice - charge });
   const told = scripts.runBefore(ledger, owner, targets);
-  if (told.refused) return told;
+  if (told.refused && !told.scriptDice.length) return told;
   const kept = addToCard({}, told);
   return {
     type: card.type,
@@ -300,14 +313,15 @@ export function openCard(action) {
       ...{ aimed: targets.map(named), given: told.given, ...kept.system },
     },
     changes: ledger.changes(),
-    notices: [],
+    notices: told.refused ? [leftOut({ name: told.leftOut })] : [],
     forGM: [...told.forGM, ...kept.forGM],
   };
 }
 
 /**
  * Rolls a card that `openCard` made, with the choices of its player. Its charge is paid. Who is gone by now is left out;
- * with nobody left it is cancelled and its charge comes back (Q58); who was knocked out, and a goal that was completed, stay on the card, and settling it says that they took nothing.
+ * with nobody left it is cancelled and its charge comes back (Q58). Who was knocked out, and a goal that was completed, stay
+ * on the card, and settling it says that they took nothing.
  * @param {import("./action-logic.mjs").Waiting} waiting  `targets` are all it is aimed at.
  * @param {{ card: import("./action-checks.mjs").Card, choices: { style?: string, targets: unknown[] } }} chosen  The choices
  *   in the order of `aimed` on the card.

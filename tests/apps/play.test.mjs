@@ -64,6 +64,7 @@ beforeEach(() => {
   setTargets = vi.fn();
   hero = actorOf("hero", "character");
   foe = tokenOf(actorOf("foe", "adversity"));
+  foe.actor.getDependentTokens = () => [foe];
   const tell = (text) => told.push(text);
   let ids = 0;
   vi.stubGlobal("foundry", {
@@ -82,7 +83,7 @@ beforeEach(() => {
     actingUnit: { id: hero.uuid },
   };
   vi.stubGlobal("game", {
-    user: { targets: new Set([{ document: foe }]) },
+    user: { isGM: false, targets: new Set([{ document: foe }]) },
     settings: { get: (scope, key) => `${scope}.${key}` },
     combats: { contents: [{ ...fight, combatants: [{ tokenId: null, actor: hero }] }] },
     i18n: { localize: (key) => key },
@@ -111,6 +112,59 @@ describe("useItem", () => {
     const [, check] = chooseOptions.mock.calls[0];
     expect(check({ targets: [{ strikeDice: 0 }] })).toBeNull();
     expect(check({ targets: [{ strikeDice: 98 }] }).key).toBe("ANIMAPRIME.Refusal.Budget");
+  });
+
+  it("looks again at the pools and the turn when the choice is made, for the dialog may be open for long", async () => {
+    await play.useItem(itemOf(hero, "strike", { cost: 1 }));
+    const [, check] = chooseOptions.mock.calls[0];
+    const chosen = { targets: [{ strikeDice: 2 }] };
+    expect(check(chosen)).toBeNull();
+    hero.system.strikeDice = 1;
+    expect(check(chosen).key).toBe("ANIMAPRIME.Refusal.Budget");
+    hero.system.chargeDice = 0;
+    expect(check(chosen).key).toBe("ANIMAPRIME.Refusal.Charge");
+    const [fight] = globalThis.game.combats.contents;
+    Object.assign(fight, { actingUnit: null }).system.turn = { joined: [] };
+    expect(check(chosen).key).toMatch(/^ANIMAPRIME\.Turn\./);
+  });
+
+  it("does not ask a player about somebody who was marked and is hidden since, nor lets it pass in the dialog", async () => {
+    await play.useItem(itemOf(hero, "strike"));
+    const [, check] = chooseOptions.mock.lastCall;
+    expect(check({ targets: [{ strikeDice: 1 }] })).toBeNull();
+    foe.hidden = true;
+    expect(check({ targets: [{ strikeDice: 1 }] }).key).toBe("ANIMAPRIME.Query.NotFound");
+    await play.useItem(itemOf(hero, "strike"));
+    expect(chooseOptions).toHaveBeenCalledOnce();
+    expect(told).toEqual(["ANIMAPRIME.Query.NotFound"]);
+    globalThis.game.user.isGM = true;
+    await play.useItem(itemOf(hero, "strike"));
+    expect(chooseOptions).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows a player the numbers of friends only, and the picture on the map", async () => {
+    const friend = tokenOf(actorOf("friend", "ally"));
+    Object.assign(friend, { disposition: 1, texture: { src: "friend.webp" } });
+    friend.actor.getDependentTokens = () => [friend];
+    foe.texture = { src: "foe.webm" };
+    foe.actor.img = "secret-portrait.webp";
+    const targets = [foe, friend];
+    const seen = async (type) => {
+      for (const target of targets) await play.useItem(itemOf(hero, type), { targets: [target] });
+      return chooseOptions.mock.calls.splice(0).map(([options]) => options.targets[0]);
+    };
+    const [enemy, ally] = await seen("power");
+    expect([enemy.seen.defense, enemy.image, ally.seen.defense, ally.image]).toEqual([
+      ...[undefined, "", 99, "friend.webp"],
+    ]);
+    globalThis.game.user.isGM = true;
+    expect((await seen("power")).map((target) => target.seen.defense)).toEqual([99, 99]);
+  });
+
+  it("rolls a maneuver without styles at once", async () => {
+    await play.useItem(itemOf(hero, "maneuver", { basicManeuver: false, gainTable: {} }));
+    expect(chooseOptions).not.toHaveBeenCalled();
+    expect(askGM).toHaveBeenCalledOnce();
   });
 
   it("acts with the token it is told, or the one that is in a fight", async () => {

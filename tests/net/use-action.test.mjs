@@ -917,12 +917,27 @@ describe("a card with a script", () => {
         });
     });
 
-    it("waits for ever when its item is gone, and says so", async () => {
+    it.each([
+      ["its item", () => [slash], "CardGone"],
+      ["its unit", () => [heroToken, hero], "OwnerGone"],
+    ])("can no longer be rolled when %s is gone, and a GM ends it", async (_what, gone, why) => {
       const answer = await open();
       writes = [];
-      documents.delete(slash.uuid);
-      await expectRefusal(roll(answer), TEXTS.Refusal.CardGone);
-      expect(message(answer).system.state).toBe("choosing");
+      asker = GM;
+      const end = (more) => ask("commitCard", { message: answer.message, rerolls: 0, ...more });
+      await expectRefusal(end(), TEXTS.Refusal.NotPending);
+      for (const { uuid } of gone()) documents.delete(uuid);
+      await expectRefusal(roll(answer), TEXTS.Refusal[why]);
+      asker = PLAYER;
+      await expect(end()).rejects.toMatchObject({ code: "refused" });
+      expect([message(answer).system.state, writes]).toEqual(["choosing", []]);
+      asker = GM;
+      const before = copy(hero.system);
+      expect(await end()).toEqual({ message: answer.message, state: "cancelled", notices: [] });
+      // Which the model fills in.
+      message(answer).system.targets = [];
+      await expect(end()).rejects.toMatchObject({ message: TEXTS.Refusal.NotPending });
+      expect([message(answer).system.state, writes.length, copy(hero.system)]).toEqual(["cancelled", 1, before]);
     });
 
     it("is not opened with what it cannot be used for", async () => {

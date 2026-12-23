@@ -7,8 +7,9 @@ The one channel through which a client asks the GM's client to act (ADR-0004, AD
 | `queries.mjs` | `registerQueries`, `startAnswering`, `askGM`, `QueryRefusal`, `QueryError` |
 | `documents.mjs` | For handlers: `findDocument`, `mayActFor`, `requireOwner`, `applyChanges` |
 | `on-demand.mjs` | Handlers that are registered in `init` and loaded when first used |
-| `use-action.mjs` | The queries `useAction`, `rerollCard`, `commitCard`: fetch, ask the logic, write once. GM's client only |
+| `use-action.mjs` | The queries `useAction`, `rerollCard`, `commitCard`: fetch, ask the logic, write once. The last two pass on to `waiting-cards.mjs`. GM's client only |
 | `action-logic.mjs` | What an action costs and does, from plain numbers and faces. No Foundry; the place for every such decision. GM's client only |
+| `waiting-cards.mjs`, `waiting-logic.mjs` | A card that waits: rolled with its choice, rolled again, committed, or ended by a GM when its unit or its item is gone; and the logic of it. Loaded by `use-action.mjs` when somebody asks for the first time |
 | `scripted-action.mjs` | What a card's script does in an action, with the interpreter: requirements, before, after, and a card that is opened before its roll. Loaded by `use-action.mjs` when it is needed. No Foundry; dice through a function it is given |
 | `boosts.mjs` | Armed boosts: what one adds to an action, and what is written when it is armed, used, lost or given back. Loaded with `scripted-action.mjs` and with `fight.mjs`. GM's client only |
 | `checks.mjs`, `check-logic.mjs` | The queries `checkSkill` and `rollLuck`, and their logic. GM's client only |

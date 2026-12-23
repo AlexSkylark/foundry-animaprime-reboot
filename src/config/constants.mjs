@@ -19,6 +19,12 @@ export const ACTION_TYPES = /** @type {const} */ ([
 
 export const ITEM_TYPES = /** @type {const} */ (["skill", "resistance", ...ACTION_TYPES]);
 
+/**
+ * How big a foe an adversity is, from the weakest: the GM's, for the recommended cost (docs/recommended-cost.md, 4). Their
+ * names are in `ANIMAPRIME.Cost.Category`.
+ */
+export const ADVERSITY_CATEGORIES = /** @type {const} */ (["common", "subBoss", "boss", "majorBoss"]);
+
 /** What drives a character: one of these, by id (docs/rules-spec.md, Q59). Its effect is up to the table, not automatic. */
 export const PASSIONS = /** @type {const} */ ([
   "anger",

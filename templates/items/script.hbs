@@ -1,6 +1,9 @@
-<div class="item-sheet__script">
-  <h3 class="office__title">{{localize "ANIMAPRIME.Item.Tab.script"}}</h3>
-  <p>{{localize "ANIMAPRIME.Item.Script.Later"}}</p>
+<div class="item-sheet__notes">
+  {{#if rows}}{{> "systems/animaprime-reboot/templates/items/fields.hbs"}}{{/if}}
+  {{#if facts}}{{> "systems/animaprime-reboot/templates/items/fields.hbs"}}{{/if}}
   {{#if hasOld}}<p class="office__mark">{{localize "ANIMAPRIME.Item.Script.Old"}}</p>{{/if}}
-  <p class="office__hint">{{localize "ANIMAPRIME.Item.OnlyGM"}}</p>
+  {{#if hasFailed}}
+  <p>{{localize "ANIMAPRIME.Window.NotLoaded"}}</p>
+  {{> ap-button action="loadScript" name="loadScript" label=(localize "ANIMAPRIME.Item.Cost.Again")}}
+  {{/if}}
 </div>

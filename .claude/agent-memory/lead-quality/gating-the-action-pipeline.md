@@ -23,3 +23,9 @@ Scripts in the pipeline (WP-022, 2026-12-22). 7,500 random scripted actions on t
 - **Is a rule about order also kept in the other order?** The roster refused the copy of a member, but let the member in after its copy. A search over all short sequences of player moves (15 lines) found it at once.
 
 Harness traps: a die that ignores its number of sides makes the script loop run for ever; wait for Foundry's own follow-ups (a deleted token deletes its combatant) before the next `boot`.
+
+Cards that fire and durations (WP-027, 2026-12-22):
+
+- **Secrets by comparison:** play the same random fight with and without the hidden unit and compare what players get. 1,000 runs cost minutes and need no idea of where a leak might be. Give each run its own request ids, or the second one is answered from memory and looks empty; sort cards by timestamp; cards of enemies do count hidden units, so leave them out.
+- **Data that hangs on an effect** (strength, how long it lasts) is lost where the effect is made anew for another reason. Vary each of them alone, longer and shorter, higher and lower: the only defect was "other strength, shorter time".
+- **Before reporting, run the reproductions on the newest `main` too:** two of three findings had been fixed there meanwhile.

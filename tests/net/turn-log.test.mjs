@@ -196,6 +196,18 @@ describe("cancelling a turn takes back", () => {
     expect(state()).toEqual(before);
   });
 
+  it("a card that a GM ended because its item was gone, and what it had taken", async () => {
+    Object.assign(slash.system, { cost: 1, script: t.script({ before: [t.pool("self", "add", 1, "edge")] }) });
+    const answer = await use(slash, { targets: [tokens.a1], open: true });
+    expect(cardOf(answer).system.state).toBe("choosing");
+    documents.delete(slash.uuid);
+    hero.items = hero.items.filter((item) => item !== slash);
+    expect((await commit(answer)).state).toBe("cancelled");
+    expect(hero.system.chargeDice).toBe(5);
+    expect(fight.system.actions).toHaveLength(1);
+    await isUndone();
+  });
+
   it("a boost that was armed, whether it was used or not, and arms it anew", async () => {
     const armed = cardOf(await use(power));
     await isUndone();
@@ -695,6 +707,20 @@ describe("the dice of a cancelled turn", () => {
     await again();
     roll();
     expect(await play(0)).toEqual([all, first, second].map((one) => [one.slice(0, 2)]));
+  });
+
+  it("of a script that broke after its die come again: the card counts all the same", async () => {
+    const tooMuch = t.repeat(t.math(t.stat("self", "strike"), "multiply", t.n(99)), t.pool("self", "add", 1, "edge"));
+    const slots = { after: [t.rollDice(1, 6), t.when(t.compare(t.total, "equal", t.n(1)), [tooMuch])] };
+    const gamble = addItem(hero, "Gamble", "power", { cost: 1, slots });
+    const run = async () => cardOf(await use(gamble)).system.scriptDice;
+    roll(1);
+    expect(await run()).toEqual([expect.objectContaining({ faces: [1] })]);
+    expect(hero.system.chargeDice).toBe(5);
+    await again();
+    expect(hero.system.chargeDice).toBe(6);
+    roll(5);
+    expect(await run()).toEqual([expect.objectContaining({ faces: [1] })]);
   });
 
   it("of cards that fire at the commit of one that waited come again", async () => {

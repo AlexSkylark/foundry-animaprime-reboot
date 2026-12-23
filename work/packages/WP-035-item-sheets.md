@@ -119,6 +119,8 @@ Alone, this branch is 219 bytes above the limit of the entry. Merged it is far b
 
 2. **`system.category` of an adversity** (`common`, `subBoss`, `boss`, `majorBoss`). Without it no discount is taken off; the window already asks for it.
 
+Both are there now: see "The engine's half" at the end.
+
 ### How WP-042 puts its editor in
 
 - The tab is the part `script`: `templates/items/script.hbs`, its content from `_describeParts().script`, only there for a GM. Load the editor as `card-cost` is loaded, with `openWindow("script-editor", "office")`, or with a styles file of its own.
@@ -169,3 +171,12 @@ A GM and a player in two browsers, Portuguese, a character of the player with a 
 | 20 | Whole window by keyboard | Every control reached and seen; focus not lost after a change |
 
 Then screenshots of 1, 3, 6, 8, 9, 11, 14, 18 and 19 into `.local/wp-035/`.
+
+### The engine's half
+
+Not seen in Foundry.
+
+- **`system.costing`** is on the seven models of cards, in the shape asked for, and GM only as `script` is. Anything stored there that makes no sense falls back to empty when it is loaded, so it cannot break a card; a card without the field gets the empty one. What the window writes comes back unchanged. Both were tried with Foundry's own cleaning in Node. The window needed no change: ticks and corrections are stored from now on, so the notice in step 9 above is not expected any more.
+- **`system.category`** of an adversity: `common` (at first), `subBoss`, `boss`, `majorBoss`. In `gmOnlyFields`, which is enough to keep a player from changing it. It does not keep it from being read in the console: like every field of an actor it reaches the browser of whoever may see the actor. No page of ours shows it to a player. On its sheet the GM reads it beside the name (G25) and chooses it, beside the side, while the sheet is edited; a player's sheet never has it.
+- **`gm.mjs`** was at 25,114 bytes. WP-027 solved the same with `waiting-cards.mjs` and `checks.mjs`, and that is what stayed after the merge.
+- **`goalTokensInFight(combat)`** in `units.mjs` gives all tokens of each goal in a fight, and the tracker uses it. One difference: a goal hidden on one scene of a fight and visible on another is now shown to players.

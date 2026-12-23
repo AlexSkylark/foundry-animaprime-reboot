@@ -1,0 +1,54 @@
+<div class="question__body ap-on-dark ap-scroll">
+  {{#if isSkill}}
+  <div class="question__group" role="radiogroup" aria-labelledby="{{@root.rootId}}-difficulty">
+    <h3 class="ap-label" id="{{@root.rootId}}-difficulty">{{localize "ANIMAPRIME.Action.Difficulty"}}</h3>
+    <div class="question__tiles">
+      {{#each difficulties}}
+      <label class="question__tile ap-cut"><input type="radio" name="difficulty" value="{{value}}"{{#if isChosen}} checked{{/if}}><b>{{face}}</b><span>{{name}}</span></label>
+      {{/each}}
+    </div>
+  </div>
+  <label class="question__check"><input type="checkbox" name="help"{{#if help}} checked{{/if}}><i class="ap-diamond" aria-hidden="true"></i><span>{{localize "ANIMAPRIME.Card.Help"}}</span></label>
+  {{/if}}
+  {{#if styles}}
+  <div class="question__group" role="radiogroup" aria-labelledby="{{@root.rootId}}-style">
+    <h3 class="ap-label" id="{{@root.rootId}}-style">{{localize "ANIMAPRIME.Action.Style"}}</h3>
+    {{#each styles}}
+    <label class="question__row"><input type="radio" name="style" value="{{id}}"{{#if isChosen}} checked{{/if}}{{#if isDisabled}} disabled{{/if}}><b>{{name}}</b><span>{{effect}}</span>{{#if hint}}<em>{{hint}}</em>{{/if}}</label>
+    {{/each}}
+  </div>
+  {{#if aimed}}<p class="question__added">{{aimed}}</p>{{/if}}
+  {{/if}}
+  {{#if free}}
+  <p class="question__free">{{#each free}}<span class="ap-cut" data-sign="{{sign}}"{{#if isUsedUp}} data-used-up{{/if}}>{{> ap-sign sign=sign}}<b>{{left}}</b> {{text}}</span>{{/each}}</p>
+  {{/if}}
+  {{#each targets}}
+  <section class="question__target" role="group" aria-labelledby="{{@root.rootId}}-target-{{index}}">
+    <header class="question__who">
+      {{#if image}}<span class="question__portrait ap-frame"><img src="{{image}}" alt="" width="38" height="38"></span>{{/if}}
+      <div class="question__names">
+        <h3 class="question__whose" id="{{@root.rootId}}-target-{{index}}">{{name}}</h3>
+        {{#if facts}}<p class="question__facts">{{#each facts}}<span>{{this}}</span>{{/each}}</p>{{/if}}
+      </div>
+      {{#if need}}<p class="question__need">{{need}}</p>{{/if}}
+    </header>
+    {{#if counters}}
+    <div class="question__counters">
+      {{#each counters}}
+      <div class="question__counter" role="group" aria-label="{{label}}"{{#if sign}} data-sign="{{sign}}"{{/if}}>
+        <span class="question__label" aria-hidden="true">{{#if sign}}{{> ap-sign sign=sign}}{{/if}}{{name}}</span>
+        <span class="question__steps">{{> ap-step less}}<b aria-hidden="true">{{value}}</b>{{> ap-step more}}</span>
+      </div>
+      {{/each}}
+      {{#if hasDamage}}
+      <label class="question__damage"><span class="question__label">{{localize "ANIMAPRIME.Action.Damage"}}</span><span class="ap-field ap-cut"><input type="text" name="damage.{{index}}" value="{{damage}}" maxlength="200" autocomplete="off"></span></label>
+      {{/if}}
+    </div>
+    {{/if}}
+    {{#if hasDamage}}
+    <label class="question__check"><input type="checkbox" name="weakness.{{index}}"{{#if weakness}} checked{{/if}}><i class="ap-diamond" aria-hidden="true"></i><span>{{localize "ANIMAPRIME.Action.Weakness"}}</span></label>
+    {{/if}}
+  </section>
+  {{/each}}
+  {{#if added}}<p class="question__added">{{added}}</p>{{/if}}
+</div>

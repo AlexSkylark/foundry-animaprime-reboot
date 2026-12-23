@@ -90,7 +90,8 @@ function fire({ owner: ownerId, fires, card, script }, event, { ledger, ...fight
   if (charge > held) return { forGM: [] };
   entry.pools.chargeDice = held - charge;
   const told = run("after");
-  if (told.refused) {
+  // After a die it goes on, as any card does.
+  if (told.refused && !told.scriptDice.length) {
     entry.pools.chargeDice = held;
     // Who did it is out of its reach, or gone: nothing is wrong with the script.
     return { forGM: told.refused.key === NO_CAUSE ? [] : told.forGM };

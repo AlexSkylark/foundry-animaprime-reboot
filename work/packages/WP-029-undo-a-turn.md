@@ -79,18 +79,23 @@ Cancelling a turn leaves no trace of the cards used in it, and nobody gets bette
 
 ### How it was verified
 
-- `npm run check` in the copy: passes. 3264 tests in 78 files. New: `tests/net/turn-log.test.mjs`, `tests/net/turn-actions.test.mjs`, `tests/rules/known-dice.test.mjs`, `tests/rules/turn-actions.test.mjs`.
+- `npm run check` in the copy: passes. 3502 tests in 84 files. New: `tests/net/turn-log.test.mjs`, `tests/net/turn-actions.test.mjs`, `tests/rules/known-dice.test.mjs`, `tests/rules/turn-actions.test.mjs`.
 - 60 random turns of up to six cards of all types, with random scripts, cards that fire, limits, conditions for a time and units that fall. After cancelling, all pools, conditions, boosts and uses are as before. The same cards again give the same dice and the same results.
 - 91 small changes made to the new code one at a time, against an unchanged control that passes: 81 were caught at once. Six more are caught since by tests added for them; one line did nothing and is gone. The other three change nothing that can be seen: a second write of equal lists, a turn taken up again whose log is empty anyway, and a card that was refused before.
 - `wp029.run()` and the rest of the script below ran on the client classes of the installed 14.371 in Node, with an imitated server. The output below is from that run. It does not settle the server, permissions, several clients or the screen.
 
-| Production build, bytes | Before (main) | After  | Limit  |
-| ----------------------- | ------------- | ------ | ------ |
-| Every client            | 54,773        | 55,004 | 60,000 |
-| `gm.mjs`                | 22,314        | 23,368 | 25,000 |
-| What looks after fights | 13,634        | 19,824 | none   |
-| Cards that wait         | 4,626         | 10,112 | none   |
-| Scripting               | 27,469        | 27,498 | 30,000 |
+Merged with main at 3e45826 (WP-035b, 037, 038, 042):
+
+| Production build, bytes | Main   | With this | Limit  |
+| ----------------------- | ------ | --------- | ------ |
+| Every client            | 50,525 | 50,757    | 60,000 |
+| `gm.mjs`                | 22,508 | 23,562    | 25,000 |
+| What looks after fights | 13,684 | 19,874    | none   |
+| Cards that wait         | 4,773  | 10,261    | none   |
+| Scripting               | 28,185 | 28,214    | 30,000 |
+| The windows of a player | 78,759 | 79,482    | 80,000 |
+
+The windows of a player have 518 bytes left. `recordUse` and `freeAction` in `turn-gate.mjs` count there, though only the GM's client needs them: a file of their own is the first thing to try when room is wanted, best once WP-027 has joined its part.
 
 `turn-log.mjs` is about 5 kB of these and counted under both "fights" and "cards that wait". Stored for a turn: a strike with a condition and a fired card 1.3 kB, five cards 2.6 kB, a card that ends one condition and gives another on 4 units 3.3 kB, so about 10 kB on 12.
 
@@ -120,6 +125,7 @@ Built the plainest way.
   - `system.turn` is not seen by the log, for the turn order goes back by its own rules. What a card adds to its `extra`, `lost` and `more` must be taken back too, and merged into the turn that `cancelTurn` writes.
   - `freeAction(card)` stays with the ending that returns the charge (Q58), not with those of Q57.
   - Fakes of a fight in tests need `log`, `dice` and `actions`, each `[]`.
+- **Q66** (the end of a fight cancels every card that waits, WP-027). Nothing here stands in the way. The end of a fight ends the cards of armed boosts itself; if both write "cancelled" on the same card, it is one write. The action of the turn is not freed by it, as with Q57.
 - **WP-040** (undo one card). `takeBack` works on entries, and each names its card, so one card of the running turn is a small step from here. For older cards the entries are gone: they would have to be kept, on the card for example, at 0.3 to 3 kB each. Later cards may have built on what is taken back; the rules above for "both touched it" hold for that too.
 - **WP-036, 039.** `updateCombat` now comes with every card, with `system.log` and `system.dice` in it. Who only wants turns can look for `system.step`.
 - **WP-019.** An enemy's card that takes a boost away now finds one only when it is a reaction in the turn of the boost's owner.

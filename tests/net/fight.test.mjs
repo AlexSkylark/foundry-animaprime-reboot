@@ -189,6 +189,7 @@ let heroIn;
 let mateIn;
 let foeIn;
 let warnings;
+let warn;
 
 beforeEach(() => {
   documents.clear();
@@ -205,7 +206,8 @@ beforeEach(() => {
     messages: { filter: () => [] },
     time: { serverTime: 1000 },
   });
-  vi.stubGlobal("ui", { notifications: { warn: (text) => warnings.push(text) } });
+  warn = vi.fn((text) => warnings.push(text));
+  vi.stubGlobal("ui", { notifications: { warn } });
   vi.stubGlobal("CONFIG", { sounds: { dice: "dice.wav" }, specialStatusEffects: { DEFEATED: "dead" } });
   addFight();
   registryWork = undefined;
@@ -381,6 +383,8 @@ describe("the end of a round", () => {
     await ask("nextRound");
     expect(goal.system.loomingTurns).toBe(0);
     expect(warnings).toEqual(["ANIMAPRIME.Turn.Looming goal 1", "ANIMAPRIME.Turn.Expired goal 0"]);
+    // Not in the console, where a warning means that something is wrong.
+    for (const [, options] of warn.mock.calls) expect(options).toMatchObject({ console: false });
   });
 });
 
