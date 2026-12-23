@@ -141,20 +141,28 @@ export function footerPart(fight, units, { isGM }, say) {
   return { buttons: [stepButton(say, "endCombat"), ...(isOver ? [] : [stepButton(say, "nextRound")])] };
 }
 
-/** Up to so many wounds are circles: as many as the sheet draws, of the GM, who sees those not taken too, what has room. */
-const MOST_WOUNDS = { player: 9, gm: 6 };
-
 /**
- * The wounds as the circles of the sheet. Beyond the most there is one, and the number. For a player nothing of it depends on
- * how many wounds the unit can take.
+ * Up to so many wounds are circles: as many as the sheet draws, of the GM, who sees those not taken too, what has room. Full is a
+ * line with the button and, for the GM, the longest word.
  */
-function circlesOf({ wounds, maxWounds }, isGM) {
-  const all = isGM ? maxWounds : wounds;
-  const isMany = all > MOST_WOUNDS[isGM ? "gm" : "player"];
+const MOST_WOUNDS = { player: 9, gm: 6, full: 4 };
+
+/** Beside more there is no room for scale and turns. */
+const FEW_WOUNDS = 3;
+
+/** Whose circles are drawn. For a player nothing may depend on how many wounds the unit can take. */
+const woundsFor = ({ isGM }, { wounds, maxWounds }) => (isGM ? maxWounds : wounds);
+
+/** The wounds as the circles of the sheet, or beyond the most as a number, since one circle beside it would look like one wound. */
+function circlesOf(unit, { isGM, isFull }) {
+  const { wounds, maxWounds } = unit;
+  const all = woundsFor({ isGM }, unit);
+  const isMany = all > MOST_WOUNDS[isFull ? "full" : isGM ? "gm" : "player"];
   return {
-    circles: Array.from({ length: isMany ? 1 : all }, (_, i) => ({ isTaken: i < wounds })),
-    total: isMany || !all ? String(wounds) : "",
-    of: isMany && isGM ? String(maxWounds) : "",
+    circles: Array.from({ length: isMany ? 0 : all }, (_, i) => ({ isTaken: i < wounds })),
+    total: isMany ? String(wounds) : "",
+    // In grey: what it is out of, or that there are none.
+    quiet: isMany && isGM ? `/${maxWounds}` : all ? "" : "0",
   };
 }
 
@@ -163,14 +171,15 @@ function circlesOf({ wounds, maxWounds }, isGM) {
  * defense, and in a word how exposed it is. A player finds the first in the tooltip. Of an enemy a player reads the word
  * instead of its threat; what it can take and its defense are secret.
  */
-function numbersOf(unit, { word, band }, { isGM, isSecret }, say) {
+function numbersOf(unit, { word, band }, { isGM, isSecret, canTake }, say) {
   const { threat, defense, wounds, maxWounds } = unit;
   const suffered = isSecret
     ? say(`${KEY}Wounds`, { count: wounds })
     : say("ANIMAPRIME.Component.Wounds.Count", { wounds, max: maxWounds });
+  const isFull = canTake && (isSecret || (isGM && band === "fatalOpening"));
   const dice = isGM ? say(`${KEY}ThreatOf`, { threat, defense }) : say(`${KEY}Threat`, { count: threat });
   return {
-    wounds: { label: suffered, ...circlesOf(unit, isGM) },
+    wounds: { label: suffered, ...circlesOf(unit, { isGM, isFull }) },
     threat: isSecret
       ? { label: say(`${KEY}Exposure`, { word }), value: "", of: "", word }
       : {
@@ -279,8 +288,12 @@ export function unitRow(unit, reader, say) {
     icon: key === "more" ? "bolt" : "rotate-right",
   }));
   const context = [...(scaled ? [scaled] : []), ...turns];
-  // In the second line scale and turns have the room that the button or the numbers of the GM leave.
-  const isAbove = canTake || (reader.isGM && (band === "fatalOpening" || context.length > 1));
+  // In the second line scale and turns have the room that the button, the circles, and numbers or word leave.
+  const isAbove =
+    canTake ||
+    woundsFor(reader, unit) > FEW_WOUNDS ||
+    (context.length > 1 && (reader.isGM || isSecret)) ||
+    (reader.isGM && band === "fatalOpening");
   // Beside the scale there is no room for a word then: the place of the unit says that it acts again.
   const isFull = Boolean(isAbove && scaled);
   // The button says that the unit may act.
@@ -305,7 +318,7 @@ export function unitRow(unit, reader, say) {
         : numbersOf(
             unit,
             { word: say(`ANIMAPRIME.Component.Threat.${threatReadout(unit.threat, unit.defense).key}`), band },
-            { isGM: reader.isGM, isSecret },
+            { isGM: reader.isGM, isSecret, canTake },
             say,
           ),
     // With what has no room beside it, for the tooltip.

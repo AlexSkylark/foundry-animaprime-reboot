@@ -21,7 +21,7 @@
     {{#unless isShort}}
     <div class="ap-unit__line">
       {{#with numbers}}
-      <span class="ap-unit__wounds" data-tooltip-text="{{wounds.label}}"><span class="ap-sr">{{wounds.label}}</span><i class="fa-solid fa-droplet" aria-hidden="true"></i>{{#each wounds.circles}}<span class="ap-wound" aria-hidden="true"{{#if isTaken}} data-taken{{/if}}><span></span></span>{{/each}}{{#if wounds.total}}<b aria-hidden="true">{{wounds.total}}</b>{{/if}}{{#if wounds.of}}<span aria-hidden="true">/{{wounds.of}}</span>{{/if}}</span>
+      <span class="ap-unit__wounds" data-tooltip-text="{{wounds.label}}"><span class="ap-sr">{{wounds.label}}</span><i class="fa-solid fa-droplet" aria-hidden="true"></i>{{#each wounds.circles}}<span class="ap-wound" aria-hidden="true"{{#if isTaken}} data-taken{{/if}}><span></span></span>{{/each}}{{#if wounds.total}}<b aria-hidden="true">{{wounds.total}}</b>{{/if}}{{#if wounds.quiet}}<span aria-hidden="true">{{wounds.quiet}}</span>{{/if}}</span>
       <span class="ap-unit__threat" data-tooltip-text="{{threat.label}}"><span class="ap-sr">{{threat.label}}</span>{{#with threat}}<span class="ap-unit__number" aria-hidden="true">{{> ap-sign sign="threat"}}{{#if value}}<b>{{value}}</b>{{/if}}{{#if of}}<span>/{{of}}</span>{{/if}}</span>{{#if word}}<span class="ap-unit__stage" aria-hidden="true">{{word}}</span>{{/if}}{{/with}}</span>
       {{/with}}
       {{#with below}}<span class="ap-unit__rest" data-tooltip-text="{{label}}"><span class="ap-sr">{{label}}</span><span aria-hidden="true">{{#each notes}}<span>{{#unless @first}} · {{/unless}}{{value}}</span>{{/each}}</span></span>{{/with}}

@@ -61,7 +61,7 @@
   }
 
   /* Inside, or the next row or the edge would cover it. */
-  :is(.ap-now, .ap-tracker .ap-bare):focus-visible {
+  :is(.ap-now:focus-visible, .ap-tracker .ap-bare:focus-visible, .ap-unit.active) {
     outline-offset: calc(-1 * var(--ap-line-width-glyph));
   }
 
@@ -99,9 +99,6 @@
     }
 
     .ap-label {
-      position: sticky;
-      z-index: 1;
-      inset-block-start: 0;
       padding: var(--ap-space-1) var(--ap-box-mark) 0;
       border: 0;
       background: var(--ap-surface-panel);
@@ -112,26 +109,42 @@
     display: grid;
     grid-template-rows: repeat(3, minmax(0, max-content));
     min-block-size: 0;
+
+    /* The turns taken are no team: all rows on one grey under a grey band. Below, a gold line in a dark break. */
+    > :first-child {
+      --band: var(--ap-card-extra);
+
+      margin-block-end: 8px;
+      box-shadow:
+        0 3px 0 var(--ap-surface-base),
+        0 5px 0 var(--ap-line);
+
+      .ap-unit {
+        --rest: var(--ap-side-none-rest);
+
+        border-color: var(--ap-side-none-line);
+      }
+    }
   }
 
   [data-tint="friendly"] {
-    --side: var(--ap-side-friendly);
     --rest: var(--ap-side-friendly-rest);
     --lit: var(--ap-side-friendly-lit);
+    --edge: var(--ap-side-friendly-line);
     --band: var(--ap-card-maneuver);
   }
 
   [data-tint="allies"] {
-    --side: var(--ap-side-allies);
     --rest: var(--ap-side-allies-rest);
     --lit: var(--ap-side-allies-lit);
+    --edge: var(--ap-side-allies-line);
     --band: var(--ap-card-achievement);
   }
 
   [data-tint="hostile"] {
-    --side: var(--ap-side-hostile);
     --rest: var(--ap-side-hostile-rest);
     --lit: var(--ap-side-hostile-lit);
+    --edge: var(--ap-side-hostile-line);
     --band: var(--ap-card-strike);
   }
 
@@ -147,11 +160,14 @@
     font-size: var(--ap-size-note);
   }
 
-  /* It stays in sight while its side is scrolled. */
-  .ap-band {
+  /* They stay in sight while their list is scrolled. */
+  :is(.ap-band, .ap-tracker .ap-label) {
     position: sticky;
     z-index: 1;
     inset-block-start: 0;
+  }
+
+  .ap-band {
     gap: var(--ap-space-2);
     border: var(--ap-line-width-glyph) solid transparent;
     font-family: var(--ap-font-display);
@@ -191,23 +207,19 @@
     line-height: var(--ap-leading-body);
     cursor: var(--cursor-pointer);
 
-    /* Not beside a band, nor the heading of the allies. */
-    + .ap-unit {
-      border-block-start: var(--ap-line-width) solid var(--ap-line-on-dark);
+    /* In the colour of the side; below the last row too, where the next block begins. */
+    border-block-end: var(--ap-line-width) solid var(--edge, var(--ap-line-on-dark));
+
+    &[data-token]:last-child {
+      border: 0;
     }
 
-    /* A light tint of the side, a little stronger for who acts. A goal has none. */
-    --ground: var(--rest);
-
-    background: var(--ground);
+    /* A light tint of the side. A goal has none. */
+    background: var(--rest);
 
     &.active {
-      --ground: var(--side);
-
-      /* The lit border takes no room, and covers the line above the row. Its glow is behind the text. */
+      /* The lit border alone, on the ground of the others. It takes no room, and covers the line below the row. */
       outline: var(--ap-line-width-glyph) solid var(--lit);
-      outline-offset: calc(-1 * var(--ap-line-width-glyph));
-      box-shadow: inset 0 0 var(--ap-space-2) var(--ap-line-width-glyph) color-mix(in srgb, var(--lit) 45%, transparent);
 
       &::before {
         content: none;
@@ -215,7 +227,7 @@
     }
 
     &:is(:hover, .hover) {
-      background: color-mix(in srgb, var(--ap-text-on-dark) 6%, var(--ground, var(--ap-surface-panel)));
+      background: color-mix(in srgb, var(--ap-text-on-dark) 6%, var(--rest, var(--ap-surface-panel)));
     }
 
     &[data-fallen] .ap-unit__picture > img {
@@ -236,19 +248,20 @@
   .ap-unit__picture {
     --cut: var(--ap-cut-step);
 
-    inline-size: var(--ap-box-die);
-    block-size: var(--ap-box-die);
-    background: var(--ap-line-on-dark);
+    /* Its line has the colour of the side. */
+    inline-size: 40px;
+    aspect-ratio: 1;
+    margin-inline: -2px -4px;
+    padding: var(--ap-line-width-glyph);
+    background: var(--edge);
 
     [data-short] & {
-      block-size: var(--ap-box-chip);
-    }
-
-    [data-band="fatalOpening"] & {
-      background: var(--level);
+      aspect-ratio: 2;
     }
 
     > img {
+      --c: 4px;
+
       object-position: top;
     }
   }
@@ -267,7 +280,7 @@
 
     /* All of it in the colour of the threat, unless the unit is out of the fight. */
     + .ap-unit__line {
-      gap: var(--ap-space-1);
+      gap: 3px;
       color: var(--level);
     }
   }
@@ -296,48 +309,52 @@
     }
   }
 
+  /* Drop and triangle. */
+  :is(.ap-unit__wounds, .ap-unit__number) > i {
+    margin-inline-end: var(--ap-line-width-glyph);
+    font-size: var(--ap-box-sign);
+  }
+
   /* As on the sheet. Where the room is short, the circles move over each other. */
   .ap-unit__wounds {
     display: flex;
-    flex: 0 1e4 auto;
+    /* One width, however many circles there are, so that threat and word stand in a column. */
+    flex: 0 1e8 72px;
     align-items: center;
-    /* Three circles, so that the threat mostly stands in a column. */
-    min-inline-size: 50px;
     color: var(--ap-text-on-dark);
 
     > i {
       flex: none;
-      margin-inline-end: 3px;
       color: var(--ap-wound-sign);
-      font-size: var(--ap-box-sign);
     }
 
     > .ap-wound {
       --circle: var(--ap-box-wound-small);
 
       flex: 0 1 calc(var(--circle) + var(--ap-line-width));
-      min-inline-size: 0;
+      inline-size: 0;
+      min-inline-size: 7.5px;
       block-size: var(--circle);
       place-items: center start;
 
       &:last-child {
-        flex-shrink: 0;
+        min-inline-size: var(--circle);
       }
 
       /* Of seven and more the first five are seen at once. */
       &:nth-of-type(6):has(~ :nth-of-type(8)) {
         margin-inline-end: 3px;
       }
-
-      + b {
-        margin-inline-start: var(--ap-line-width-glyph);
-      }
     }
 
-    /* None: nothing but a quiet 0. */
-    > i + b {
+    /* Seven to nine, only for a player, who sees none that are not taken. */
+    &:has(> .ap-wound:nth-of-type(8)) {
+      flex-basis: 124px;
+    }
+
+    /* What the unit can take, or a 0. */
+    > span {
       color: var(--ap-muted);
-      font-weight: 400;
     }
   }
 
@@ -349,22 +366,23 @@
 
     > i {
       align-self: center;
-      margin-inline-end: 3px;
-      font-size: var(--ap-box-sign);
     }
 
     > b {
       font-size: var(--ap-size-value);
-      font-weight: 700;
     }
 
+    /* A column, but where the line is full. */
     .ap-unit__threat > &:has(> :nth-child(3)) {
-      min-inline-size: 4.2em;
+      flex-shrink: 1;
+      inline-size: 4.1em;
+      min-inline-size: min-content;
     }
   }
 
   .ap-unit__threat {
-    gap: var(--ap-space-1);
+    flex: 0 1e8 auto;
+    gap: 3px;
   }
 
   /* Always there and whole (rules-spec Q69): with the longest numbers and the sign of the button the longest word fills the
@@ -408,7 +426,7 @@
   .ap-unit__line > .ap-button.ap-cut {
     flex: none;
     min-block-size: var(--ap-box-chip);
-    margin-inline-start: auto;
+    margin-inline: auto calc(-1 * var(--ap-space-1));
     font-size: var(--ap-size-note);
 
     /* The sign of the GM: a square. */
