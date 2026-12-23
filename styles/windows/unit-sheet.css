@@ -476,7 +476,18 @@
     }
 
     .unit-sheet__passion {
+      position: relative;
       padding: 0 var(--ap-space-4) var(--ap-space-2) 20px;
+    }
+
+    .unit-sheet__about {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-end: var(--ap-space-2);
+      min-inline-size: 24px;
+      min-block-size: 24px;
+      margin-block-start: -4px;
+      color: var(--ap-label);
     }
 
     .unit-sheet__passion-text {

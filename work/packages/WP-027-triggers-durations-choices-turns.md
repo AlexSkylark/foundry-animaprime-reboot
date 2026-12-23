@@ -34,6 +34,14 @@ The GM can build, with the visual blocks, the cards the effect catalogue marks a
 
 One step after the other, each complete with tests: triggers, durations, choice, turn order. Report after each, so it can be reviewed.
 
+0. **Room in `gm.mjs`.** Skill check and luck roll go to `src/net/checks.mjs`, a file of its own beside it.
+1. **Triggers.** A field `fires` on powers, reactions and extras (GM only) names the event. What a card or a step of the fight did is worked out as before; then, still before anything is written, `src/net/aftermath.mjs` finds out what happened, runs the cards that fire on the numbers as they are now, and adds their changes and chat cards to the same write. So event and answer are written together or not at all, and a repeat finds both. The rules (who fires, when a chain is cut) are pure: `src/rules/triggers.mjs`, `src/net/fired-cards.mjs`. New for scripts: "who set it off" and the wounds of the event.
+2. **Durations.** The block that gives a condition says how long; the count is kept with the effect, like the strength, and counted down in the write of the step that ends a turn or round. Not by Foundry's own durations, which follow numbers that players can write.
+3. **Choice.** The interpreter stops at a choice as it does for dice and says what may be chosen. The GM's client asks for it in its answer, writes nothing, and checks what comes back against the script as it is then.
+4. **Turn order.** `TurnState` learns that a unit may have several turns in a round, that turns are given for this round, and that lost ones are held until they are used up. Turns per round are a number on the unit.
+
+Each step also gets its readers for the recommended cost and its texts.
+
 ## Acceptance
 
 - [ ] `npm run check` passes in your copy

@@ -55,6 +55,7 @@
       "Profession": "Profession",
       "Passion": "Passion",
       "Background": "Background",
+      "BackgroundHint": "At most two words that say what the character is.",
       "Personality": "Personality",
       "Traits": "Traits and Abilities",
       "Resistances": "Resistances",
@@ -218,7 +219,8 @@
       "HasBegun": "The fight has already begun.",
       "OnlyGM": "Only a Gamemaster can do this now.",
       "Looming": "The goal {name} is looming. Rounds left: {count}.",
-      "Expired": "The looming goal {name} has expired."
+      "Expired": "The looming goal {name} has expired.",
+      "FiresAlone": "{name} fires by itself when its moment comes, so nobody uses it."
     },
     "Boost": {
       "OnlyOne": "{name} is armed already. A unit has one boost at a time: use it, or take it back first.",
@@ -321,7 +323,9 @@
       "ScriptLeftOut": "What {name} does after the roll was left out. The Gamemaster knows why.",
       "ScriptStopped": "The script of {name} was not run: {reason} (At: {path})",
       "ScriptSkipped": "The script of {name} had something for {unit} that does not apply to it, and left that out.",
-      "NotesCut": "{count} notes of a script were left out, because the card in the chat is full."
+      "NotesCut": "{count} notes of a script were left out, because the card in the chat is full.",
+      "ChainCut": "{name} was about to fire, but {count} cards had already set each other off, so the chain ends here.",
+      "TooLate": "{name} was cancelled: its fight is over, or its unit was knocked out."
     },
     "Dialog": {
       "Title": {
@@ -749,8 +753,10 @@
         },
         "changeCondition": {
           "label": "Change a condition",
-          "summary": "the {who}'s conditions: {change} {condition}{strength}",
-          "strength": " (strength: {strength})"
+          "summary": "the {who}'s conditions: {change} {condition}{strength}{lasts}{length}",
+          "strength": " (strength: {strength})",
+          "length": ": {length})",
+          "lasts": " (ends after {lasts}"
         },
         "note": {
           "label": "Show a note on the card",
@@ -818,6 +824,10 @@
         "pick": {
           "label": "Smaller or larger of two",
           "summary": "the {operator} of ({left}, {right})"
+        },
+        "eventWounds": {
+          "label": "Wounds just taken",
+          "summary": "wounds just taken"
         }
       },
       "Test": {
@@ -888,12 +898,15 @@
         "dice": "How many",
         "sides": "Sides",
         "face": "Face",
-        "readout": "Looks at least"
+        "readout": "Looks at least",
+        "length": "How many",
+        "lasts": "Ends by itself after"
       },
       "Who": {
         "self": "user",
         "target": "target",
-        "unit": "unit in question"
+        "unit": "unit in question",
+        "cause": "instigator"
       },
       "PoolChange": {
         "add": "gain",
@@ -962,14 +975,16 @@
         "wrongActionType": "This does not apply to this type of action.",
         "tooDeep": "Too many blocks inside one another.",
         "tooLarge": "The script is too large.",
-        "wrongUnit": "This can only be used inside \"For each unit\"."
+        "wrongUnit": "This can only be used inside \"For each unit\".",
+        "wrongTrigger": "What sets this card off has no such thing."
       },
       "Result": {
         "requirementNotMet": "The requirements of this action are not met.",
         "noTarget": "This action needs a target.",
         "tooManyRepeats": "This action's script repeats too many times, so it was not applied.",
         "tooManySteps": "This action's script takes too many steps, so it was not applied.",
-        "tooManyDice": "This action's script rolls too many dice, so it was not applied."
+        "tooManyDice": "This action's script rolls too many dice, so it was not applied.",
+        "noCause": "Nobody has set this card off."
       },
       "Phrase": {
         "nothing": "do nothing",
@@ -1010,6 +1025,10 @@
       "Pick": {
         "smaller": "smaller",
         "larger": "larger"
+      },
+      "Lasts": {
+        "rounds": "rounds, this one included",
+        "turns": "turns of its own, without the one it is in"
       }
     },
     "Component": {
@@ -1130,6 +1149,15 @@
       "Notes": "Notes",
       "LongTab": "Actions Shared by the Whole Group"
     },
+    "Fires": {
+      "turnStart": "The unit's turn starts",
+      "roundEnd": "The round ends",
+      "struck": "The unit is struck",
+      "wounded": "The unit is wounded",
+      "defeated": "The unit is knocked out by wounds",
+      "allyWounded": "An ally is wounded",
+      "allyDefeated": "An ally is knocked out by wounds"
+    },
     "Item": {
       "Preview": "How it looks on the sheet",
       "EditIcon": "Change the picture",
@@ -1247,6 +1275,90 @@
         "Note": "Note",
         "EveryTarget": "For every target",
         "Remove": "Remove"
+      }
+    },
+    "Passion": {
+      "Trigger": "Trigger: {trigger}",
+      "About": "What {passion} means",
+      "anger": {
+        "Name": "Anger",
+        "Description": "You have a lot of stored-up aggression and react powerfully to attacks against you.",
+        "Trigger": "Gain 1 charge die every time a hostile unit makes a strike roll against you while you have accumulated threat dice equal or superior to your defense."
+      },
+      "bloodlust": {
+        "Name": "Bloodlust",
+        "Description": "You revel in dealing out pain, mostly for the sake of seeing your opponent suffer.",
+        "Trigger": "Gain 1 charge die whenever you make a strike roll adding strike dice equal to the strike's SDL."
+      },
+      "compassion": {
+        "Name": "Compassion",
+        "Description": "You care deeply about other people. You put others first and feel their pain.",
+        "Trigger": "Gain 1 charge die every time an allied unit receives a critical or obliterating hit."
+      },
+      "glory": {
+        "Name": "Glory",
+        "Description": "You revel in victory and applause. Why do anything if you're not getting praised?",
+        "Trigger": "Gain 1 charge die each time you defeat a character, or accomplish a goal."
+      },
+      "love": {
+        "Name": "Love",
+        "Description": "This passion is aimed at a particular other person. It can be a romantic interest, a family member, or a very close friendship (but it must be with another player character). The feeling does not have to be requited.",
+        "Trigger": "Gain 1 charge die every time a character makes a strike roll against your loved one that deals full cap threat damage or is a critical or obliterating hit."
+      },
+      "redemption": {
+        "Name": "Redemption",
+        "Description": "You've done something awful, and now you're trying to make up for it.",
+        "Trigger": "Gain 1 additional charge die any time you make an achievement roll adding strike dice equal to the achievement's SDL."
+      },
+      "self-loathing": {
+        "Name": "Self-Loathing",
+        "Description": "You hate some part of yourself, but you don't necessarily have a death wish. You purposely put yourself in dangerous situations and revel in pain.",
+        "Trigger": "Gain 3 charge dice when you sustain a wound that takes you to half of your wounds or more. If you start the combat in that condition, gain 1 charge die."
+      },
+      "command": {
+        "Name": "Command",
+        "Description": "The character likes to be in charge, and takes pleasure in helping allies succeed.",
+        "Trigger": "Gain 1 charge die if you gift one or more dice to a friendly unit attempting a strike or achievement, and that action results in adding a full threat or progress cap, a critical hit or the completion of a goal."
+      },
+      "connoisseur": {
+        "Name": "Connoisseur",
+        "Description": "The character enjoys the finer things in life, has a discerning eye, and appreciates moments of transcendent beauty and awe.",
+        "Trigger": "Gain 1 charge die when you witness someone other than yourself defeating a target or completing a goal."
+      },
+      "cunning": {
+        "Name": "Cunning",
+        "Description": "The character takes pride in cleverness and in hampering the enemies' actions.",
+        "Trigger": "Gain 1 charge die when you sabotage a hostile goal and inflict full cap progress damage or lower its progress to zero."
+      },
+      "harmony": {
+        "Name": "Harmony",
+        "Description": "The character admires coordination and unity, aiming to work in connection with allies.",
+        "Trigger": "Gain 1 charge die if you receive one or more dice from a friendly unit when performing an action and at least one of those dice rolls a success."
+      },
+      "impulsiveness": {
+        "Name": "Impulsiveness",
+        "Description": "The character acts first and thinks later, and revels in being the first in the line of fire.",
+        "Trigger": "Gain 1 charge die every time you perform a reckless-style maneuver."
+      },
+      "meditative": {
+        "Name": "Meditative",
+        "Description": "The character relies on inward discipline, finding their center with focus.",
+        "Trigger": "Gain 1 charge die when you catch your breath."
+      },
+      "style": {
+        "Name": "Style",
+        "Description": "The character favors style over substance, and favors style generating substance even more.",
+        "Trigger": "Gain 1 charge die every time an action you perform is augmented by boost actions."
+      },
+      "temperance": {
+        "Name": "Temperance",
+        "Description": "The character shuns impulsive actions and strives to maintain self-control.",
+        "Trigger": "Gain 1 charge die any time you have 3 or more strike dice in your pool and perform a defensive-style maneuver."
+      },
+      "valor": {
+        "Name": "Valor",
+        "Description": "The character admires courage, and strives to demonstrate it when facing danger.",
+        "Trigger": "Gain 3 charge dice at the beginning of a conflict in which your group does not outnumber the hostile units, or 1 if it does."
       }
     }
   }

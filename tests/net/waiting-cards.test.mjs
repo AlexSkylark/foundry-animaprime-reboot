@@ -1,0 +1,144 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as t from "../scripting/helpers.mjs";
+import {
+  GM,
+  addItem,
+  ask,
+  cardOf,
+  documents,
+  faces,
+  fight,
+  foe,
+  hero,
+  setUp,
+  slash,
+  step,
+  take,
+  tokens,
+  use,
+  written,
+} from "./play-world.mjs";
+
+// How long a card that is paid waits for its player's choice (Q57), and what comes back when there is nobody left to
+// choose for (Q58).
+
+beforeEach(setUp);
+afterEach(() => vi.restoreAllMocks());
+
+const { changeRoll, forEach, n } = t;
+const ones = () => faces.splice(0, Infinity, ...Array(20).fill(1));
+const roll = ({ message }, targets = [{}]) => ask("useAction", { message, targets });
+const stateOf = (answer) => cardOf(answer).system.state;
+
+describe("a card that waits for its player's choice", () => {
+  let aim;
+  let opened;
+  beforeEach(async () => {
+    aim = addItem(hero, "Aim", "strike", { cost: 2, slots: { before: [forEach(changeRoll("dice", 1))] } });
+    opened = await use(aim, { targets: [tokens.a1], open: true });
+    expect([stateOf(opened), hero.system.chargeDice]).toEqual(["choosing", 4]);
+    written.length = 0;
+  });
+
+  it("waits beyond the end of its turn", async () => {
+    await step("endTurn");
+    await take(tokens.a1);
+    ones();
+    expect(await roll(opened)).toMatchObject({ state: "committed" });
+  });
+
+  it("is cancelled when the fight ends, in the same write", async () => {
+    await step("endFight");
+    expect([stateOf(opened), written.length]).toEqual(["cancelled", 1]);
+  });
+
+  it("is cancelled when its unit is knocked out, in the write that does it, and nobody else's is", async () => {
+    await step("endTurn");
+    await take(tokens.a1);
+    hero.system.health.value = 2;
+    const claw = addItem(tokens.a1.actor, "Claw", "strike");
+    written.length = 0;
+    await use(claw, { unit: tokens.a1, targets: [tokens.m1], as: GM });
+    expect(stateOf(opened)).toBe("choosing");
+    const answer = await use(claw, { unit: tokens.a1, targets: [tokens.h1], as: GM });
+    expect(answer.state).toBe("committed");
+    expect(hero.system.isDefeated).toBe(true);
+    expect([stateOf(opened), written.length]).toEqual(["cancelled", 2]);
+    await expect(roll(opened)).resolves.toMatchObject({ state: "cancelled" });
+  });
+
+  it.each([
+    ["its unit was marked by a GM", () => fight.combatants.forEach((one) => (one.defeated = one.token.actor === hero))],
+    ["its fight was deleted", () => (globalThis.game.combats.contents = [])],
+  ])("is cancelled at the choice when %s", async (_why, change) => {
+    change();
+    const answer = await roll(opened);
+    expect(answer).toMatchObject({ state: "cancelled", notices: [{ key: "ANIMAPRIME.Action.TooLate" }] });
+    expect([stateOf(opened), hero.system.strikeDice, hero.system.chargeDice]).toEqual(["cancelled", 5, 4]);
+  });
+
+  it("gives its charge back when all its targets are gone", async () => {
+    documents.delete(tokens.a1.uuid);
+    documents.delete(tokens.a1.actor.uuid);
+    fight.combatants.splice(3, 1);
+    const answer = await roll(opened);
+    expect(answer).toMatchObject({ state: "cancelled", notices: [{ key: "ANIMAPRIME.Action.UnitGone" }] });
+    expect([hero.system.chargeDice, written.length]).toEqual([6, 1]);
+  });
+});
+
+describe("cards of a player and units that are hidden (Q56)", () => {
+  const storm = { after: [t.forEachUnit("enemies", t.pool("unit", "add", 1, "threat"))] };
+  const threats = () => [tokens.a1, tokens.a2, tokens.h1].map(({ actor }) => actor.system.threatDice);
+  beforeEach(() => (tokens.a2.hidden = true));
+
+  it("do nothing to them and do not count them", async () => {
+    const count = t.pool("self", "add", { type: "unitCount", group: "enemies" }, "edge");
+    await use(addItem(hero, "Storm", "power", { slots: { after: [...storm.after, count] } }));
+    expect([threats(), hero.system.edgeDice]).toEqual([[1, 0, 0], 1]);
+  });
+
+  it("while those of a GM's unit reach whoever is there, itself hidden or not", async () => {
+    await step("endTurn");
+    await take(tokens.a2);
+    const slots = { after: [t.forEachUnit("everyone", t.pool("unit", "add", n(1), "threat"))] };
+    await use(addItem(tokens.a2.actor, "Dread", "power", { slots }), { unit: tokens.a2, as: GM });
+    expect(threats()).toEqual([1, 1, 1]);
+  });
+});
+
+describe("a card that fires and takes somebody's boost", () => {
+  it("ends it in the write of what set the card off", async () => {
+    const boost = addItem(hero, "Power Strike 2", "boost", { cost: 1 });
+    const armed = await use(boost);
+    foe.system.defense = 1;
+    const { actor } = tokens.a1;
+    addItem(actor, "Jam", "reaction", { fires: "struck", slots: { after: [{ type: "disarmBoost", who: "cause" }] } });
+    addItem(actor, "Jam again", "reaction", {
+      ...{ fires: "wounded", useLimit: { times: 1, per: "round" } },
+      slots: { after: [t.pool("cause", "add", 1, "threat")] },
+    });
+    // A mate of the hero has a boost of its own, which stays.
+    written.length = 0;
+    await use(slash, { targets: [tokens.a1] });
+    expect(written).toHaveLength(1);
+    // Spent by the strike itself, so there was nothing left to take.
+    expect([stateOf(armed), fight.system.boosts]).toEqual(["committed", []]);
+    expect(hero.system.threatDice).toBe(1);
+    expect(fight.system.uses).toHaveLength(1);
+  });
+
+  it("at the start of a turn too", async () => {
+    const armed = await use(addItem(hero, "Focus", "boost", { cost: 1 }));
+    await step("endTurn");
+    const { actor } = tokens.a1;
+    addItem(actor, "Hush", "extra", {
+      ...{ fires: "turnStart", useLimit: { times: 1, per: "fight" } },
+      slots: { after: [t.forEachUnit("enemies", { type: "disarmBoost", who: "unit" })] },
+    });
+    written.length = 0;
+    await take(tokens.a1);
+    expect([stateOf(armed), fight.system.boosts, written.length]).toEqual(["cancelled", [], 1]);
+    expect([hero.system.chargeDice, fight.system.uses.length]).toEqual([5, 1]);
+  });
+});

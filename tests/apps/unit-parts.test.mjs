@@ -4,10 +4,12 @@ import {
   cardsPart,
   chipsPart,
   headerPart,
+  isBackground,
   poolPart,
   portraitPart,
   stepped,
 } from "../../src/apps/unit-parts.mjs";
+import { PASSIONS } from "../../src/config/constants.mjs";
 import { languages, sayIn } from "./language.mjs";
 
 const say = sayIn("en");
@@ -44,6 +46,45 @@ function viewOf(changes = {}, stored = {}) {
   };
 }
 const editing = { mayChange: true, isEditing: true };
+
+describe("the passion", () => {
+  const passion = (stored, changes) => PART_CONTENT.passion(viewOf(changes, { passion: stored }), say);
+
+  it("is told by name, with its trigger", () => {
+    expect(passion("glory")).toMatchObject({ passion: "Glory", options: [] });
+    expect(passion("glory").about.trigger).toMatch(/^Trigger: Gain 1 charge die each time you defeat/);
+    expect(passion("")).toMatchObject({ passion: "", about: null });
+  });
+
+  it("is one of the list, in the order of its names", () => {
+    const { options } = passion("glory", editing);
+    expect(options).toHaveLength(PASSIONS.length + 1);
+    expect(options.filter(({ isChosen }) => isChosen)).toEqual([{ value: "glory", label: "Glory", isChosen: true }]);
+    expect(options.slice(0, 3).map(({ label }) => label)).toEqual(["—", "Anger", "Bloodlust"]);
+  });
+
+  it("keeps what an old sheet says until another is chosen", () => {
+    const old = passion("Fame", editing);
+    expect(old).toMatchObject({ passion: "Fame", about: null });
+    expect(old.options[1]).toEqual({ value: "Fame", label: "Fame", isChosen: true });
+  });
+
+  it.each(Object.keys(languages))("has every text in %s", (language) => {
+    const { Passion } = languages[language].ANIMAPRIME ?? languages[language];
+    for (const id of PASSIONS) {
+      for (const key of ["Name", "Description", "Trigger"]) expect(Passion[id][key], id).toBeTruthy();
+    }
+  });
+});
+
+describe("a background", () => {
+  it.each([
+    ["", true],
+    ["Exile", true],
+    [" Royal  guard ", true],
+    ["Guard of kings", false],
+  ])("%j is short enough: %s", (text, expected) => expect(isBackground(text)).toBe(expected));
+});
 
 describe("who may change what", () => {
   it("offers nothing to somebody who may not", () => {

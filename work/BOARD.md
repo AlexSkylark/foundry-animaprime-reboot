@@ -18,7 +18,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | O6 | Rule questions Q1–Q28 | yes | 2026-12-22: Q13–Q16, Q18–Q22, Q24, Q28 answered; Q26 and Q27 left as they are. Q1–Q6, Q10–Q12, Q25 and Q29 answered; Not brought: Q7, Q9, Q17, Q23 |
 | O7 | Icon source / licence | yes | 2026-12-22: the owner supplied 13 icons for the basic actions, made with ChatGPT (`assets/actions/`). Open: the source of the 18 condition icons |
 | O8 | Hosting for releases | yes | 2026-12-22: GitHub, `FoundryVTT-AnimaPrimeReboot`; private; first push 2026-12-22 (`03f0f6b`), full history. Releases, public visibility and force pushes are still asked |
-| O10 | Six conversion questions from WP-003 (end of its Result) | no | needed by WP-053; question 3 by WP-018 |
+| O10 | Conversion questions from WP-003 and WP-053 | in part | 2026-12-22: several sets of basic cards become one present set; pictures on The Forge are not fetched. The others as built, not brought: they concern no case the owner has to settle now |
 | O9 | Standing permission to commit | yes | 2026-12-22: yes, each accepted package, and pushing it to the private repository |
 
 ## Phase 1 — Ground truth
@@ -50,7 +50,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 024 | More script blocks, from the effect catalogue | engine | done | [WP-024](packages/WP-024-more-script-blocks.md); not run in Foundry |
 | 025 | Tokens, actors and sides | engine | done | [WP-025](packages/WP-025-tokens-actors-and-sides.md); I1–I3 observed |
 | 026 | Recovering from a lost connection | engine | done | [WP-026](packages/WP-026-connection-recovery.md); third gate passed; not tried on The Forge |
-| 027 | Cards that fire by themselves, last, ask, or change turns | engine | in progress | [WP-027](packages/WP-027-triggers-durations-choices-turns.md); merged after 019 |
+| 027 | Cards that fire by themselves, last, ask, or change turns | engine | in progress | [WP-027](packages/WP-027-triggers-durations-choices-turns.md); steps 1 and 2 are in main, not run in Foundry; 3 (choice) and 4 (turn order) follow |
 | 028 | Recommended cost | engine | done | [WP-028](packages/WP-028-recommended-cost.md); shown by WP-035 and 042; three open points in [the design](../docs/recommended-cost.md) §6 |
 | 029 | A cancelled turn is undone | engine | in progress | [WP-029](packages/WP-029-undo-a-turn.md); owner's decision Q55 |
 
@@ -67,7 +67,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 036 | Combat tracker | interface | gate | [WP-036](packages/WP-036-combat-tracker.md); built, not yet seen in Foundry (16 steps in the package) |
 | 037 | Roll dialogs | interface | in progress | [WP-037](packages/WP-037-038-dialogs-and-chat-cards.md) |
 | 038 | Chat cards | interface | in progress | [WP-038](packages/WP-037-038-dialogs-and-chat-cards.md); after 037 |
-| 039 | Cards on the hotbar, row of basic actions | interface | in progress | [WP-039](packages/WP-039-hotbar-actions.md); built (`abd7cad`), being tried in Foundry (M1–M10) |
+| 039 | Cards on the hotbar, row of basic actions | interface | done | [WP-039](packages/WP-039-hotbar-actions.md); M1–M10 observed in Foundry; not seen: a second player, a cancelled turn of a character |
 | 040 | GM tools | interface | blocked: 014 |  |
 | 041 | Settings and localization completion | interface | blocked: Phase 3 |  |
 | 042 | Visual script editor | interface | in progress | brief on branch `wp/042-script-editor` |
@@ -80,7 +80,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 050 | Smoke suite and playtest script | quality | blocked: G2 |  |
 | 051 | Budget and API-hygiene audit | quality | blocked: G3 |  |
 | 052 | CI and release pipeline | quality | blocked: O8 | Draft workflows exist, never run |
-| 053 | Legacy world conversion and rehearsal | engine, quality | in progress | brief on branch `wp/053-world-converter`; converter first, rehearsal after G2 |
+| 053 | World converter | engine | gate | [WP-053](packages/WP-053-world-converter.md); built, ADR-0010; the rehearsal in Foundry and the packaging for GMs are left |
 | 054 | User documentation | interface | blocked: G3 |  |
 
 ## Gates

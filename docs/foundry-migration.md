@@ -256,7 +256,7 @@ The package id is `animaprime-reboot`, so a legacy world (bound to `animaprime`)
 - Actor/item data: `src/data/migrations.mjs` repairs every shape found in the extracted compendia and in a real world (WP-003, WP-012). Migrations also run on partial updates, whose values may be update operators: convert only text and null. One value is dropped on purpose: the older `dice.actionDiceMax`, until the owner says which maximum is right.
 - Read with 14.371's own `common` library (WP-003): cleaning casts numeric strings, clamps to `min` and replaces null in non-nullable fields without `migrateData`. `ActorDelta#system` is a raw `ObjectField`; the type model runs only on the merged actor. Flag values must be objects: any other value is cleaned to `{}`.
 - Combats in progress and old chat cards: not migrated. Old cards render as plain messages.
-- A v11/v13 world must be opened by Foundry v14 itself first (core migration), on a **copy**.
+- Foundry 14 updates its own part of a v11 world when it opens it, for each document by `_stats.coreVersion` (read, and run in Node with its own classes, WP-053). So a world is converted **before** v14 opens it (ADR-0010), and `_stats` and the `coreVersion` of the world stay as they are. Opening a LevelDB, even to read, rewrites its files: only ever a **copy**.
 
 ## 6. Verified in a running v14 (WP-001)
 
