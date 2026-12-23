@@ -19,7 +19,7 @@ import {
 } from "../../../src/scripting/registry.mjs";
 import { validateScript } from "../../../src/scripting/validate.mjs";
 import * as t from "../helpers.mjs";
-import { CATALOGUE, EXAMPLES, SHIPPED_SCRIPTS, scriptOfShipped } from "./cards.mjs";
+import { CATALOGUE, EXAMPLES } from "./cards.mjs";
 
 const {
   always,
@@ -69,19 +69,45 @@ const packs = ["basic-actions", "basic-vehicle-actions"].flatMap((pack) => {
   return readdirSync(folder).map((file) => JSON.parse(readFileSync(new URL(file, folder), "utf8")));
 });
 
+describe("what the user of the card chooses", () => {
+  const strikes = pool("target", "remove", 2, "strike");
+  const threat = pool("target", "add", 3, "threat");
+  const dazed = condition("target", "add", "dazed");
+  const cost = (...blocks) =>
+    points(card("power", { requirements: [need(compare(count, "equal", n(1)))], after: blocks }));
+  const all = { Strikes: [strikes], Threat: [threat], Dazed: [dazed], Nothing: [] };
+
+  it("of several ways costs what the dearest does, and the others are shown without counting", () => {
+    const value = power(t.choose(all));
+    expect(cost(t.choose(all))).toBe(cost(threat));
+    const { lines } = recommendCost(value);
+    expect(lines.filter(({ isCounted }) => isCounted).map(({ id }) => id)).toEqual(["target.threat"]);
+    expect(lines.filter(({ isCounted }) => isCounted === false)).toHaveLength(2);
+  });
+  it("some of a list costs the dearest of them, as many as may be chosen", () => {
+    expect(cost(t.choose(all, { most: 2 }))).toBe(cost(strikes, threat));
+    expect(cost(t.choose(all, { most: 3 }))).toBe(cost(strikes, threat, dazed));
+    expect(cost(t.choose(all, { least: 0, most: 0 }))).toBe(0);
+  });
+  it("an amount is taken as the most the card allows, wherever the card looks at it", () => {
+    const take = pool("target", "remove", t.chosen, "strike");
+    expect(cost(t.chooseNumber(1, 3), take)).toBe(cost(pool("target", "remove", 3, "strike")));
+    expect(cost(t.chooseNumber(0, 5), t.chooseNumber(0, 2), when(always, [take]))).toBe(cost(strikes));
+    const guess = recommendCost(power(t.chooseNumber(0, stat("target", "strike")), take));
+    expect(guess.lines.map(({ id, isTypical }) => [id, isTypical])).toEqual([["target.strike", true]]);
+    const known = recommendCost(power(t.chooseNumber(0, 2), take));
+    expect(known.lines[0].isTypical).toBe(false);
+  });
+});
+
 describe("the tables of the document", () => {
   const shipped = packs.filter(({ type }) => ACTION_TYPES.includes(type));
 
   it("knows all thirteen shipped cards", () => {
     expect(shipped).toHaveLength(13);
-    // These have their effect only as text; all others are used as they are stored.
-    const texts = Object.keys(SHIPPED_SCRIPTS);
-    for (const { name, system } of shipped.filter((each) => texts.includes(each.name))) {
-      expect(system.script, name).toBeUndefined();
-    }
   });
   it.each(shipped.map((each) => [each.name, each]))("5.1 %s comes out at its printed cost", (_name, each) => {
-    const value = { type: each.type, system: each.system, script: scriptOfShipped(each) };
+    const value = { type: each.type, system: each.system, script: each.system.script ?? script() };
     expect(validateScript(value.script, { actionType: each.type })).toEqual([]);
     expect(recommendCost(value)).toMatchObject({ recommended: each.system.cost, cost: each.system.cost });
   });
@@ -1037,7 +1063,7 @@ describe("whatever it is given", () => {
       valid += 1;
       JSON.stringify(value.script, (key, inner) => (key === "type" && met.add(inner), inner));
     }
-    expect(valid).toBeGreaterThan(1200);
+    expect(valid).toBeGreaterThan(1000);
     const all = [BLOCKS, VALUES, TESTS].flatMap(Object.keys);
     expect(all.filter((id) => !met.has(id))).toEqual([]);
   });

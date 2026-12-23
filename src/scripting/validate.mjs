@@ -1,4 +1,5 @@
 /** Finds everything that is wrong with a stored script. Reads the registry; knows no block by name. */
+import { findLateChoice } from "./questions.mjs";
 import { BLOCKS, LIMITS, SLOTS, TESTS, VALUES, isOffered } from "./registry.mjs";
 
 /**
@@ -112,6 +113,11 @@ export function validateScript(script, { actionType, fires } = {}) {
           checkNode(item, BLOCKS, at, 0, { slot: key, actionType, inside: [] }),
         );
       }
+    }
+    // Only of blocks that are what they should be.
+    for (const slot of problems.length ? [] : Object.keys(SLOTS)) {
+      const { late } = findLateChoice(script[slot] ?? [], [slot]);
+      if (late) report(late, "choiceAfterDice");
     }
   }
   return problems;

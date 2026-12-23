@@ -42,6 +42,8 @@ import { CAUSED_TRIGGERS } from "../rules/triggers.mjs";
  * @property {Slot[]} [slots]     Slots it may stand in; all when missing.
  * @property {string[]} [actionTypes]  Action cards it makes sense for; all when missing.
  * @property {string[]} [events]  As for an option.
+ * @property {boolean} [asks]     Of a block: the user of the card chooses. `rolls`: it rolls dice. `loops`: what is in it may
+ *   run several times. `isOneOf`: at most one of the lists in it runs. See questions.mjs.
  */
 
 /** A bigger script is refused by validation; a longer run is stopped by the interpreter, with no change made. */
@@ -62,6 +64,8 @@ export const LIMITS = {
   dice: 99,
   /** Times one run may roll dice of its own. */
   rolls: 50,
+  /** Times one run may ask the user of the card. */
+  choices: 20,
   /** Any calculated number, either sign. */
   result: 999_999,
 };
@@ -249,6 +253,7 @@ export const emptyScript = () => ({ version: 1, requirements: [], before: [], af
 /*  Slots, blocks, values and tests             */
 /* -------------------------------------------- */
 
+const ASKS = { asks: true, slots: ["before", "after"], events: [""] };
 const ROLLED = ["maneuver", "strike", "achievement", "boost"];
 
 /** @type {Record<Slot, { id: string, label: string, actionTypes?: string[] }>} */
@@ -263,15 +268,34 @@ export const SLOTS = describe("Slot", {
 export const BLOCKS = describe("Block", {
   /* Control flow */
   if: {
+    isOneOf: true,
     fields: [
       field("branches", "branches", { fields: [field("test", "test"), field("blocks", "blocks")] }),
       field("blocks", "else", { optional: true, clause: `${KEY}Block.if.else` }),
     ],
   },
-  forEachTarget: { fields: [field("blocks", "blocks")] },
-  forEachUnit: { fields: [...units, field("blocks", "blocks")] },
-  repeat: { slots: ["before", "after"], fields: [field("value", "times"), field("blocks", "blocks")] },
+  forEachTarget: { loops: true, fields: [field("blocks", "blocks")] },
+  forEachUnit: { loops: true, fields: [...units, field("blocks", "blocks")] },
+  repeat: { loops: true, slots: ["before", "after"], fields: [field("value", "times"), field("blocks", "blocks")] },
   stop: { fields: [] },
+  /** Nobody is there to choose when a card fires by itself. */
+  choose: {
+    ...ASKS,
+    fields: [
+      field("text", "text", { optional: true, clause: `${KEY}Block.choose.text` }),
+      field("number", "least"),
+      field("number", "most"),
+      field("branches", "branches", { fields: [field("text", "name"), field("blocks", "blocks")] }),
+    ],
+  },
+  chooseNumber: {
+    ...ASKS,
+    fields: [
+      field("text", "text", { optional: true, clause: `${KEY}Block.choose.text` }),
+      field("value", "least", { initial: { type: "number", number: 0 } }),
+      field("value", "most"),
+    ],
+  },
 
   /* Operations */
   require: {
@@ -305,6 +329,7 @@ export const BLOCKS = describe("Block", {
     fields: [field("choice", "what", { options: ROLL_CHANGES, optional: true }), field("value", "amount")],
   },
   rollDice: {
+    rolls: true,
     slots: ["before", "after"],
     fields: [field("value", "dice"), field("value", "sides", { initial: { type: "number", number: 6 } })],
   },
@@ -356,6 +381,7 @@ export const VALUES = describe("Value", {
   },
   dice: { slots: ["before", "after"], fields: [] },
   eventWounds: { events: CAUSED_TRIGGERS, fields: [] },
+  chosen: { slots: ["before", "after"], events: [""], fields: [] },
   math: {
     fields: [
       field("value", "left"),
@@ -391,11 +417,6 @@ export const TESTS = describe("Test", {
   any: { join: `${KEY}Test.any.join`, fields: [field("tests", "tests")] },
   not: { fields: [field("test", "test")] },
 });
-
-/** Localization keys that put sentences together. See summarize.mjs. */
-export const PHRASES = Object.fromEntries(
-  ["nothing", "sequence", "group", "branch", "nextBranch"].map((id) => [id, `${KEY}Phrase.${id}`]),
-);
 
 function describe(group, entries) {
   return Object.fromEntries(

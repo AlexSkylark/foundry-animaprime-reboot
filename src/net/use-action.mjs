@@ -12,6 +12,8 @@
  * @property {string|null} message  Uuid of the card. null when it was only asked whether it can be used.
  * @property {"choosing"|"pending"|"committed"|"cancelled"|null} state
  * @property {import("./action-checks.mjs").Notice[]} notices  What the asker should be told.
+ * @property {import("./scripted-action.mjs").Ask} [ask]  Nothing was done yet: a script wants the user to choose. Ask again
+ *   with the answers so far and this one, see README.md.
  */
 import { SYSTEM_ID } from "../config/constants.mjs";
 import { MOST_TARGETS } from "../data/roll-record.mjs";
@@ -42,7 +44,8 @@ export function actionQueries({ mayActNow = () => null, recordUse = () => [] } =
      * @param {{ unit: string, item: string, style?: string, targets?: { unit: string }[], mode?: string }} data  Each
      *   target with what was chosen for it, see `readChoice` in action-checks.mjs. For `mode` see `audienceOf`. With
      *   `open: true` nothing is chosen yet: it is checked whether the card can be used, and opened if its script wants to.
-     *   With `message`, an opened card, the choices are for that one, in the order of those it is aimed at.
+     *   With `message`, an opened card, the choices are for that one, in the order of those it is aimed at. `answers` to
+     *   what scripts ask, [] at first; without it a card that asks is refused.
      * @returns {Promise<ActionAnswer>}
      */
     async useAction(data, context) {
@@ -60,7 +63,7 @@ export function actionQueries({ mayActNow = () => null, recordUse = () => [] } =
       refuseIf(mayActNow(unit, item));
 
       const armed = armedBoostOf(unit);
-      const { scripts, fighters, boost = null } = scriptsOf(item, unit, armed);
+      const { scripts, fighters, boost = null } = scriptsOf(item, unit, armed, data.answers);
       const action = {
         card: describeCard(item),
         owner: describeBeing(unit),
@@ -77,9 +80,12 @@ export function actionQueries({ mayActNow = () => null, recordUse = () => [] } =
       if (data.open === true) {
         refuseIf(checkUse(action));
         if (!mustOpen(action)) return { message: null, state: null, notices: [] };
-        return post(scripting.openCard(action), units, context, data.mode, extra, alongside);
+        const opened = scripting.openCard(action);
+        if (opened.ask) return askBack(opened.ask, data);
+        return post(opened, units, context, data.mode, extra, alongside);
       }
       const rolled = roll(prepareAction({ ...action, choices: { style: data.style, targets: choices } }), nameOf(unit));
+      if (rolled.ask) return askBack(rolled.ask, data);
       return post(rolled, units, context, data.mode, extra, alongside);
     },
 
@@ -190,8 +196,8 @@ const needsScripting = ({ unit, item }) =>
   Boolean(item?.system.hasScripts || item?.type === "boost" || armedBoostOf(unit));
 
 /** What the scripts of an action need, see `gatherScripts` in boosts.mjs. Without scripting there are none. */
-export const scriptsOf = (item, unit, boost) =>
-  scripting?.gatherScripts({ item, unit, boost, roll: rollDice, describe: describeBeing }) ?? NO_SCRIPTS;
+export const scriptsOf = (item, unit, boost, answers) =>
+  scripting?.gatherScripts({ item, unit, boost, answers, roll: rollDice, describe: describeBeing }) ?? NO_SCRIPTS;
 export const NO_SCRIPTS = { scripts: null, fighters: [] };
 
 /* ---- Cards in the chat ---- */
@@ -220,6 +226,12 @@ export function roll(prepared, name) {
 
 /** @returns {ActionAnswer} */
 export const answerFor = (message, notices = []) => ({ message: message.uuid, state: message.system.state, notices });
+
+/** The answer when a script wants a choice. Nothing is written, and whoever cannot choose is refused. */
+export function askBack(ask, { answers }, message = null) {
+  if (answers === undefined) throw new QueryRefusal("ANIMAPRIME.Refusal.NeedsChoice", { name: ask.name });
+  return { message: message?.uuid ?? null, state: message?.system.state ?? null, notices: [], ask };
+}
 
 /** The answer to a request whose card is already there. */
 export function answerIfKnown({ user, requestId }) {

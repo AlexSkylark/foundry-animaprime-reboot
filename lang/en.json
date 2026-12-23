@@ -302,7 +302,8 @@
       "ByScript": "{text}",
       "BrokenScript": "The script of {name} has a mistake in it, so nothing was done and nothing was spent. The Gamemaster was told.",
       "CardChanged": "This card has changed in the meantime, so nothing was done. Use it again.",
-      "CardGone": "The card this was made with no longer exists."
+      "CardGone": "The card this was made with no longer exists.",
+      "NeedsChoice": "{name} needs a choice before it can go on."
     },
     "Action": {
       "Use": "Use",
@@ -621,6 +622,15 @@
         "disarmBoost": {
           "label": "Disarm a boost",
           "summary": "the {who}'s armed boost is lost"
+        },
+        "choose": {
+          "label": "Choose from a list",
+          "summary": "the user chooses{text} (at least {least}, at most {most}): {branches}",
+          "text": " \"{text}\""
+        },
+        "chooseNumber": {
+          "label": "Choose a number",
+          "summary": "the user chooses a number{text} from {least} to {most}"
         }
       },
       "Value": {
@@ -675,6 +685,10 @@
         "eventWounds": {
           "label": "Wounds just taken",
           "summary": "wounds just taken"
+        },
+        "chosen": {
+          "label": "Number the user chose",
+          "summary": "the number chosen"
         }
       },
       "Test": {
@@ -747,7 +761,10 @@
         "face": "Face",
         "readout": "Looks at least",
         "length": "How many",
-        "lasts": "Ends by itself after"
+        "lasts": "Ends by itself after",
+        "name": "Name",
+        "least": "At least",
+        "most": "At most"
       },
       "Who": {
         "self": "user",
@@ -823,7 +840,8 @@
         "tooDeep": "Too many blocks inside one another.",
         "tooLarge": "The script is too large.",
         "wrongUnit": "This can only be used inside \"For each unit\".",
-        "wrongTrigger": "What sets this card off has no such thing."
+        "wrongTrigger": "What sets this card off has no such thing.",
+        "choiceAfterDice": "A choice cannot come after dice that the same part of the script rolls. Ask first, then roll."
       },
       "Result": {
         "requirementNotMet": "The requirements of this action are not met.",
@@ -831,7 +849,8 @@
         "tooManyRepeats": "This action's script repeats too many times, so it was not applied.",
         "tooManySteps": "This action's script takes too many steps, so it was not applied.",
         "tooManyDice": "This action's script rolls too many dice, so it was not applied.",
-        "noCause": "Nobody has set this card off."
+        "noCause": "Nobody has set this card off.",
+        "tooManyChoices": "This action's script asks too many times, so it was not applied."
       },
       "Phrase": {
         "nothing": "do nothing",
@@ -839,7 +858,8 @@
         "group": "({blocks})",
         "branch": "if {test}: {blocks}",
         "nextBranch": "otherwise, if {test}: {blocks}",
-        "withCondition": " (only those with {condition})"
+        "withCondition": " (only those with {condition})",
+        "option": "[{name}] {blocks}"
       },
       "Group": {
         "enemies": "enemies",

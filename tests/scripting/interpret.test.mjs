@@ -34,7 +34,7 @@ describe("the result", () => {
     const nothing = {
       ...{ status: "done", message: null, path: null, problems: [], changes: [], conditions: [] },
       ...{ dice: [0, 0], modifier: [0, 0], ignoredResistance: [0, 0], extraWounds: [0, 0], abilityFactor: [1, 1] },
-      ...{ notes: [], skipped: [], disarmed: [], raised: [], roll: null },
+      ...{ notes: [], skipped: [], disarmed: [], raised: [], roll: null, choice: null, asked: 0 },
     };
     expect(after([])).toEqual(nothing);
     expect(runScript({ version: 1 }, "before", context())).toEqual(nothing);
