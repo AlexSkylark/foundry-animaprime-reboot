@@ -184,7 +184,12 @@ function addActor(name, type, { disposition = -1, isOwned = false, statuses = []
   const data = { ...(type === "goal" ? goal : fighter), ...system };
   const actor = {
     ...{ name, type, uuid: `Actor.${name}`, isToken: false, prototypeToken: { disposition } },
-    ...{ system: { ...data, _source: data }, statuses: new Set(statuses), toggleStatusEffect: vi.fn() },
+    ...{
+      system: { ...data, _source: data },
+      _source: { system: data },
+      statuses: new Set(statuses),
+      toggleStatusEffect: vi.fn(),
+    },
     appliedEffects: statuses.map((status) => ({ statuses: new Set([status]), flags: {} })),
     getDependentTokens: () => scene.tokens.filter((one) => one.actor === actor),
     get isOwner() {
@@ -253,7 +258,12 @@ async function open(viewed = fight, user = PLAYER) {
   await tracker.render();
   return tracker;
 }
-const rows = (list) => page.querySelector(`[data-list="${list}"]`).children.map(({ html }) => JSON.parse(html));
+/** As they were drawn, with all that each says of where the unit stands as `states`. */
+const rows = (list) =>
+  page.querySelector(`[data-list="${list}"]`).children.map(({ html }) => {
+    const row = JSON.parse(html);
+    return { ...row, states: row.standing?.label.split(" · ") ?? [] };
+  });
 const names = (list) => rows(list).map(({ name, divider }) => name ?? divider);
 const press = (action, combatant) => {
   const row = { dataset: { combatantId: combatant?.id } };
@@ -356,7 +366,9 @@ describe("what a player's page gets", () => {
     addToken(gate);
     await open();
     expect(names("goals")).toEqual(["Gate"]);
-    expect(rows("goals")[0]).toMatchObject({ countdown: "Rounds left: 2", progress: "Progress: 25%" });
+    expect(rows("goals")[0]).toMatchObject({
+      ...{ countdown: { label: "Rounds left: 2" }, progress: { label: "Progress: 25%" } },
+    });
   });
 
   it("knows a goal by its token on any scene of the fight, and by none on another", async () => {
@@ -420,7 +432,7 @@ describe("the rows", () => {
     addCombatant(fight, out);
     await open();
     const words = Object.fromEntries(rows("friendly").map(({ name, states }) => [name, states]));
-    expect(words).toMatchObject({ Hero: [], Fallen: ["knocked out"], Late: ["takes no part"] });
+    expect(words).toMatchObject({ Hero: ["Scale +88"], Fallen: ["knocked out"], Late: ["takes no part"] });
     expect(words.Newcomer).toEqual(["acts from the next round on"]);
     expect(rows("friendly")[0].take).not.toBeNull();
     begin(fight, { acted: [hero.actor.uuid], acting: null, side: "hostile" });
@@ -431,7 +443,7 @@ describe("the rows", () => {
 
   it("tell of who has more than one turn", async () => {
     const id = hero.actor.uuid;
-    hero.actor.system.turns = 2;
+    hero.actor._source.system.turns = 2;
     begin(fight, { acted: [id], acting: id });
     await open();
     expect(rows("friendly")[0].states).toEqual(["acting", "turns after this one: 1"]);
@@ -440,7 +452,7 @@ describe("the rows", () => {
     expect(rows("friendly")[0]).toMatchObject({ states: ["acts again this round"], hasActed: false, take: null });
     begin(fight, { acted: [id, foe.actor.uuid], side: "friendly" });
     await open();
-    expect(rows("friendly")[0]).toMatchObject({ states: [], hasActed: false });
+    expect(rows("friendly")[0]).toMatchObject({ states: ["Scale +88"], hasActed: false });
     expect(rows("friendly")[0].take).not.toBeNull();
     begin(fight, { acted: [id, foe.actor.uuid, id], side: "hostile", extra: [], lost: [id] });
     await open();
@@ -568,7 +580,7 @@ describe("drawing again", () => {
     expect(look()).toEqual({ drawn: ["Third"], moves: 1 });
     third.disposition = 1;
     await tracker.render();
-    expect(names("friendly")).toEqual(["Hero", "after the players", "Third"]);
+    expect(names("friendly")).toEqual(["Hero", "Allies", "Third"]);
     expect(names("hostile")).toEqual(["Foe"]);
     look();
     fight.combatants.splice(fight.combatants.indexOf(combatant), 1);
@@ -577,7 +589,7 @@ describe("drawing again", () => {
     expect(look()).toEqual({ drawn: [], moves: 0 });
     fight.combatants.push(combatant);
     await tracker.render();
-    expect(names("friendly")).toEqual(["Hero", "after the players", "Third"]);
+    expect(names("friendly")).toEqual(["Hero", "Allies", "Third"]);
   });
 
   it("follows what Foundry does not tell its tracker, once for many changes, and not a token that walks", async () => {
@@ -585,8 +597,13 @@ describe("drawing again", () => {
     const render = vi.spyOn(tracker, "render").mockResolvedValue(tracker);
     run("updateToken", foe, { x: 100, y: 200 });
     run("updateActor", hero.actor, {});
+    run("updateScene", {}, { name: "New" });
     await Promise.resolve();
     expect(render).not.toHaveBeenCalled();
+    run("updateScene", {}, { flags: { "animaprime-reboot": { approved: {} } } });
+    await Promise.resolve();
+    expect(render).toHaveBeenCalledOnce();
+    render.mockClear();
     run("updateToken", foe, { hidden: true });
     run("updateToken", hero, { name: "New" });
     run("updateActor", addActor("Gate", "goal"), {});

@@ -202,10 +202,9 @@ beforeEach(() => {
   warnings = [];
   const users = [GM, PLAYER, MATE, { id: "gm2", isGM: true }];
   vi.stubGlobal("game", {
-    ...{ user: GM, users, combats: { contents: [] } },
+    ...{ user: GM, users, combats: { contents: [] }, system: { documentTypes: {} } },
     i18n: { localize: (key, data) => [key, data?.name, data?.count].join(" ") },
     messages: { filter: () => [] },
-    time: { serverTime: 1000 },
   });
   warn = vi.fn((text) => warnings.push(text));
   vi.stubGlobal("ui", { notifications: { warn } });
@@ -848,7 +847,6 @@ describe("cards that fire by themselves", () => {
       ["action", "turnStart"],
     ]);
     expect(cards[0]._id).toBe("the-turn");
-    expect(cards[1].timestamp).toBeGreaterThan(cards[0].timestamp);
   });
 
   it("do so once a round, however often the turn is taken, and keep their use when it is cancelled", async () => {

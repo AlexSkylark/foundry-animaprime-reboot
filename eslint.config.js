@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import js from "@eslint/js";
 import globals from "globals";
 
@@ -93,6 +94,29 @@ const identityRules = [
   },
 ];
 
+const { documentTypes } = JSON.parse(readFileSync(new URL("system.json", import.meta.url), "utf8"));
+const gmOnly = Object.values(documentTypes).flatMap((types) =>
+  Object.values(types).flatMap(({ gmOnlyFields = [] }) => gmOnlyFields),
+);
+const GM_ONLY = `/^(${[...new Set(gmOnly)].join("|")})$/`;
+
+/**
+ * Every field that only a GM may write, as system.json names them, read from `system` where the GM's client decides. An
+ * unlinked token may hold a player's value there, so ask first; an exception says who has asked, or why it does no harm.
+ * Like the rules above these know names: a `system` that is called something else passes.
+ */
+const gmOnlyRules = [
+  {
+    selector: [
+      `MemberExpression[property.name=${GM_ONLY}]:matches([object.name='system'], [object.property.name='system'])`,
+      `ObjectPattern > Property[key.name='system'] > ObjectPattern > Property[key.name=${GM_ONLY}]`,
+      `VariableDeclarator:matches([init.name='system'], [init.property.name='system']) > ObjectPattern > Property[key.name=${GM_ONLY}]`,
+      `CallExpression > Literal[value=${GM_ONLY.replace("^", "^(_source\\.)?system\\.")}]`,
+    ].join(", "),
+    message: "A player may have written this on an unlinked token. Use `trustedValue`, or ask `isTrusted` first.",
+  },
+];
+
 export default [
   { ignores: ["dist/", "node_modules/", "reference/", "packs-src/", ".local/"] },
   js.configs.recommended,
@@ -122,9 +146,13 @@ export default [
     },
   },
   {
+    files: ["src/documents/**/*.mjs", "src/net/**/*.mjs", "src/gm*.mjs"],
+    rules: { "no-restricted-syntax": ["error", ...syntaxRules, ...identityRules, ...gmOnlyRules] },
+  },
+  {
     // Where ids and dispositions are read for everyone else.
     files: ["src/documents/units.mjs"],
-    rules: { "no-restricted-syntax": ["error", ...syntaxRules] },
+    rules: { "no-restricted-syntax": ["error", ...syntaxRules, ...gmOnlyRules] },
   },
   {
     files: ["tests/**/*.mjs", "tools/**/*.mjs", "*.js", "*.mjs"],

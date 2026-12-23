@@ -15,6 +15,7 @@
  * @property {string} role  What it counts as where sides matter, see `roleOf`.
  */
 import { dispositionOf, roleOf, sideOf } from "../rules/sides.mjs";
+import { trustedValue } from "./trust.mjs";
 
 function makeUnit(actor, token) {
   if (!actor) return null;
@@ -166,7 +167,9 @@ export const leavingWith = (fight) => everybodyIn(fight).filter((unit) => fights
  */
 export function waitingIn(fight) {
   if (!fight.system.hasBegun) return [];
-  const ids = new Set(leavingWith(fight).map(({ id }) => id));
+  // Who was taken out of the fight may have left a card of it behind.
+  const ids = new Set([...everybodyIn(fight).map(({ id }) => id), ...fight.system.entered]);
+  const isLeaving = (unit) => unit && ids.has(unit.id) && fightsOf(unit).every((one) => one === fight);
   const isWaiting = ({ type, system, author }) =>
     ["choosing", "pending"].includes(system?.state) &&
     ["maneuver", "strike", "achievement"].includes(type) &&
@@ -176,7 +179,7 @@ export function waitingIn(fight) {
     const { system } = message;
     const unit = unitOfCard(system);
     const aimed = [...(system.aimed ?? []), ...(system.targets ?? []), system.target].filter(Boolean);
-    return (unit ? [unit] : aimed.map(unitOfCard)).some((one) => ids.has(one?.id));
+    return (unit ? [unit] : aimed.map(unitOfCard)).some(isLeaving);
   });
 }
 
@@ -184,6 +187,7 @@ export function waitingIn(fight) {
 export const hasFiringCards = () =>
   game.combats.contents.some(
     ({ system: { hasBegun }, combatants }) =>
+      // eslint-disable-next-line no-restricted-syntax -- decides only what is loaded; what fires asks first
       hasBegun && combatants.some((one) => unitOfCombatant(one)?.actor.items.some(({ system }) => system.fires)),
   );
 
@@ -225,7 +229,7 @@ export function turnUnits(combat) {
         isAlly: role === "ally",
         defeated: isDefeated,
         hidden,
-        turns: unit.actor.system.turns,
+        turns: trustedValue(unit.actor, "turns"),
       });
   }
   return [...byId.values()];

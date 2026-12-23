@@ -13,6 +13,7 @@ const settled = () => new Promise((resolve) => setImmediate(resolve));
 let hooks;
 let watch;
 let trust;
+let isTrusted;
 let scene;
 let base;
 let shown;
@@ -44,7 +45,7 @@ function makeCard(actor, id, system, { name = "Card", type = "strike" } = {}) {
 }
 function makeActor(uuid, more) {
   const actor = readable({ documentName: "Actor", type: "adversity", uuid, items: new Items(), ...more }, "a", "Foe");
-  actor._source = { system: { enableEdit: false } };
+  actor._source = { name: "Foe", type: "adversity", items: [], system: { enableEdit: false, turns: 1 } };
   return actor;
 }
 /** A token with an actor of its own, and with a card of its own that is still like that of the world actor. */
@@ -106,7 +107,7 @@ beforeEach(async () => {
     system: {
       documentTypes: {
         Item: { strike: { gmOnlyFields: ["raisesFallen", "script"] }, skill: {} },
-        Actor: { adversity: { gmOnlyFields: ["enableEdit"] } },
+        Actor: { adversity: { gmOnlyFields: ["enableEdit", "turns"] } },
       },
     },
   });
@@ -124,7 +125,8 @@ beforeEach(async () => {
     },
   });
   vi.resetModules();
-  trust = await import("../../src/net/gm-only.mjs");
+  trust = await import("../../src/documents/trust.mjs");
+  ({ isTrusted } = await import("../../src/net/gm-only.mjs"));
   watch = await import("../../src/net/gm-only-watch.mjs");
   scene = makeScene("s");
   base = makeActor("Actor.a", { isToken: false });
@@ -187,6 +189,21 @@ describe("what a GM writes on a token", () => {
     expect(doubted(token.actor)).toBe("");
     await write(makeToken("t2").actor, { enableEdit: true }, PLAYER);
     expect(doubted(scene.tokens[1].actor)).toBe("enableEdit");
+  });
+
+  it("holds for the turns of a unit, after a reload and on a copy of the token", async () => {
+    await write(token.actor, { turns: 3 });
+    vi.resetModules();
+    trust = await import("../../src/documents/trust.mjs");
+    expect([doubted(token.actor), trust.trustedValue(token.actor, "turns")]).toEqual(["", 3]);
+    const copy = makeToken("t2");
+    copy.actor._source.system.turns = 3;
+    expect(trust.trustedValue(copy.actor, "turns")).toBe(1);
+    call("createToken", copy, {}, GM.id);
+    await settled();
+    expect(trust.trustedValue(copy.actor, "turns")).toBe(3);
+    await write(token.actor, { turns: 4 }, PLAYER);
+    expect(trust.trustedValue(token.actor, "turns")).toBe(1);
   });
 
   it("is good when it is a new card; one of a player is not", async () => {
@@ -281,11 +298,25 @@ describe("a copy", () => {
   });
 });
 
+it("an actor in doubt is not copied by a GM either", async () => {
+  const { actor } = makeToken("t1");
+  const create = () => call("preCreateActor", { documentName: "Actor", _source: structuredClone(actor._source) })[0];
+  expect(create()).toBeUndefined();
+  await write(actor, { turns: 5 }, PLAYER);
+  expect(create()).toBe(false);
+  expect(shown.find(Array.isArray)).toEqual(["ANIMAPRIME.GMOnly.NotCopied", "Foe"]);
+  expect(shown.find(({ content }) => content).content).toContain("GMOnly.DecideActor");
+  // A GM who makes the same actor by other means has set the value.
+  expect(
+    call("preCreateActor", { documentName: "Actor", _source: { ...actor._source, system: { turns: 4 } } })[0],
+  ).toBeUndefined();
+});
+
 describe("the GM is asked", () => {
   let card;
   const buttons = () => shown.at(-1).buttons.map(({ action }) => action);
   const meet = async (isAsked = true) => {
-    trust.isTrusted(card, isAsked);
+    isTrusted(card, { isAsked });
     await settled();
     await settled();
   };
@@ -304,7 +335,7 @@ describe("the GM is asked", () => {
 
   it("once at a time, and about a card that fires by itself not again when it was put off", async () => {
     const { promise, resolve } = Promise.withResolvers();
-    answer = () => promise;
+    answer = () => (shown.length > 1 ? "later" : promise);
     await meet();
     await meet();
     expect(shown).toHaveLength(1);
@@ -314,6 +345,11 @@ describe("the GM is asked", () => {
     expect(shown).toHaveLength(1);
     await meet(true);
     expect(shown).toHaveLength(2);
+    // Another value is another question.
+    await write(card, { script: script(8) }, PLAYER);
+    await meet(false);
+    await meet(false);
+    expect(shown).toHaveLength(3);
   });
 
   it("can keep what is there", async () => {

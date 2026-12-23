@@ -36,6 +36,7 @@ import { boostsAfter, endBoosts, endCard, findArmed, giveAllBack, giveBack } fro
 import { applyChanges, findDocument, requireOwner } from "./documents.mjs";
 import { countDown } from "./durations.mjs";
 import { turnsAfter, withTurns } from "./given-turns.mjs";
+import { isTrusted } from "./gm-only.mjs";
 import { QueryRefusal } from "./queries.mjs";
 import { takeBack } from "./turn-log.mjs";
 import { createCards, loadAftermath, rollDice, speakerOf, tellGM } from "./use-action.mjs";
@@ -127,6 +128,14 @@ function afterThisTurn({ system: { log, dice, actions, round, turn } }, next = r
   };
 }
 
+/**
+ * How many turns an unlinked token has may be a player's doing. Then it has those of its actor (`turnUnits`), so nothing is
+ * held up, and the GM is asked: once for each value.
+ */
+const askAboutTurns = (fight) => {
+  for (const { actor } of everybodyIn(fight)) isTrusted(actor, { field: "turns" });
+};
+
 /** The new values of those pools a being has, for `writesFor`. */
 function setPools({ id, pools }, values) {
   const own = Object.entries(values).filter(([pool]) => pool in pools);
@@ -189,7 +198,6 @@ function follow(writes, aftermath, now, event, step, { user }) {
   writes.add({ changes: turnsAfter(after.changes, now.fight) });
   writes.fired.push(...after.changes);
   // The cards that fire come after that of the conditions.
-  if (after.cards.length) for (const card of cards) card.timestamp = after.cards[0].timestamp - 1;
   const all = [...cards, ...after.cards];
   if (all.length) writes.others.push(createCards(all));
   const { uses = now.uses } = after;
@@ -313,6 +321,7 @@ async function finishTurn(fight, { turn, effects, rejected }, context, aftermath
   );
   writes.move(fight, { round: round + (isRoundOver ? 1 : 0), turn }, context.requestId);
   await applyChanges(writes.changes, writes.others);
+  askAboutTurns(fight);
   for (const tell of notices) tell();
   if (hadTurn) tellEffects(fight, "turnEnd");
   return DONE;
@@ -339,6 +348,7 @@ export const fightQueries = {
     const roster = rosterOf(fight, present);
     writes.move(fight, { round: 1, turn: start(units).turn, roster }, context.requestId);
     await applyChanges(writes.changes, writes.others);
+    askAboutTurns(fight);
     tellEffects(fight, "combatStart");
     return DONE;
   },
@@ -369,6 +379,7 @@ export const fightQueries = {
     }
     writes.move(fight, { turn }, context.requestId);
     await applyChanges(writes.changes, writes.others);
+    askAboutTurns(fight);
     tell?.();
     tellEffects(fight, "turnStart");
     return DONE;

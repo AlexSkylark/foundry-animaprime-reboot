@@ -1,14 +1,12 @@
 /**
- * Keeps the record that gm-only.mjs reads: what this GM writes on an unlinked token, and only a GM may, is put on it. And
+ * Keeps the record that src/documents/trust.mjs reads: what this GM writes on an unlinked token, and only a GM may, is put on it. And
  * asks the GM about a document that is in doubt. Nothing here changes a card or takes a decision by itself. GM's client only.
  *
  * Each GM's page writes down what it did itself, right after it. A page that closes in between, or a module that changes
  * the cards through their token, leaves a value without a record: then the GM is asked.
  */
 import { SYSTEM_ID } from "../config/constants.mjs";
-import { nameOf } from "../documents/units.mjs";
 import {
-  IN_DOUBT,
   approvedFor,
   fieldsOf,
   inDoubt,
@@ -16,7 +14,9 @@ import {
   isOpenToPlayers,
   isSame,
   originalOf,
-} from "./gm-only.mjs";
+} from "../documents/trust.mjs";
+import { nameOf } from "../documents/units.mjs";
+import { IN_DOUBT } from "./gm-only.mjs";
 
 const KEY = "ANIMAPRIME.GMOnly.";
 /** What an update brings along from this page to its answer: how things were before, by uuid. */
@@ -143,27 +143,37 @@ async function forgetGone() {
 }
 
 /* -------------------------------------------- */
-/*  A card that would be copied                 */
+/*  A card or an actor that would be copied     */
 /* -------------------------------------------- */
 
+const isCopyOf = (document, { name, type, system }) => {
+  if (document.type !== type || document.name !== name) return false;
+  const doubted = Object.entries(doubtedValues(document));
+  return doubted.length > 0 && doubted.every(([field, value]) => isSame(value, system?.[field]));
+};
+
 /** The card in doubt that this data was copied from. A copy made by a GM would no longer tell that a player wrote it. */
-function sourceInDoubt({ name, type, system }) {
-  for (const { actor } of holders())
-    for (const card of actor.items) {
-      if (card.type !== type || card.name !== name) continue;
-      const doubted = inDoubt(card);
-      if (doubted.length && doubted.every((field) => isSame(valueOf(card, field), system?.[field]))) return card;
-    }
-  return null;
-}
+const cardInDoubt = (source) =>
+  holders()
+    .flatMap(({ actor }) => [...actor.items])
+    .find((card) => isCopyOf(card, source));
+
+/** The same for an actor. */
+const actorInDoubt = (source) =>
+  game.scenes.contents
+    .flatMap(({ tokens }) =>
+      tokens.filter(({ actorLink, baseActor, _source }) => !actorLink && baseActor && _source.delta),
+    )
+    .map(({ actor }) => actor)
+    .find((actor) => isCopyOf(actor, source));
 
 /** @returns {false|void} False stops the creation. */
 function beforeCreation({ documentName, _source }) {
   const cards = documentName === "Item" ? [_source] : _source.items;
-  const card = cards.map(sourceInDoubt).find(Boolean);
-  if (!card) return;
-  ui.notifications.warn(`${KEY}NotCopied`, { format: { name: card.name }, console: false });
-  ask(card);
+  const doubted = cards.map(cardInDoubt).find(Boolean) ?? (documentName === "Actor" && actorInDoubt(_source));
+  if (!doubted) return;
+  ui.notifications.warn(`${KEY}NotCopied`, { format: { name: doubted.name }, console: false });
+  ask(doubted);
   return false;
 }
 
@@ -172,11 +182,16 @@ function beforeCreation({ documentName, _source }) {
 /* -------------------------------------------- */
 
 /**
- * What the GM is being asked about, and what they left for later. For the whole page: `src/gm-actors.mjs`, with this file
+ * What the GM is being asked about, and what they left for later, with the values it was about. For the whole page: `src/gm-actors.mjs`, with this file
  * in it, is always loaded from the same address.
  */
 const asking = new Set();
-const later = new Set();
+const later = new Map();
+
+const doubtedValues = (document) => {
+  const fields = inDoubt(document);
+  return valuesOf(document, (field) => fields.includes(field));
+};
 
 /** The text of the question, as HTML. */
 function describe(document, fields, isOpen) {
@@ -189,7 +204,7 @@ function describe(document, fields, isOpen) {
   const lines = [
     say("Doubt", { name: document.name, unit, scene: token.parent.name, fields: names }),
     writer && say("SavedBy", { user: writer.name }),
-    say(isOpen ? "SceneOpen" : "Decide"),
+    say(isOpen ? "SceneOpen" : document.actor ? "Decide" : "DecideActor"),
   ];
   const paragraphs = lines.filter(Boolean).map((line) => `<p>${escapeHTML(line)}</p>`);
   return [`<p>${document.toAnchor().outerHTML}</p>`, ...paragraphs].join("");
@@ -203,7 +218,7 @@ async function ask(document) {
   asking.add(uuid);
   try {
     // What a player changes while the GM looks is not approved with it.
-    const seen = foundry.utils.deepClone(valuesOf(document, (field) => fields.includes(field)));
+    const seen = foundry.utils.deepClone(doubtedValues(document));
     const isOpen = isOpenToPlayers(tokenOf(document).parent);
     const button = (action, more) => ({ action, label: `${KEY}Button.${action}`, ...more });
     const answer = await foundry.applications.api.DialogV2.wait({
@@ -218,7 +233,7 @@ async function ask(document) {
     else if (answer === "restore" && now) {
       const original = fields.map((field) => [field, originalOf(now, field)]);
       await now.update({ system: Object.fromEntries(original.filter(([, value]) => value !== undefined)) });
-    } else later.add(uuid);
+    } else later.set(uuid, seen);
   } finally {
     asking.delete(uuid);
   }
@@ -234,9 +249,9 @@ export function watchGMOnly() {
   Hooks.on("createItem", afterCreation);
   Hooks.on("deleteItem", afterDeletion);
   Hooks.on("createToken", afterToken);
-  // A card that fires by itself is met again and again; one that somebody uses is worth another question.
+  // Cards that fire by themselves and turns are met again and again; a card that somebody uses is worth another question.
   Hooks.on(IN_DOUBT, (document, isAsked) => {
-    if (isAsked || !later.has(document.uuid)) ask(document);
+    if (isAsked || !isSame(later.get(document.uuid), doubtedValues(document))) ask(document);
   });
   forgetGone();
 }

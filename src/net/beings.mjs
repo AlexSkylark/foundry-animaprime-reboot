@@ -41,14 +41,16 @@ export function describeBeing(unit) {
 }
 
 /**
- * An action card as plain values.
+ * An action card as plain values. The GM's client asks `requireTrustedCards` or `isTrusted` before it goes by one.
  * @param {Item} item
  * @returns {import("./action-checks.mjs").Card}
  */
 export function describeCard(item) {
   const { uuid, name, img, type, system } = item;
+  /* eslint-disable no-restricted-syntax -- see above */
   const { cost, roll, sdl: strikeDiceLimit, targets: maxTargets, damage, gainTable: gain, basicManeuver } = system;
   const { raisesFallen } = system;
+  /* eslint-enable no-restricted-syntax */
   const card = {
     uuid,
     name,

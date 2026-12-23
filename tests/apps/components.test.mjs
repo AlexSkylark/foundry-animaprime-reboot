@@ -35,7 +35,7 @@ const en = sayIn("en");
 describe.each(Object.keys(languages))("in %s", (language) => {
   const say = sayIn(language);
 
-  it("tells a hostile reader no number", () => {
+  it("tells a hostile reader no number but how long a condition lasts", () => {
     for (let wounds = 0; wounds <= 8; wounds++) {
       for (let threat = 0; threat <= 14; threat++) {
         const seen = JSON.stringify(readouts({ threat, defense: 10, wounds, maxWounds: 8 }, say));
@@ -44,9 +44,9 @@ describe.each(Object.keys(languages))("in %s", (language) => {
     }
     const time = { kind: "rounds", count: 7 };
     for (const { id } of CONDITIONS) {
-      const chip = conditionChip({ id, strength: 7, time, icon: "icon.svg", isHostileToReader: true }, say);
-      expect(JSON.stringify(chip)).not.toMatch(/\d/);
-      expect(chip.time).toBeNull();
+      const chip = conditionChip({ id, strength: 5, time, icon: "icon.svg", isHostileToReader: true }, say);
+      expect(JSON.stringify({ ...chip, time: null })).not.toMatch(/\d/);
+      expect(chip.time.count).toBe("7");
     }
     for (const kind of ["edge", "guard", "counter", "boost"]) {
       const chip = countChip({ kind, value: 7, canEdit: true, isHostileToReader: true }, say);
@@ -194,13 +194,22 @@ describe("wounds", () => {
 
 describe("what a player sees of an enemy", () => {
   const seen = (threat, wounds) =>
-    readouts({ threat, defense: 10, wounds, maxWounds: 6 }, en).lines.map(({ word, diamonds }) => [
+    readouts({ threat, defense: 10, wounds, maxWounds: 6 }, en).lines.map(({ word, marks }) => [
       word,
-      diamonds.filter(Boolean).length,
-      diamonds.length,
+      marks.filter(Boolean).length,
+      marks.length,
     ]);
 
-  it("is a word and diamonds for wounds and for threat", () => {
+  it("has a colour for every band, by the key of its word", () => {
+    const css = readFileSync(new URL("../../styles/components/unit.css", import.meta.url), "utf8");
+    const { Health, Threat } = languages.en.ANIMAPRIME.Component;
+    for (const key of [...Object.keys(Health), ...Object.keys(Threat)]) expect(css).toContain(`[data-band="${key}"]`);
+    expect(readouts({ threat: 0, defense: 1, wounds: 3, maxWounds: 3 }, en).lines[0]).toMatchObject({
+      ...{ word: "Knocked out", band: "critical", marks: [true, true, true, true] },
+    });
+  });
+
+  it("is a word and marks for wounds and for threat", () => {
     expect(seen(0, 0)).toEqual([
       ["Untouched", 0, 4],
       ["Guarded", 0, 5],

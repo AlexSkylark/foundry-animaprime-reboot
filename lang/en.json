@@ -196,7 +196,8 @@
         "scriptBeforeResolve": "old script",
         "scriptAfterResolve": "old script",
         "turns": "turns in each round"
-      }
+      },
+      "DecideActor": "Open it and have a look. Until you decide, what the actor has counts, and nothing is changed by itself."
     },
     "NumbersChanged": "{player} changed {unit}: {changes}",
     "Range": {
@@ -218,7 +219,6 @@
       "tooMany": "Too many targets: at most {most}."
     },
     "Turn": {
-      "Take": "Take turn",
       "NoFight": "Cards are used in a fight only. Outside one, use traits and skills.",
       "KnockedOut": "This unit is knocked out, so it cannot use cards.",
       "NobodyActs": "Nobody has taken the turn yet. A unit has to take it first.",
@@ -269,8 +269,8 @@
         "NotBegun": "The fight has not begun yet.",
         "Acting": "{name} is acting",
         "Choosing": {
-          "friendly": "The blue team chooses who acts",
-          "hostile": "The red team chooses who acts"
+          "friendly": "The main side chooses who acts",
+          "hostile": "The adversaries choose who acts"
         },
         "Over": "Nobody is left to act in this round.",
         "Waiting": "Waiting for the Gamemaster"
@@ -284,11 +284,12 @@
         "endCombat": "End fight"
       },
       "Team": {
-        "friendly": "Blue team",
-        "hostile": "Red team"
+        "friendly": "Main",
+        "allies": "Allies",
+        "hostile": "Adversaries"
       },
-      "Chooses": "chooses who acts",
-      "AfterPlayers": "after the players",
+      "Chooses": "choosing who acts",
+      "AfterPlayers": "They act after the players' characters",
       "Goals": "Goals",
       "State": {
         "free": "may act",
@@ -307,6 +308,24 @@
         "extra": "extra turns: {count}",
         "more": "extra actions this turn: {count}",
         "lost": "turns it will lose: {count}"
+      },
+      "Short": {
+        "free": "may act",
+        "acting": "acting",
+        "acted": "has acted",
+        "again": "acts again",
+        "joined": "next round",
+        "out": "takes no part",
+        "fallen": "knocked out",
+        "hidden": "hidden",
+        "unseen": "hidden on the map",
+        "left": "{count} left",
+        "after": "then: {count}",
+        "extra": "turns +{count}",
+        "more": "actions +{count}",
+        "lost": "turns −{count}",
+        "scale": "Sc. {scale}",
+        "take": "Take"
       },
       "Threat": "Threat Dice: {count}",
       "TakeAs": "Take turn: {name}",

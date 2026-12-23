@@ -134,22 +134,19 @@ function follow(now, units, changes, happened, context) {
   const acting = now.map((one) => one.acting).find(Boolean);
   const { roll = rollDice } = context;
   const { fired, forGM } = fireCards({ ledger, events, passives, fighters, round, now: acting, roll });
-  const { serverTime } = game.time;
   return {
     changes: ledger.changes(),
     units: all,
     uses: now.flatMap(({ fight, uses }, i) =>
       uses === counted[i] ? [] : [{ document: fight, update: { "system.uses": uses } }],
     ),
-    // Those of one moment would come in any order.
-    cards: fired.map(({ owner, system }, i) => ({
-      ...messageOf(
+    cards: fired.map(({ owner, system }) =>
+      messageOf(
         all.find(({ id }) => id === owner),
         system,
         context,
       ),
-      timestamp: serverTime + i,
-    })),
+    ),
     forGM,
   };
 }
@@ -172,11 +169,14 @@ function redo(ledger, changes) {
 function passivesOf(unit, now) {
   const own = now.filter(({ fight }) => fight.system.members.includes(unit.id));
   if (own.some(({ joined }) => joined.includes(unit.id))) return [];
+  // eslint-disable-next-line no-restricted-syntax -- asks in the same breath
   const cards = unit.actor.items.filter((item) => item.system.fires && isTrusted(item)).sort((a, b) => a.sort - b.sort);
   return cards.map((item) => {
+    // eslint-disable-next-line no-restricted-syntax -- those in doubt are left out above
     const { fires, useLimit } = item.system;
     const useIn = ({ round, turn }) => ({ item: item.uuid, round, turn });
     return {
+      // eslint-disable-next-line no-restricted-syntax -- as above
       ...{ owner: unit.id, fires, card: describeCard(item), script: item._source.system.script },
       isUsedUp: () => own.some((one) => isUsedUp(useLimit, one.uses, useIn(one))),
       use() {

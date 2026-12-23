@@ -64,4 +64,6 @@ The stored delta is, field by field, that of a token which came with the convert
 
 **Not covered:** while no GM is connected nobody can do this. If a player changes such a token first, and that is not followed by a restart of the world, the change is lost with the next one. It needs a token that no GM's page has seen since this was built. No page can tell that it happened.
 
+**Changed by WP-027b:** a batch of tokens is one request again; each used to ask for all of them.
+
 **Unverified in Foundry:** all of it. Step N18b of the smoke checklist.

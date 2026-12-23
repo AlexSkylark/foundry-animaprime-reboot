@@ -178,11 +178,11 @@ describe("numbers", () => {
   });
 
   it("says beside a condition how long it lasts, and in the list of all of them too", () => {
-    const changes = { conditions: { burning: true }, times: { burning: { kind: "rounds", count: 2 } } };
+    const changes = { conditions: { shielded: true }, times: { shielded: { kind: "rounds", count: 2 } } };
     const [chip] = chipsPart(viewOf(changes), say).conditions;
     expect(chip.time).toEqual({ count: "2", label: "Rounds left, this one included: 2" });
     const { choice } = chipsPart(viewOf({ ...changes, ...editing, isGM: true, isChoosingConditions: true }), say);
-    expect(choice.map((one) => one.chip.time?.count)).toEqual(["2", undefined]);
+    expect(choice.map((one) => one.chip.time?.count)).toEqual([undefined, "2"]);
   });
 
   it("shows the maximum of the charge only of who has one, while it is edited", () => {

@@ -118,7 +118,7 @@ export function samples(say, changes, open) {
     { id: "s", it: condition(shielded, 4, false, { kind: "rounds", count: 2 }) },
     ...counts(false),
   ];
-  const hostileChips = [condition(shielded, 4, true), ...counts(true).map(({ it }) => it)];
+  const hostileChips = [condition(shielded, 4, true, { kind: "turns", count: 1 }), ...counts(true).map(({ it }) => it)];
 
   const action = (id, type, long, extra = {}) =>
     parts.actionCard(

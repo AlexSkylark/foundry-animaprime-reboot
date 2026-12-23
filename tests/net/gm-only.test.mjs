@@ -16,6 +16,7 @@ import {
   scene,
   setUp,
   slash,
+  step,
   take,
   tokens,
   use,
@@ -25,7 +26,9 @@ import {
 // What only a GM may write, on an unlinked token, after a player wrote it (WP-022b). The server lets that pass, as seen with
 // its own classes: what is left is this check, on the GM's client, where it would act on it.
 
-const { inDoubt, isSame, isTrusted } = await import("../../src/net/gm-only.mjs");
+const { isTrusted } = await import("../../src/net/gm-only.mjs");
+const { inDoubt, isSame } = await import("../../src/documents/trust.mjs");
+const { turnUnits } = await import("../../src/documents/units.mjs");
 
 const gain = (dice) => t.pool("self", "add", dice, "guard");
 const evil = t.script({ after: [gain(9)] });
@@ -171,7 +174,7 @@ describe("the other ways a card gets to act", () => {
   });
 
   it("a card that waits for its commit, which can be repeated once it is done", async () => {
-    unit.actor.type = "character";
+    for (const one of [unit.actor, tokens.a2.actor, foe]) one.type = "character";
     unit.actor.system.reroll = 1;
     const { message } = await use(claw, { unit, targets: [tokens.h1], as: GM });
     const good = claw.system.script;
@@ -211,6 +214,77 @@ it("an actor is in doubt by what is its own", () => {
   expect(inDoubt(unit.actor)).toEqual(["enableEdit"]);
   record(unit.id, "actor", { enableEdit: true });
   expect(inDoubt(unit.actor)).toEqual([]);
+});
+
+describe("turns that a player gave their own token (WP-027b)", () => {
+  const forgeTurns = (turns) => (unit.actor.system.turns = turns);
+  const turnsOf = (actor) => turnUnits(fight).find(({ id }) => id === actor.uuid).turns;
+  /** The turns it gets when everybody goes on taking theirs until the round is over. */
+  async function turnsTaken() {
+    let taken = 1;
+    await step("endTurn");
+    for (let left = 20; fight.system.round === 1; left--) {
+      if (!left) throw new Error("The round does not end");
+      const [id] = fight.unitsToGo.toSorted((a, b) => (b === unit.actor.uuid) - (a === unit.actor.uuid));
+      if (id === unit.actor.uuid) taken++;
+      await take(Object.values(tokens).find(({ actor }) => actor.uuid === id));
+      await step("endTurn");
+    }
+    return taken;
+  }
+
+  beforeEach(() => {
+    for (const { actor } of Object.values(tokens)) actor.system.turns = 1;
+    foe.system.turns = 1;
+  });
+
+  it("do not count: those of its actor do, and nothing is refused", async () => {
+    forgeTurns(5);
+    expect([turnsOf(unit.actor), inDoubt(unit.actor)]).toEqual([1, ["turns"]]);
+    expect(await turnsTaken()).toBe(1);
+  });
+
+  it("count once a GM approved them, or gave them to the actor", async () => {
+    forgeTurns(3);
+    record(unit.id, "actor", { turns: 3 });
+    expect(await turnsTaken()).toBe(3);
+    scene.flags = {};
+    foe.system.turns = 3;
+    expect(turnsOf(unit.actor)).toBe(3);
+  });
+
+  it("are read the same on a player's page", () => {
+    forgeTurns(5);
+    const here = JSON.stringify(turnUnits(fight));
+    globalThis.game.user = { id: "player", isGM: false };
+    expect(JSON.stringify(turnUnits(fight))).toBe(here);
+    record(unit.id, "actor", { turns: 5 });
+    expect(turnsOf(unit.actor)).toBe(5);
+  });
+
+  it("are asked about after each step, quietly, and not for another field, by looking, or by a request that fails", async () => {
+    unit.actor.system.enableEdit = true;
+    turnUnits(fight);
+    await step("endTurn");
+    expect(doubts).toEqual([]);
+    forgeTurns(5);
+    await take(tokens.m1);
+    const asked = ["animaprime-reboot.inDoubt", unit.actor, false];
+    expect(doubts).toEqual([asked]);
+    await step("endTurn");
+    expect(doubts).toEqual([asked, asked]);
+    await expect(ask("endTurn", { combat: fight.uuid, step: "old" }, { as: GM })).rejects.toThrow();
+    expect(doubts).toHaveLength(2);
+    // As a fight begins too.
+    fight.system.round = 0;
+    await ask("startFight", { combat: fight.uuid, step: fight.system.step }, { as: GM });
+    expect(doubts).toHaveLength(3);
+  });
+
+  it("keep nobody from restoring the basic actions, which another field is about", () => {
+    forgeTurns(5);
+    expect([isTrusted(unit.actor, { field: "enableEdit" }), doubts]).toEqual([true, []]);
+  });
 });
 
 it("compares values all the way down", () => {

@@ -29,7 +29,8 @@ The one channel through which a client asks the GM's client to act (ADR-0004, AD
 | `basic-actions.mjs` | The queries `settleActor` (basic cards for a new actor, the mark for a copy of the basic maneuver) and `restoreBasics`. GM's client only |
 | `actor-names.mjs` | The query `renameTokens`: tokens, combatants and prototype follow the name of their actor. GM's client only |
 | `number-notice.mjs` | Tells every GM on the screen when a player changes a number of a unit. A second copy of the watch adds no second notice |
-| `gm-only.mjs` | Whether a value that only a GM may write, a script for instance, was written by one, on an unlinked token. Ask before going by one: `requireTrustedCards`, `requireTrusted`, `isTrusted`. GM's client only |
+| `chat-time.mjs` | Dates the cards of one write, so that they stand in the chat in their order. `applyChanges` calls it; nobody else sets a `timestamp`. GM's client only |
+| `gm-only.mjs` | Ask before going by a value that only a GM may write, a script for instance, for a player may have written it on an unlinked token: `requireTrustedCards`, `requireTrusted`, `isTrusted`. They tell the GM. GM's client only. What counts is worked out in `src/documents/trust.mjs`, the same on every page: `inDoubt`, and `trustedValue` where nothing may be held up |
 | `gm-only-watch.mjs` | Puts on record what a GM writes on an unlinked token, and shows the GM what is in doubt. GM's client only |
 | `actor-watch.mjs` | Asks for `settleActor` and `renameTokens` after a change, and at the start. It notes the names of all actors, which a second copy of it does as well |
 | `token-deltas.mjs` | Gives an empty delta to an unlinked token without one, or Foundry's server loses the first change of its actor. GM's client only |

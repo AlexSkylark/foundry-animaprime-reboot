@@ -305,14 +305,13 @@ export async function post(result, units, { user, requestId }, mode, extra, alon
     author: game.user.id,
     speaker: speakerOf(unit),
     ...audience,
-    // The cards it sets off come after it.
-    ...(after.cards.length && { timestamp: after.cards[0].timestamp - 1 }),
     sound: isRolled ? CONFIG.sounds.dice : null,
     system: { ...system, ...extra, user: user.id },
   };
   const writes = writesFor(after.changes, after.units);
   const [all, others] = [
     [...writes.changes, ...after.alongside],
+    // The cards it sets off come after it.
     [...writes.others, createCards([data, ...after.cards])],
   ];
   await applyChanges([...all, ...(followed?.log(all, others) ?? [])], others);
@@ -322,7 +321,7 @@ export async function post(result, units, { user, requestId }, mode, extra, alon
   return { message: `ChatMessage.${requestId}`, state: data.system.state, notices };
 }
 
-/** What creates chat cards that have an `_id`, for `applyChanges`. */
+/** What creates chat cards that have an `_id`, for `applyChanges`. They stand in the chat in this order. */
 export const createCards = (data) => ({
   ...{ action: "create", documentName: "ChatMessage", parent: null, data, keepId: true },
 });

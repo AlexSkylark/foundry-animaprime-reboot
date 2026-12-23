@@ -13,6 +13,7 @@ import { actorModels, trackableAttributes } from "./data/actor-models.mjs";
 import { chatModels } from "./data/chat-models.mjs";
 import { combatModels } from "./data/combat-models.mjs";
 import { itemModels } from "./data/item-models.mjs";
+import { AnimaPrimeActiveEffect } from "./documents/active-effect.mjs";
 import { AnimaPrimeActor } from "./documents/actor.mjs";
 import { AnimaPrimeChatMessage, placeCards } from "./documents/chat-message.mjs";
 import { AnimaPrimeCombat } from "./documents/combat.mjs";
@@ -61,6 +62,7 @@ Hooks.once("init", () => {
     },
   };
 
+  CONFIG.ActiveEffect.documentClass = AnimaPrimeActiveEffect;
   CONFIG.Actor.documentClass = AnimaPrimeActor;
   CONFIG.Item.documentClass = AnimaPrimeItem;
   CONFIG.ChatMessage.documentClass = AnimaPrimeChatMessage;

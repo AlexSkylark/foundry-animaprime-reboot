@@ -194,7 +194,7 @@ class FakeMessage extends FakeDocument {
     const author = [GM, PLAYER, OTHER].find(({ id }) => id === data.author);
     const system = { rerolls: 0, ...copy(data.system) };
     Object.defineProperty(system, "toObject", { value: () => copy(system) });
-    Object.assign(this, { whisper: [], blind: false }, data, { author, system });
+    Object.assign(this, { timestamp: Date.now(), whisper: [], blind: false }, data, { author, system });
   }
 }
 
@@ -271,13 +271,15 @@ beforeEach(async () => {
     (readPath(en, key) ?? key).replace(/\{(\w+)\}/g, (_match, name) => String(data[name]));
   vi.stubGlobal("game", {
     user: gm,
-    users: { activeGM: { query: query(() => asker) }, filter: (test) => [GM, PLAYER, SECOND_GM].filter(test) },
+    users: Object.assign([GM, PLAYER, SECOND_GM], { activeGM: { query: query(() => asker) } }),
     i18n: { localize, format: localize },
     messages: {
       get: (id) => documents.get(`ChatMessage.${id}`),
+      map: (change) => messages().map(change),
       filter: (test) => [...documents.values()].filter((one) => one.documentName === "ChatMessage" && test(one)),
     },
     combats: { contents: [] },
+    // As in Foundry: since the start of the world. The time of day is in messages and in what users did last.
     time: { serverTime: 1000 },
   });
   vi.stubGlobal("ui", { notifications: { warn: (text) => warnings.push(text) } });
@@ -795,7 +797,8 @@ describe("a card with a script", () => {
   const note = (text) => ({ type: "note", text });
   const conditionsOf = ({ effects }) => effects.map(({ statuses }) => [...statuses].join());
   /** What a message holds, but for who wrote it. */
-  const textOf = (answer) => JSON.stringify({ ...message(answer), author: null });
+  /** Without the time, whose digits may be any. */
+  const textOf = (answer) => JSON.stringify({ ...message(answer), author: null, timestamp: null });
   const opening = (request) => ({ ...request, open: true });
 
   beforeEach(() => {
@@ -1279,15 +1282,17 @@ describe("a card that fires by itself", () => {
     expect(fired().map(({ system }) => system.fired)).toEqual(["struck", "wounded"]);
   });
 
-  it("comes in the chat after the one before it", async () => {
+  it("comes in the chat after the one before it, dated today, and after all that is there", async () => {
     addPassive(hero, "roundEnd", { after: [] });
     addScript(addItem(foe, "second", "reaction", { fires: "struck", useLimit: { times: null, per: "fight" } }), {
       after: [pool("self", "add", 1, "guard")],
     });
+    const timeOf = ({ timestamp }) => timestamp;
+    const before = Date.now() + 500;
+    documents.set("ChatMessage.old", new FakeMessage({ _id: "old", type: "action", timestamp: before, system: {} }));
     faces = [1, 1, 1];
     const { message: uuid } = await ask("useAction", strikeAt(slash, foeToken));
-    const [first, second] = fired().map(({ timestamp }) => timestamp);
-    expect([first > documents.get(uuid).timestamp, second - first]).toEqual([true, 1]);
+    expect([documents.get(uuid), ...fired()].map(timeOf)).toEqual([before + 1, before + 2, before + 3]);
   });
 
   it("is seen by who sees what set it off, but of a unit that players do not see by the GMs alone", async () => {
