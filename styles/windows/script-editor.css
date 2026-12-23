@@ -48,6 +48,11 @@
           box-shadow: 0 0 0 var(--ap-line-width) var(--ap-wound);
         }
 
+        /* Something to know about it, not wrong. */
+        &[aria-description]:not([aria-invalid]) {
+          border: var(--ap-line-width-glyph) dashed var(--ap-outcome-partial);
+        }
+
         &:disabled {
           opacity: 1;
           color: var(--ap-off-text);
@@ -354,10 +359,17 @@
         display: none;
       }
 
-      > li::before {
+      > li:not(.script-warning)::before {
         content: "! ";
         color: var(--ap-wound);
       }
+    }
+
+    /* In plain letters, with its word before it and a broken line: a mistake is bold, with a mark. */
+    .script-warning {
+      padding-inline-start: var(--ap-space-2);
+      border-inline-start: 4px dashed var(--ap-outcome-partial);
+      font-weight: 400;
     }
 
     .script-aside h3:not(:first-child),

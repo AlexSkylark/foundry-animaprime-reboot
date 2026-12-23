@@ -10,6 +10,7 @@ import { makeItem } from "./item-models.mjs";
 
 class FakeSheet {
   tabGroups = {};
+  window = {};
   rendered = true;
   id = "sheet";
   render = vi.fn(async () => this);
@@ -339,6 +340,30 @@ describe("closing", () => {
     expect((await described()).foot.info).toBe("");
   });
 
+  it("says nothing to Foundry's Escape when it stays: that would open the main menu", async () => {
+    type("system.cost", "4");
+    const answered = vi.fn();
+    sheet.close({ closeKey: true }).then(answered);
+    // Once more, over the question.
+    sheet.close({ closeKey: true }).then(answered);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect([confirm.mock.calls.length, answered.mock.calls, sheet.rendered]).toEqual([1, [], true]);
+    // The button of the window is told, and Escape when it does close.
+    expect(await sheet.close()).toBe(sheet);
+    confirm.mockResolvedValue(true);
+    await sheet.close({ closeKey: true });
+    expect(sheet.rendered).toBe(false);
+  });
+
+  it("asks in the browser window it stands in", async () => {
+    type("system.cost", "4");
+    await sheet.close();
+    expect(confirm.mock.lastCall[0]).not.toHaveProperty("renderOptions");
+    sheet.window.windowId = "popped";
+    await sheet.close();
+    expect(confirm.mock.lastCall[0].renderOptions).toEqual({ window: { windowId: "popped" } });
+  });
+
   it("does not ask when nothing was typed, after Cancel, or when the item is gone", async () => {
     await sheet.close();
     for (const end of [() => click("cancel"), () => sheet.close({ renderContext: "deleteItem" })]) {
@@ -372,6 +397,26 @@ describe("the cost", () => {
     click("useCost", { cost });
     await submit();
     expect(item._source.system.cost).toBe(Number(cost));
+  });
+
+  it("is drawn only after the click by which a field was left, or that click would be lost", async () => {
+    const view = Object.assign(new EventTarget(), { setTimeout, requestAnimationFrame: (draw) => draw() });
+    sheet.element.ownerDocument.defaultView = view;
+    sheet.render.mockClear();
+    sheet.element.listeners.pointerdown();
+    say("targets", "2");
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(sheet.render).not.toHaveBeenCalled();
+    view.dispatchEvent(new Event("pointerup"));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(sheet.render).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the keyboard in the window when its button goes away", () => {
+    const tab = { focus: vi.fn() };
+    sheet.element.querySelector = (selector) => (selector === '.tabs [data-tab="cost"]' ? tab : null);
+    click("useCost", { cost: "3" });
+    expect(tab.focus).toHaveBeenCalledOnce();
   });
 
   it("does not take a number that makes no sense, and does not store the card with it", async () => {
@@ -541,6 +586,26 @@ describe("the script", () => {
       script({ type: "changePool", who: "self", change: "add", pool: "strike", amount: { type: "number", number: 4 } }),
     );
     expect((await described()).cost.points).not.toBe(points);
+  });
+
+  it("has its cost followed while turns are given and taken in it", async () => {
+    const costOf = async (...blocks) => {
+      editor.put(script(...blocks));
+      const { cost } = await described();
+      return { cost: Number(cost.cost), lines: cost.lines.map(({ text }) => text) };
+    };
+    await open(undefined, "power");
+    await vi.waitFor(async () => expect((await described()).cost.isMissing).toBeUndefined());
+    const block = (change, amount = 1) => ({
+      ...{ type: "changeTurns", who: "self", change },
+      amount: { type: "number", number: amount },
+    });
+    expect(await costOf(stop)).toEqual({ cost: 0, lines: [] });
+    const extra = await costOf(block("extra"));
+    expect([extra.cost, extra.lines[0]]).toEqual([3, "the user's turns: 1 more this round"]);
+    expect(await costOf(block("more"))).toMatchObject({ cost: 3 });
+    expect((await costOf(block("extra", 2))).cost).toBeGreaterThan(extra.cost);
+    expect((await costOf({ ...block("lost"), who: "target" })).cost).toBeGreaterThan(extra.cost);
   });
 
   it("is asked about before it is lost, and gone after Cancel", async () => {

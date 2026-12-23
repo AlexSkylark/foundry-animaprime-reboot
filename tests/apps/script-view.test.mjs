@@ -318,9 +318,12 @@ describe("a choice", () => {
     const reason =
       "Uma escolha não pode vir depois de dados que a mesma parte do script rola. Pergunte primeiro, role depois.";
     const { blocks } = collect(draw(script({ after: [rollDice(1, 6), forEach(chooseNumber(0, 3))] }), "power"));
-    expect(blocks.get('["after",1,"blocks",0]').problems).toEqual([
-      { text: reason, repair: "", reason: "ANIMAPRIME.Script.Problem.choiceAfterDice" },
+    const late = blocks.get('["after",1,"blocks",0]');
+    expect(late.problems).toMatchObject([
+      { text: reason, repair: "", reason: "ANIMAPRIME.Script.Problem.choiceAfterDice", at: late.path },
     ]);
+    // Whoever hears the handle hears the reason.
+    expect([late.said, late.isFaulty]).toEqual([reason, true]);
     expect(blocks.get('["after",1]').problems).toEqual([]);
     const { blocks: before } = collect(draw(script({ after: [chooseNumber(0, 3), rollDice(1, 6)] }), "power"));
     expect([...before.values()].flatMap(({ problems }) => problems)).toEqual([]);
@@ -353,6 +356,57 @@ describe("a choice", () => {
     const texts = JSON.stringify(examples.map(({ script: it }) => it));
     expect(texts).toContain("Quanto foco quer gastar?");
     expect(texts).not.toContain("ANIMAPRIME.");
+  });
+});
+
+describe("a warning", () => {
+  const defense = { type: "stat", who: "target", stat: "defense" };
+  const reason = "A pergunta mostra este número ao jogador que usa a carta. De um inimigo, ele é secreto.";
+  it("stands at its block and its control, and is no mistake", () => {
+    const value = script({ after: [chooseNumber(0, defense)] });
+    const { blocks, controls } = collect(draw(value, "power"));
+    const block = blocks.get('["after",0]');
+    const text = `No máximo: ${reason}`;
+    expect(block.problems).toMatchObject([{ text, isWarning: true, at: '["after",0,"most"]', repair: "" }]);
+    expect([block.isFaulty, block.said]).toEqual([false, text]);
+    const told = controls.filter(({ said }) => said);
+    expect(told.map(({ path, said, isFaulty }) => [path, said, isFaulty])).toEqual([
+      ['["after",0,"most"]', reason, false],
+    ]);
+    // It is read in words all the same.
+    expect(view.wordsOf(value, { actionType: "power" }, pt)[0]).toContain("defesa");
+  });
+  it("waits until there is no mistake", () => {
+    const value = script({ after: [chooseNumber(0, defense), pool("self", "add", 5000, "threat")] });
+    const { blocks, controls } = collect(draw(value, "power"));
+    expect([...blocks.values()].map(({ problems }) => problems.map(({ isWarning }) => isWarning))).toEqual([
+      [],
+      [false],
+    ]);
+    expect(controls.filter(({ said }) => said).every(({ isFaulty }) => isFaulty)).toBe(true);
+  });
+});
+
+describe("turns", () => {
+  it("are given and taken in one sentence, on every card and also when it fires", () => {
+    const at = '["after",0]';
+    for (const [actionType, fires] of [
+      ["power", ""],
+      ["strike", undefined],
+      ["extra", "roundEnd"],
+    ]) {
+      const card = { actionType, fires };
+      const value = script({ after: [tree.newBlock(script({}), "changeTurns", ["after"], card)] });
+      const { blocks, controls } = collect(draw(value, actionType, pt, true, fires));
+      expect(blocks.get(at).problems).toEqual([]);
+      expect(controls.map(({ path }) => JSON.parse(path).at(-1))).toEqual(["who", "amount", "number", "change"]);
+      const { options } = controls.at(-1);
+      expect(options.map(({ label }) => label)).toEqual([
+        "a mais nesta rodada",
+        "a perder",
+        "ação a mais no turno em andamento",
+      ]);
+    }
   });
 });
 
