@@ -7,6 +7,12 @@ metadata:
 
 What found defects on 2026-12-22, and what faked results. Basics are in [[driving-foundry-v14]].
 
+**Before every build and before opening any Foundry page: is a world running, and is somebody in it?**
+
+- On 2026-12-23 the owner's session was most likely running when `npm run build` replaced `dist/`, and opening `/join` in the same Chrome logged the Gamemaster out: the session cookie is shared by all tabs, and `/join` ends the session.
+- Look without a page: the last lines of `%LOCALAPPDATA%/FoundryVTT/Logs/debug.<date>.log`. "Launching World" without a later "World shutdown request" means it runs; "authentication successful" without a later "Logged user ... out" means somebody is in it. "The compendium databases are locked" in the build's output says the same, but too late.
+- Somebody in it who is not one of my own pages: no build, no page, tell the coordinator and wait for the answer. "You hold Foundry" in a task may be out of date.
+
 **What found them**
 
 - **Reload and ask the server.** Pages show right numbers that were never stored (first write to a token whose `delta` is null). Ask with `SocketInterface.dispatch('modifyDocument', {type: 'Scene', action: 'get', operation: {query: {_id}}})` or reload.
