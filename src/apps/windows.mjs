@@ -33,13 +33,18 @@ function once(file, load) {
 
 /** A window that is popped out copies the links of the page, those that are open already get theirs here. */
 function addStyles(href) {
-  const views = [window, ...Array.from(foundry.applications.detached.windows.values(), (detached) => detached.window)];
-  const links = views.map(({ document }) => {
+  // Foundry keeps one that was closed in its list for a second. Nothing is loaded in it, nor does anybody say so.
+  const detached = Array.from(foundry.applications.detached.windows.values(), ({ window: view }) => view);
+  const links = [window, ...detached.filter(({ closed }) => !closed)].map((view) => {
+    const { document } = view;
     const link = document.createElement("link");
     return new Promise((resolve, reject) => {
+      view.addEventListener("pagehide", resolve, { once: true });
       Object.assign(link, { rel: "stylesheet", href, onload: resolve, onerror: reject });
       document.head.append(link);
     }).catch(() => {
+      // Closing it breaks off what it loads.
+      if (view.closed) return;
       link.remove();
       throw new Error(`Could not load ${href}`);
     });

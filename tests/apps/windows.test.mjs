@@ -24,7 +24,7 @@ function page() {
       },
     },
   };
-  return { document };
+  return Object.assign(new EventTarget(), { document, closed: false });
 }
 
 beforeEach(async () => {
@@ -61,6 +61,28 @@ it("puts the styles into every window that is popped out, once", async () => {
   await windows.openWindow("nothing", "looks");
   await windows.openWindow("nothing", "looks");
   expect(links).toHaveLength(2);
+});
+
+it.each([
+  ["and says nothing", (view) => view.dispatchEvent(new Event("pagehide"))],
+  // Chrome tells the link that its load was broken off.
+  ["and breaks off its load", (view, link) => Object.assign(view, { closed: true }) && link.onerror()],
+])("does not wait for a window that is closed before or while the styles load, %s", async (_how, close) => {
+  const silent = { ...page().document, head: { append: (link) => links.push(link) } };
+  const popped = () => Object.assign(new EventTarget(), { document: silent, closed: false });
+  // Foundry still has it in its list.
+  detached.set("a", { window: Object.assign(popped(), { closed: true }) });
+  const closing = popped();
+  detached.set("b", { window: closing });
+  await makeReady();
+  const opened = vi.fn();
+  void windows.openWindow("ready", "looks").then(opened);
+  await vi.waitFor(() => expect(links).toHaveLength(2));
+  await new Promise((resolve) => setTimeout(resolve));
+  expect(opened).not.toHaveBeenCalled();
+  close(closing, links[1]);
+  await vi.waitFor(() => expect(opened).toHaveBeenCalledWith(expect.objectContaining({ prepare: expect.anything() })));
+  expect([links.length, error.mock.calls]).toEqual([2, []]);
 });
 
 it("does not load a sheet that is only told of a change", async () => {

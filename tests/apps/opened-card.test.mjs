@@ -162,6 +162,29 @@ describe("rollOpened", () => {
     expect(told).toEqual(["Action.Waits", "Action.Waits"]);
   });
 
+  it.each([
+    ["CardGone", () => (item = null)],
+    ["OwnerGone", () => (message.system.unit = "gone")],
+  ])(
+    "says only that it cannot be rolled any more when that happened while the dialog was open: %s",
+    async (why, lose) => {
+      chooseOptions.mockImplementation(async () => {
+        lose();
+        return { targets: [{ strikeDice: 1 }] };
+      });
+      // The refusal of the GM's client was shown by `request`.
+      request.mockResolvedValue(null);
+      const { system } = message;
+      expect(await roll()).toBeNull();
+      expect(told).toEqual([]);
+      Object.assign(system, { unit: "hero" });
+      item = { name: "Slash", cost: 3, roll: ROLL };
+      chooseOptions.mockImplementation(async () => lose() && null);
+      expect(await roll()).toBeNull();
+      expect(told).toEqual([`Refusal.${why}`]);
+    },
+  );
+
   it("says that a blind card is with the GM, and nothing when it was rolled after all", async () => {
     request.mockResolvedValue(null);
     message.visible = false;

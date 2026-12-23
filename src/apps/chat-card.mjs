@@ -1,7 +1,7 @@
 /** Draws a chat card for the user who sees it. Loaded with the first one: see chat-cards.mjs. */
 import { SYSTEM_ID } from "../config/constants.mjs";
 import { nameOnCard, unitOfCard } from "../documents/units.mjs";
-import { cardActions, cardContext } from "./chat-card-context.mjs";
+import { cardActions, cardContext, isStuck } from "./chat-card-context.mjs";
 import { COMPONENTS, loadComponents, say } from "./components.mjs";
 import { request } from "./request.mjs";
 
@@ -25,7 +25,7 @@ function buttonsOf(type, system) {
   const owner = actor ? { type: actor.type, reroll: actor.system.reroll } : null;
   const hasItem = Boolean(textsOf(system.item));
   const actions = cardActions({ type, state, owner, isOwner: Boolean(actor?.isOwner), isGM: game.user.isGM, hasItem });
-  return { actions, rerollsLeft: owner?.reroll };
+  return { actions, rerollsLeft: owner?.reroll, isStuck: isStuck({ state, owner, hasItem }) };
 }
 
 /** Cards whose button this user has just pressed. */

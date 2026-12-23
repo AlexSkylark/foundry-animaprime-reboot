@@ -78,7 +78,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 037 | Roll dialogs | interface | gate | [WP-037](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
 | 038 | Chat cards | interface | gate | [WP-038](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
 | 038b | Dialogs and chat after the second Foundry round | interface | gate | [WP-038b](packages/WP-038b-round-two.md); built; P28–P34 run in Foundry, the findings go with WP-038c; the windows of a player have 0.2 kB of styles left |
-| 038c | Chat and windows after the fourth Foundry round | interface | in progress | P30 for a player, closed windows, P33, order of the problems in the editor |
+| 038c | Chat and windows after the fourth Foundry round | interface | gate | [WP-038c](packages/WP-038c-round-four.md); built; P30, P33, Q30 (reworded) and P35 left |
 | 039 | Cards on the hotbar, row of basic actions | interface | done | [WP-039](packages/WP-039-hotbar-actions.md); M1–M10 observed in Foundry; not seen: a second player, a cancelled turn of a character |
 | 040 | GM tools | interface | blocked: 014 |  |
 | 041 | Settings and localization completion | interface | blocked: Phase 3 |  |

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // What Foundry's chat does with our cards: what the entry hangs onto its hooks, and what a card does once it is drawn.
@@ -166,6 +167,13 @@ describe("in the log", () => {
   });
 });
 
+it("only the next steps have a name that the styles of the strip beside a closed sidebar look for", () => {
+  const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
+  const [, start] = read("styles/windows/chat-card.css").match(/:has\(\[data-action\^="([\w.]+)"\]\)/);
+  const names = Object.keys(JSON.parse(read("lang/en.json")).ANIMAPRIME.Card.Action).map((name) => `card.${name}`);
+  expect(names.filter((name) => name.startsWith(start))).toEqual(["card.choose", "card.commit"]);
+});
+
 describe("a card", () => {
   const power = { actionType: "power", name: "Focus", img: "", targets: [], notes: [], scriptDice: [], rerolls: 3 };
   const message = (system) => ({ uuid: "ChatMessage.a", type: "action", system: { ...power, ...system } });
@@ -273,7 +281,7 @@ describe("a card", () => {
 
   it("that was opened goes back to the dialog", async () => {
     unitOfCard.mockReturnValue(mine);
-    const opened = message({ state: "choosing", charge: 0, given: {}, aimed: [] });
+    const opened = message({ state: "choosing", charge: 0, given: {}, aimed: [], item: "Item.a" });
     globalThis.foundry.utils.fromUuidSync = () => ({ system: {} });
     await drawCard(opened);
     await drawn.buttons[0].press();
@@ -290,6 +298,17 @@ describe("a card", () => {
     globalThis.foundry.utils.fromUuidSync = () => ({ system: {} });
     await drawCard(stuck);
     expect(drawn.buttons.map(({ dataset }) => dataset.action)).toEqual(["card.choose"]);
+  });
+
+  it("that nobody can choose for any more says so to a player, without a button", async () => {
+    unitOfCard.mockReturnValue(mine);
+    const stuck = rolled({ state: "choosing", charge: 1, given: {}, aimed: [], item: "Item.gone" });
+    globalThis.foundry.utils.fromUuidSync = () => ({ system: {} });
+    await drawCard(stuck);
+    expect([context.waiting.text, drawn.buttons.length]).toEqual(["ANIMAPRIME.Card.State.choosing", 1]);
+    globalThis.foundry.utils.fromUuidSync = () => null;
+    await drawCard(stuck);
+    expect([context.waiting.text, drawn.buttons]).toEqual(["ANIMAPRIME.Card.State.stuck", []]);
   });
 
   it("has no buttons for others, and does not look for its unit once it is done", async () => {
