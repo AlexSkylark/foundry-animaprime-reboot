@@ -306,13 +306,6 @@
       "NeedsChoice": "{name} needs a choice before it can go on."
     },
     "Action": {
-      "Use": "Use",
-      "Cost": "Costs {cost} charge dice.",
-      "Budget": "To share among all targets: up to {strike} strike dice and {focus} focus dice.",
-      "StrikeDice": "Strike dice",
-      "FocusDice": "Focus dice",
-      "BonusDice": "Bonus dice",
-      "Modifier": "Extra successes",
       "Damage": "Damage type",
       "Weakness": "The target is weak to it",
       "Style": "Style",
@@ -335,6 +328,132 @@
       "ChainCut": "{name} was about to fire, but {count} cards had already set each other off, so the chain ends here.",
       "TooLate": "{name} was cancelled: its fight is over, or its unit was knocked out."
     },
+    "Dialog": {
+      "Title": {
+        "action": "Use an action",
+        "skill": "Check"
+      },
+      "Cancel": "Cancel",
+      "Free": "No cost",
+      "Paid": "Charge already paid",
+      "Cost": "Costs {cost} charge",
+      "Rolls": "rolls {dice}d",
+      "RollsEach": "rolls {dice}d at each target",
+      "Dice": {
+        "one": "{count} die",
+        "other": "{count} dice"
+      },
+      "Roll": {
+        "strike": "Roll the strike",
+        "achievement": "Roll the achievement",
+        "maneuver": "Roll the maneuver",
+        "other": "Use",
+        "dice": {
+          "one": "Roll {count} die",
+          "other": "Roll {count} dice"
+        }
+      },
+      "Left": {
+        "strikeDice": "of {most} strike dice left",
+        "focusDice": "of {most} focus left"
+      },
+      "Counter": {
+        "strikeDice": "Strike",
+        "focusDice": "Focus",
+        "bonusDice": "Bonus",
+        "modifier": "Extra successes"
+      },
+      "Of": "{name}, {target}",
+      "Count": "{name}: {count}",
+      "Wounds": "Wounds {wounds} / {max}",
+      "Threat": "Threat {count}",
+      "Defense": "Defense {defense}",
+      "Goal": {
+        "friendly": "Goal of the group",
+        "hostile": "Goal of the enemies"
+      },
+      "Hampering": "You hamper it: it loses progress",
+      "ToHit": {
+        "one": "Hits with {count} success",
+        "other": "Hits with {count} successes"
+      },
+      "ToComplete": {
+        "one": "Completed with {count} success",
+        "other": "Completed with {count} successes"
+      },
+      "Scale": {
+        "more": "(each counts ×{factor})",
+        "less": "(each counts ÷{factor})"
+      },
+      "Added": "Added by themselves: {list}.",
+      "Adds": {
+        "threat": {
+          "one": "the target's threat",
+          "other": "the threat of each target"
+        },
+        "progress": "the progress of the goal",
+        "edge": {
+          "one": "{count} edge die",
+          "other": "{count} edge dice"
+        },
+        "condition": {
+          "one": "{count} die from Empowered",
+          "other": "{count} dice from Empowered"
+        },
+        "bonus": {
+          "one": "{count} die from Supported",
+          "other": "{count} dice from Supported"
+        },
+        "quickened": {
+          "one": "{count} die from Quickened",
+          "other": "{count} dice from Quickened"
+        },
+        "supported": {
+          "one": "{count} die from Supported",
+          "other": "{count} dice from Supported"
+        },
+        "given": {
+          "one": "{count} die from effects",
+          "other": "{count} dice from effects"
+        },
+        "factor": "the card's own dice ×{factor}",
+        "at": "{what} against {target}"
+      },
+      "Aimed": "Marked: {names}",
+      "Mark": {
+        "cunning": "Mark one enemy",
+        "methodical": "Mark one goal",
+        "supportive": "Mark one ally"
+      },
+      "Style": {
+        "regular": "No further effect.",
+        "aggressive": "Gains 1 strike die more.",
+        "cunning": "The target gains 1 threat.",
+        "defensive": "Loses 1 threat, and one strike die gained does not count.",
+        "methodical": "A goal advances by 1, or loses 1 if it is the enemies'.",
+        "reckless": "Rolls 2 dice more and gains 1 threat.",
+        "supportive": "An ally gains 1 strike die."
+      },
+      "Difficulty": {
+        "3": "Regular",
+        "4": "Hard",
+        "5": "Very hard",
+        "6": "Near impossible"
+      }
+    },
+    "Delete": {
+      "Title": {
+        "card": "Delete card",
+        "skill": "Delete trait",
+        "resistance": "Delete resistance"
+      },
+      "Question": "Delete {name}?",
+      "Text": {
+        "card": "The card leaves the sheet of {name}. This cannot be undone.",
+        "skill": "The trait leaves the sheet of {name}. This cannot be undone.",
+        "resistance": "The resistance leaves the sheet of {name}. This cannot be undone."
+      }
+    },
     "Card": {
       "NotByGM": "Not shown: only a GM can make a card.",
       "Broken": "This card cannot be shown. The details are in the browser console.",
@@ -342,6 +461,15 @@
       "Unknown": "Unknown",
       "Boosted": "With {name}",
       "Rerolled": "Rerolled: {count}",
+      "Fired": {
+        "turnStart": "Fired by itself: the unit's turn started",
+        "roundEnd": "Fired by itself: the round ended",
+        "struck": "Fired by itself: the unit was struck",
+        "wounded": "Fired by itself: the unit was wounded",
+        "defeated": "Fired by itself: the unit was knocked out by wounds",
+        "allyWounded": "Fired by itself: an ally was wounded",
+        "allyDefeated": "Fired by itself: an ally was knocked out by wounds"
+      },
       "State": {
         "choosing": "Waiting for the choice of dice. Charge paid: {charge}",
         "pending": "Waiting: nothing has been applied yet.",
@@ -350,11 +478,10 @@
       },
       "Action": {
         "choose": "Choose dice and roll",
-        "reroll": "Roll again",
+        "reroll": "Roll again ({left} left)",
         "commit": "Accept",
         "retract": "Take the boost back"
       },
-      "Difficulty": "Difficulty: {difficulty}",
       "SkillDifficulty": {
         "3": "regular (3+)",
         "4": "hard (4+)",
@@ -372,11 +499,14 @@
         "negative": "Negative",
         "positive": "Positive"
       },
-      "Successes": "Successes: {successes}",
-      "Modifier": "From the action: +{modifier}",
-      "DamageChosen": "Damage type chosen: {damage}",
-      "DamageNone": "Damage type chosen: none",
-      "ScaleBonus": "Of these, from power scale: {scaleBonus}",
+      "Successes": {
+        "one": "{count} success",
+        "other": "{count} successes"
+      },
+      "Modifier": "Includes {modifier} from the action",
+      "DamageChosen": "Damage type: {damage}",
+      "DamageNone": "No damage type",
+      "ScaleBonus": "Includes {scaleBonus} from power scale",
       "Style": "Style: {style}",
       "StyleName": {
         "regular": "regular",
@@ -387,10 +517,19 @@
         "reckless": "reckless",
         "supportive": "supportive"
       },
-      "BonusStrike": "From the style: +{count} strike",
-      "GainStrike": "Strike dice: +{count}",
-      "GainCharge": "Charge dice: +{count}",
-      "GainNothing": "No dice gained.",
+      "BonusStrike": {
+        "one": "The style adds {count} strike die",
+        "other": "The style adds {count} strike dice"
+      },
+      "GainStrike": {
+        "one": "+{count} strike die",
+        "other": "+{count} strike dice"
+      },
+      "GainCharge": {
+        "one": "+{count} charge die",
+        "other": "+{count} charge dice"
+      },
+      "GainNothing": "No dice gained",
       "OwnThreat": {
         "more": "Own threat: +1",
         "less": "Own threat: −1"
@@ -401,24 +540,24 @@
         "hampering": "{target}: −1 progress",
         "supportive": "{target}: +1 strike die"
       },
-      "Hit": "Critical hit! {target} takes a wound.",
-      "HitMany": "Obliterating hit! {target} takes {count} wounds.",
-      "HitSeveral": "Obliterating hit! {target} takes several wounds.",
-      "Threat": "{target} gains {count} threat.",
-      "Held": "{target} withstands the strike.",
-      "Missed": "The strike misses {target}.",
-      "Completed": "{target} is completed!",
-      "Progress": "{target}: +{count} progress",
-      "NoProgress": "{target}: no progress",
-      "Hampered": "{target}: −{count} progress",
-      "NotHampered": "{target} was not hampered.",
+      "Hit": "Hit",
+      "HitMany": "Hit: {count} wounds",
+      "HitSeveral": "Hit: several wounds",
+      "Threat": "+{count} threat",
+      "Held": "Withstood",
+      "Missed": "Missed",
+      "Completed": "Completed",
+      "Progress": "+{count} progress",
+      "NoProgress": "No progress",
+      "Hampered": "−{count} progress",
+      "NotHampered": "Not hampered",
       "Skipped": {
         "fallen": "{target} was knocked out in the meantime: nothing was applied.",
         "gone": "{target} is no longer there: nothing was applied.",
         "completed": "{target} was completed in the meantime: nothing was applied.",
         "owner": "The unit that rolled is no longer there: it gained nothing."
       },
-      "ConditionEnded": "It ends.",
+      "ConditionEnded": "It ends",
       "ConditionThreat": "+{count} threat",
       "Die": {
         "ability": "Ability die",
@@ -452,7 +591,44 @@
         "dazed": "lost, dazed",
         "defensive": "given up, defensive style"
       },
-      "ScriptDie": "Die of the card, d{sides}: {face}"
+      "ScriptDie": "Die of the card, d{sides}: {face}",
+      "Joined": "{left} · {right}",
+      "Text": "Text of the card",
+      "Aimed": {
+        "one": "Target: {names}",
+        "other": "Targets: {names}"
+      },
+      "Gives": {
+        "strike": "gives a strike die",
+        "charge": "gives a charge die"
+      },
+      "Lost": {
+        "resistance": {
+          "one": "Resistance: {count} die not rolled",
+          "other": "Resistance: {count} dice not rolled"
+        },
+        "guard": {
+          "one": "Guard: {count} die not rolled",
+          "other": "Guard: {count} dice not rolled"
+        },
+        "weakened": {
+          "one": "Weakened: {count} success lost",
+          "other": "Weakened: {count} successes lost"
+        },
+        "scale": {
+          "one": "Lower power scale: {count} success lost",
+          "other": "Lower power scale: {count} successes lost"
+        },
+        "dazed": {
+          "one": "Dazed: {count} die lost",
+          "other": "Dazed: {count} dice lost"
+        },
+        "defensive": {
+          "one": "Defensive style: {count} strike die given up",
+          "other": "Defensive style: {count} strike dice given up"
+        }
+      },
+      "ScriptDice": "{count}d{sides}"
     },
     "Condition": {
       "burning": "Burning",
@@ -898,6 +1074,175 @@
         "turns": "turns of its own, without the one it is in"
       }
     },
+    "ScriptEditor": {
+      "ReadOnly": "Read only: this card is in a locked compendium.",
+      "Palette": "What can be put on the card",
+      "Script": "The automation of this card",
+      "Taken": "The automation was changed elsewhere and is up to date here.",
+      "Conflict": "The automation of this card was changed elsewhere while you were editing. Which one do you want to go on with? You can undo the choice until you save.",
+      "TakeTheirs": "Use the other one",
+      "KeepMine": "Go on with mine",
+      "StartAgain": "Start a new automation",
+      "InWords": "In words",
+      "DoesNothing": "This card does nothing by itself.",
+      "NoWords": "{slot}: fix the problems to read this in words.",
+      "Actions": "What to do with the chosen block",
+      "NoProblem": "No problems in the automation.",
+      "Problems": "Problems: {count}. The card cannot be used until you fix them.",
+      "NextProblem": "Go to the next problem",
+      "ProblemAt": "{name}: {reason}",
+      "Repair": "Fix",
+      "Search": "Search",
+      "NothingFound": "Nothing found.",
+      "Tab": {
+        "blocks": "Blocks",
+        "examples": "Examples"
+      },
+      "AddingTo": "The next block goes to: {place}",
+      "ExamplePlace": "An example is added after what the card already does. Then just change the numbers.",
+      "GoesTo": "Goes to: {place}",
+      "AddBlock": "Add block",
+      "AddTo": "Add a block to: {place}",
+      "AddCase": "Another case",
+      "DropCase": "Delete this case",
+      "AddTest": "Add a test",
+      "TestOf": "Test {number} of {count}",
+      "Without": "Take out: {name}",
+      "Kind": {
+        "value": "{name}: where the number comes from",
+        "test": "{name}: what to test"
+      },
+      "Grip": "{label}, block {number} of {count}",
+      "Unknown": "Unknown block",
+      "IntoItself": "A block cannot go into itself.",
+      "Moved": "Block moved to: {place}.",
+      "Copied": "Block copied. You can paste it into another card too.",
+      "Removed": "Block deleted.",
+      "ExampleAdded": "Example added.",
+      "Undone": "Undone.",
+      "Redone": "Done again.",
+      "Do": {
+        "undo": "Undo",
+        "redo": "Redo",
+        "up": "Move up",
+        "down": "Move down",
+        "in": "Into the block above",
+        "out": "Take out",
+        "duplicate": "Duplicate",
+        "copy": "Copy",
+        "paste": "Paste",
+        "remove": "Delete"
+      },
+      "Group": {
+        "effect": "Effects",
+        "flow": "Decisions and repetition",
+        "ask": "Only in Requirements"
+      },
+      "SlotHint": {
+        "requirements": "what it takes to use the card",
+        "before": "changes the dice to be rolled",
+        "after": "what happens with the result"
+      },
+      "SlotEmpty": {
+        "requirements": "Nothing is required.",
+        "before": "Nothing changes the roll.",
+        "after": "Nothing happens."
+      },
+      "Keys": {
+        "title": "Using only the keyboard",
+        "arrows": {
+          "key": "Arrows",
+          "does": "Walk through the blocks, with the focus on the handle of one"
+        },
+        "move": {
+          "key": "Alt + arrows",
+          "does": "Move up, down, into the block above (→) or out (←)"
+        },
+        "add": {
+          "key": "Enter",
+          "does": "Choose a block to put after this one"
+        },
+        "remove": {
+          "key": "Delete",
+          "does": "Delete the block"
+        },
+        "copy": {
+          "key": "Ctrl + C, X, V, D",
+          "does": "Copy, cut, paste, duplicate"
+        },
+        "undo": {
+          "key": "Ctrl + Z, Ctrl + Y",
+          "does": "Undo, redo"
+        }
+      },
+      "About": {
+        "block": {
+          "if": "Does one thing or another, depending on a test. The cases are looked at in order and only the first true one counts; “Otherwise” is for when none is.",
+          "forEachTarget": "Repeats what is inside once for each target of the card. Outside this block, “target” is only the first one.",
+          "forEachUnit": "Repeats what is inside for each one of a group in the fight, target or not. The defeated are left out. Inside it, choose “unit in question”.",
+          "repeat": "Does what is inside as many times as you say.",
+          "stop": "Ends this part here. What was already done stays.",
+          "require": "The card can be used only if the test is true. Otherwise it is refused with your message, and nothing is spent.",
+          "changePool": "Gives, takes or sets somebody's strike, charge, threat and focus dice, wounds and other numbers. Healing is losing wounds.",
+          "addDice": "Gives the card's roll bonus dice, adds a fixed number or ignores resistance. Inside “For each target”, it is for the roll against that target.",
+          "rollDice": "Rolls dice apart, which do not count for the card's roll. Then use their total in a test or an amount.",
+          "changeCondition": "Gives or takes a condition, such as Marked or Burning. One that is given can end by itself after some rounds or turns.",
+          "disarmBoost": "The boost the unit had ready for its next action is lost.",
+          "note": "Shows a text of yours on the chat card, for what the table settles by talking."
+        },
+        "value": {
+          "number": "A fixed number.",
+          "stat": "How much somebody has now: strike dice, charge, wounds, defense and others.",
+          "targetCount": "How many targets the card has this time.",
+          "unitCount": "How many units are in a group, or only those with a condition. Whoever uses the card is not counted among the allies, and the defeated are not counted.",
+          "round": "The number of the current round of the fight.",
+          "conditionStrength": "The strength of the condition on somebody. Without the condition it is 0.",
+          "roll": "A result of this card's roll, such as the successes rolled.",
+          "rollFaces": "How many dice of the roll showed this face or a higher one.",
+          "dice": "The sum of the last dice rolled by the block “Roll dice”.",
+          "math": "A sum with two numbers: add, subtract or multiply.",
+          "divide": "One number divided by another, rounded down: 7 by 2 is 3.",
+          "pick": "The smaller or the larger of two numbers. Good for a limit: the smaller of wounds and 3 is never more than 3.",
+          "eventWounds": "How many wounds the unit has just taken, in what set this card off."
+        },
+        "test": {
+          "compare": "Compares two numbers: equal, more, at least and so on.",
+          "hasCondition": "Whether somebody has a condition now.",
+          "isType": "Whether somebody is a character, adversity, ally, vehicle or goal.",
+          "isOnSide": "Whether somebody fights on the same side as whoever uses the card.",
+          "threatReads": "What the players read of somebody's threat, from guarded to fatal opening. True for everything worse as well.",
+          "roll": "Whether the strike hit or the goal was completed.",
+          "all": "True only when all the tests in it are.",
+          "any": "True when at least one of the tests in it is.",
+          "not": "The opposite of the test in it."
+        }
+      },
+      "Example": {
+        "bonusDice": "Bonus dice against each target",
+        "bonusAgainst": "Bonus against the Marked",
+        "bonusPerWound": "Stronger with each wound",
+        "nearMiss": "A near miss still hurts",
+        "onHit": "Pressure on a hit",
+        "condition": "Give the targets a condition",
+        "everyEnemy": "Threat on every enemy",
+        "rally": "Rally the allies",
+        "heal": "Heal a wound",
+        "drawback": "The card takes its price",
+        "payFocus": "Pay with focus",
+        "singleTarget": "A single target",
+        "needsCondition": "Only against the Marked",
+        "lastBreath": "Last Breath",
+        "chance": "Let luck decide",
+        "spikes": "Spikes: whoever strikes gains threat",
+        "shortCondition": "A condition for a short time"
+      },
+      "Refuse": {
+        "payFocus": "You need a focus die to use this card.",
+        "singleTarget": "This card needs a single target.",
+        "needsCondition": "The target must be Marked.",
+        "lastBreath": "This card can only be used at the last breath."
+      }
+    },
     "Component": {
       "Pool": {
         "focus": "Focus Dice",
@@ -957,6 +1302,7 @@
         "range": "Range"
       },
       "Card": {
+        "Fires": "Fires by itself",
         "Trigger": "Trigger",
         "For": "For",
         "AnyAction": "any action",
@@ -1006,8 +1352,6 @@
       "Plain": "Plain",
       "AboveMax": "Above the maximum",
       "ReadOnly": "Read-only",
-      "Result": "{first} · {second}",
-      "RollAgain": "Roll again ({left} left)",
       "Teal": "Generic Roll",
       "Gold": "Roll Luck",
       "Disabled": "Disabled",
@@ -1065,14 +1409,16 @@
         "times": "Use limit",
         "per": "Per",
         "basic": "Basic action: listed under Basic Actions",
-        "raisesFallen": "Can target the knocked out, and its healing brings them back"
+        "raisesFallen": "Can target the knocked out, and its healing brings them back",
+        "fires": "What sets this card off"
       },
       "Hint": {
         "actionTypes": "None ticked: any action.",
         "roll": "Such as 2d or 2d+1.",
         "targets": "99 means all.",
         "key": "A note for yourselves; the card does not show it.",
-        "times": "Empty: no limit."
+        "times": "Empty: no limit.",
+        "fires": "A card that fires by itself does so only in a fight, pays its cost, and cannot be used by hand. When its requirements are not met, nothing happens. “Target” is then who caused it, or the ally it happened to."
       },
       "Gain": {
         "nothing": "Nothing",
@@ -1098,8 +1444,9 @@
         "No": "Keep editing"
       },
       "Script": {
-        "Later": "What the card does by itself will be put together here, from blocks. That is still being built.",
-        "Old": "An old script is stored with this card. It does nothing until it is converted."
+        "Old": "An old script is stored with this card. It does nothing until it is converted.",
+        "Conflict": "The script was changed elsewhere. Choose in the tab “Script” which one counts.",
+        "Faulty": "The automation of {name} was saved, but it has problems. The card cannot be used until you fix them."
       },
       "Cost": {
         "Title": "Recommended cost",
@@ -1144,7 +1491,8 @@
         "Note": "Note",
         "EveryTarget": "For every target",
         "Remove": "Remove"
-      }
+      },
+      "ByHand": "Nothing: it is used by hand"
     },
     "Passion": {
       "Trigger": "Trigger: {trigger}",

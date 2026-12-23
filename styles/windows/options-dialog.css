@@ -1,33 +1,418 @@
-/* The dialog before an action: only its fields scroll, so the button is always in reach. Looks come with WP-037. */
+/*
+ * The windows that ask: before an action, before deleting (docs/visual-identity.md, "Dialog"). Band and buttons stand, the
+ * body scrolls. Measures without a token are drawn in the mockups.
+ */
 @layer system.animaprime.apps {
-  .animaprime.action-dialog {
-    /* Of the form Foundry makes. */
-    .dialog-form {
-      flex: 1;
+  .animaprime.question {
+    max-block-size: 80vh;
+    max-inline-size: 100vw;
+
+    > .window-content {
       display: flex;
       flex-direction: column;
+      gap: 0;
       min-block-size: 0;
+      overflow: hidden;
     }
 
-    .dialog-content {
-      flex: 1;
-      min-block-size: 0;
-      overflow-y: auto;
-      overscroll-behavior: contain;
+    :where(h2, h3, p, label, em):where(:not(.ap-label)) {
+      display: block;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      color: inherit;
+      font: inherit;
+      line-height: inherit;
+      text-shadow: none;
     }
 
-    .action-dialog__refusal,
-    .form-footer {
+    /* The whole label is the control, and shows its focus. */
+    :is(.question__tile, .question__row, .question__check) {
+      position: relative;
+      cursor: var(--cursor-pointer);
+
+      > input {
+        position: absolute;
+        z-index: 1;
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: inherit;
+      }
+
+      &:has(:focus-visible) {
+        outline: var(--ap-line-width-glyph) solid var(--ap-ring);
+        outline-offset: var(--ap-line-width);
+      }
+
+      &:has(:disabled) {
+        color: var(--ap-muted);
+        cursor: default;
+      }
+    }
+  }
+
+  .question__band {
+    --band: var(--ap-fill-header);
+
+    display: flex;
+    align-items: center;
+    gap: var(--ap-space-3);
+    padding: var(--ap-space-2) var(--ap-space-4);
+    border-block-end: var(--ap-line-width) solid var(--ap-line);
+
+    .animaprime & {
+      background: var(--band);
+    }
+
+    &[data-type="strike"] {
+      --band: var(--ap-card-strike);
+    }
+
+    &[data-type="maneuver"] {
+      --band: var(--ap-card-maneuver);
+    }
+
+    &[data-type="power"] {
+      --band: var(--ap-card-power);
+    }
+
+    &[data-type="extra"] {
+      --band: var(--ap-card-extra);
+    }
+
+    &[data-type="achievement"] {
+      --band: var(--ap-card-achievement);
+    }
+
+    &[data-type="boost"] {
+      --band: var(--ap-card-boost);
+    }
+
+    &[data-type="reaction"] {
+      --band: var(--ap-card-reaction);
+    }
+  }
+
+  .question__icon,
+  .question__portrait {
+    --cut: var(--ap-cut-step);
+
+    inline-size: 40px;
+    block-size: 40px;
+  }
+
+  .question__names {
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .animaprime .question__name {
+    font-family: var(--ap-font-display);
+    font-size: var(--ap-size-passion);
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  /* Short phrases side by side; a dot only between two on the same line would need a script, so each brings its own. */
+  .question__facts > span + span::before {
+    content: "· ";
+  }
+
+  .question__facts > span {
+    margin-inline-end: var(--ap-space-1);
+  }
+
+  .question__aside {
+    flex: none;
+    color: var(--ap-accent);
+    font-size: var(--ap-size-value);
+    font-weight: 700;
+  }
+
+  .animaprime .question__body {
+    flex: 0 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--ap-space-3);
+    min-block-size: 0;
+    padding: var(--ap-space-3) 0 var(--ap-space-3) var(--ap-space-4);
+
+    > * {
       flex: none;
     }
+  }
 
-    .action-dialog__refusal {
-      margin: 0;
-      padding: var(--ap-space-2);
-      border: 1px solid var(--color-level-warning-border);
-      border-radius: var(--ap-radius);
-      background: var(--color-level-warning-bg);
-      color: var(--color-dark-1);
+  .animaprime .question__body--confirm {
+    padding: var(--ap-space-4) 0 var(--ap-space-4) var(--ap-space-4);
+  }
+
+  .question__group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ap-space-1);
+  }
+
+  .question__tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--ap-space-2);
+    margin-block-start: var(--ap-space-1);
+  }
+
+  .animaprime .question__tile {
+    --cut: var(--ap-cut-button);
+    --line: var(--ap-line-soft);
+    --fill: var(--ap-surface-base);
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: var(--ap-space-2) var(--ap-space-1);
+    text-align: center;
+
+    > b {
+      font-size: var(--ap-size-counter);
+      line-height: 1.2;
+    }
+
+    &:has(:checked) {
+      --line: var(--ap-accent);
+      --line-w: var(--ap-line-width-glyph);
+      --fill: var(--ap-selection);
+    }
+
+    &:hover:not(:has(:checked)) {
+      --fill: var(--ap-hover);
+    }
+  }
+
+  .animaprime .question__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--ap-space-2);
+    padding: var(--ap-space-1) var(--ap-space-2) var(--ap-space-1) var(--ap-space-gap);
+    border-inline-start: var(--ap-line-width-glyph) solid transparent;
+
+    > b {
+      flex: 0 0 92px;
+      font-family: var(--ap-font-display);
+      font-size: var(--ap-size-speaker);
+    }
+
+    > b::first-letter {
+      text-transform: uppercase;
+    }
+
+    > span {
+      flex: 1;
+      min-inline-size: 60%;
+    }
+
+    > em {
+      flex-basis: 100%;
+      color: var(--ap-wound-line);
+      font-size: var(--ap-size-note);
+    }
+
+    &:has(:checked) {
+      border-color: var(--ap-accent);
+      background: var(--ap-selection);
+    }
+
+    &:hover:not(:has(:checked, :disabled)) {
+      background: var(--ap-hover);
+    }
+  }
+
+  .animaprime .question__check {
+    --mark: var(--ap-accent);
+
+    align-self: start;
+    display: flex;
+    align-items: center;
+    gap: var(--ap-space-2);
+
+    > .ap-diamond {
+      inline-size: var(--ap-box-glyph);
+    }
+
+    > :checked + .ap-diamond {
+      background: var(--mark);
+    }
+  }
+
+  .animaprime .question__free {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ap-space-2);
+
+    > span {
+      --cut: var(--ap-cut-step);
+      --line: var(--kind);
+      --fill: var(--ap-surface-base);
+
+      display: inline-flex;
+      align-items: center;
+      gap: var(--ap-space-1);
+      padding: var(--ap-space-1) var(--ap-space-gap);
+    }
+
+    > [data-used-up] {
+      --line: var(--ap-disabled);
+
+      color: var(--ap-muted);
+    }
+
+    b {
+      font-size: var(--ap-size-value);
+    }
+  }
+
+  /* The colour of a kind: its sign, and the line of what counts it. */
+  .question :is(.question__free > span, .question__counter) {
+    --kind: var(--ap-accent);
+
+    &[data-sign="strike"] {
+      --kind: var(--ap-pool-strike);
+    }
+
+    &[data-sign="focus"] {
+      --kind: var(--ap-pool-focus);
+    }
+
+    .ap-sign {
+      color: var(--kind);
+    }
+  }
+
+  .question__target {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ap-space-2);
+
+    & + & {
+      padding-block-start: var(--ap-space-3);
+      border-block-start: var(--ap-line-width) solid var(--ap-line-on-dark);
+    }
+  }
+
+  .question__who {
+    display: flex;
+    align-items: center;
+    gap: var(--ap-space-gap);
+
+    .question__facts {
+      color: var(--ap-muted);
+      font-size: var(--ap-size-note);
+    }
+  }
+
+  .animaprime .question__whose {
+    font-size: var(--ap-size-value);
+    font-weight: 700;
+  }
+
+  .animaprime .question__need {
+    flex: 0 1 auto;
+    max-inline-size: 45%;
+    color: var(--ap-accent);
+    font-weight: 700;
+    text-align: end;
+  }
+
+  .question__counters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--ap-space-gap);
+
+    &:has(.question__damage) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    /* A narrow browser window. */
+    @media (width < 440px) {
+      &,
+      &:has(.question__damage) {
+        grid-template-columns: minmax(0, 1fr);
+
+        > .question__damage {
+          grid-column: auto;
+        }
+      }
+    }
+  }
+
+  .question__counter,
+  .animaprime .question__damage {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--ap-space-1);
+    min-inline-size: 0;
+  }
+
+  .animaprime .question__damage {
+    grid-column: span 2;
+
+    /* Without focus dice the numbers fill the row above. */
+    &:nth-child(4) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .question__label {
+    display: flex;
+    align-items: center;
+    gap: var(--ap-space-1);
+    color: var(--ap-muted);
+    font-size: var(--ap-size-note);
+  }
+
+  .question__steps {
+    --step: var(--kind);
+
+    display: flex;
+    align-items: center;
+
+    > b {
+      min-inline-size: 34px;
+      font-size: var(--ap-size-limit);
+      text-align: center;
+    }
+  }
+
+  .animaprime .question__added {
+    color: var(--ap-muted);
+    font-size: var(--ap-size-note);
+  }
+
+  .animaprime .question__refusal {
+    background: var(--ap-outcome-failure);
+    color: var(--ap-outcome-failure-text);
+    font-size: var(--ap-size-body);
+    font-weight: 700;
+    line-height: var(--ap-leading-body);
+
+    > p {
+      padding: var(--ap-space-2) var(--ap-space-4);
+    }
+  }
+
+  .question__foot {
+    padding: var(--ap-space-3) var(--ap-space-4);
+    border-block-start: var(--ap-line-width) solid var(--ap-rule);
+
+    .animaprime & .ap-buttons {
+      justify-content: flex-end;
+
+      > .ap-button {
+        flex: 0 1 auto;
+      }
     }
   }
 }

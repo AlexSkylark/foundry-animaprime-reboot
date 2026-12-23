@@ -17,8 +17,10 @@ Tried on made-up worlds, with Foundry 14.371's own database classes run in Node:
 - **A program in Node takes the folder of the old world and writes a new folder**, before any Foundry 14 has seen the data. It has to come first, because the raw words are still there then, and can be reported.
 - **It cannot write to the original.** Files of the original are only copied; databases are opened in the copy alone. It refuses a target that is inside the old world, contains it, or is the same folder under another name, a target that is not empty, and a world that is open.
 - **It changes only what belongs to our system.** Foundry's own fields and version marks stay as they are, and Foundry 14 updates them when it opens the world. The GM does not have to open the world in Foundry 14 with the old system first.
-- **It has no rules of its own about fields.** It reads the fields and migrations from `src/data`, the script patterns from `src/scripting/convert.mjs`, the sides and conditions from `src/rules`, and the cards from `packs-src`.
+- **It has no rules of its own about fields.** It reads the fields and migrations from `src/data`, the script patterns from `src/scripting/convert.mjs`, the sides and conditions from `src/rules`, the names of the passions from `lang`, and the cards from `packs-src`.
 - **What it cannot take over it reports by document name**, in a page in English and one in Portuguese. They lie beside the new world, not in it: Foundry serves the files of a world to every player. The console shows only counts.
+- **Units with several sets of basic cards get one present set** (owner, 2026-12-22). What was changed on their basic cards is lost. The report names the units, and the cards that have no successor; `--keep-basic-sets` keeps them all.
+- **Pictures on other websites are not fetched** (owner, 2026-12-22). The report lists their addresses.
 - **`world.json` is written last.** Foundry does not see a world that was not finished. After an error the unfinished folder is removed.
 - Converting again, from the original into another empty folder, gives the same world. A document that was converted already passes through unchanged; a converted world is refused.
 
@@ -38,8 +40,8 @@ The new folder is then moved into `Data/worlds`. The old world stays where it wa
 
 ## Consequences
 
-- A GM needs Node and the project's files, which is too much to ask. To be packaged before a release: one archive with the tool, the parts of `src`, `packs-src` and the list of `assets` it reads, and `classic-level`. Foundry's own program contains Node and `classic-level`, so it may be able to run the tool with `ELECTRON_RUN_AS_NODE=1`. Nobody has tried that.
-- A world hosted on The Forge has to be downloaded, converted and uploaded again. Not tried either. Pictures its GM uploaded there stay there; the report lists their addresses.
+- A GM needs Node and the project's files, which is too much to ask. To be packaged before a release: one archive with the tool, the parts of `src`, `lang`, `packs-src` and the list of `assets` it reads, and `classic-level`. Foundry's own program contains Node and `classic-level`, so it may be able to run the tool with `ELECTRON_RUN_AS_NODE=1`. Nobody has tried that.
+- A world hosted on The Forge has to be downloaded, converted and uploaded again. Not tried either. Pictures its GM uploaded there stay there.
 - A new field in `src/data` is known to the converter at once. A new kind of field stops it with a message until `models.mjs` has a rule for it.
 - `classic-level` comes with `@foundryvtt/foundryvtt-cli`, a development dependency; the system itself ships nothing new.
 - Whether a world is open can be told by its lock only on Windows. Elsewhere the tool notices only files that change while it copies.

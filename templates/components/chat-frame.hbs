@@ -1,36 +1,42 @@
-<article class="ap-chat ap-cut"{{#if waiting}} data-waiting{{/if}}{{#if isCancelled}} data-cancelled{{/if}}>
+<article class="ap-chat ap-cut"{{#if type}} data-card="{{type}}" data-state="{{state}}"{{/if}}{{#if waiting.text}} data-waiting{{/if}}{{#if isCancelled}} data-cancelled{{/if}}>
   <div class="ap-chat__clip ap-on-dark">
+    {{#if speaker}}
     <header class="ap-chat__head">
       <span class="ap-chat__speaker">{{speaker}}</span>
       {{#if when}}<span class="ap-chat__when">{{when}}</span>{{/if}}
     </header>
+    {{/if}}
     <div class="ap-chat__title">
       {{#if img}}<span class="ap-chat__icon"><span class="ap-frame"><img src="{{img}}" alt="" width="44" height="44"></span></span>{{/if}}
       <div class="ap-chat__names">
-        <span class="ap-chat__kind">{{kind}}</span>
+        {{#if kind}}<span class="ap-chat__kind">{{kind}}</span>{{/if}}
         {{#if note}}<span class="ap-chat__note">{{note}}</span>{{/if}}
         <h3 class="ap-chat__name">{{name}}</h3>
+        {{#each details}}<span class="ap-chat__detail">{{this}}</span>{{/each}}
       </div>
     </div>
-    {{#if text}}<p class="ap-chat__text">{{text}}</p>{{/if}}
+    {{#if textsLabel}}
+    <details class="ap-chat__fold" data-fold="texts">
+      <summary data-keyboard-focus>{{textsLabel}}</summary>
+      <div class="ap-chat__text">{{#each texts}}<p>{{this}}</p>{{/each}}</div>
+    </details>
+    {{else if texts}}
+    <div class="ap-chat__text">{{#each texts}}<p>{{this}}</p>{{/each}}</div>
+    {{/if}}
+    {{#if aimed}}<p class="ap-chat__aimed">{{aimed}}</p>{{/if}}
     {{#each sections}}
-    <section class="ap-chat__section">
-      {{#if dice}}
-      <div class="ap-chat__roll">
-        {{#if title}}<h4 class="ap-chat__target">{{title}}</h4>{{/if}}
-        <ul class="ap-chat__dice">{{#each dice}}<li>{{> ap-die}}</li>{{/each}}</ul>
-        {{#if legend}}<p class="ap-chat__legend">{{#each legend}}<span>{{#if sign}}{{> ap-sign sign=sign}}{{/if}}{{text}}</span>{{/each}}</p>{{/if}}
-        {{#if reason}}<p class="ap-chat__reason">{{reason}}</p>{{/if}}
-      </div>
-      {{else}}
-      {{#if title}}<div class="ap-chat__roll"><h4 class="ap-chat__target">{{title}}</h4></div>{{/if}}
-      {{/if}}
-      {{#if result}}<p class="ap-chat__result" data-tone="{{result.tone}}">{{result.text}}</p>{{/if}}
-    </section>
+    {{#if isFolded}}
+    <details class="ap-chat__section ap-chat__fold" data-fold="{{@index}}">
+      <summary data-keyboard-focus{{#if result}} data-tone="{{result.tone}}"{{/if}}><b>{{title}}</b>{{#if result}} <span>{{result.text}}</span>{{/if}}</summary>
+      {{> ap-chat-section title="" result=""}}
+    </details>
+    {{else}}
+    <section class="ap-chat__section">{{> ap-chat-section}}</section>
+    {{/if}}
     {{/each}}
     {{#if waiting}}
     <footer class="ap-chat__waiting">
-      <p>{{waiting.text}}</p>
+      {{#if waiting.text}}<p>{{waiting.text}}</p>{{/if}}
       {{#if waiting.actions}}<div class="ap-buttons">{{#each waiting.actions}}{{> ap-button}}{{/each}}</div>{{/if}}
     </footer>
     {{/if}}

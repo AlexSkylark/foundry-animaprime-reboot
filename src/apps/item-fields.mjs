@@ -34,7 +34,7 @@ const ROWS = [
 export const NOT_IN_ROWS = {
   "system.basicManeuver": "shown to the GM, never offered: only the cards of the basic packs have it",
   "system.script": "the tab for the automation (WP-042)",
-  "system.fires": "the same",
+  "system.fires": "the same tab, above the script: see `firesField`",
   "system.scriptValidations": "old scripts, turned into `script` by WP-053",
   "system.scriptBeforeResolve": "the same",
   "system.scriptAfterResolve": "the same",
@@ -74,19 +74,33 @@ export function fieldRows(fieldAt, isGM, say) {
   return ROWS.map((row) => ({
     fields: row
       .filter(({ path, isForGM }) => fieldAt(path) && (isGM || !isForGM))
-      .map(({ path, as, isWide = false, hasHint = false }) => {
-        const { choices, element, integer } = fieldAt(path);
-        const id = nameOf(path);
-        const kind = as ?? (element ? "set" : choices ? "choice" : integer ? "number" : "text");
-        const hint = hasHint ? say(`${KEY}Hint.${id}`) : "";
-        const listed = element?.choices ?? choices;
-        return {
-          ...{ path, id, isWide, hint, label: say(`${KEY}Field.${id}`), is: { [kind]: true } },
-          ...(kind === "faces" && { faces: [1, 2, 3, 4, 5, 6] }),
-          ...((kind === "set" || kind === "choice") && { options: optionsOf(listed, say) }),
-        };
-      }),
+      .map((one) => viewOf(one, fieldAt(one.path), say)),
   })).filter(({ fields }) => fields.length);
+}
+
+/** @returns {FieldView} */
+function viewOf({ path, as, isWide = false, hasHint = false }, { choices, element, integer }, say) {
+  const id = nameOf(path);
+  const kind = as ?? (element ? "set" : choices ? "choice" : integer ? "number" : "text");
+  const hint = hasHint ? say(`${KEY}Hint.${id}`) : "";
+  const listed = element?.choices ?? choices;
+  return {
+    ...{ path, id, isWide, hint, label: say(`${KEY}Field.${id}`), is: { [kind]: true } },
+    ...(kind === "faces" && { faces: [1, 2, 3, 4, 5, 6] }),
+    ...((kind === "set" || kind === "choice") && { options: optionsOf(listed, say) }),
+  };
+}
+
+/**
+ * What sets a card off that fires by itself, for the tab of its script. Null for a card that cannot.
+ * @returns {FieldView|null}
+ */
+export function firesField(fieldAt, say) {
+  const path = "system.fires";
+  const field = fieldAt(path);
+  if (!field) return null;
+  const view = viewOf({ path, hasHint: true }, field, say);
+  return { ...view, options: [{ value: "", label: say(`${KEY}ByHand`) }, ...view.options] };
 }
 
 const GAINS = [GAIN.FAIL, GAIN.STRIKE, GAIN.CHARGE];

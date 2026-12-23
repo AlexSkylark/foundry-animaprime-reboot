@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   actionsOf,
   browse,
+  confirmDelete,
   create,
   documents,
   drawnBy,
@@ -217,16 +218,16 @@ describe("offered is accepted", () => {
     for (const name of names) {
       const api = { useItem: vi.fn(), checkSkill: vi.fn(), rollLuck: vi.fn() };
       stubGame({ isGM, ...api });
-      for (const fake of [request, create, browse]) fake.mockClear();
+      for (const fake of [request, create, browse, confirmDelete]) fake.mockClear();
+      openWindow.mockResolvedValue({ confirmDelete });
       const items = makeItems();
       const actor = makeActor({ ...of, items });
       const sheet = new Sheet({ document: actor });
       sheet.element = { ownerDocument: { activeElement: {}, body: null } };
       await actionsOf(Sheet)[name].call(sheet, {}, targetOf(DATA[name]));
       await settled();
-      const effects = [actor.update, actor.toggleStatusEffect, request, create, browse, ...Object.values(api)];
-      if ([...effects, ...items.map((item) => item.deleteDialog)].some((fake) => fake.mock.calls.length))
-        done.push(name);
+      const effects = [actor.update, actor.toggleStatusEffect, request, create, browse, confirmDelete];
+      if ([...effects, ...Object.values(api)].some((fake) => fake.mock.calls.length)) done.push(name);
     }
     return done;
   }

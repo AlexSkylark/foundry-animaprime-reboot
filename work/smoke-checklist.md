@@ -194,7 +194,7 @@ As GM and as a player, in both languages. What to measure is in `work/packages/W
 | M9 | Tab into the row, use a card, close its dialog | Ring, name and text; focus comes back; after a click with the mouse the number keys still work | WP-039 |
 | M10 | Change pages of the bar and drop a macro while the row is there; change other actors | The row stays; it is not drawn again | WP-039 |
 
-## N. Scripts and boosts (WP-022, WP-019; then WP-027, 042)
+## N. Scripts and boosts (WP-022, WP-019; then WP-027)
 
 The script, the exact steps and the expected output are in `work/packages/WP-022-scripts-in-the-pipeline.md`.
 
@@ -232,3 +232,54 @@ One adversity, ally, vehicle and goal on each side, one with two linked tokens o
 | O9 | A round ends with a goal at 2 rounds, and at 1; an achievement completes one, and a repeatable one | "1 round left", then none; "Completed", and no more a target; the count rises | WP-034 |
 | O10 | 720 × 560, 1024 × 736 and 1560 wide; the small windows at 320 and 420; words of 48 letters in name, race, background, personality, counter | No text leaves its box, nothing scrolls sideways | WP-033, 034 |
 | O11 | Take `templates/sheets/brief-line.hbs` away and open a reduced window for the first time; put it back and click again | The text that it could not be loaded; then it opens | WP-033 |
+
+## P. Dialogs and chat cards (WP-037 and WP-038 now)
+
+A fight with two characters of a player, an ally, five hostile adversities with different defenses and one of higher power scale, a goal on each side. As GM and as the player, in Portuguese, console open.
+
+| # | Step | Expect | From |
+| --- | --- | --- | --- |
+| P1 | As the player use a strike at one, three and five enemies | One dialog. + of strike and focus dice stops for all targets at once when they are used up. With five only the middle scrolls, the buttons stay | WP-037 |
+| P2 | In that dialog search the page for the enemies' defense, threat, wounds and scale, then the same as GM | Player: only words, no total. GM: numbers and "Acerta com …", with the scale where it differs | WP-037 |
+| P3 | The same at a friendly target, at the goal of the group and at the enemies' goal | Friendly: numbers and total; the group's goal "7 / 12" and "Conclui com …"; the enemies': whose it is and that it is hampered, no number | WP-037 |
+| P4 | Open a strike, choose all dice, let the GM take one from the sheet, press the gold button; correct it and press again | The reason above the buttons, all choices kept, the focus stays; then it rolls | WP-037 |
+| P5 | Use the basic maneuver without a target, with an enemy, an ally, a goal; then a maneuver of a card and one of a vehicle | Styles that need another target are off and say whom to mark; the others roll without a dialog | WP-037 |
+| P6 | A trait with and without help, "Rolagem genérica", all four difficulties | "Rolar 3 dados" turns into "Rolar 4 dados" | WP-037 |
+| P7 | P1, P5 and P6 without the mouse: Tab, arrows, Space, Enter, Escape | Always a visible ring; Space does not pause the game; Escape closes only the dialog, and the focus is back on the card of the sheet | WP-037 |
+| P8 | Delete a card, a trait and a resistance; once with Cancel, once with Escape | The question names it and whose it is, _Cancelar_ has the focus; it goes only with the red button | WP-037 |
+| P9 | P1 and P8 from a sheet that is popped out; "Escolher dados e rolar" from a popped-out chat | The dialog opens in that browser window, with its look | WP-037 |
+| P10 | Browser window 1024 × 600, and one 420 wide | Dialog within the page, at most 80% high, one column in the narrow one | WP-037 |
+| P11 | One of each card: trait with each of four results, luck, maneuver, strike with resistance, guard, weakened and a higher scale, achievement on both goals, power with two fields of text, conditions at the start of a turn | As the mockup: head and card one frame, dice with signs, reasons in words, the result in words. No parchment, no jump when the page loads | WP-038 |
+| P12 | The strike at five targets | Three sections open, two show name and result; a click, Enter or Space opens them, and they stay open when the card is rolled again | WP-038 |
+| P13 | As the player search the page of a hit with several wounds, `aria-label` and tooltips included | "vários ferimentos", no number of wounds, no defense | WP-038 |
+| P14 | A strike with rerolls left: "Rolar de novo", then "Aceitar"; look at it as somebody else | Gold frame while it waits; the number of rerolls falls; others see the text without buttons | WP-038 |
+| P15 | Collapse the sidebar; use a card with a reroll left, and a card that opens before the roll; wait 30 seconds; then accept. Hover and leave, change the card on another page | The card stays until it is accepted, then goes after 5 seconds; the X closes it at any time; cards without a button go after 5 seconds. Look whether it fades to half before (`--ui-fade-opacity`). As GM: every waiting card of the players stays too; say whether that is in the way | WP-038 (D4) |
+| P16 | A card with a script before the roll, on the pages of GM and player, sound on | No dice sound when it opens, one on every page that sees it when it is rolled | WP-038 |
+| P17 | Reload with 100 messages in the log; look which files load, and how often a card is drawn when one message changes | `windows/chat-card.mjs` and `.css` once; one card is drawn | WP-038 |
+| P18 | Old messages of WP-014 to 022; one whose card and unit are deleted; a whisper, a blind roll, a message of a player with text only | All draw. "Para: …" stands in the head. The message with text is Foundry's own look | WP-038 |
+| P19 | Names of 48 letters for card, unit and targets, at 300 px of the sidebar and in a popped-out message | Nothing leaves its box, nothing scrolls sideways | WP-038 |
+| P20 | `game["animaprime-reboot"].gallery()` | The chat samples as before, with a closed section, reasons in words and a red button | WP-031, 037 |
+| P21 | A strike with a script that adds dice for one of two targets, then one after arming a boost that adds dice; a maneuver with a boost | The last line of the dialog names them ("2 dados de efeitos", with "contra …" where the targets differ). As many dice are rolled as it tells, with the threat of the target | WP-037, 019 |
+| P22 | A reaction whose `system.fires` is "allyWounded"; look at it on the sheet and as a basic action in the row of the hotbar; then have an ally wounded | It looks like a card that cannot be used, with "dispara sozinha…" as the reason and what sets it off among its lines. Its card in the chat says "Disparou sozinha: um aliado foi ferido" | WP-038, 027 |
+
+## Q. Script editor (WP-042 now)
+
+In the tab "Automação" of a card's window. GM and player in two browsers, Portuguese. The words to look for are in `work/packages/WP-042-script-editor.md`.
+
+| # | Step | Expect | From |
+| --- | --- | --- | --- |
+| Q1 | Open a boost without a script, then the tab | The window grows to 1120 × 800 or to the page; three columns; the file `script-editor` is loaded only now | WP-042 |
+| Q2 | Build _Power Strike_ by the package's walk, "Salvar carta", reload, open again; play the card | The same script; two bonus dice for each target | WP-042 |
+| Q3 | Q2 with the keyboard only | The focus is always visible and never lost; Enter in a field of the script does not save the card | WP-042 |
+| Q4 | Drag blocks from the left, by their handle, into a loop and out, with Ctrl, and to where they do not fit; also in Firefox | A line shows the place; Ctrl copies; elsewhere no line | WP-042 |
+| Q5 | Change script and cost, change tabs, let somebody rename the card meanwhile, then save | Nothing is lost by the tab or the drawing; one Save stores both | WP-042 |
+| Q6 | Change the script here and on another GM's page; change the cost here; save | The question stands above the script and at the foot; the cost is stored, the script is not, and the window stays open at the question. Either answer can be undone | WP-042 |
+| Q7 | Take away a needed value, "Ir ao próximo problema", save, play the card | Marked at its control; stored with a warning; the card refuses, nothing is spent | WP-042, 022 |
+| Q8 | Close with changes; then "Cancelar" | The first asks, the second does not | WP-042 |
+| Q9 | "Exemplos": patterns and shipped cards; add one | Told in words; it goes behind what is there | WP-042 |
+| Q10 | A card in a locked compendium | Tabs, search and the handles of blocks work; nothing can be changed | WP-042 |
+| Q11 | A script of 65 blocks: type numbers, add blocks | A number does not lag; note how long adding takes | WP-042 |
+| Q12 | Window at 860 and 1120 px, popped out, both themes | Nothing cut off, no text over another; dragging works popped out | WP-042 |
+| Q13 | A player opens a card of their own | No tab, no file `script-editor` | WP-042 |
+| Q14 | A reaction of a unit in a fight: "O que dispara esta carta" to "A unidade é atacada", add the example "Espinhos", save; strike the unit | The blocks offer "causador" at once; one update; the card fires, the attacker has 1 threat more; by hand it is refused | WP-042, 027 |
+| Q15 | Then set it to "A rodada termina" without touching the blocks; and give a condition "Termina sozinha depois de", 1 turn of its own | "causador" is marked with the reason, saving warns; the condition is gone after the next turn of its bearer | WP-042, 027 |

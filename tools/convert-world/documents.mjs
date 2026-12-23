@@ -5,7 +5,8 @@
  * Only what belongs to the old system is touched. Foundry's own fields keep the shape of their version, because
  * Foundry 14 updates them when it opens the world, and tells by `_stats` which ones still need it.
  */
-import { ACTION_TYPES, SYSTEM_ID } from "../../src/config/constants.mjs";
+import { isBackground } from "../../src/apps/unit-parts.mjs";
+import { ACTION_TYPES, PASSIONS, SYSTEM_ID } from "../../src/config/constants.mjs";
 import { CONDITIONS } from "../../src/rules/conditions.mjs";
 import { sideOf } from "../../src/rules/sides.mjs";
 import { convertLegacyScripts } from "../../src/scripting/convert.mjs";
@@ -38,6 +39,7 @@ const LEFTOVERS = ["name", "img", "id", "type", "cancelled"];
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 /** Nothing was filled in. The old system stored "-" in empty texts. */
 const isEmpty = (value) => ["", "-", null, undefined].includes(value);
+const isBlank = (value) => isEmpty(typeof value === "string" ? value.trim() : value);
 /** Nothing is lost with it. */
 const isNothing = (value) =>
   isEmpty(value) ||
@@ -51,6 +53,7 @@ const isNothing = (value) =>
  * @property {import("./notes.mjs").Notes} notes
  * @property {(id: string) => object|undefined} findActor  An actor of the world or its compendiums.
  * @property {object[]} basicCards  Those the new system ships.
+ * @property {Map<string, string>} passions  From `passionsByName`.
  */
 
 /** Answer of a converter: the document goes. It has made a note of it. */
@@ -146,7 +149,7 @@ function convertActor(doc, place) {
   const { models, notes } = place.context;
   const model = models.actors[doc.type];
   if (!model) return notes.add("unknownType", { where: place.where, type: doc.type });
-  if (isObject(doc.system)) doc.system = convertSystem(doc.system, model.fields, [model], place, FOCUS);
+  if (isObject(doc.system)) doc.system = convertUnit(doc.system, model.fields, [model], place);
   if (doc.type === "goal") notes.count("goals");
   if (isObject(doc.prototypeToken)) checkSide(doc.type, doc.prototypeToken, "prototype", place);
 }
@@ -158,7 +161,46 @@ function oldFocusMaximum(path, was, system, { where, context: { notes } }) {
   if (older !== used) notes.add("focusMaximum", { where, was, is: used });
   return true;
 }
-const FOCUS = { explain: oldFocusMaximum };
+
+/** As somebody may have typed a name: without regard to capitals, accents and hyphens. */
+const plain = (text) =>
+  String(text)
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .split(/[\s-]+/)
+    .filter(Boolean)
+    .join(" ");
+
+/**
+ * The ids of the passions by their names.
+ * @param {object[]} languages  The texts of the system, from lang/.
+ * @returns {Map<string, string>}
+ */
+export const passionsByName = (languages) =>
+  new Map(
+    PASSIONS.flatMap((id) =>
+      [id, ...languages.map((texts) => texts.ANIMAPRIME.Passion[id].Name)].map((name) => [plain(name), id]),
+    ),
+  );
+
+/** The numbers and texts of an actor, or those an unlinked token has of its own. */
+function convertUnit(raw, fields, migrating, place) {
+  const { where } = place;
+  const { notes, passions } = place.context;
+  const passionOf = (text) => passions.get(plain(text));
+  const { passion, background } = raw;
+
+  const id = fields.passion && passionOf(passion);
+  const system = id ? { ...raw, passion: id } : raw;
+  const isSame = { passion: (was, is) => passionOf(was) === is };
+  const after = convertSystem(system, fields, migrating, place, { raw, isSame, explain: oldFocusMaximum });
+
+  if (id && id !== passion) notes.count("passions");
+  if (fields.passion && !id && !isBlank(passion)) notes.add("otherPassion", { where, was: passion });
+  if (fields.background && !isBackground(String(background))) notes.add("longBackground", { where, was: background });
+  return after;
+}
 
 /** The changes of an unlinked token hold only the fields that differ from its actor. */
 function convertDelta(doc, place) {
@@ -168,7 +210,7 @@ function convertDelta(doc, place) {
   const [fields, migrating] = model
     ? [model.fields, [model]]
     : [mergeFields(models.actors), Object.values(models.actors)];
-  doc.system = convertSystem(doc.system, fields, migrating, place, FOCUS);
+  doc.system = convertUnit(doc.system, fields, migrating, place);
 }
 
 function convertToken(doc, place) {

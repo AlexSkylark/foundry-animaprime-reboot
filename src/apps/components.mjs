@@ -25,7 +25,8 @@ import { conditionStrength } from "../rules/conditions.mjs";
 import { healthReadout, threatReadout } from "../rules/readouts.mjs";
 
 const KEY = "ANIMAPRIME.Component.";
-const PARTIALS = "button card chat-frame chip choice die pool portrait readouts sign step tabs wounds".split(" ");
+const PARTIALS =
+  "button card chat-frame chat-section chip choice die pool portrait readouts sign step tabs wounds".split(" ");
 
 /** Partial name to file. The partials name each other this way. */
 export const COMPONENTS = Object.fromEntries(PARTIALS.map((n) => [`ap-${n}`, templatePath(`components/${n}.hbs`)]));
@@ -37,6 +38,9 @@ export const loadComponents = () => foundry.applications.handlebars.loadTemplate
 export const isOff = (target) => target.getAttribute("aria-disabled") === "true";
 
 /** @typedef {(key: string, data?: object) => string} Say */
+
+/** The words for one of something and for several: a text with `one` and `other`. */
+export const counted = (key, count, say) => say(`${key}.${count === 1 ? "one" : "other"}`, { count });
 
 /**
  * @typedef {object} StepView  A − or + button.
@@ -218,6 +222,7 @@ function linesOf(system, say) {
   const types = system.actionTypes && [...system.actionTypes].map((type) => say(`TYPES.Item.${type}`));
   return [
     ["", system.description],
+    [word("Fires"), system.fires && say(`ANIMAPRIME.Fires.${system.fires}`)],
     [word("Trigger"), system.trigger],
     [
       word("For"),
@@ -342,16 +347,20 @@ export function diceLegend(dice, say) {
 /**
  * The frame of a chat card. Every text is ready to show.
  * @param {object} frame
- * @param {string} frame.speaker
+ * @param {string} [frame.speaker]  Without one there is no head: in the chat it is Foundry's.
  * @param {string} [frame.when]
  * @param {string} [frame.img]
  * @param {string} frame.kind   The label above the name.
  * @param {string} frame.name
  * @param {string} [frame.note]  Beside the label, as a difficulty.
- * @param {string} [frame.text]  On paper, as the card of a power.
- * @param {{ title?: string, dice?: ReturnType<typeof dieView>[], legend?: ReturnType<typeof diceLegend>,
- *   reason?: string, result?: { tone: "success"|"partial"|"failure"|"critical"|"cancelled", text: string } }[]
- * } [frame.sections]  One for each target.
+ * @param {string[]} [frame.details]  Below the name, as the boost it was played with.
+ * @param {string[]} [frame.texts]  On paper, as the card of a power.
+ * @param {string} [frame.textsLabel]  Then the texts are closed, and this opens them.
+ * @param {string} [frame.aimed]  Whom it is aimed at, when nothing is rolled at them.
+ * @param {{ title?: string, chip?: object, notes?: string[], dice?: ReturnType<typeof dieView>[],
+ *   legend?: ReturnType<typeof diceLegend>, facts?: string[], isFolded?: boolean,
+ *   result?: { tone: "success"|"partial"|"failure"|"critical"|"cancelled", text: string } }[]
+ * } [frame.sections]  One for each target. A folded one shows title and result until it is opened.
  * @param {{ text: string, actions?: { action: string, label: string, isMain?: boolean }[] }|null} [frame.waiting]
  * @param {boolean} [frame.isCancelled]
  */

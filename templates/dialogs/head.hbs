@@ -1,0 +1,8 @@
+<header class="question__band ap-on-dark" data-type="{{type}}">
+  {{#if img}}<span class="question__icon ap-frame"><img src="{{img}}" alt="" width="40" height="40"></span>{{/if}}
+  <div class="question__names">
+    <h2 class="question__name">{{name}}</h2>
+    {{#if facts}}<p class="question__facts">{{#each facts}}<span>{{this}}</span>{{/each}}</p>{{/if}}
+  </div>
+  {{#if aside}}<span class="question__aside">{{aside}}</span>{{/if}}
+</header>

@@ -1,3 +1,3 @@
-<button type="button" class="ap-button ap-cut{{#if isMain}} ap-button--gold{{/if}}" data-action="{{action}}" data-keyboard-focus{{#if name}} name="{{name}}"{{/if}}{{#if isDisabled}} disabled{{/if}}>
+<button type="{{#if isSubmit}}submit{{else}}button{{/if}}" class="ap-button ap-cut{{#if isMain}} ap-button--gold{{/if}}{{#if isDanger}} ap-button--danger{{/if}}"{{#if action}} data-action="{{action}}"{{/if}} data-keyboard-focus{{#if name}} name="{{name}}"{{/if}}{{#if isDisabled}} disabled{{/if}}>
   <span class="ap-button__face ap-cut">{{label}}</span>
 </button>

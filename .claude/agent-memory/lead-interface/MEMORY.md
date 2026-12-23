@@ -1,4 +1,5 @@
 - [Proofs are vector](proofs-are-vector.md) — decode the PDF for exact values; measure text widths with Pillow
 - [Proposals pre-approved](proposals-preapproved.md) — design gaps: build ours, mark as ours, owner adjusts after seeing
 - [Partial redraw traps](partial-redraw-traps.md) — what to check live on sheets that redraw only changed parts
+- [Foundry windows in Node](foundry-windows-in-node.md) — run windows on the real ApplicationV2 in jsdom before the browser is free
 - [Testing width and drag](testing-width-and-drag.md) — pretended widths, late clicks, missed drags, tall pictures

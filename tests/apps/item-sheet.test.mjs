@@ -1,4 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ScriptDraft } from "../../src/apps/script-draft.mjs";
+import { TRIGGER_IDS } from "../../src/rules/triggers.mjs";
+import { validateScript } from "../../src/scripting/validate.mjs";
 import { sayIn } from "./language.mjs";
 import { makeItem } from "./item-models.mjs";
 
@@ -10,7 +13,11 @@ class FakeSheet {
   rendered = true;
   id = "sheet";
   render = vi.fn(async () => this);
-  changeTab = vi.fn();
+  position = { width: 860, height: 720 };
+  setPosition = vi.fn();
+  changeTab(tab, group) {
+    this.tabGroups[group] = tab;
+  }
   constructor({ document }) {
     this.document = document;
   }
@@ -25,6 +32,12 @@ class FakeSheet {
   }
   async _preRender() {}
   async _onFirstRender() {}
+  async _onRender() {
+    if (!this.isEditable) this._toggleDisabled(true);
+  }
+  _toggleDisabled(disabled) {
+    for (const control of this.controls ?? []) control.disabled = disabled;
+  }
   _onClose() {}
   async close() {
     this.rendered = false;
@@ -65,10 +78,12 @@ const makeSheet = (type = "strike", { parent = actor, system, ...more } = {}) =>
     }
   });
   sheet = new (type === "skill" || type === "resistance" ? TraitSheet : CardSheet)({ document: item });
+  vi.spyOn(sheet, "changeTab");
   const listeners = {};
   sheet.element = {
     listeners,
     addEventListener: (name, listener) => (listeners[name] = listener),
+    classList: { toggle: () => {} },
     ownerDocument: { defaultView: { requestAnimationFrame: (draw) => draw() } },
     querySelector: () => null,
     querySelectorAll: () => [],
@@ -335,5 +350,281 @@ describe("the cost", () => {
     await submit();
     expect(item.update).not.toHaveBeenCalled();
     expect(sheet.changeTab).toHaveBeenCalledWith("cost", "primary");
+  });
+});
+
+describe("the script", () => {
+  const SCRIPT = "system.script";
+  const script = (...after) => ({ version: 1, requirements: [], before: [], after });
+  const [stop, note] = [{ type: "stop" }, { type: "note", text: "x" }];
+  /** The editor without a page: the same promises, kept by the same draft. */
+  class FakeEditor extends ScriptDraft {
+    mount = vi.fn();
+    constructor(options) {
+      super(options.script);
+      Object.assign(this, { options, canEdit: options.canEdit });
+    }
+    get hasConflict() {
+      return this.conflict !== null;
+    }
+    get problems() {
+      return validateScript(this.script, this.card ?? this.options.card);
+    }
+    put(next) {
+      this.change(next);
+      this.options.onChange();
+    }
+    async receive(stored) {
+      if (super.receive(stored) !== "same") this.options.onChange();
+    }
+  }
+  let editor;
+  const load = vi.fn(async (name) => {
+    if (name !== "script-editor") return cardCost;
+    return {
+      ScriptEditor: function make(options) {
+        return (editor = new FakeEditor(options));
+      },
+    };
+  });
+  const loads = () => load.mock.calls.filter(([name]) => name === "script-editor").length;
+  /** Foundry draws after every update of the document. */
+  const drawn = () => sheet._onRender({}, {});
+  const open = async (more, kind = "strike") => {
+    await makeSheet(kind, more);
+    sheet.changeTab("script", "primary");
+    await vi.waitFor(() => expect(editor).toBeTruthy());
+    await drawn();
+  };
+  /** Somebody else stores another one. */
+  const elsewhere = (next) => {
+    item._source.system.script = next;
+    return drawn();
+  };
+
+  beforeEach(() => {
+    user.isGM = true;
+    editor = undefined;
+    load.mockClear();
+    openWindow.mockImplementation(load);
+  });
+
+  it("loads its editor when its tab is opened, once, and makes room for it", async () => {
+    await makeSheet();
+    await drawn();
+    expect(loads()).toBe(0);
+    await open();
+    sheet.changeTab("card", "primary");
+    sheet.changeTab("script", "primary");
+    await drawn();
+    expect(loads()).toBe(1);
+    expect(sheet.setPosition).toHaveBeenCalledExactlyOnceWith({ width: 1120, height: 800 });
+  });
+
+  it("has one editor, however often the tab is opened while it loads", async () => {
+    await makeSheet();
+    for (const tab of ["script", "card", "script"]) sheet.changeTab(tab, "primary");
+    await new Promise((resolve) => setTimeout(resolve));
+    expect([loads(), sheet.setPosition.mock.calls.length]).toEqual([2, 1]);
+  });
+
+  it("says when the editor cannot be loaded, and tries again", async () => {
+    await makeSheet();
+    openWindow.mockResolvedValueOnce(null);
+    sheet.changeTab("script", "primary");
+    await vi.waitFor(async () => expect((await described()).script.hasFailed).toBe(true));
+    await actions.loadScript.call(sheet);
+    expect((await described()).script.hasFailed).toBe(false);
+    expect(editor).toBeTruthy();
+  });
+
+  it("is stored with the rest by one Save, whole", async () => {
+    await open();
+    editor.put(script(stop));
+    expect((await described()).foot.info).toBe(sayIn("en")("ANIMAPRIME.Item.NotSaved"));
+    type("system.cost", "4");
+    await submit();
+    expect(item.update.mock.calls).toEqual([[{ "system.cost": 4, [SCRIPT]: script(stop) }]]);
+    expect(item.update.mock.calls[0][0][SCRIPT]).not.toBe(editor.script);
+    expect([sheet.rendered, warn.mock.calls]).toEqual([false, []]);
+  });
+
+  it("is stored even if the server puts its words into another order", async () => {
+    await open();
+    editor.put(script(note));
+    item.update.mockImplementationOnce(async (changes) => {
+      const { version, ...slots } = changes[SCRIPT];
+      item._source.system.script = { ...slots, version };
+    });
+    await submit();
+    expect([warn.mock.calls, sheet.rendered]).toEqual([[], false]);
+  });
+
+  it("is not stored when it was not changed, or was changed back", async () => {
+    await open();
+    editor.put(script(stop));
+    editor.undo();
+    editor.options.onChange();
+    await submit();
+    expect(item.update).not.toHaveBeenCalled();
+    expect(sheet.rendered).toBe(false);
+  });
+
+  it("counts for the cost while it is typed", async () => {
+    await open();
+    const { points } = (await described()).cost;
+    editor.put(
+      script({ type: "changePool", who: "self", change: "add", pool: "strike", amount: { type: "number", number: 4 } }),
+    );
+    expect((await described()).cost.points).not.toBe(points);
+  });
+
+  it("is asked about before it is lost, and gone after Cancel", async () => {
+    await open();
+    editor.put(script(stop));
+    await sheet.close();
+    expect([confirm.mock.calls.length, sheet.rendered]).toEqual([1, true]);
+    await click("cancel");
+    expect([confirm.mock.calls.length, sheet.rendered, item.update.mock.calls.length]).toEqual([1, false, 0]);
+  });
+
+  it("may be stored with a problem, and says what that means", async () => {
+    await open();
+    editor.put(script({ type: "note" }));
+    await submit();
+    expect(item._source.system.script.after).toHaveLength(1);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(sayIn("en")("ANIMAPRIME.Item.Script.Faulty", { name: "Card" }));
+    expect(sheet.rendered).toBe(false);
+  });
+
+  it("is not overwritten when it was changed elsewhere; the rest of the card is stored", async () => {
+    await open();
+    editor.put(script(stop));
+    type("system.cost", "4");
+    await elsewhere(script(note));
+    expect((await described()).foot.info).toBe(sayIn("en")("ANIMAPRIME.Item.Script.Conflict"));
+    sheet.changeTab("card", "primary");
+    await submit();
+    expect(item.update.mock.calls).toEqual([[{ "system.cost": 4 }]]);
+    expect(item._source.system.script).toEqual(script(note));
+    expect([sheet.rendered, sheet.tabGroups.primary, warn.mock.calls]).toEqual([true, "script", []]);
+
+    editor.keepMine();
+    editor.options.onChange();
+    await submit();
+    expect(item._source.system.script).toEqual(script(stop));
+    expect(sheet.rendered).toBe(false);
+  });
+
+  it("is not overwritten either when the change arrives only as Save is pressed", async () => {
+    await open();
+    editor.put(script(stop));
+    item._source.system.script = script(note);
+    await submit();
+    expect(item.update).not.toHaveBeenCalled();
+    expect([sheet.rendered, editor.hasConflict]).toEqual([true, true]);
+  });
+
+  it("takes over a change made elsewhere when nothing was changed here", async () => {
+    await open();
+    await elsewhere(script(note));
+    expect(editor.script).toEqual(script(note));
+    await submit();
+    expect(item.update).not.toHaveBeenCalled();
+    expect(sheet.rendered).toBe(false);
+  });
+
+  it("stays changed when it was refused", async () => {
+    await open();
+    editor.put(script(stop));
+    item.update.mockResolvedValueOnce(undefined);
+    await submit();
+    expect([warn.mock.calls.length, sheet.rendered, editor.isChanged]).toEqual([1, true, true]);
+    await submit();
+    expect(item._source.system.script).toEqual(script(stop));
+  });
+
+  it("can be read by who may not change it, with the controls the editor leaves on", async () => {
+    await open({ pack: "a.pack" });
+    expect(editor.canEdit).toBe(false);
+    item.pack = null;
+    await drawn();
+    expect(editor.canEdit).toBe(true);
+    item.pack = "a.pack";
+    const [search, field, other] = [{ disabled: false }, { disabled: true }, { disabled: false }];
+    sheet.controls = [search, field, other];
+    const { querySelectorAll } = sheet.element;
+    sheet.element.querySelectorAll = (selector) =>
+      selector.startsWith(".item-sheet__editor") ? [search, field] : querySelectorAll(selector);
+    await drawn();
+    expect([search, field, other].map(({ disabled }) => disabled)).toEqual([false, true, true]);
+  });
+
+  it("starts anew when the window is opened again", async () => {
+    await open();
+    editor.put(script(stop));
+    const first = editor;
+    await click("cancel");
+    sheet.rendered = true;
+    sheet.changeTab("script", "primary");
+    await vi.waitFor(() => expect(editor).not.toBe(first));
+    expect(editor.isChanged).toBe(false);
+  });
+
+  const pay = { type: "changePool", who: "cause", change: "add", pool: "threat" };
+  const blame = script({ ...pay, amount: { type: "number", number: 1 } });
+
+  it("stands with what sets the card off, for the types that can fire by themselves", async () => {
+    for (const kind of ["power", "reaction", "extra"]) {
+      await makeSheet(kind);
+      const [{ fields }] = (await described()).script.rows;
+      expect(fields[0].options.map(({ value }) => value)).toEqual(["", ...TRIGGER_IDS]);
+      expect(fields[0].is).toEqual({ choice: true });
+    }
+    for (const kind of ["strike", "maneuver", "boost", "achievement"]) {
+      await makeSheet(kind);
+      expect((await described()).script).not.toHaveProperty("rows");
+    }
+  });
+
+  it("knows at once what sets the card off, and is stored with it", async () => {
+    await open({}, "reaction");
+    expect(editor.card).toEqual({ actionType: "reaction", fires: "" });
+    type("system.fires", "struck");
+    await drawn();
+    expect(editor.card).toEqual({ actionType: "reaction", fires: "struck" });
+    editor.put(blame);
+    await submit();
+    expect(item.update.mock.calls).toEqual([[{ "system.fires": "struck", [SCRIPT]: blame }]]);
+    expect([sheet.rendered, warn.mock.calls]).toEqual([false, []]);
+  });
+
+  it("is told to have a problem when only what sets the card off was changed", async () => {
+    await open({ system: { fires: "struck", script: blame } }, "reaction");
+    type("system.fires", "roundEnd");
+    await drawn();
+    await submit();
+    expect(item.update.mock.calls).toEqual([[{ "system.fires": "roundEnd" }]]);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(sayIn("en")("ANIMAPRIME.Item.Script.Faulty", { name: "Card" }));
+  });
+
+  it("says what sets the card off to who may only read", async () => {
+    for (const [fires, text] of [
+      ["struck", "Fires.struck"],
+      ["", "Item.ByHand"],
+    ]) {
+      await makeSheet("extra", { pack: "a.pack", system: { fires } });
+      const view = (await described()).script;
+      expect(view).not.toHaveProperty("rows");
+      expect(view.facts.map((fact) => fact.text)).toEqual([sayIn("en")(`ANIMAPRIME.${text}`)]);
+    }
+  });
+
+  it("is nothing a player can load", async () => {
+    user.isGM = false;
+    await makeSheet();
+    await drawn();
+    expect(Object.keys(sheet._configureRenderParts({}))).not.toContain("script");
+    expect(openWindow).not.toHaveBeenCalled();
   });
 });
