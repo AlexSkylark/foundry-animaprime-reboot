@@ -19,7 +19,17 @@ const loadFights = fileOf("gm-fights");
 const loadActors = fileOf("gm-actors");
 
 const onFights = onDemand(
-  ["startFight", "takeTurn", "endTurn", "cancelTurn", "nextRound", "endFight", "settleFight", "retractBoost"],
+  [
+    "startFight",
+    "takeTurn",
+    "endTurn",
+    "cancelTurn",
+    "rewindTurn",
+    "nextRound",
+    "endFight",
+    "settleFight",
+    "retractBoost",
+  ],
   loadFights,
 );
 const onActors = onDemand(["checkSkill", "rollLuck", "settleActor", "restoreBasics", "renameTokens"], loadActors);

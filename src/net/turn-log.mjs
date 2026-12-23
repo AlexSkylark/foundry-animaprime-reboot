@@ -1,62 +1,57 @@
 /**
- * What the cards of the turn in progress did, so that cancelling the turn takes it back (rules-spec Q55). GM's client only,
- * loaded on demand with whatever writes to it.
+ * What happened in the round in progress, so that a turn can be cancelled and the GM can go back to any of them (rules-spec
+ * Q55 and Q70). GM's client only, loaded on demand with whatever writes to it. Undoing is in turn-undo.mjs.
  *
  * Every write of a card is looked at just before it goes out, whatever worked it out: what it changes on units, effects,
- * boosts, uses and other cards goes into `system.log` of the fight, in the same write. An entry holds changes, not states:
- * of a number the difference, of a list what came and went. So taking it back leaves alone what somebody else did meanwhile.
- *
- * When both touched the same thing:
- * - of a number, the other change stays and only the card's goes, down to 0 at most;
- * - a yes or no, or a word, goes back only if it still is as the card left it;
- * - turns that cards gave or took in another fight stay once that fight has another round;
- * - a condition that a card gave goes, also when a GM has changed its strength since;
- * - a condition that a card ended comes back unless the unit is under it again.
+ * boosts, uses and other cards goes into `system.timeline` of the fight, in the same write. So does what the start and the
+ * end of a turn do. An entry holds changes, not states: of a number the difference, of a list what came and went. So undoing
+ * it leaves alone what somebody else did meanwhile.
  *
  * @typedef {{ document: Document, update: object }[]} Changes  As `applyChanges` takes them, like `others`.
  *
  * @typedef {object} Entry
- * @property {string} card   Id of the card in the chat. Its first entry is that of its use, others are of a reroll or commit.
+ * @property {string} card   Id of the card in the chat, or of the request of a step. Its first entry is that of its use,
+ *   others are of a reroll or commit.
  * @property {string} steps  JSON of a list of `Step`, so that no path in it is taken for one of the fight.
+ * @property {boolean} [late]  Of a card from another turn, or from between two: cancelling the turn leaves it.
+ * @property {string} [write]  The same for one use in all the fights it is in, if there are several.
+ * @property {string} [mark]   With `turn`, for a step of the fight: `Mark` in rules/turn-record.mjs.
  *
  * @typedef {{ cards: string[] }                                         Chat cards that were made.
  *   | { at: string, path: string, by: number }                         A number. `at` is the uuid of the document.
  *   | { at: string, path: string, added: any[], removed: any[] }       A list.
  *   | { at: string, path: string, round: number, added: string[], removed: string[] }  Turns given or taken in a fight.
- *   | { at: string, path: string, old: any, now: any }                 Anything else.
+ *   | { at: string, path: string, old?: any, now?: any }               Anything else. `old` is missing when nothing was there,
+ *                                                                      `now` when it is a part of a card in the chat.
  *   | { at: string, made: string[] }                                   Effects given to an actor.
- *   | { at: string, lost: object[] }} Step                             Effects taken from it, whole.
+ *   | { at: string, lost: object[] }                                   Effects taken from it, whole.
+ *   | { drawn: Record<string, number> }} Step                          Dice of the card, when the entry is `late`.
  */
 import { fightsOf } from "../documents/units.mjs";
-import { afterCancel, draw, rollsFor, withRolls } from "../rules/known-dice.mjs";
+import { draw, drawnBetween, rollsFor, withRolls } from "../rules/known-dice.mjs";
 import { takesTurn } from "../rules/turn-actions.mjs";
+import { nextNumber } from "../rules/turn-record.mjs";
 import { useIn } from "./turn-gate.mjs";
 
 const getProperty = (object, path) => foundry.utils.getProperty(object, path);
 const json = JSON.stringify;
-const isSame = (a, b) => json(a) === json(b);
-const plain = (value) => (value instanceof Set ? [...value] : value);
+export const isSame = (a, b) => json(a) === json(b);
+/** As it is stored, or will be. */
+export const plain = (value) =>
+  value instanceof Set ? [...value] : foundry.data.operators.DataFieldOperator.get(value);
 
 /** Of a fight only these are the doing of a card. The rest of the turn order goes back by its own rules. */
 const FIGHT_LISTS = ["system.uses", "system.actions", "system.boosts"];
-const TURN = "system.turn";
-/** What cards give and take of it (given-turns.mjs). */
-const TURN_LISTS = ["extra", "lost", "more"];
-
-function find(uuid) {
-  try {
-    return foundry.utils.fromUuidSync(uuid);
-  } catch {
-    return null;
-  }
-}
+export const TURN = "system.turn";
+/** What cards give and take of it (given-turns.mjs), and whose start of a turn has been. */
+export const TURN_LISTS = ["extra", "lost", "more", "started"];
 
 /* -------------------------------------------- */
 /*  Writing it down                             */
 /* -------------------------------------------- */
 
 /** What is in one list and not in the other, each as often as it is there. */
-function without(list, other) {
+export function without(list, other) {
   const left = other.map((one) => json(one));
   return list.filter((one) => {
     const place = left.indexOf(json(one));
@@ -77,10 +72,13 @@ function stepOf(document, path, value) {
   const [old, now] = [plain(getProperty(document._source, path)), plain(value)];
   if (isSame(old, now)) return null;
   const at = document.uuid;
+  // Of a card in the chat nobody changes a part, so there is nothing to compare when it comes back.
+  const isPart = [old, now].some((one) => one !== null && typeof one === "object");
+  if (document.documentName === "ChatMessage" && isPart) return { at, path, old };
   if (typeof old === "number" && typeof now === "number") return { at, path, by: now - old };
   if (Array.isArray(old) && Array.isArray(now))
     return { at, path, added: without(now, old), removed: without(old, now) };
-  return { at, path, old: old ?? null, now };
+  return { at, path, old, now };
 }
 
 /** Of the turn order, which is written whole, the turns that a card gave or took. @returns {[string, Step][]} */
@@ -92,11 +90,15 @@ function turnSteps(fight, value) {
   });
 }
 
-/** Effects get their id here, for they could not be found again. @returns {Step[]} */
-function stepsOf(card, changes, others) {
+/**
+ * Effects get their id here, for they could not be found again.
+ * @param {string|null} [own]  Id of the card that does all this, if it is new in this turn: it goes as a whole.
+ * @returns {Step[]}
+ */
+function stepsOf(changes, others, own = null) {
   const steps = new Map();
   for (const { document, update } of changes) {
-    if (document.documentName === "ChatMessage" && document.id === card) continue;
+    if (document.documentName === "ChatMessage" && document.id === own) continue;
     for (const [path, value] of Object.entries(update)) {
       const isFight = document.documentName === "Combat";
       if (isFight && path === TURN) for (const [place, step] of turnSteps(document, value)) steps.set(place, step);
@@ -121,28 +123,36 @@ function stepsOf(card, changes, others) {
   return [...steps.values(), ...more.filter(Boolean)];
 }
 
+/** @returns {{ document: Combat, update: object }}  That something happened, as the last thing so far. */
+const append = (fight, entry) => ({
+  document: fight,
+  update: { [`system.timeline.${nextNumber(fight.system.timeline)}`]: entry },
+});
+
+/** The entries since the last mark: of the turn in progress, or since the last one ended. */
+export function openEntries({ system: { timeline } }) {
+  const entries = Object.entries(timeline).map(([number, entry]) => ({ number, ...entry }));
+  return entries.slice(entries.findLastIndex(({ mark }) => mark) + 1);
+}
+
+/** Whether a card that is there already is of another turn than the one in progress. */
+const isLate = (fight, card) => !openEntries(fight).some((entry) => entry.card === card && !entry.late);
+
 /**
- * One use of a card, or what follows on it, in the turn in progress: its dice, and what it writes.
- * @param {object} use
- * @param {string} use.card   Id of its card in the chat, there already or not.
- * @param {import("../documents/units.mjs").Unit|null} use.unit  Who uses it. null when it is gone.
- * @param {boolean} [use.isNew]  It is being used now. Else it is there already, and may be from another turn.
- * @param {string} use.item   Uuid.
- * @param {(count: number, sides?: number) => number[]} use.roll  Real dice.
+ * Dice of one use, and what it did. In each fight it is of, for each may undo it.
+ * @param {Combat[]} fights
+ * @param {{ unit: string, item: string, card: string, isNew: boolean, isOfRound: boolean }} use
+ * @param {(count: number, sides?: number) => number[]} roll  Real dice.
+ * @param {{ mark: string, turn: string }|{}} [mark]  When it is a step of the fight.
  */
-export function followCard({ card, unit, item, isNew = false, roll }) {
-  // A card that waits longer than its turn is of no turn any more: that one ended with it as it was.
-  const isLogged = ({ system }) => system.log.some((entry) => entry.card === card);
-  const fights = isNew ? fightsOf(unit).filter((fight) => fight.actingUnit) : game.combats.contents.filter(isLogged);
-  const lists = fights.map((fight) => readDice(fight));
-  const known = lists.flat().find((one) => one.card === card);
-  const use = { unit: unit?.id ?? known?.unit ?? "", item, card };
+function followUse(fights, use, roll, mark = {}) {
+  const lists = fights.map(readDice);
   const start = lists.map((list) => rollsFor(list, use)).find((rolls) => Object.keys(rolls).length) ?? {};
   let rolls = start;
 
   return {
     /**
-     * Dice for one purpose, those that came before a cancelled turn first.
+     * Dice for one purpose, those that came before the use was undone first.
      * @param {string} purpose
      * @returns {(count: number, sides?: number) => number[]}
      */
@@ -155,29 +165,113 @@ export function followCard({ card, unit, item, isNew = false, roll }) {
       },
 
     /**
-     * What to write besides, with what the card writes.
+     * What to write besides, with what the use writes.
      * @param {Changes} changes
      * @param {object[]} others
      * @returns {Changes}
      */
     log(changes, others) {
-      if (!fights.length) return [];
-      const steps = stepsOf(card, changes, others);
-      if (!steps.length && rolls === start) return [];
-      const entry = { card, steps: json(steps) };
-      return fights.map((fight, i) => ({
-        document: fight,
-        update: {
-          "system.log": [...fight.system.log, entry],
-          ...(rolls !== start && { "system.dice": writeDice(withRolls(lists[i], use, rolls)) }),
-        },
-      }));
+      const { card, isNew } = use;
+      // So that whoever undoes it in one fight finds it in the others.
+      const shared = fights.length > 1 && { write: foundry.utils.randomID() };
+      return fights.flatMap((fight, i) => {
+        const late = !isNew && isLate(fight, card);
+        const steps = stepsOf(changes, others, late ? null : card);
+        if (!steps.length && rolls === start && !mark.mark) return [];
+        if (late && rolls !== start) steps.push({ drawn: drawnBetween(start, rolls) });
+        const entry = { card, steps: json(steps), ...(late && { late }), ...shared, ...mark };
+        const dice = rolls !== start && writeDice(withRolls(lists[i], use, rolls));
+        return [append(fight, entry), ...(dice ? [{ document: fight, update: dice }] : [])];
+      });
     },
   };
 }
 
-const readDice = ({ system }) => system.dice.map((one) => ({ ...one, rolls: JSON.parse(one.rolls) }));
-const writeDice = (list) => list.map((one) => ({ ...one, rolls: json(one.rolls) }));
+/**
+ * One use of a card, or what follows on it: its dice, and what it writes.
+ * @param {object} use
+ * @param {string} use.card   Id of its card in the chat, there already or not.
+ * @param {import("../documents/units.mjs").Unit|null} use.unit  Who uses it. null when it is gone, or this is no card.
+ * @param {boolean} [use.isNew]  It is being used now. Else it is there already, and may be from another turn.
+ * @param {string} use.item   Uuid.
+ * @param {(count: number, sides?: number) => number[]} use.roll  Real dice.
+ */
+export function followCard({ card, unit, item, isNew = false, roll }) {
+  const began = isNew ? [] : game.combats.contents.filter((fight) => hasBegun(fight, card));
+  const fights = [...new Set([...(unit ? fightsOf(unit) : []), ...began])];
+  const isOfRound = isNew || began.length > 0;
+  return followUse(fights, { unit: unit?.id ?? NOBODY, item, card, isNew, isOfRound }, roll);
+}
+
+/** Whether a card that is there was used in this round of the fight. */
+const hasBegun = ({ system }, card) => Object.values(system.timeline).some((one) => one.card === card && !one.late);
+/** Stands for a unit that is gone: a GM may still end its card, for which nothing is rolled. */
+const NOBODY = "none";
+
+/**
+ * The start of a turn, whose dice come again like those of a card.
+ * @param {Combat} fight
+ * @param {string} unit  Id.
+ * @param {string} card  Id of the request, and so of the card that tells of it.
+ * @param {(count: number, sides?: number) => number[]} roll
+ */
+export const followStart = (fight, unit, card, roll) =>
+  followUse([fight], { unit, card, item: "turnStart", isNew: true, isOfRound: true }, roll, {
+    mark: "start",
+    turn: unit,
+  });
+
+/**
+ * What to write so that a step of the fight is on record, with what it did.
+ * @param {Combat} fight
+ * @param {{ mark: "end"|"cancel"|"resume", turn: string, card: string }} step  `turn` is the unit, `card` the request.
+ * @param {{ changes: Changes, others: object[] }} [writes]
+ * @returns {Changes}
+ */
+export const recordStep = (fight, step, { changes, others } = { changes: [], others: [] }) => [
+  append(fight, { ...step, steps: json(stepsOf(changes, others)) }),
+];
+
+/** What to write when a round is over: nobody goes back to it. @returns {object}  An update of the fight. */
+export function forgetRound({ system: { timeline, rolls, actions } }) {
+  const { ForcedReplacement } = foundry.data.operators;
+  const emptied = Object.entries({ timeline, rolls }).filter(([, record]) => Object.keys(record).length);
+  return {
+    ...Object.fromEntries(emptied.map(([field]) => [`system.${field}`, new ForcedReplacement({})])),
+    ...(actions.length && { "system.actions": [] }),
+  };
+}
+
+/** @returns {import("../rules/known-dice.mjs").KnownDice} */
+export const readDice = ({ system }) =>
+  Object.fromEntries(Object.entries(system.rolls).map(([key, one]) => [key, { ...one, rolls: JSON.parse(one.rolls) }]));
+/** @param {import("../rules/known-dice.mjs").KnownDice} changed  @returns {object}  An update of the fight. */
+export const writeDice = (changed) =>
+  Object.fromEntries(
+    Object.entries(changed).map(([key, one]) => [`system.rolls.${key}`, { ...one, rolls: json(one.rolls) }]),
+  );
+
+/**
+ * What to write when entries were undone, or are no longer to be.
+ * @param {Combat} fight
+ * @param {(entry: Entry & { number: string }) => boolean} isMeant
+ * @returns {Changes}
+ */
+export function forgetEntries(fight, isMeant) {
+  const meant = Object.entries(fight.system.timeline).filter(([number, entry]) => isMeant({ number, ...entry }));
+  if (!meant.length) return [];
+  const gone = new foundry.data.operators.ForcedDeletion();
+  return [{ document: fight, update: Object.fromEntries(meant.map(([key]) => [`system.timeline.${key}`, gone])) }];
+}
+
+/**
+ * What to write with boosts that are taken back by other means: that they were armed is no longer to be undone.
+ * @param {Combat[]} fights
+ * @param {string[]} cards
+ * @returns {Changes}
+ */
+export const forgetCards = (fights, cards) =>
+  fights.flatMap((fight) => forgetEntries(fight, ({ card }) => cards.includes(card)));
 
 /* -------------------------------------------- */
 /*  That it was used                            */
@@ -215,137 +309,3 @@ export const freeAction = (card) =>
       const left = fight.system.actions.filter((one) => one.card !== card);
       return { document: fight, update: { "system.actions": left } };
     });
-
-/* -------------------------------------------- */
-/*  Taking it back                              */
-/* -------------------------------------------- */
-
-/**
- * Everything as if the cards of the turn in progress had not been used, and their dice waiting for them.
- * @param {Combat} fight
- * @returns {{ turn: import("../rules/turn-order.mjs").TurnState, changes: Changes, others: object[] }}  `turn` is that of this
- *   fight without what they gave and took. It is not in `changes`, for whoever cancels writes the turn order.
- */
-export function takeBack(fight) {
-  const { log } = fight.system;
-  const turn = { ...fight.system.turn };
-  const cards = [...new Set(log.map(({ card }) => card))];
-  const back = new Reversal();
-  for (const { steps } of log.toReversed()) for (const step of JSON.parse(steps).toReversed()) back.undo(step);
-  const { changes, others } = back.writes();
-  for (const { document, update } of changes)
-    for (const list of document === fight ? TURN_LISTS : []) {
-      const path = `${TURN}.${list}`;
-      if (path in update) turn[list] = update[path];
-      delete update[path];
-    }
-  for (const one of game.combats.contents) changes.push(...forget(one, cards));
-  return { turn, changes, others };
-}
-
-/** Another fight of the same units has them too. @returns {Changes} */
-function forget(fight, cards) {
-  const { log } = fight.system;
-  const left = log.filter(({ card }) => !cards.includes(card));
-  if (left.length === log.length) return [];
-  return [
-    { document: fight, update: { "system.log": left, "system.dice": writeDice(afterCancel(readDice(fight), cards)) } },
-  ];
-}
-
-/**
- * What to write with boosts that are taken back by other means: that they were armed is no longer to be undone.
- * @param {Combat[]} fights
- * @param {string[]} cards
- * @returns {Changes}
- */
-export const forgetCards = (fights, cards) =>
-  fights.flatMap((fight) => {
-    const left = fight.system.log.filter(({ card }) => !cards.includes(card));
-    return left.length < fight.system.log.length ? [{ document: fight, update: { "system.log": left } }] : [];
-  });
-
-/** Goes back step by step from how things are, and tells in the end what is to be written. */
-class Reversal {
-  #cards = new Set();
-  /** By uuid: the document, and the fields that change. */
-  #fields = new Map();
-  /** By uuid of the effect. Those that come back, and those that go. */
-  #restored = new Map();
-  #removed = new Map();
-
-  /** @param {Step} step */
-  undo(step) {
-    if (step.cards) for (const id of step.cards) this.#cards.add(id);
-    else if (step.made) this.#unmake(step);
-    else if (step.lost) this.#restore(step);
-    else this.#change(step);
-  }
-
-  #unmake({ at, made }) {
-    const actor = find(at);
-    for (const id of made) {
-      const uuid = `${at}.ActiveEffect.${id}`;
-      this.#restored.delete(uuid);
-      this.#fields.delete(uuid);
-      if (actor?.effects.some((effect) => effect.id === id)) this.#removed.set(uuid, { actor, id });
-    }
-  }
-
-  #restore({ at, lost }) {
-    const actor = find(at);
-    if (actor) for (const source of lost) this.#restored.set(`${at}.ActiveEffect.${source._id}`, { actor, source });
-  }
-
-  #change({ at, path, by, added, removed, old, now, round }) {
-    const restored = this.#restored.get(at)?.source;
-    const document = restored ? null : find(at);
-    if (!restored && !document) return;
-    if (round !== undefined && document.system.round !== round) return;
-    const fields = this.#fields.get(at)?.fields ?? {};
-    const current = path in fields ? fields[path] : plain(getProperty(restored ?? document._source, path));
-    let value = current;
-    if (by !== undefined) value = current - by;
-    else if (added) value = [...without(current, added), ...removed];
-    else if (isSame(current, now)) value = old;
-    if (restored) foundry.utils.setProperty(restored, path, value);
-    else this.#fields.set(at, { document, fields: { ...fields, [path]: value } });
-  }
-
-  writes() {
-    const changes = [];
-    for (const { document, fields } of this.#fields.values()) {
-      if (document.documentName === "ChatMessage" && this.#cards.has(document.id)) continue;
-      const update = Object.fromEntries(
-        Object.entries(fields)
-          .map(([path, value]) => [path, typeof value === "number" ? inRange(document, path, value) : value])
-          .filter(([path, value]) => !isSame(value, plain(getProperty(document._source, path)))),
-      );
-      changes.push({ document, update });
-    }
-    for (const id of this.#cards) {
-      const document = game.messages.get(id);
-      if (document) changes.push({ document, update: { "system.state": "cancelled" } });
-    }
-    const others = [];
-    for (const { actor, id } of this.#removed.values())
-      others.push({ action: "delete", documentName: "ActiveEffect", parent: actor, ids: [id] });
-    for (const { actor, source } of this.#restored.values())
-      if (!this.#isThere(actor, source))
-        others.push({ action: "create", documentName: "ActiveEffect", parent: actor, data: [source], keepId: true });
-    return { changes, others };
-  }
-
-  /** Whether somebody has given the unit the same again. */
-  #isThere(actor, { _id, statuses }) {
-    const effects = actor.effects.filter(({ uuid }) => !this.#removed.has(uuid));
-    const held = new Set(effects.filter(({ active }) => active).flatMap((one) => [...one.statuses]));
-    return effects.some(({ id }) => id === _id) || statuses.every((id) => held.has(id));
-  }
-}
-
-/** Below 0, or above all wounds, only what somebody did meanwhile can lead. */
-function inRange(document, path, value) {
-  const most = path === "system.health.value" ? document._source.system.health.max : Infinity;
-  return Math.min(Math.max(0, value), most);
-}

@@ -1,5 +1,6 @@
 import { actingId, choosingSide, takeTurnBlocker, turnKey } from "../rules/turn-order.mjs";
-import { turnUnits, unitOfCombatant, waitingIn } from "./units.mjs";
+import { rewindBlocker, turnsUndone } from "../rules/turn-record.mjs";
+import { nameOf, turnUnits, unitOfCombatant, waitingIn } from "./units.mjs";
 
 /** Where a combatant that has not acted stands: characters and vehicles of the friendly side, allies, the others, goals. */
 function groupOf(unit) {
@@ -143,6 +144,47 @@ export class AnimaPrimeCombat extends foundry.documents.Combat {
   async previousTurn() {
     await this.#ask("cancelTurn");
     return this;
+  }
+
+  /**
+   * Why the GM cannot go back to a turn of this round (Q70), as the key of a text, or null when they can. Cheap enough to
+   * ask for each place whenever the tracker is drawn.
+   * @param {number} place  Of the turn in `system.turn.acted`.
+   */
+  rewindBlocker(place) {
+    if (!this.system.hasBegun) return "ANIMAPRIME.Turn.NotBegun";
+    const reason = rewindBlocker(this.system, turnUnits(this), place);
+    return reason && `ANIMAPRIME.Turn.Rewind.${reason}`;
+  }
+
+  /**
+   * Back to a turn of this round, for a GM, who is asked first and told whose turns are undone.
+   * @param {number} place  Of the turn in `system.turn.acted`.
+   */
+  async rewindTo(place) {
+    const blocker = this.rewindBlocker(place);
+    if (blocker) return void ui.notifications.warn(blocker, { localize: true, console: false });
+    // Before the question: the fight may move on while it is open, and is refused then.
+    const { step, turn } = this.system;
+    const say = (key, data) => game.i18n.localize(`ANIMAPRIME.Turn.Rewind.${key}`, data);
+    const nameOfUnit = (id) => {
+      const unit = this.findUnit(id);
+      return unit ? nameOf(unit) : game.i18n.localize("ANIMAPRIME.Card.Unknown");
+    };
+    const turns = turnsUndone(this.system, place).map(nameOfUnit);
+    const { escapeHTML } = foundry.utils;
+    const list = game.i18n.getListFormatter().format(turns);
+    const texts = [
+      say("Text", { name: nameOfUnit(turn.acted[place]) }),
+      say("Turns", { count: turns.length, names: list }),
+      say("Stays"),
+    ];
+    const isSure = await foundry.applications.api.DialogV2.confirm({
+      window: { icon: "fa-solid fa-clock-rotate-left", title: "ANIMAPRIME.Turn.Rewind.Title" },
+      content: texts.map((text) => `<p>${escapeHTML(text)}</p>`).join(""),
+      modal: true,
+    });
+    if (isSure) await this.constructor.ask("rewindTurn", { combat: this.uuid, step, place });
   }
 
   /** @override */

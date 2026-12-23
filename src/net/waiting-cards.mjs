@@ -114,7 +114,9 @@ function findCard(data, user) {
   const item = type === "skill" ? null : itemOf(system);
   const isScripted = Boolean(system.scripted) || system.state === "choosing";
   if (isScripted && unit && item && system.state !== "committed") requireTrustedCards(unit, item, system.boost);
-  const followed = followCard({ card: message.id, unit, item: system.item, roll: rollDice });
+  // A skill check changes nothing, and is not undone.
+  const owner = type === "skill" ? null : unit;
+  const followed = followCard({ card: message.id, unit: owner, item: system.item, roll: rollDice });
   const { scripts, fighters } =
     isScripted && unit && item ? scriptsOf(item, unit, system.boost, data.answers, followed) : NO_SCRIPTS;
   const describe = (one) => one && describeBeing(one);

@@ -4,6 +4,6 @@
  */
 import { fightQueries } from "./net/fight.mjs";
 
-export const { startFight, takeTurn, endTurn, cancelTurn, nextRound, endFight, retractBoost, settleFight } =
+export const { startFight, takeTurn, endTurn, cancelTurn, rewindTurn, nextRound, endFight, retractBoost, settleFight } =
   fightQueries;
 export { watchTurns } from "./net/turn-watch.mjs";

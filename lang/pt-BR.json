@@ -252,7 +252,17 @@
       "Expired": "O prazo do objetivo iminente {name} se esgotou.",
       "ActionUsed": "Esta unidade já usou a ação deste turno. Encerre o turno, ou cancele-o para escolher de novo.",
       "FiresAlone": "{name} dispara sozinha quando chega o momento dela, então ninguém a usa.",
-      "CardsWait": "Cartões no chat que ainda esperam e serão cancelados: {count}."
+      "CardsWait": "Cartões no chat que ainda esperam e serão cancelados: {count}.",
+      "Rewind": {
+        "Title": "Voltar a este turno",
+        "Text": "{name} volta a agir, no início do turno e sem nada usado ainda.",
+        "Turns": "São desfeitos os turnos de {names} ({count}): ferimentos, ameaça, condições, carga e tudo o mais que as cartas deles fizeram, com o que aconteceu entre eles.",
+        "Stays": "O que foi mudado à mão fica. Uma carta usada de novo mostra os mesmos dados.",
+        "unknown": "O registro desta rodada não vai tão longe, então não dá para desfazer nada a partir daquele turno.",
+        "gone": "A unidade daquele turno não está mais no combate. Volte a outro turno.",
+        "hidden": "A unidade daquele turno está oculta. Revele-a ou volte a outro turno.",
+        "joined": "A unidade daquele turno entrou de novo no combate e espera a próxima rodada. Volte a outro turno."
+      }
     },
     "Boost": {
       "TooLate": "{name} só acompanha cartas que tomam o turno, e esta unidade já usou sua ação. Encerre o turno ou cancele-o.",

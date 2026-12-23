@@ -35,7 +35,17 @@ async function loadGmQueries(attempt) {
 const onGM = onDemand(
   [
     ...["useAction", "rerollCard", "commitCard"],
-    ...["startFight", "takeTurn", "endTurn", "cancelTurn", "nextRound", "endFight", "settleFight", "retractBoost"],
+    ...[
+      "startFight",
+      "takeTurn",
+      "endTurn",
+      "cancelTurn",
+      "rewindTurn",
+      "nextRound",
+      "endFight",
+      "settleFight",
+      "retractBoost",
+    ],
     ...["checkSkill", "rollLuck", "settleActor", "restoreBasics", "renameTokens"],
   ],
   loadGmQueries,
