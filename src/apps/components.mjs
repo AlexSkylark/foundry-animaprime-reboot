@@ -343,8 +343,10 @@ export function dieView({ kind, face, result, label, type, isCancelled }) {
   else if (result === "voided") tone = "lost";
   else if (gain) tone = gain;
   else if (type === "skill" && Number(face) === 6) tone = "six";
-  else if (result === "success" || result === "positive") tone = "success";
-  return { kind, face, label, tone, gain, sign: SIGNS[kind] ?? "" };
+  else if (["success", "positive", "threat", "noThreat"].includes(result)) tone = "success";
+  // Of a success in a strike that did not hit: whether it gives threat.
+  const threat = isCancelled ? "" : ({ threat: "some", noThreat: "none" }[result] ?? "");
+  return { kind, face, label, tone, threat, gain, sign: SIGNS[kind] ?? "" };
 }
 
 /** The dice rolled, in words by kind, when there is more than one kind: "▲ 3 strike  ◆ 1 focus". */

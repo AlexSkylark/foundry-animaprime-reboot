@@ -13,6 +13,7 @@ import { assetPath } from "../config/constants.mjs";
 import { CONDITIONS } from "../rules/conditions.mjs";
 import { mayReroll } from "../rules/rerolls.mjs";
 import { resolveSkillCheck } from "../rules/skill.mjs";
+import { diceOfThreat } from "../rules/strike.mjs";
 import { chatFrame, conditionChip, counted, diceLegend, dieView, listed } from "./components.mjs";
 
 const KEY = "ANIMAPRIME.Card.";
@@ -96,7 +97,8 @@ const VIEWS = {
       if (target.damage !== undefined)
         facts.push(say(`${KEY}Damage${target.damage ? "Chosen" : "None"}`, { damage: target.damage }));
       const result = skippedResult(target, nameOf, say) ?? strikeResult(outcome, target.secret && !isGM, say);
-      return { title: nameOf(target), dice: diceOf(outcome, say), facts, result };
+      const dice = diceOf({ dice: target.skipped ? outcome.dice : withThreat(outcome, target.scale) }, say);
+      return { title: nameOf(target), dice, facts, result };
     });
     return { sections: sections.map((section, i) => ({ ...section, isFolded: i >= SHOWN_TARGETS })) };
   },
@@ -187,6 +189,13 @@ function factsOf({ dice, modifier }, say) {
   );
   if (modifier) facts.push(say(`${KEY}Modifier`, { modifier }));
   return facts;
+}
+
+/** The dice of a strike. When it does not hit, each success tells whether it gives threat. */
+function withThreat(outcome, scale) {
+  if (outcome.hit) return outcome.dice;
+  const giving = diceOfThreat(outcome, scale);
+  return outcome.dice.map((one) => (one.success ? { ...one, success: giving.has(one) ? "threat" : "noThreat" } : one));
 }
 
 /** The dice rolled, one by one, then those that were not, one entry for each kind and reason. */

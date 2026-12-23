@@ -127,6 +127,30 @@ describe("a strike", () => {
     expect(legend).toEqual([]);
   });
 
+  it("tells of each success whether it gives threat, unless it hits or was not applied", () => {
+    const options = { abilityDice: 1, threatDice: 2, faces: [4, 3, 1], secret: false };
+    const diceOf = (system) => show("strike", system).sections[0].dice.map(({ tone, threat }) => [tone, threat]);
+    const held = strikeCard(options);
+    expect(diceOf(held)).toEqual([
+      ["success", "some"],
+      ["success", "none"],
+      ["plain", ""],
+    ]);
+    expect(show("strike", held, { language: "pt-BR" }).sections[0].dice.map(({ label }) => label)).toEqual([
+      "Dado de habilidade: sucesso, gera ameaça",
+      "Dado de ameaça: sucesso, não gera ameaça",
+      "Dado de ameaça: nada",
+    ]);
+    const plain = [
+      ["success", ""],
+      ["success", ""],
+      ["plain", ""],
+    ];
+    expect(diceOf(strikeCard({ ...options, defense: 1 }))).toEqual(plain);
+    expect(diceOf({ ...held, targets: [{ ...held.targets[0], skipped: "gone" }] })).toEqual(plain);
+    expect(diceOf({ ...held, state: "cancelled" })).toEqual(Array(3).fill(["plain", ""]));
+  });
+
   it("has a section for each target, and from the fourth on only name and result until it is opened", () => {
     for (const count of [1, 3, 5]) {
       const one = strikeCard({});

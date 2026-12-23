@@ -164,7 +164,7 @@
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0 var(--ap-space-2);
-    padding: var(--ap-space-1) var(--ap-space-2) var(--ap-space-1) var(--ap-space-gap);
+    padding: var(--ap-space-2) var(--ap-space-2) var(--ap-space-2) var(--ap-space-gap);
     border-inline-start: var(--ap-line-width-glyph) solid transparent;
 
     > b {

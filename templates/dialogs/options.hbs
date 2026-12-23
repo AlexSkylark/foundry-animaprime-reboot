@@ -14,6 +14,7 @@
   <div class="question__group" role="radiogroup" aria-labelledby="{{@root.rootId}}-style">
     <h3 class="ap-label" id="{{@root.rootId}}-style">{{localize "ANIMAPRIME.Action.Style"}}</h3>
     {{#each styles}}
+    {{#unless @first}}<div class="ap-divider" aria-hidden="true"><i></i></div>{{/unless}}
     <label class="question__row"><input type="radio" name="styleId" value="{{id}}"{{#if isChosen}} checked{{/if}}{{#if isDisabled}} disabled{{/if}}><b>{{name}}</b><span>{{effect}}</span>{{#if hint}}<em>{{hint}}</em>{{/if}}</label>
     {{/each}}
   </div>

@@ -142,8 +142,7 @@
     --ap-die-ledge-six: #66a3c2;
     --ap-die-line-strike: #a3483c;
     --ap-die-ledge-strike: #cf7f70;
-    --ap-die-line-charge: var(--ap-die-line-six);
-    --ap-die-ledge-charge: var(--ap-die-ledge-six);
+    --ap-die-line-threat: #c45c0a;
     --ap-die-strike: var(--ap-pool-strike-top);
     --ap-die-charge: var(--ap-pool-charge-top);
     --ap-die-focus: var(--ap-pool-focus-top);

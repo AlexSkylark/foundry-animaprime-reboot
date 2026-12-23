@@ -224,6 +224,18 @@ export function resolveStrike({ pool, faces, modifier = 0, defense, scale = 1, w
 }
 
 /**
+ * The dice of a strike that its threat comes from: as many as it takes to reach it, for more may succeed than the cap lets
+ * count.
+ * @param {{ dice: RolledDie[], threatGain: number }} result  From `resolveStrike`.
+ * @param {number} [scale]
+ * @returns {Set<RolledDie>}  Empty after a hit.
+ */
+export function diceOfThreat({ dice, threatGain }, scale = 1) {
+  const count = Math.ceil(threatGain / Math.max(1, scale));
+  return new Set(dice.filter(({ gains }) => gains).slice(0, count));
+}
+
+/**
  * Resolves an achievement on one goal.
  * @param {object} input
  * @param {Pool} input.pool           From `achievementPool`, built with the same `hampering`.

@@ -687,6 +687,8 @@
       "DieResult": {
         "none": "nothing",
         "success": "success",
+        "threat": "success, gives threat",
+        "noThreat": "success, gives no threat",
         "strike": "strike",
         "charge": "charge",
         "negative": "negative",
