@@ -29,7 +29,8 @@ function viewOf(changes = {}, stored = {}) {
   };
   return {
     ...{ type: "character", side: "friendly", isInPack: false },
-    ...{ name: "Hero", img: "hero.webp", system, stored: system, defense: 4, isFallen: false, conditions: {} },
+    ...{ name: "Hero", img: "hero.webp", system, stored: system, defense: 4, isFallen: false },
+    ...{ conditions: {}, times: {} },
     items: [
       card("s", "Strike"),
       card("b", "Basic", { basic: true }),
@@ -158,6 +159,30 @@ describe("numbers", () => {
     expect(counts.map(({ kind }) => kind).join(" ")).toBe("edge guard counter focusMax woundsMax defense scale");
     expect(counts.at(-1).less.isDisabled).toBe(false);
     expect(counts[0].less.isDisabled).toBe(true);
+  });
+
+  it("has the turns in a round for the GM who edits, and in play when they are not one", () => {
+    const turnsOf = (turns, changes) =>
+      chipsPart(viewOf(changes, { turns }), say).counts.find(({ kind }) => kind === "turns");
+    expect(turnsOf(1)).toBeUndefined();
+    expect(turnsOf(1, editing)).toBeUndefined();
+    expect(turnsOf(1, { ...editing, isGM: true })).toMatchObject({ name: "Turns each round", value: "1" });
+    expect(turnsOf(1, { ...editing, isGM: true }).less.isDisabled).toBe(true);
+    expect(turnsOf(2, { ...editing, isGM: true }).less.isDisabled).toBe(false);
+    // A player reads it, and has no button for it on an open sheet either.
+    for (const changes of [{}, editing]) {
+      expect(turnsOf(2, changes)).toMatchObject({ value: "2" });
+      expect(turnsOf(2, changes)).not.toHaveProperty("more");
+    }
+    expect(turnsOf(2, { isSecret: true })).toBeUndefined();
+  });
+
+  it("says beside a condition how long it lasts, and in the list of all of them too", () => {
+    const changes = { conditions: { burning: true }, times: { burning: { kind: "rounds", count: 2 } } };
+    const [chip] = chipsPart(viewOf(changes), say).conditions;
+    expect(chip.time).toEqual({ count: "2", label: "Rounds left, this one included: 2" });
+    const { choice } = chipsPart(viewOf({ ...changes, ...editing, isGM: true, isChoosingConditions: true }), say);
+    expect(choice.map((one) => one.chip.time?.count)).toEqual(["2", undefined]);
   });
 
   it("shows the maximum of the charge only of who has one, while it is edited", () => {

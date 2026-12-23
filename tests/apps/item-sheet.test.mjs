@@ -450,6 +450,9 @@ describe("the cost", () => {
     const ofBoss = Number((await described()).cost.cost);
     parent.system.category = "common";
     expect(Number((await described()).cost.cost)).toBe(ofBoss + 3);
+    // A second turn in each round makes the category one lower.
+    Object.assign(parent.system, { category: "majorBoss", turns: 2 });
+    expect(Number((await described()).cost.cost)).toBe(ofBoss + 1);
   });
 });
 

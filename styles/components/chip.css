@@ -58,5 +58,12 @@
       color: var(--ap-accent);
       font-weight: 700;
     }
+
+    .ap-chip__time {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--ap-line-width-glyph);
+      color: var(--ap-text-on-dark-muted);
+    }
   }
 }

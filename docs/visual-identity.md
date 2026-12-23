@@ -497,6 +497,14 @@ Sizes are those of the compact sheet, 1024 x 736, page 1. "Drawn" and "proposed"
 | G48 | The GM's controls of a goal | Always in view, as it has no padlock. Name and picture are edited after the pencil of G40, and so is the number of completions |
 | G49 | The state of a goal | "Completed" with a diamond at both sides on `--ap-outcome-success`; the rounds left on `--ap-outcome-failure`; what it says of repeating as plain text below. A completed goal keeps a full bar, though its progress is 0 again |
 
+**Added with the turns and times (WP-036c), ours too:**
+
+| # | What | Proposal |
+| --- | --- | --- |
+| G50 | More or fewer turns than one | In words in the line of states of the tracker row, muted like the others, and only when there is something to say: "turns left: 2", "extra turns: 1". No new sign |
+| G51 | Turns each round on the sheet | A chip of the strip as in G39, also outside editing when it is not 1. Enemies: never for players |
+| G52 | How long a condition still lasts | At the end of its chip an hourglass and the number in `--ap-text-on-dark-muted`; rounds or turns, and whether the present one counts, in the tooltip. In the tracker only in the tooltip of the icon |
+
 ---
 
 ## 5. Fonts

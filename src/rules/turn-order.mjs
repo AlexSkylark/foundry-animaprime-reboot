@@ -58,6 +58,25 @@ const turnsAhead = (turn, { id, turns = 1 }) => Math.max(0, turns + countOf(turn
 const isIn = (turn, { id, hidden, defeated }) => !hidden && !defeated && !turn.joined.includes(id);
 const canStillAct = (turn, unit) => isIn(turn, unit) && turnsAhead(turn, unit) > countOf(turn.lost, unit.id);
 
+/**
+ * What there is to tell of a unit's turns in this round.
+ * @param {TurnState} turn
+ * @param {TurnUnit} unit
+ * @returns {{ taken: number, left: number, extra: number, lost: number }}  `taken` with the one in progress. `left` are those
+ *   it may still take, without those it will lose; none for who cannot act now. `extra` are those of the turns ahead that a
+ *   card gave it, which come after its own. `lost` are all it has yet to lose, in this round or a later one.
+ */
+export function turnsOf(turn, unit) {
+  const { id } = unit;
+  const ahead = isIn(turn, unit) ? turnsAhead(turn, unit) : 0;
+  const lost = countOf(turn.lost, id);
+  return {
+    ...{ taken: countOf(turn.acted, id), lost },
+    left: Math.max(0, ahead - lost),
+    extra: Math.min(ahead, countOf(turn.extra, id)),
+  };
+}
+
 /** What tells the turn in progress from all others of the round: the unit, and from its second turn on which one it is. */
 export function turnKey({ acting, acted }) {
   const nth = countOf(acted, acting);

@@ -42,9 +42,11 @@ describe.each(Object.keys(languages))("in %s", (language) => {
         expect(seen).not.toMatch(/\d/);
       }
     }
+    const time = { kind: "rounds", count: 7 };
     for (const { id } of CONDITIONS) {
-      const chip = conditionChip({ id, strength: 7, icon: "icon.svg", isHostileToReader: true }, say);
+      const chip = conditionChip({ id, strength: 7, time, icon: "icon.svg", isHostileToReader: true }, say);
       expect(JSON.stringify(chip)).not.toMatch(/\d/);
+      expect(chip.time).toBeNull();
     }
     for (const kind of ["edge", "guard", "counter", "boost"]) {
       const chip = countChip({ kind, value: 7, canEdit: true, isHostileToReader: true }, say);
@@ -54,6 +56,17 @@ describe.each(Object.keys(languages))("in %s", (language) => {
     }
   });
 
+  it("says in words how long a condition still lasts", () => {
+    const texts = ["rounds", "turns", "turnsAfter"].map((kind) => {
+      const { time } = conditionChip({ id: "dazed", icon: "i", time: { kind, count: 2 } }, say);
+      expect(time.count).toBe("2");
+      expect(time.label).toMatch(/2/);
+      return time.label;
+    });
+    expect(new Set(texts).size).toBe(3);
+    expect(conditionChip({ id: "dazed", icon: "i" }, say).time).toBeNull();
+  });
+
   it("has every word it asks for", () => {
     for (const pool of ["focus", "strike", "charge", "threat", "rerolls"])
       poolCounter({ pool, value: 1, canEdit: true }, say);
@@ -61,7 +74,8 @@ describe.each(Object.keys(languages))("in %s", (language) => {
     woundTrack({ wounds: 3, max: 3 }, say);
     for (let wounds = 0; wounds <= 6; wounds++) readouts({ threat: 0, defense: 1, wounds, maxWounds: 6 }, say);
     for (const threat of [0, 2, 5, 8, 10, 13]) readouts({ threat, defense: 10, wounds: 0, maxWounds: 3 }, say);
-    for (const kind of ["edge", "guard", "counter", "boost"]) countChip({ kind, value: 1, canEdit: true }, say);
+    for (const kind of ["edge", "guard", "counter", "boost", "turns"])
+      countChip({ kind, value: 1, canEdit: true }, say);
     for (const type of ACTION_TYPES) {
       const system = { description: "d", cost: 1, roll: "1d", sdl: 1, targets: 99, range: "short" };
       const extra = { trigger: "t", effect: "e", additionalEffect: "a", actionTypes: [], damage: "x" };

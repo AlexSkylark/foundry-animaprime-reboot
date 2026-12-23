@@ -8,6 +8,7 @@ import { actingUnitOf, isFallen } from "../documents/units.mjs";
 import { mayReadNumbers, nameForReader } from "./actor-view.mjs";
 import { ActorWindow, FIGHT_EVENTS, allConditions } from "./actor-window.mjs";
 import { BRIEF_CONTENT } from "./brief-parts.mjs";
+import { timesOf } from "./lasting.mjs";
 
 const template = (name, more) => ({ template: templatePath(`sheets/${name}.hbs`), ...more });
 
@@ -52,6 +53,7 @@ export class BriefSheet extends ActorWindow {
       defense: system.effectiveDefense,
       isFallen: unit ? isFallen(unit) : system.isDefeated,
       conditions: conditionsOf(actor),
+      times: timesOf(actor),
       isSecret: !mayReadNumbers(actor),
     };
     const say = (key, data) => game.i18n.localize(key, data);
