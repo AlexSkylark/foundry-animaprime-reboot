@@ -186,11 +186,21 @@ Branch `wp/036r-scale-open`. The owner, asked about the reduced window and the d
 
 | `npm run build:prod`        | WP-036q | WP-036r | Limit  | Left  |
 | --------------------------- | ------- | ------- | ------ | ----- |
-| Windows of a player, code   | 86,595  | 86,575  | 87,000 | 425   |
+| Windows of a player, code   | 86,595  | 86,745  | 87,000 | 255   |
 | Windows of a player, styles | 32,976  | 32,976  | 33,000 | 24    |
 | Entry, code                 | 56,680  | 56,680  | 60,000 | 3,320 |
 | Entry, styles               | 39,983  | 39,983  | 40,000 | 17    |
 
-**Checked** on a static page in headless Edge with the real templates, styles and strings: both windows as a player in Portuguese, the dialog also as GM, in English with a long name, and 360 px wide. In the dialog the sentence takes two lines, as the total with the scale did before.
+The scale alone gave 20 B of code back; the circles below took 170. The styles are the same, as the squares stay in the gallery.
 
-**Not checked:** nothing of this in Foundry, F4 and the changed P2. Not tried: popped out, Firefox, a screen reader.
+**Circles and no squares in the reduced window** (owner, on the pictures, the same day: "instead of '5 wounds' put the red wound circles with just the number beside them. And the little squares beside the name of the threat stage are not needed"; the dialog he approved).
+
+- **Wounds of an enemy:** one red circle of the sheet for each suffered, and the number. None: only "0". From 7 the small circles, from 10 the number alone, as in the tracker. No empty circle: a test compares the line for units that can take 11 and 99. Knocked out: only the word, as before. Spoken: "5 ferimentos".
+- **Wounds of a friend:** box, empty circles and defense were there; the number is new. From 10 on "3 / 12" without the one circle, which would read as one wound; on the full sheet that stays (G13).
+- **The GM** never gets this window but always the full sheet, which has not changed.
+- **Threat of an enemy:** ▼ and the word in its colour. A friend's is ▼ and a number, as before.
+- **The squares are left in one place**, the gallery for developers (`game["animaprime-reboot"].gallery()`, "O que os jogadores veem de um inimigo"). Taking them out there too would give back their styles in the entry and some code.
+
+**Checked** on a static page in headless Edge with the real templates, styles and strings: the reduced window with 0, 1, 5, 6, 9 and 14 wounds, knocked out, of a friend with 0, 2 of 6, 9 of 9 and 3 of 12, in both languages, at 420 px and at its least width of 320; both windows as a player in Portuguese, the dialog also as GM, in English with a long name, and 360 px wide. In the dialog the sentence takes two lines, as the total with the scale did before.
+
+**Not checked:** nothing of this in Foundry, F4 and the changed C22, F3 and P2. Not tried: popped out, Firefox, a screen reader.

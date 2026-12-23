@@ -217,11 +217,44 @@ describe("what the page never tells a player", () => {
     for (const number of [1783, 1787, 1801]) expect(page).not.toContain(String(number));
   });
 
+  /** The line of the wounds in the reduced window. */
+  const healthOf = async (health, of = {}) => {
+    const actor = makeActor({ type: "adversity", level: LEVEL.limited, system: { health }, ...of });
+    return (await new BriefSheet({ document: actor })._prepareContext({})).described.health;
+  };
+
+  it("draws a red circle for each wound an enemy has suffered, with the number, and none it could still take", async () => {
+    const enemy = (value, max) => healthOf({ value, max }, { disposition: -1 });
+    expect(await enemy(5, 7)).toEqual({
+      ...{ id: "health", label: "Wounds", word: "5 wounds" },
+      ...{ count: "5", circles: [true, true, true, true, true], isSmall: false },
+    });
+    expect(await enemy(0, 7)).toMatchObject({ word: "No wounds", count: "0", circles: [] });
+    expect(await enemy(9, 12)).toMatchObject({ count: "9", isSmall: true, circles: { length: 9 } });
+    expect(await enemy(10, 12)).toMatchObject({ count: "10", circles: [] });
+    // Whatever it can take, the line is the same.
+    for (const wounds of [0, 1, 6, 7, 9, 10]) expect(await enemy(wounds, 11)).toEqual(await enemy(wounds, 99));
+  });
+
+  it("draws those a friend can still take too, and beyond nine both numbers without a circle", async () => {
+    const { track } = await healthOf({ value: 1, max: 3 });
+    expect(track).toMatchObject({ circles: [{ isTaken: true }, { isTaken: false }, { isTaken: false }], total: "1" });
+    expect((await healthOf({ value: 3, max: 12 })).track).toMatchObject({ circles: [], total: "3 / 12" });
+  });
+
+  it("has for an enemy's threat the word and its colour, without marks", async () => {
+    const system = { threatDice: 8, defense: 10, effectiveDefense: 10 };
+    const actor = makeActor({ type: "adversity", level: LEVEL.limited, disposition: -1, system });
+    const { described } = await new BriefSheet({ document: actor })._prepareContext({});
+    expect(described.threat).toMatchObject({ word: "Vulnerable", band: "vulnerable", marks: null });
+  });
+
   it("says of an enemy that is knocked out only that", async () => {
     const actor = makeActor({ type: "adversity", level: LEVEL.limited, disposition: -1, statuses: new Set(["dead"]) });
     const { described } = await new BriefSheet({ document: actor })._prepareContext({});
     expect(described.header.isFallen).toBe(true);
     expect(described.health.word).toBe("Knocked out");
+    expect(described.health).not.toHaveProperty("count");
   });
 });
 

@@ -152,7 +152,7 @@ export function sufferedText({ wounds, isFallen }, say) {
 
 /**
  * What players see of an enemy instead of its numbers: the wounds it has suffered, and for its threat a word and marks.
- * `band` is the key of the word, and gives the colour.
+ * `band` is the key of the word, and gives the colour. The reduced window draws neither the word of the wounds nor the marks.
  * @param {{ threat: number, defense: number, wounds: number, isFallen: boolean }} numbers
  * @param {Say} say
  * @returns {{ lines: { id: "health"|"threat", label: string, word: string, band?: string, marks?: boolean[] }[] }}

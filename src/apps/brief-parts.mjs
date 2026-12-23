@@ -23,6 +23,9 @@ import { chipsPart, scaleText } from "./unit-parts.mjs";
 
 const KEY = "ANIMAPRIME.Component.";
 
+/** Up to so many wounds of an enemy are circles, as on the sheet. */
+const MOST_WOUNDS = 9;
+
 /** What is told of its wounds and its threat. */
 const linesOf = ({ stored, defense, isFallen }, say) =>
   readouts({ threat: stored.threatDice, defense, wounds: stored.health.value, isFallen }, say).lines;
@@ -38,21 +41,30 @@ function headerPart({ name, img, type, system, isFallen }, say) {
   };
 }
 
-/** @param {BriefView} view */
+/**
+ * The wounds as circles with their number beside them, or beyond the most the number alone. For an enemy they are only those
+ * it has suffered, and nothing here may depend on how many it can take; once it is knocked out they are not told.
+ * @param {BriefView} view
+ */
 function healthPart(view, say) {
   const { stored, system, defense, isFallen, isSecret } = view;
-  if (isSecret) return linesOf(view, say)[0];
+  const wounds = stored.health.value;
+  if (isSecret) {
+    const circles = Array(wounds > MOST_WOUNDS ? 0 : wounds).fill(true);
+    return { ...linesOf(view, say)[0], ...(!isFallen && { count: String(wounds), circles, isSmall: wounds > 6 }) };
+  }
+  const track = woundTrack({ wounds, max: system.health.max, defense }, say);
   return {
     id: "health",
     label: say(`${KEY}Readout.health`),
     word: isFallen ? say(`${KEY}Defeated`) : "",
-    track: woundTrack({ wounds: stored.health.value, max: system.health.max, defense }, say),
+    track: { ...track, ...(track.total ? { circles: [] } : { total: String(wounds) }) },
   };
 }
 
-/** @param {BriefView} view */
+/** Of an enemy the word alone, in its colour. @param {BriefView} view */
 function threatPart(view, say) {
-  if (view.isSecret) return linesOf(view, say)[1];
+  if (view.isSecret) return { ...linesOf(view, say)[1], marks: null };
   return { id: "threat", label: say(`${KEY}Pool.threat`), sign: "threat", word: String(view.stored.threatDice) };
 }
 
