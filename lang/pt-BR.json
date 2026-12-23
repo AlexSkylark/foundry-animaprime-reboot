@@ -305,9 +305,11 @@
         "startCombat": "Começar combate",
         "nextTurn": "Encerrar turno",
         "previousTurn": "Cancelar turno",
-        "Resume": "Retomar último turno",
+        "Redo": "Refazer turno",
         "nextRound": "Próxima rodada",
-        "endCombat": "Encerrar combate"
+        "endCombat": "Encerrar combate",
+        "goBack": "Retroceder um turno",
+        "goForward": "Refazer um turno"
       },
       "Team": {
         "friendly": "Principal",
@@ -372,8 +374,6 @@
       "Exposure": "Ameaça: {word}",
       "Threat": "Dados de Ameaça: {count}",
       "TakeAs": "Assumir turno: {name}",
-      "Back": "Voltar a este turno: {name}",
-      "Restart": "Recomeçar este turno: {name}",
       "Control": {
         "Hide": "Esconder dos jogadores (fica sem turno)",
         "Show": "Mostrar aos jogadores (volta a ter turno)",

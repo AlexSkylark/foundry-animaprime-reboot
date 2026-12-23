@@ -23,7 +23,6 @@
  * @property {Turns|null} [turns]  Null before the fight and for who takes no part.
  * @property {number[]} places    Of each turn it took in this round, the one in progress included: how many came before it. Not for
  *   the page of a player, as a number left out would tell of a hidden unit.
- * @property {(string|null)[]} [blockers]  For a GM, of each of these: why there is no way back to it, as the key of a text.
  * @property {boolean} isHidden   It takes no turn. Only the GM and its owner know.
  * @property {boolean} isMarked   A GM has marked it as knocked out, whatever its wounds.
  * @property {number} wounds      Taken.
@@ -46,7 +45,9 @@
  * @typedef {object} FightView
  * @property {string} name
  * @property {number} round       0 until it begins.
- * @property {boolean} canResume  The turn that ended last can be taken up again.
+ * @property {boolean} canGoBack     There is a turn of this round to undo.
+ * @property {boolean} canGoForward  There is one that was undone.
+ * @property {boolean} canRedo       It is one of the reader's, who is a player.
  */
 import { hasAllWounds } from "../rules/fallen.mjs";
 import { threatReadout } from "../rules/readouts.mjs";
@@ -75,8 +76,10 @@ const stepButton = (say, action, { isMain = false, label = action } = {}) => ({
   label: say(`${KEY}Step.${label}`),
 });
 
-/** The side of which the reader sees somebody who may go. */
-const sideToGo = (units) => units.find(({ states }) => states.includes("free"))?.side ?? null;
+const isFree = ({ states }) => states.includes("free");
+
+/** Marks the heading of units one of which may go, in words. */
+const choice = (units, say) => (units.some(isFree) ? say(`${KEY}Chooses`) : "");
 
 /** Who stands in the list of a side, as far as the reader sees it: a key of `Now.Choosing`. */
 function teamOf(side, units, reader) {
@@ -98,7 +101,7 @@ export function headerPart(fight, fights, { isGM }, say) {
 
 /**
  * What has to be done for the fight to go on. While a unit acts, or a side chooses, there are only the buttons for it, if the
- * reader has any: the row and the band show who it is, and `spoken` says it to who does not see the page.
+ * reader has any: the row and the heading show who it is, and `spoken` says it to who does not see the page.
  *
  * A player reads the same words when a unit acts that they do not see, when only such units may go, and when nobody can act
  * any more: which of these it is would tell that there is somebody.
@@ -117,21 +120,30 @@ export function nowPart(fight, units, reader, say) {
       : [];
     return now("", buttons, say(`${KEY}Now.Acting`, { name: acting.name }));
   }
-  const resume = isGM && fight.canResume ? [stepButton(say, "previousTurn", { label: "Resume" })] : [];
-  const side = sideToGo(units);
-  if (side) return now("", resume, say(`${KEY}Now.Choosing.${teamOf(side, units, reader)}`));
-  if (!isGM) return now(say(`${KEY}Now.Waiting`));
-  return now(say(`${KEY}Now.Over`), [stepButton(say, "nextRound", { isMain: true }), ...resume]);
+  const redo = !isGM && fight.canRedo ? [stepButton(say, "goForward", { label: "Redo" })] : [];
+  const side = units.find(isFree)?.side;
+  // For the GM it is always as high, or the arrows below it would move under the pointer.
+  if (side) return { ...now("", redo, say(`${KEY}Now.Choosing.${teamOf(side, units, reader)}`)), isKept: isGM };
+  if (!isGM) return now(say(`${KEY}Now.Waiting`), redo);
+  return now("", [stepButton(say, "nextRound", { isMain: true })], say(`${KEY}Now.Over`));
 }
 
 /** Whose colour a unit has. An ally of the adversaries is one of them. */
 const tintOf = ({ side, isAlly }) => (side === "friendly" && isAlly ? "allies" : side);
 
-/** The band above the units of a side. Allies have a heading of their own, unless they are all there is. */
+/** The heading of the units of a side. When allies are all there is, it is their own lower heading, without a sign. */
 export function bandPart(side, units, reader, say) {
-  const isChoosing = sideToGo(units) === side;
   const tint = teamOf(side, units, reader) === "allies" ? "allies" : side;
-  return { tint, sign: SIGNS[side], name: say(`${KEY}Team.${tint}`), note: isChoosing ? say(`${KEY}Chooses`) : "" };
+  const own = units.filter((unit) => unit.side === side && (tint !== "friendly" || !unit.isAlly));
+  const sign = tint === "allies" ? "" : SIGNS[side];
+  return { tint, sign, name: say(`${KEY}Team.${tint}`), note: choice(own, say) };
+}
+
+/** The heading of the turns taken. For the GM, who can go back and forward by a turn, it stays when there are none. */
+export function queuePart(fight, { isGM }, say) {
+  const step = (action, arrow, isOpen) => ({ ...stepButton(say, action), arrow, isDisabled: !isOpen });
+  const steps = () => [step("goBack", "left", fight.canGoBack), step("goForward", "right", fight.canGoForward)];
+  return { name: say(`${KEY}Queue`), steps: isGM && fight?.round ? steps() : [] };
 }
 
 /** The GM's steps that are not about one turn. */
@@ -204,16 +216,6 @@ function controlsOf({ id, isHidden, isMarked, isOnScene }, { isGM, canPing }, sa
     // The GM gets there by a click on the row, which does nothing for who may not control the token.
     isOnScene && !isGM && control("panToCombatant", "arrows-to-eye", "PanTo"),
   ].filter(Boolean);
-}
-
-/**
- * For a GM: the way back to a turn (rules-spec Q70), also to the beginning of the one in progress, which _Cancel_ would give
- * back to the side. A reason why there is none is told with it.
- */
-function backTo({ name, blockers }, i, { place, isActing }, say) {
-  const reason = blockers[i];
-  const label = say(`${KEY}${isActing ? "Restart" : "Back"}`, { name });
-  return { place, isBlocked: Boolean(reason), label: reason ? `${label}. ${say(reason)}` : label };
 }
 
 /** What there is room for, and all of it for the tooltip and the spoken name. */
@@ -384,9 +386,7 @@ function queueOf(units, reader, rowOf, say) {
     const isElsewhere = isWaiting(reader, unit) && !unit.states.includes("acting");
     return unit.places.map((place, i, { length }) => {
       const isOwnRow = i === length - 1 && !isElsewhere;
-      const row = isOwnRow ? rowOf(unit) : turnRow(unit, i + 1, say);
-      if (reader.isGM) row.back = backTo(unit, i, { place, isActing: row.isActing }, say);
-      return { place, row };
+      return { place, row: isOwnRow ? rowOf(unit) : turnRow(unit, i + 1, say) };
     });
   });
   return turns.sort((a, b) => a.place - b.place).map(({ row }) => row);
@@ -408,7 +408,10 @@ export function lists(units, goals, reader, say) {
   const friends = waiting.filter(({ side }) => side === "friendly");
   const allies = friends.filter(({ isAlly }) => isAlly);
   const main = friends.filter(({ isAlly }) => !isAlly);
-  const heading = { key: "allies", divider: say(`${KEY}Team.allies`), order: say(`${KEY}AfterPlayers`) };
+  const heading = {
+    ...{ key: "allies", divider: say(`${KEY}Team.allies`), order: say(`${KEY}AfterPlayers`) },
+    note: choice(allies, say),
+  };
   return {
     turns: queueOf(units, reader, rowOf, say),
     friendly: [...rowsOf(main), ...(main.length && allies.length ? [heading] : []), ...rowsOf(allies)],

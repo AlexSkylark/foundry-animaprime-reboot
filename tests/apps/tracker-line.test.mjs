@@ -172,7 +172,7 @@ describe.each(Object.keys(languages))("the first line of a turn in the queue, in
             for (const states of [["acting"], ["acted"], ["again"], ["hidden", "acted"]]) {
               const entry = {
                 ...{ id: "a", name: "A", img: "", side: "friendly", isAlly: false, isOwner: false, isOnScene: true },
-                ...{ wounds, maxWounds: 12, threat, defense: 5, scale, states, turns, places: [0], blockers: [null] },
+                ...{ wounds, maxWounds: 12, threat, defense: 5, scale, states, turns, places: [0] },
                 conditions: Array.from({ length: count }, () => ({ id: "dazed", icon: "" })),
               };
               const [row] = lists([entry], [], reader, say).turns;
@@ -183,16 +183,15 @@ describe.each(Object.keys(languages))("the first line of a turn in the queue, in
   it.each([
     ["the GM", true],
     ["a player", false],
-  ])("has room for a short name, all signs and the way back, for %s", (_, isGM) => {
+  ])("has room for a short name and all signs, for %s", (_, isGM) => {
     let widest = [0];
-    for (const [what, { conditions = [], more, above, controls = [], back }] of firstLines({ isGM, canPing: true })) {
-      expect(Boolean(back)).toBe(isGM);
+    for (const [what, { conditions = [], more, above, controls = [] }] of firstLines({ isGM, canPing: true })) {
       const always = [NAME, ...conditions.map(() => ICON), more && widthOf(more.value)];
       // A word like "hidden" may end in an ellipsis; its room is what is left. Buttons stand 4 px in the padding.
       const atRest = above && widthOf(above.value) + (above.icon ? 3.3 + 12 : 0);
       const inUse = controls.length && controls.length * SQUARE - 4;
       for (const between of [atRest, inUse]) {
-        const all = [...always, between, back && SQUARE - 4].filter(Boolean);
+        const all = [...always, between].filter(Boolean);
         const width = all.reduce((sum, part) => sum + part, (all.length - 1) * GAP);
         if (width > widest[0]) widest = [width, what];
       }

@@ -62,7 +62,7 @@ export const DrawsChanges = (Base) =>
   };
 
 /**
- * Gives the keyboard focus to the first of these that is there, unless somebody has it by now: a control that goes, and a
+ * Gives the keyboard focus to the first of these that is there and can be used, unless somebody has it by now: a control that goes, and a
  * window that closes, drop it.
  * @param {HTMLElement|null} element
  * @param {...string} selectors
@@ -72,7 +72,7 @@ export function focusIn(element, ...selectors) {
   if (!element || (activeElement && activeElement !== body)) return;
   for (const selector of selectors) {
     const found = selector && element.querySelector(selector);
-    if (found) return void found.focus();
+    if (found && !found.disabled) return void found.focus();
   }
 }
 

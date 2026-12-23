@@ -305,9 +305,11 @@
         "startCombat": "Begin fight",
         "nextTurn": "End turn",
         "previousTurn": "Cancel turn",
-        "Resume": "Resume last turn",
+        "Redo": "Redo turn",
         "nextRound": "Next round",
-        "endCombat": "End fight"
+        "endCombat": "End fight",
+        "goBack": "Go back one turn",
+        "goForward": "Redo one turn"
       },
       "Team": {
         "friendly": "Main",
@@ -372,8 +374,6 @@
       "Exposure": "Threat: {word}",
       "Threat": "Threat Dice: {count}",
       "TakeAs": "Take turn: {name}",
-      "Back": "Go back to this turn: {name}",
-      "Restart": "Start this turn over: {name}",
       "Control": {
         "Hide": "Hide from the players (takes no turn)",
         "Show": "Show to the players (takes turns again)",
