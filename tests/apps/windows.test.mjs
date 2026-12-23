@@ -131,7 +131,7 @@ it("puts one sheet in its place, however often it was asked for before it was th
 
 it("keeps windows out of what everybody loads", () => {
   expect(file("styles/animaprime.css")).not.toMatch(/@import[^;]*windows/);
-  const [, list] = file("tools/build.mjs").match(/const WINDOWS = \{([\s\S]*?)\n\};/);
+  const [, list] = file("tools/bundle.mjs").match(/const WINDOWS = \{([\s\S]*?)\n\};/);
   const names = Array.from(list.matchAll(/"([\w-]+)"/g), ([, name]) => name);
   expect(names).toEqual(expect.arrayContaining(["unit-sheets", "small-sheets", "gallery"]));
   for (const name of names) expect(file("src/animaprime.mjs")).not.toMatch(new RegExp(`from "[^"]*/${name}\\.mjs"`));

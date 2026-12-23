@@ -207,7 +207,7 @@ const DICE_FIELDS = ["strikeDice", "focusDice", "bonusDice", "modifier"];
  */
 export function readOptions(options, form) {
   if (options.type === "skill") return { difficulty: Number(form.difficulty), help: Boolean(form.help) };
-  if (options.styles.length) return { style: form.style };
+  if (options.styles.length) return { style: form.styleId };
   if (!options.budget) return {};
   const fields = ({ damage }) => [...DICE_FIELDS, ...(damage === null ? [] : ["weakness", "damage"])];
   return {

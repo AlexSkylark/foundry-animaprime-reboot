@@ -62,6 +62,16 @@ describe("the numbers of a strike", () => {
     const { free, targets } = show(npc).body;
     expect([free.length, targets[0].counters.length]).toEqual([1, 3]);
   });
+
+  it("leave a focus counter at the targets that have one when there are no focus dice any more", () => {
+    const poorer = { ...options, budget: { strikeDice: 3, focusDice: 0 } };
+    const { free, targets } = show(poorer, { choices: { ...firstChoices(poorer), "focusDice.1": 1 } }).body;
+    expect(free.map(({ sign, left, isUsedUp }) => [sign, left, isUsedUp])).toEqual([
+      ["strike", 3, false],
+      ["focus", 0, true],
+    ]);
+    expect(targets.map(({ counters }) => counters.length)).toEqual([3, 4, 3]);
+  });
 });
 
 describe("what is said of a target", () => {

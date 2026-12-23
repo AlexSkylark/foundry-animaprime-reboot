@@ -14,6 +14,7 @@ import { actionsAllowed, turnsOf } from "../rules/turn-order.mjs";
 import { loadComponents, say } from "./components.mjs";
 import { DrawsChanges, changesOf, focusIn, isShown, selectorOf } from "./draw-changes.mjs";
 import { timesOf } from "./lasting.mjs";
+import { pictureOf } from "./token-picture.mjs";
 import { bandPart, footerPart, headerPart, lists, nowPart, queuePart } from "./tracker-parts.mjs";
 
 const { CombatTracker } = foundry.applications.sidebar.tabs;
@@ -102,8 +103,8 @@ function unitsIn(fight) {
     const times = timesOf(actor);
     entries.push({
       ...{ id: combatant.id, name: nameOf({ token, actor }), side, states, isHidden, ...standing },
-      // Foundry makes a picture of a token that is a video, see `_prepareContext`.
-      img: combatant.img ?? combatant._thumb ?? CONST.DEFAULT_TOKEN,
+      // Its own if it was given one. Foundry makes a picture of a token that is a video, see `_prepareContext`.
+      img: combatant._source.img || pictureOf({ token, actor }) || combatant._thumb || CONST.DEFAULT_TOKEN,
       isAlly: role === "ally",
       isOwner: actor.isOwner,
       isOnScene: isOnScene(combatant),

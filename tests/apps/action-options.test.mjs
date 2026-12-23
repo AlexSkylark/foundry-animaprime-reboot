@@ -258,7 +258,7 @@ describe("readOptions", () => {
 
   it("gives the style, or nothing when there is nothing to choose", () => {
     const options = optionsOf({ card: maneuverCard(), owner: hero, targets: [] });
-    expect(readOptions(options, { style: "reckless" })).toEqual({ style: "reckless" });
+    expect(readOptions(options, { styleId: "reckless" })).toEqual({ style: "reckless" });
     expect(readOptions(optionsOf({ card: otherCard("power"), owner: hero, targets: [foe] }), {})).toEqual({});
   });
 

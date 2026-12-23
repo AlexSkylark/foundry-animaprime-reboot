@@ -265,3 +265,35 @@ Branch `wp/036t-open-dialog`. Finding of the ninth round, older than this packag
 **Known limit:** a − or + that is held down in the very moment the middle is drawn again does not count, as its button is a new one. The gold button is not replaced, but it moves when the middle changes its height: by 23 px for each target that is hidden, 46 px with two. If that happens while it is held down, the press is lost and nothing is spent.
 
 **Not checked:** nothing of this in Foundry, P37. Not tried: popped out, Firefox, a screen reader.
+
+## WP-036u · Findings of the tenth Foundry round
+
+Branch `wp/036u-round-ten`.
+
+| Found | Cause | Now |
+| --- | --- | --- |
+| Focus counter and its chip go while a focus die is chosen, and every roll is refused | Both were shown only while the unit has focus dice | They stay for who had some when the counter was touched: "0 de 0", − works, + is off. Also at 0, so that the button under the finger keeps the focus of the keyboard. Untouched they go, as before |
+| A new token picture comes about 1 s late, or not at all without another event | While Foundry fades, it writes the old picture into `token.texture` at every frame | `src/apps/token-picture.mjs` asks for the picture of an active effect (`token.overrides`), then for the stored one. Both are new at once |
+| The dialog of the maneuver opens at 0,0, too wide, and closes after 1 s | The window is a form, and its field `style` hid `form.style` | The field is `styleId`. The gold button of all questions was named `submit` and hid `form.submit`: it is `answer` now. A test goes through all templates and all names that the code fills in |
+| The focus goes to "Normal" when the chosen style is refused for a moment | Its radio button was switched off, and what is off cannot have the focus | The chosen one is never switched off. The reason stands beside it and the gold button refuses. Once another is chosen it is off like the others |
+
+**The other counters:** strike dice and extra successes are always there. Bonus dice go when they do not count, at a goal that is hampered; they are never refused then and add nothing, so nothing is stuck, and they are as chosen when the goal changes sides again. Left so.
+
+**The other pictures.** The tracker read the picture right in the usual case, as its hook runs before the first frame. But a combatant that was made ready anew in that second, as by the next turn, took the old picture and kept it. It asks the same function now, after a picture that was given to the combatant itself. The reduced window and the sheets show the portrait of the actor, which nothing fades.
+
+**The only name left** that a form has too is `name`, the path of a document's name in the head of the sheets and of a card. Foundry's own sheets have it as well, and nobody asks a form for its name.
+
+**Room, in the build.** esbuild writes `import"../chunk-….mjs"` into every entry point for each file below it, also where nothing is taken from it: 170 statements, 5 kB in all. `tools/bundle.mjs`, new, drops those where both is true: the entry has loaded the file long before, and the order in which the files run is the same without the statement, which it works out from the graph alone. 1,410 B in the windows of a player. Another 600 B would be as safe for the order, but they let the browser fetch files at the same time that it otherwise finds one after the other, so they stay.
+
+| `npm run build:prod`        | Before | WP-036u | Limit  | Left  |
+| --------------------------- | ------ | ------- | ------ | ----- |
+| Windows of a player, code   | 86,988 | 85,771  | 87,000 | 1,229 |
+| Windows of a player, styles | 32,986 | 32,986  | 33,000 | 14    |
+| Entry, code                 | 56,709 | 56,709  | 60,000 | 3,291 |
+| Entry, styles               | 39,891 | 39,891  | 40,000 | 109   |
+
+**What the build could break.** A file that does something by itself as it loads, and that a window needs without taking anything from it, if the entry did not load it: such a statement is kept. A window loaded without the entry: there is none. If esbuild ever writes its imports in another way, the build stops with "Imports of … not understood". A source map stays right, as the line of a dropped statement stays.
+
+**Checked** in headless Edge on Foundry's own `ApplicationV2`, with a stand-in for units and server: the maneuver opens in the middle, 480 px wide, and is gone 0.26 s after closing (with the old name again at 0,0 and 577 px wide); a chosen style is refused, keeps the focus, is left with the arrow key and is off then; a focus die is taken back after the focus is gone. The files of both builds are loaded in Node with something in place of Foundry that answers everything: the entry and then each file, and all of them in two orders. Sixteen faults put in by hand each make a test fail.
+
+**Not checked:** nothing of this in Foundry, P37 to P41. The fading of a picture was read in Foundry's code and tried with stand-ins only. Not tried: popped out, Firefox, a screen reader.

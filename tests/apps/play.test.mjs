@@ -42,6 +42,7 @@ function actorOf(id, type) {
 }
 const tokenOf = (actor) => ({
   ...{ documentName: "Token", uuid: `Token.${actor.id}`, name: actor.name, disposition: -1, actor, baseActor: actor },
+  _source: { texture: { src: null } },
 });
 const itemOf = (actor, type, system = {}) => ({
   ...{ uuid: `${actor.uuid}.Item.${type}`, name: type, img: "", type, actor, parent: actor },
@@ -158,9 +159,9 @@ describe("useItem", () => {
 
   it("shows a player the numbers of friends only, and the picture on the map", async () => {
     const friend = tokenOf(actorOf("friend", "ally"));
-    Object.assign(friend, { disposition: 1, texture: { src: "friend.webp" } });
+    Object.assign(friend, { disposition: 1, _source: { texture: { src: "friend.webp" } } });
     friend.actor.getDependentTokens = () => [friend];
-    foe.texture = { src: "foe.webm" };
+    foe._source = { texture: { src: "foe.webm" } };
     foe.actor.img = "secret-portrait.webp";
     const targets = [foe, friend];
     for (const token of targets) documents.set(token.uuid, token);
@@ -176,8 +177,19 @@ describe("useItem", () => {
     expect((await seen("power")).map((target) => target.seen.defense)).toEqual([99, 99]);
   });
 
+  it("shows the picture that is stored, or that of an effect, while Foundry still fades from the old one", async () => {
+    Object.assign(foe, { texture: { src: "old.webp" }, _source: { texture: { src: "new.webp" } } });
+    await play.useItem(itemOf(hero, "strike"));
+    const image = () => chooseOptions.mock.lastCall[0]().targets[0].image;
+    expect(image()).toBe("new.webp");
+    foe.overrides = { texture: { src: "wolf.webp" } };
+    expect(image()).toBe("wolf.webp");
+    foe.overrides = { texture: { tint: "red" } };
+    expect(image()).toBe("new.webp");
+  });
+
   it("reads the options of an open dialog again with the same reader, so that the secrets stay out", async () => {
-    foe.texture = { src: "foe.webp" };
+    foe._source = { texture: { src: "foe.webp" } };
     await play.useItem(itemOf(hero, "strike"));
     const [look] = chooseOptions.mock.lastCall;
     const { system } = foe.actor;

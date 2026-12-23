@@ -14,7 +14,7 @@
   <div class="question__group" role="radiogroup" aria-labelledby="{{@root.rootId}}-style">
     <h3 class="ap-label" id="{{@root.rootId}}-style">{{localize "ANIMAPRIME.Action.Style"}}</h3>
     {{#each styles}}
-    <label class="question__row"><input type="radio" name="style" value="{{id}}"{{#if isChosen}} checked{{/if}}{{#if isDisabled}} disabled{{/if}}><b>{{name}}</b><span>{{effect}}</span>{{#if hint}}<em>{{hint}}</em>{{/if}}</label>
+    <label class="question__row"><input type="radio" name="styleId" value="{{id}}"{{#if isChosen}} checked{{/if}}{{#if isDisabled}} disabled{{/if}}><b>{{name}}</b><span>{{effect}}</span>{{#if hint}}<em>{{hint}}</em>{{/if}}</label>
     {{/each}}
   </div>
   {{#if aimed}}<p class="question__added">{{aimed}}</p>{{/if}}
