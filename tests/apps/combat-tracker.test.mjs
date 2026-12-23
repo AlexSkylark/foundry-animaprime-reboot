@@ -259,9 +259,9 @@ function addFight(id, tokens = []) {
   const combatants = [];
   Object.defineProperty(combatants, "contents", { get: () => [...combatants] });
   combatants.get = (one) => combatants.find((combatant) => combatant.id === one);
-  const turn = { side: "friendly", acting: null, acted: [], started: [], joined: [] };
+  const turn = { side: "friendly", acting: null, acted: [], joined: [] };
   const system = {
-    ...{ round: 0, turn, members: [], step: "now", timeline: {} },
+    ...{ round: 0, turn, members: [], step: "now", states: {} },
     get hasBegun() {
       return this.round > 0;
     },

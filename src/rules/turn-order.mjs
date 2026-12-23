@@ -245,6 +245,3 @@ export function endTurn(turn, units) {
   if (now.acting === null) return reject(turn, "sideStillChoosing");
   return accept(withGoTo(now, units, opposite(now.side)));
 }
-
-/** Nothing is cancelled here any more. For the import of src/apps/combat-tracker.mjs, until that is gone. */
-export const cancelTurn = () => ({ rejected: "gone" });
