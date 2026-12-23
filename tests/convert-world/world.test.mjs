@@ -181,6 +181,8 @@ describe("the new world", () => {
     for (const [name, list] of Object.entries(DOCUMENTS)) {
       const keys = list.flatMap((doc) => recordsOf(name, doc)).map(([key]) => key);
       const kept = name === "settings" ? keys.filter((key) => !key.includes(id("animaprime.something"))) : keys;
+      // The unlinked token that had no delta gets one.
+      if (name === "scenes") kept.push(`!scenes.tokens.delta!${id("Harbour")}.${id("Turncoat B")}.${id("Turncoat B")}`);
       const records = await readDatabase(path.join(world, "data", name));
       expect([...records.keys()].sort(), name).toEqual(kept.sort());
       expect(documents[`data/${name}`]).toBe(kept.length);
@@ -307,6 +309,46 @@ it("gives a new basic card another id when the unit has something with its own",
   expect(items.map((one) => records.get(keyOf(one)).name).sort()).toEqual(["One", "Own", "Two"]);
   // A copy of a present card is replaced. Whatever has no successor is named.
   expect(notes.of("basicsGone")).toEqual([{ where: ["Unit"], cards: ["A", "B"] }]);
+});
+
+describe("unlinked tokens", () => {
+  const empty = { system: {}, items: [], effects: [], flags: {} };
+  const token = (name, more) => ({ _id: id(name), name, actorId: id("Rival"), actorLink: false, flags: {}, ...more });
+  const deltasOf = async (world) => {
+    const records = await readDatabase(path.join(world, "data", "scenes"));
+    const tokens = [...records].filter(([key]) => key.startsWith("!scenes.tokens!"));
+    return Object.fromEntries(
+      tokens.map(([key, { name, delta }]) => [
+        name,
+        delta && records.get(`!scenes.tokens.delta!${key.split("!")[2]}.${delta}`),
+      ]),
+    );
+  };
+
+  it("have a place for changes of their own, or Foundry 14 loses the first", async () => {
+    const tokens = [
+      token("Absent"),
+      token("Null", { delta: null }),
+      token("Own", { delta: { _id: id("other"), ...empty, system: { threatDice: 2 } } }),
+      token("Linked", { actorLink: true }),
+      token("Picture", { actorId: null }),
+    ];
+    const scene = { _id: id("S"), name: "S", flags: {}, tokens };
+    await writeWorld(from, { documents: { actors: ACTORS, scenes: [scene] } });
+    // The id of a delta whose record is gone.
+    const database = new ClassicLevel(path.join(from, "data", "scenes"), { valueEncoding: "json" });
+    const lost = `${id("S")}.${id("Lost")}`;
+    await database.put(`!scenes.tokens!${lost}`, token("Lost", { delta: id("gone") }));
+    await database.put(`!scenes!${id("S")}`, { ...scene, tokens: [...tokens.map(({ _id }) => _id), id("Lost")] });
+    await database.close();
+
+    const { world, notes } = await convertWorld({ from, to });
+    const deltas = await deltasOf(world);
+    for (const name of ["Absent", "Null", "Lost"]) expect(deltas[name], name).toEqual({ _id: id(name), ...empty });
+    expect(deltas.Own).toEqual({ _id: id("other"), ...empty, system: { threatDice: 2 } });
+    for (const name of ["Linked", "Picture"]) expect(deltas[name], name).toBeFalsy();
+    expect(notes.counts.deltas).toBe(3);
+  });
 });
 
 it("takes the actor of a token from the world, not one of a compendium that has the same id", async () => {

@@ -8,6 +8,7 @@ import { SYSTEM_ID } from "../../src/config/constants.mjs";
 import { sideOf } from "../../src/rules/sides.mjs";
 import { forgetCards, settleBasics } from "./basics.mjs";
 import { readRecords, writeRecords } from "./database.mjs";
+import { giveDeltas } from "./deltas.mjs";
 import { convertDocument, passionsByName } from "./documents.mjs";
 import { ConversionError, checkFolders, copyWorld, readManifest } from "./files.mjs";
 import { loadModels } from "./models.mjs";
@@ -158,7 +159,10 @@ async function convertCopy({ folders, manifest, oldWorld, id, world, keepBasics 
     for (const one of settleBasics(converted, { basicCards, keep: keepBasics, notes })) gone.set(...one);
     databases.set(name, converted);
   }
-  if (gone.size) for (const records of databases.values()) forgetCards(records, gone);
+  for (const records of databases.values()) {
+    if (gone.size) forgetCards(records, gone);
+    giveDeltas(records, notes);
+  }
   checkLinkedSides(databases.get("data/actors"), databases.get("data/scenes") ?? new Map(), notes);
 
   for (const [name, records] of databases) await writeRecords(path.join(world, name), records);
