@@ -28,4 +28,15 @@ What found defects on 2026-12-22, and what faked results. Basics are in [[drivin
 - Tokens outside the fight keep their threat, so strikes at them roll more dice.
 - The round ends by itself after the last turn; "nobody can act" shows only when the last unit falls or is hidden while its side chooses (Q27).
 
+**Second round (build bd24c14, the same day)**
+
+- A new field that only a GM may write is safe only if every place that _reads_ it asks for trust: forge it on an unlinked token and play, do not stop at the refusal of the actor write.
+- `game.time.serverTime` counts from the launch of the world. Look at the age shown on messages the GM's client writes, not only at their content.
+- `commitCard` takes the message's **uuid** and `rerolls` as a number; `restoreBasics` first answers what would change and is asked again with `replace`.
+- "Repeat the identical call" after a tab switch: repeat it alone, in the next message.
+- Builds of other agents load the processor: the GM page then stalls 1 to 5 s and fakes "no answer" and "not loaded". Repeat before reporting.
+- A form control takes a scripted value only with `input` _and_ `change`. The browser tool's drag usually never drops: run a control with two plain boxes, then use synthetic `DragEvent`s and say so.
+- `window.resizeTo` does nothing on a popped-out window here; rules under `@media (width < 440px)` stay unverified.
+- To see one page of dialogs in a popped-out window, read `element.ownerDocument`; it cannot be photographed.
+
 **Pictures:** `computer zoom` with `save_to_disk`; a 1024 × 736 window at left 60, top 10 is region [34, 5, 618, 426] on a 2752 px wide page.
