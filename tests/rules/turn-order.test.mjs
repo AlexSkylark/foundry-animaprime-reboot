@@ -170,6 +170,13 @@ describe("cancelTurn", () => {
     expect(fight.available).toEqual(["a", "b"]);
   });
 
+  it("keeps the side of a unit that fell in it, for whoever cancels brings it back in the same write", () => {
+    const fight = begin(pc("a"), foe("x")).take("a").set("a", DOWN).cancel();
+    expect(fight.turn).toMatchObject({ side: "friendly", acting: null, acted: [] });
+    expect([fight.choosing, fight.available]).toEqual(["hostile", ["x"]]);
+    expect(fight.set("a", { defeated: false }).choosing).toBe("friendly");
+  });
+
   it("while a side is choosing, resumes the turn that ended last without starting it again", () => {
     const during = begin(pc("a"), foe("x"), foe("y")).play("a").take("x");
     const fight = during.end().cancel();

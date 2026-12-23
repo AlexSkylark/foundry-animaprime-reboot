@@ -234,7 +234,8 @@ export function endTurn(turn, units) {
 /**
  * Takes back one step of the round. During a turn, the unit has not acted after all and its side chooses again. While
  * a side is choosing, the turn that ended last is resumed, aside from units that are hidden or have joined since. A new
- * round cannot be taken back. The caller disarms any active boost.
+ * round cannot be taken back. What the cards of the turn did is taken back by the caller (src/net/turn-log.mjs), turns that
+ * they gave or took included.
  * @param {TurnState} turn
  * @param {TurnUnit[]} units
  * @returns {TurnResult} rejected with "noTurnToCancel"
@@ -242,7 +243,8 @@ export function endTurn(turn, units) {
 export function cancelTurn(turn, units) {
   const now = settled(turn, units);
   if (now.acting !== null) {
-    return accept(withGoTo({ ...now, acted: withoutLast(now.acted, now.acting) }, units, now.side));
+    // The side is not looked for among the units: they may be about to be as they were before the turn.
+    return accept({ ...now, acting: null, acted: withoutLast(now.acted, now.acting) });
   }
 
   const inFight = (id) => units.find((unit) => unit.id === id && !unit.hidden && !now.joined.includes(id));

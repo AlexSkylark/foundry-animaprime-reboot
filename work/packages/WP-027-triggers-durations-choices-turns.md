@@ -72,23 +72,22 @@ Built in four steps, with tests. **Nothing of it has run in Foundry.** The steps
 | Triggers | "What sets this card off" (`fires`) on powers, reactions and extras: seven moments; "who set it off" and the wounds of the event for scripts | `src/rules/triggers.mjs`, `chain.mjs`; `src/net/aftermath.mjs`, `fired-cards.mjs` |
 | Durations | A time on the block that gives a condition: rounds, or turns of the bearer | `src/rules/durations.mjs`, `src/net/durations.mjs` |
 | Choice | The blocks "Choose from a list" and "Choose a number", the value "the number chosen" | `src/scripting/questions.mjs`, `interpret.mjs`; `src/net/waiting-cards.mjs`, `waiting-logic.mjs` |
-| Turn order | A block for extra turns, lost turns and one more action; `turns` on every fighting unit | `src/rules/turn-order.mjs`, `src/net/fight.mjs`, `given-turns.mjs` |
+| Turn order | A block for extra turns, lost turns and one more action; `turns` on every fighting unit; all of it undone when the turn is cancelled | `src/rules/turn-order.mjs`, `src/net/fight.mjs`, `given-turns.mjs`, `turn-log.mjs` |
 
 All of it has readers for the recommended cost and texts in both languages. `turns` is in the context of `recommendCost`; whoever calls it passes the unit's.
 
 ### Checked
 
-- `npm run check` after joining with main at bfa0957 (before WP-029): 88 files, 3,682 tests, 1,189 keys in both languages.
-- 26 mutations of the turn order and what writes it, with a green control: 4 survived at first, tests were added, all are caught. After the gate 18 more, of its findings and of what the merge touched: 2 survived, because `toMatchObject` takes `{}` for any object and because a test did not go where it should; both are caught now.
+- `npm run check` after joining with main at 20fb294 (with WP-022c, 029 and 042): 94 files, 3,858 tests, 1,191 keys in both languages.
+- 26 mutations of the turn order and what writes it, with a green control: 4 survived at first, tests were added, all are caught. After the gate 18 more, of its findings and of what the merge touched: 2 survived, because `toMatchObject` takes `{}` for any object and because a test did not go where it should; both are caught now. Where this package meets WP-029 and 022, 23 more: 2 survived (the side after a cancelled turn, `watchDeltas` first), tests were added, all are caught.
 - The effects of items 5, 11, 12 and 13 are scripts in `tests/net/fired-cards.test.mjs`, `choices.test.mjs`, `turns.test.mjs` and `tests/scripting/effects.test.mjs`, with their results. Their recommended costs are in `tests/scripting/cost/cards.mjs`.
 - Records stored before were cleaned by the real 14.371 data models in Node: the missing lists become empty, a missing or damaged `turns` becomes 1. This was before `more` was added, which is a list like the others.
-- Production build, in bytes: everyone 52,315 and css 38,562; `gm.mjs` 23,948 of 25,000; fights 14,292; cards that wait 6,540; actors 11,558; scripting 31,649 of 35,000; cards that fire 5,663; windows 81,871 of 85,000; cost 26,964. The measure for scripting changed, see architecture §6.
+- Production build, in bytes: everyone 52,580 and css 38,562; `gm.mjs` 24,672 of 25,000; fights 21,419; cards that wait 12,957; actors 12,173; scripting 31,707 of 35,000; cards that fire 5,740; windows 82,449 of 85,000; back office 53,322; cost 26,964. The measure for scripting changed, see architecture §6.
 
 ### Not checked
 
 - Foundry itself: steps N26 to N33 of the smoke checklist. Above all what several pages show, a change of GM, and the order of the cards in the chat.
 - What is missing in the interface, see below. The dialog for a choice has been tested against the real handlers of the GM's client, not in a browser.
-- "One more action" has no visible effect until WP-029 refuses a second action in a turn.
 
 ### What the interface must do
 
@@ -126,6 +125,9 @@ Each is built the plainest way and pinned by a test. **Recommendation for all: k
 12. Turns given or lost count in every running fight of the unit. 20 at most.
 13. A round in which nobody can act is ended by hand.
 14. One more action is for the unit whose turn it is, and priced like an extra turn: 6, on a power 3.
+15. An armed boost that rolls dice of its own is refused with a card that asks at that same step; the boost stays armed. Why: see below.
+16. A cancelled turn takes back the turns its cards gave and took, reactions and fired cards in it included, but not what the start of the turn set off (Q22). What other turns gave stays.
+17. A given turn that has begun or is over when its giver cancels: possible only in another fight that the units share. There it goes on or counts as taken, and none is left after it. Once that fight is in another round, nothing given or taken there changes.
 
 Accepted by the orchestrator already: the dearest way counts for the cost of a choice.
 
@@ -141,7 +143,8 @@ Accepted by the orchestrator already: the dearest way counts for the cost of a c
 
 ### For the packages that follow
 
-- **WP-029** (cancelling takes everything back): what a card gave or took of turns is in `BeingChange.turns`, and has to leave `extra`, `lost` and `more` again. `actionsAllowed(turn)` is the limit for Q65. The use of a limited card is counted by `turnKey`.
+- **Joined with WP-029:** `turn-log.mjs` notes what a card changes in `extra`, `lost` and `more`, as differences and with the round, and `takeBack` answers the turn order without them, which `cancelTurn` goes on from. Uses and actions go by `turnKey`, and `actionsAllowed(turn)` is the limit for Q65.
+- While they were joined a fault showed: when a card had knocked out the acting unit and the turn was cancelled, the other side was to choose, though the unit stood again. `cancelTurn` in `src/rules/turn-order.mjs` keeps the side now.
 - What only cards with a script need stays out of `gm.mjs`: `ask-back.mjs` and `given-turns.mjs` come with `scripted-action.mjs`.
 
 ### Steps for Foundry

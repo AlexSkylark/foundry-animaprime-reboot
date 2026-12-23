@@ -185,7 +185,12 @@ describe("a card that fires and takes somebody's boost", () => {
 
   it("at the start of a turn too", async () => {
     const armed = await use(addItem(hero, "Focus", "boost", { cost: 1 }));
+    // Only by hand is one still armed then.
+    const { boosts } = fight.system;
     await step("endTurn");
+    Object.assign(fight.system, { boosts });
+    cardOf(armed).system.state = "pending";
+    hero.system.chargeDice = 5;
     const { actor } = tokens.a1;
     addItem(actor, "Hush", "extra", {
       ...{ fires: "turnStart", useLimit: { times: 1, per: "fight" } },

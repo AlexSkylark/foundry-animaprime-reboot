@@ -125,6 +125,20 @@ describe("handing over", () => {
     expect([brief.rendered, actor.sheet]).toEqual([false, expect.any(SHEETS.ally)]);
   });
 
+  it.each([
+    ["in the page", {}, { force: true, position: { left: 10, top: 20 } }],
+    ["in a browser window of its own", { windowId: "popped-out" }, { force: true }],
+  ])("opens the other one where this one was, if that was in the page: %s", async (_where, at, expected) => {
+    const actor = open({ type: "ally" });
+    const full = await actor.sheet.render({ force: true });
+    full.window = at;
+    const render = vi.spyOn(BriefSheet.prototype, "render");
+    actor.tokens[0].disposition = -1;
+    await full._redraw();
+    expect(render).toHaveBeenCalledWith(expected);
+    render.mockRestore();
+  });
+
   it("closes when the reader may see nothing any more", async () => {
     const actor = open({ type: "ally" });
     const sheet = await actor.sheet.render({ force: true });

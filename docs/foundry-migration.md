@@ -172,7 +172,7 @@ Observed: a message with 3 faces, an actor UUID and a state, with empty `content
 
 Read in the installed 14.371 source for WP-015, not run:
 
-- The server sends every client the whole world: all messages, whispers to others included, and all settings of all users. **No field of a world document can be secret.** Whispers and blind messages are only hidden by the client.
+- The server sends every client the whole world: all messages, whispers to others included, and all settings of all users. **No field of a world document can be secret.** Whispers and blind messages are only hidden by the client. The socket action "get" asks for no permission either, compendiums included (read for WP-029), so the only place a player cannot read is the storage of a GM's own browser, which another GM or another machine does not have.
 - A player can create messages of any type, only with themselves as `author`, and cannot change or delete those of others. So a card is genuine when a GM wrote it.
 - `ChatMessage#renderHTML(options)` hands unknown options on to the third argument of the `renderChatMessageHTML` hook, which runs before it returns.
 - A `system` with its own `renderHTML` replaces the whole message, header and buttons included, and its hook gets no third argument.
@@ -225,6 +225,8 @@ Read in the installed 14.371 client, and seen with its client classes in Node ag
   - **What an unlinked token holds of its own** (`ActorDelta`). The server knows the type of an item in `actor.update({ items })` or `token.update({ delta: { items } })` only from the request or from what the token holds already. For a card that it does not hold yet, a request without `type`, or with another one, writes every field; so does a token that a player creates with such a delta. `delta.system` is not checked at all (`enableEdit`, `category`). Seen in 14.371 for the script of a card and for `enableEdit`, the rest run with the server's classes in Node.
   - **Taking them away.** An owner may replace `system` as a whole with a `ForcedReplacement` that leaves them out, and delete the card.
   - Never go by such a value on the GM's client without `isTrusted` or `requireTrusted` of `src/net/gm-only.mjs`.
+- **An unlinked token without a stored `delta` loses the first change of its actor with the second.** The server keeps scenes in memory, and there the token does not take the first change over. Open pages stay right until they are loaded again. Seen in 14.371, and reproduced with its own client and server classes in Node (WP-022c). Affected: tokens that came with their scene, linked ones that were unlinked, those that got their actor later. `token._source.delta` tells, not `token.delta`, which builds one.
+  - The cure is an empty delta before the first change: `token.update({ delta: {} }, { diff: false })`. Without `diff: false` the client sends nothing. Together with `actorLink: false` the server refuses it. `src/net/token-deltas.mjs` does it on the active GM's page.
 - `_stats.lastModifiedBy` is set by the server on every write and cannot be sent along. It names who wrote the document last, whatever they changed. `ActorDelta` has no `_stats`; its items do.
 - A player can write the flags of a scene only as an owner of it, and world settings only with the permission `SETTINGS_MODIFY`. The rest of what everybody can read is open to whoever owns the document.
 - An option that a `preUpdate…` hook adds comes back in the `update…` hook, on every client. A player can send any option, so check the `userId` first.

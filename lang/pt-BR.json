@@ -250,12 +250,14 @@
       "OnlyGM": "Agora só um mestre pode fazer isso.",
       "Looming": "O objetivo {name} é iminente. Rodadas restantes: {count}.",
       "Expired": "O prazo do objetivo iminente {name} se esgotou.",
+      "ActionUsed": "Esta unidade já usou a ação deste turno. Encerre o turno, ou cancele-o para escolher de novo.",
       "FiresAlone": "{name} dispara sozinha quando chega o momento dela, então ninguém a usa.",
       "CardsWait": "Cartas no chat que ainda esperam e serão canceladas: {count}."
     },
     "Boost": {
+      "TooLate": "{name} só acompanha cartões que tomam o turno, e esta unidade já usou sua ação. Encerre o turno ou cancele-o.",
       "OnlyOne": "{name} já está armado. Uma unidade tem um reforço por vez: use-o ou retire-o primeiro.",
-      "NotFor": "{name} está armado, e a próxima ação desta unidade precisa ser uma das que ele reforça. Use uma delas ou retire o reforço.",
+      "NotFor": "{name} está armado, e a próxima ação desta unidade precisa ser uma das que ele reforça. Use uma delas ou retire o reforço. Reações são permitidas.",
       "CardGone": "O cartão do reforço armado foi apagado. Retire o reforço no chat ou cancele o turno.",
       "NotArmed": "Este reforço não está mais armado."
     },

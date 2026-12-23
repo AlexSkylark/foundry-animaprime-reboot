@@ -475,6 +475,8 @@ it("Defensive Maneuvers, as it is shipped: up to 2 strike dice go, and as much t
   await talk("useAction", data(card), [2]);
   expect(hero.system).toMatchObject({ strikeDice: 3, threatDice: 1 });
   hero.system.strikeDice = 0;
+  // As in another turn.
+  fight.system.actions = [];
   expect(documents.size).toBeGreaterThan(0);
   const answer = await ask("useAction", { ...data(card), answers: [] });
   expect([answer.state, hero.system.threatDice]).toEqual(["committed", 1]);

@@ -66,7 +66,8 @@ vi.stubGlobal("foundry", {
   },
 });
 const { fightQueries, needsSettling } = await import("../../src/net/fight.mjs");
-const { mayActNow, recordUse } = await import("../../src/net/turn-gate.mjs");
+const { mayActNow } = await import("../../src/net/turn-gate.mjs");
+const { recordUse } = await import("../../src/net/turn-log.mjs");
 const { AnimaPrimeCombat } = await import("../../src/documents/combat.mjs");
 const { AnimaPrimeCombatant } = await import("../../src/documents/combatant.mjs");
 const { unitOfCombatant } = await import("../../src/documents/units.mjs");
@@ -150,7 +151,19 @@ function addFight(id = "f") {
   });
   const turn = { side: "friendly", acting: null, acted: [], started: [], joined: [], extra: [], lost: [], more: [] };
   const system = {
-    ...{ round: 0, turn, uses: [], boosts: [], step: "", members: [], tokens: [], entered: [] },
+    ...{
+      round: 0,
+      turn,
+      uses: [],
+      actions: [],
+      boosts: [],
+      log: [],
+      dice: [],
+      step: "",
+      members: [],
+      tokens: [],
+      entered: [],
+    },
     get hasBegun() {
       return this.round > 0;
     },
@@ -1159,7 +1172,7 @@ describe("using a card in a fight", () => {
     expect(all()).toEqual([null, null]);
   });
 
-  it("counts up to the limit, and a cancelled turn gives its uses back", async () => {
+  it("counts up to the limit", async () => {
     await ask("startFight");
     await take(heroIn);
     const [limited, reaction] = [card(hero, "power", 1, "fight"), card(mate, "reaction", 1, "round")];
@@ -1167,13 +1180,8 @@ describe("using a card in a fight", () => {
     use(mateIn, reaction);
     const usedUp = { key: "ANIMAPRIME.Turn.UsedUp.fight", data: { name: "power", times: 1 } };
     expect(may(heroIn, limited)).toEqual(usedUp);
-    await ask("cancelTurn");
-    expect(fight.system.uses).toEqual([]);
-    await take(heroIn);
-    use(heroIn, limited);
     await ask("endTurn");
     await take(foeIn);
-    use(mateIn, reaction);
     expect(may(mateIn, reaction)).toMatchObject({ key: "ANIMAPRIME.Turn.UsedUp.round" });
     await ask("nextRound");
     await take(mateIn);
@@ -1331,10 +1339,10 @@ describe("using a card in a fight", () => {
     expect([mate.system.actionDice, mate.system.chargeDice]).toEqual([2, 0]);
   });
 
-  it("writes nothing down for a card without a limit", async () => {
+  it("writes nothing down for a card without a limit that does not take the turn", async () => {
     await ask("startFight");
     await take(heroIn);
-    expect(recordUse(unit(heroIn), card(hero))).toEqual([]);
+    expect(recordUse(unit(heroIn), { ...card(hero), type: "extra" }, "c")).toEqual([]);
   });
 });
 

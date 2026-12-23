@@ -1,6 +1,6 @@
 /** A script being worked on: what is stored, what was changed since, the way back, and changes made elsewhere. Pure. */
 import { emptyScript } from "../scripting/registry.mjs";
-import { isRecord } from "./script-tree.mjs";
+import { isRecord, read } from "./script-tree.mjs";
 
 /** @typedef {import("./script-tree.mjs").Path} Path */
 
@@ -12,6 +12,19 @@ export function isSame(a, b) {
   if (typeof a !== "object" || typeof b !== "object" || !a || !b || Array.isArray(a) !== Array.isArray(b)) return false;
   const keys = Object.keys(a);
   return keys.length === Object.keys(b).length && keys.every((key) => Object.hasOwn(b, key) && isSame(a[key], b[key]));
+}
+
+/**
+ * The place to go on from after the script became another one: the chosen block where it stands unchanged, otherwise the
+ * list around it. Another block may have its place now, and nobody chose that one.
+ * @param {object} old
+ * @param {object} next
+ * @param {Path} at
+ * @returns {Path}
+ */
+export function placeAfter(old, next, at) {
+  const isBlock = typeof at.at(-1) === "number";
+  return isBlock && !isSame(read(old, at), read(next, at)) ? at.slice(0, -1) : at;
 }
 
 /** A copy with all three slots, as a card stores it. What is no script stays as it is, for the editor to say so. */
@@ -77,13 +90,18 @@ export class ScriptDraft {
     return this.#sent;
   }
 
+  /** Whether this is another script than the one last known to be stored. */
+  isNews(stored) {
+    return !isSame(whole(stored), this.#stored);
+  }
+
   /**
    * Tells what is stored now.
    * @returns {"same"|"taken"|"conflict"}  `taken`: it was changed elsewhere, nothing was here, so it stands here too.
    */
   receive(stored) {
+    if (!this.isNews(stored)) return "same";
     const next = whole(stored);
-    if (isSame(next, this.#stored)) return "same";
     const { isChanged } = this;
     const isSent = this.#sent !== null && isSame(next, this.#sent);
     const isOurs = isSent || isSame(next, this.script);

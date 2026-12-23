@@ -21,6 +21,7 @@
  * @property {string|null} user  Id of who asked for what set them off.
  * @property {string[]} whisper  As on the card that did.
  * @property {boolean} blind
+ * @property {typeof rollDice} [roll]  Their dice, when they may have to come again (turn-log.mjs).
  *
  * @typedef {object} Aftermath
  * @property {BeingChange[]} changes  All of them, at most one for each being.
@@ -97,11 +98,12 @@ function hits(records, before, after, cause) {
  * @param {Unit|null} unit   Whose turn starts.
  * @param {BeingChange[]} changes  What the step did to that unit.
  * @param {string} user      Id of who asked for it.
+ * @param {Unit[]} [units]   All those the changes are about.
  * @returns {Aftermath & { uses?: CardUse[] }}  `uses` are those of the fight, when there are more.
  */
-export function afterStep(now, id, unit, changes, user) {
+export function afterStep(now, id, unit, changes, user, units = unit ? [unit] : []) {
   const event = { id, unit: unit?.id ?? null, side: unit?.side, cause: null, wounds: 0 };
-  const { uses, ...rest } = follow([now], unit ? [unit] : [], changes, () => [event], {
+  const { uses, ...rest } = follow([now], units, changes, () => [event], {
     ...{ user, whisper: [], blind: false },
   });
   return { ...rest, uses: uses[0]?.update["system.uses"] };
@@ -130,7 +132,8 @@ function follow(now, units, changes, happened, context) {
   const events = happened(before, states());
   const [{ round }] = now;
   const acting = now.map((one) => one.acting).find(Boolean);
-  const { fired, forGM } = fireCards({ ledger, events, passives, fighters, round, now: acting, roll: rollDice });
+  const { roll = rollDice } = context;
+  const { fired, forGM } = fireCards({ ledger, events, passives, fighters, round, now: acting, roll });
   const { serverTime } = game.time;
   return {
     changes: ledger.changes(),

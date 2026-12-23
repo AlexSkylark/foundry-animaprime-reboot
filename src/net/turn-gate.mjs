@@ -3,7 +3,8 @@
  * with its armed boost (rules-spec §7 and §8). The player's client asks before its dialog, the GM's client before it rolls.
  */
 import { fightsOf, isFallen } from "../documents/units.mjs";
-import { turnKey } from "../rules/turn-order.mjs";
+import { goesWithoutAction, hasActed, takesTurn } from "../rules/turn-actions.mjs";
+import { actionsAllowed, turnKey } from "../rules/turn-order.mjs";
 import { isUsedUp } from "../rules/use-limits.mjs";
 
 /**
@@ -18,7 +19,19 @@ import { isUsedUp } from "../rules/use-limits.mjs";
 const TURN = "ANIMAPRIME.Turn.";
 const BOOST = "ANIMAPRIME.Boost.";
 
-const useIn = (fight, item) => ({ item: item.uuid, round: fight.system.round, turn: turnKey(fight.system.turn) });
+/** How a use of a card in the turn in progress is written down. */
+export const useIn = ({ system: { round, turn } }, item) => ({ item: item.uuid, round, turn: turnKey(turn) });
+
+/**
+ * One card that takes the turn for each turn, of which a unit may have several (Q65), or as many as cards allow it.
+ * @returns {import("./action-checks.mjs").Notice|null}
+ */
+function actionRefusal({ system: { actions, turn } }, { name, type, system }) {
+  const isBoost = type === "boost";
+  if (isBoost ? goesWithoutAction(system.actionTypes) : !takesTurn(type)) return null;
+  if (!hasActed(actions, turnKey(turn), actionsAllowed(turn))) return null;
+  return isBoost ? { key: `${BOOST}TooLate`, data: { name } } : { key: `${TURN}ActionUsed` };
+}
 
 /** @returns {import("./action-checks.mjs").Notice|null} */
 function refusalIn(fight, unit, item, isInSeveral) {
@@ -33,8 +46,9 @@ function refusalIn(fight, unit, item, isInSeveral) {
     }
   }
   const { useLimit } = item.system;
-  if (useLimit.times === null || !isUsedUp(useLimit, fight.system.uses, useIn(fight, item))) return null;
-  return { key: `${TURN}UsedUp.${useLimit.per}`, data: { name: item.name, times: useLimit.times } };
+  if (isUsedUp(useLimit, fight.system.uses, useIn(fight, item)))
+    return { key: `${TURN}UsedUp.${useLimit.per}`, data: { name: item.name, times: useLimit.times } };
+  return actionRefusal(fight, item);
 }
 
 /**
@@ -45,16 +59,29 @@ function refusalIn(fight, unit, item, isInSeveral) {
 export const armedBoostOf = ({ id }) =>
   game.combats.contents.flatMap(({ system }) => system.boosts).find(({ unit }) => unit === id) ?? null;
 
-/** Until its next action a unit may use only what its armed boost is for, and no second boost. */
+const isFor = ({ system: { actionTypes } }, type) => !actionTypes.size || actionTypes.has(type);
+
+/**
+ * The boost that using this card would use up. A reaction it is not for leaves it armed (Q62).
+ * @param {import("../documents/units.mjs").Unit} unit
+ * @param {Item|null} item
+ * @returns {ArmedBoost|null}
+ */
+export function armedBoostFor(unit, item) {
+  const armed = armedBoostOf(unit);
+  const boost = item?.type === "reaction" && armed && unit.actor.items.find(({ uuid }) => uuid === armed.item);
+  return boost && !isFor(boost, item.type) ? null : armed;
+}
+
+/** Until its next action a unit may use only what its armed boost is for, and reactions, but no second boost. */
 function boostRefusal(unit, { type }) {
   const armed = armedBoostOf(unit);
   if (!armed) return null;
   const boost = unit.actor.items.find(({ uuid }) => uuid === armed.item);
   if (!boost) return { key: `${BOOST}CardGone` };
-  const { name, system } = boost;
+  const { name } = boost;
   if (type === "boost") return { key: `${BOOST}OnlyOne`, data: { name } };
-  const { actionTypes } = system;
-  return !actionTypes.size || actionTypes.has(type) ? null : { key: `${BOOST}NotFor`, data: { name } };
+  return isFor(boost, type) || type === "reaction" ? null : { key: `${BOOST}NotFor`, data: { name } };
 }
 
 /**
@@ -76,18 +103,4 @@ export function mayActNow(unit, item) {
   return (
     fights.map((fight) => refusalIn(fight, unit, item, fights.length > 1)).find(Boolean) ?? boostRefusal(unit, item)
   );
-}
-
-/**
- * What to write, together with the action, so that the use of a limited card counts.
- * @param {import("../documents/units.mjs").Unit} unit
- * @param {Item} item  That `mayActNow` lets pass.
- * @returns {{ document: Combat, update: object }[]}  For `applyChanges`.
- */
-export function recordUse(unit, item) {
-  if (item.system.useLimit.times === null) return [];
-  return fightsOf(unit).map((fight) => {
-    const uses = [...fight.system.uses, useIn(fight, item)];
-    return { document: fight, update: { "system.uses": uses } };
-  });
 }

@@ -147,6 +147,37 @@ describe("a turn that is given", () => {
   });
 });
 
+describe("a boost still armed as a turn ends (Q62)", () => {
+  it("is taken back with the turn, also when its unit has another in this round, and there it can be armed again", async () => {
+    hero.system.turns = 2;
+    power.system.useLimit = { times: 1, per: "round" };
+    const first = await use(power);
+    await end();
+    expect([fight.system.boosts, fight.system.uses, hero.system.chargeDice]).toEqual([[], [], 6]);
+    expect(cardOf(first).system.state).toBe("cancelled");
+    await pass(tokens.a1);
+    await take(tokens.h1);
+    const second = await use(power);
+    expect(fight.system.uses).toMatchObject([{ turn: `${hero.uuid}#2` }]);
+    await end();
+    expect([fight.system.boosts, fight.system.uses, hero.system.chargeDice]).toEqual([[], [], 6]);
+    expect(cardOf(second).system.state).toBe("cancelled");
+  });
+
+  it("gives back its own use only, not that of the turn before", async () => {
+    hero.system.turns = 2;
+    power.system.useLimit = { times: 1, per: "turn" };
+    await use(power);
+    await play(addItem(hero, "Cut", "strike"), { targets: [tokens.a1] });
+    await end();
+    await pass(tokens.a1);
+    await take(tokens.h1);
+    await use(power);
+    await end();
+    expect(fight.system.uses).toEqual([{ item: power.uuid, round: 1, turn: hero.uuid }]);
+  });
+});
+
 describe("one more action", () => {
   it("is for the turn in progress, and gone with the round", async () => {
     const surge = addItem(hero, "Surge", "extra", {

@@ -1,6 +1,6 @@
 /**
  * How often a unit may use a card (rules-spec §7). Every use of a limited card in a fight is written down with its round
- * and turn, so a new turn or round needs no reset, and a cancelled turn takes its uses along.
+ * and turn, so a new turn or round needs no reset. Cancelling a turn takes back those of its cards (src/net/turn-log.mjs).
  *
  * @typedef {object} CardUse
  * @property {string} item   The card. It belongs to one unit, so it names the unit too.
@@ -28,6 +28,3 @@ export function withoutUse(uses, { item, round }) {
   const last = uses.findLastIndex((use) => use.item === item && use.round === round);
   return last < 0 ? uses : uses.toSpliced(last, 1);
 }
-
-/** The uses that are left when a turn is cancelled, whoever used a card in it. */
-export const withoutTurn = (uses, { round, turn }) => uses.filter((use) => use.round !== round || use.turn !== turn);

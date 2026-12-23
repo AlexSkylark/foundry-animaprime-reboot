@@ -99,6 +99,8 @@ The lead did all of it, without workers: the parts share the same few files.
 
 ### For the owner to decide
 
+_Changed since by the owner, built with WP-029. Of 4: a reaction that the boost is not for is allowed and leaves it armed (Q62, Q63). Of 5: cancelling a turn takes back all its cards, so a boost that was used comes back too, with its charge (Q55). Of 6 and of line 15 below: a boost is armed until the end of its turn at most, then it is taken back and its charge returns (Q62). And a unit has one action in its turn (Q65), so in the script below everything from line 7 on, its second strike, goes another way now: `wp029.run()` and `wp029.limits()` take its place._
+
 Built the plainest way, each pinned by a test.
 
 1. **An enemy's card takes the boost away: is the charge refunded?** Built: no. Recommended: keep. That is what such a card is for, and D6 in `card-effects.md` is priced that way.
