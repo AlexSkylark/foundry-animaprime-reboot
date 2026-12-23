@@ -1,1 +1,1 @@
-<span class="ap-reading" aria-hidden="true"{{#if band}} data-band="{{band}}"{{/if}}>{{#if isHealth}}<i class="fa-solid fa-droplet"></i>{{else}}{{> ap-sign sign="threat"}}{{/if}}{{#if word}}<span>{{word}}</span>{{/if}}{{#if marks}}<span class="ap-reading__marks">{{#each marks}}<i{{#if this}} data-full{{/if}}></i>{{/each}}</span>{{/if}}</span>
+<span class="ap-reading" aria-hidden="true" data-band="{{band}}">{{> ap-sign sign="threat"}}<span>{{word}}</span><span class="ap-reading__marks">{{#each marks}}<i{{#if this}} data-full{{/if}}></i>{{/each}}</span></span>

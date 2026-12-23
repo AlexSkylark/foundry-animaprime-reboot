@@ -3,7 +3,7 @@
  * here; words come through `say(key, data)`.
  *
  * What a player must not know ends here at the latest. Hidden units and goals are not among the entries at all, and the row
- * of an enemy holds words instead of its numbers (rules-spec §8).
+ * of an enemy holds words instead of its numbers, but for the wounds it has suffered (rules-spec §8, Q69).
  *
  * @typedef {(key: string, data?: object) => string} Say
  *
@@ -45,8 +45,10 @@
  * @property {number} round       0 until it begins.
  * @property {boolean} canResume  The turn that ended last can be taken up again.
  */
+import { hasAllWounds } from "../rules/fallen.mjs";
+import { threatReadout } from "../rules/readouts.mjs";
 import { hasSecretDefense } from "../rules/sides.mjs";
-import { readouts, timeText, woundTrack } from "./components.mjs";
+import { counted, timeText } from "./components.mjs";
 
 const KEY = "ANIMAPRIME.Tracker.";
 
@@ -65,6 +67,13 @@ const stepButton = (say, action, { isMain = false, label = action } = {}) => ({
 
 /** The side of which the reader sees somebody who may go. */
 const sideToGo = (units) => units.find(({ states }) => states.includes("free"))?.side ?? null;
+
+/** Who makes up a side, as far as the reader sees it: a key of `Now.Choosing`. */
+function teamOf(side, units) {
+  const own = units.filter((unit) => unit.side === side);
+  if (side === "hostile" || !own.some(({ isAlly }) => isAlly)) return side;
+  return own.every(({ isAlly }) => isAlly) ? "allies" : "mixed";
+}
 
 /** Choosing among fights is the GM's, and so is what is done with a fight as a whole. */
 export function headerPart(fight, fights, { isGM }, say) {
@@ -98,7 +107,7 @@ export function nowPart(fight, units, { isGM }, say) {
   }
   const resume = isGM && fight.canResume ? [stepButton(say, "previousTurn", { label: "Resume" })] : [];
   const side = sideToGo(units);
-  if (side) return now(say(`${KEY}Now.Choosing.${side}`), resume, SIGNS[side]);
+  if (side) return now(say(`${KEY}Now.Choosing.${teamOf(side, units)}`), resume, SIGNS[side]);
   if (!isGM) return now(say(`${KEY}Now.Waiting`));
   return now(say(`${KEY}Now.Over`), [stepButton(say, "nextRound", { isMain: true }), ...resume]);
 }
@@ -106,8 +115,7 @@ export function nowPart(fight, units, { isGM }, say) {
 /** The band above the units of a side. Allies have a heading of their own, unless they are all there is. */
 export function bandPart(side, units, say) {
   const isChoosing = sideToGo(units) === side;
-  const own = units.filter((unit) => unit.side === side);
-  const team = side === "friendly" && own.length && own.every(({ isAlly }) => isAlly) ? "allies" : side;
+  const team = teamOf(side, units) === "allies" ? "allies" : side;
   return { sign: SIGNS[side], name: say(`${KEY}Team.${team}`), note: isChoosing ? say(`${KEY}Chooses`) : "" };
 }
 
@@ -119,22 +127,27 @@ export function footerPart(fight, units, { isGM }, say) {
   return { buttons: [stepButton(say, "endCombat"), ...(isOver ? [] : [stepButton(say, "nextRound")])] };
 }
 
-/** So many wound circles have room beside the rest. */
-const MOST_CIRCLES = 6;
-
 /**
- * Beside the wounds: the dice of threat, and of an enemy also how exposed they leave it. A player reads the bands of an
- * enemy instead of its numbers. The word of the health has room in the tooltip only.
+ * The wounds a unit has suffered, and its threat (rules-spec Q69). The GM reads with them how many wounds it can take, its
+ * defense, and in a word how exposed it is. A player finds the first in the tooltip. Of an enemy a player reads the word
+ * instead of its threat; what it can take and its defense are secret.
  */
-function readingsOf({ side, threat, defense, wounds, maxWounds }, isSecret, say) {
-  const count = say(`${KEY}Threat`, { count: threat });
-  if (!hasSecretDefense(side)) return [{ label: count, word: String(threat) }];
-  const [health, exposure] = readouts({ threat, defense, wounds, maxWounds }, say).lines;
-  if (!isSecret) return [{ ...exposure, label: `${count} · ${exposure.word}`, word: String(threat) }];
-  return [
-    { ...health, label: `${health.label}: ${health.word}`, word: "" },
-    { ...exposure, label: `${exposure.label}: ${exposure.word}` },
-  ];
+function numbersOf({ threat, defense, wounds, maxWounds }, { word, band }, { isGM, isSecret }, say) {
+  const suffered = isSecret
+    ? say(`${KEY}Wounds`, { count: wounds })
+    : say("ANIMAPRIME.Component.Wounds.Count", { wounds, max: maxWounds });
+  const dice = isGM ? say(`${KEY}ThreatOf`, { threat, defense }) : say(`${KEY}Threat`, { count: threat });
+  return {
+    wounds: { label: suffered, value: String(wounds), of: isGM ? String(maxWounds) : "" },
+    threat: isSecret
+      ? { label: say(`${KEY}Exposure`, { word }), value: "", of: "", word }
+      : {
+          label: `${dice} · ${word}`,
+          value: String(threat),
+          of: isGM ? String(defense) : "",
+          word: isGM && band ? word : "",
+        },
+  };
 }
 
 /** What Foundry's tracker has for one combatant. */
@@ -177,6 +190,14 @@ function turnNotes({ states, turns }, isSecret) {
   ].filter(([, count]) => count);
 }
 
+const SIGN_OF = { extra: "+", more: "+", lost: "−" };
+
+/** Scale and turns in the room of a few letters: the scale, and the first of what is told of the turns with its icon. */
+const shortened = (scaled, [first]) => ({
+  value: [scaled?.value, first?.sign].filter(Boolean).join(" · "),
+  icon: first?.icon,
+});
+
 /** So many icons stand beside a name. Of more, the last place says how many. */
 const MOST_ICONS = 3;
 
@@ -193,7 +214,6 @@ function conditionView({ id, icon, time }, say) {
  */
 export function unitRow(unit, reader, say) {
   const { id, name, img, isOwner, scale, conditions } = unit;
-  const { wounds, maxWounds } = unit;
   const isSecret = isSecretTo(reader, unit);
   // That an enemy will have another turn, a player learns when it may take it.
   const states = unit.states.map((state) => (isSecret && state === "again" ? "acted" : state));
@@ -204,24 +224,46 @@ export function unitRow(unit, reader, say) {
     scale && !isSecret
       ? brief(say(`${KEY}Short.scale`, { scale: signed }), say("ANIMAPRIME.Sheet.Scale", { scale: signed }))
       : null;
-  const noted = (group, key, count) => brief(say(`${KEY}Short.${key}`, { count }), say(KEY + group + key, { count }));
-  const notes = [
-    // The button takes its place in the second line, and says that the unit may act.
-    ...(canTake && scaled ? [scaled] : []),
-    ...states.filter((state) => state !== "free" || !canTake).map((state) => noted("State.", state)),
-    ...turnNotes(unit, isSecret).map(([key, count]) => noted("Turns.", key, count)),
-  ];
+  const turns = turnNotes(unit, isSecret).map(([key, count]) => ({
+    ...brief(counted(`${KEY}Short.${key}`, count, say), say(`${KEY}Turns.${key}`, { count })),
+    // Where the words have no room.
+    sign: (SIGN_OF[key] ?? "") + count,
+    icon: key === "more" ? "bolt" : "rotate-right",
+  }));
+  const context = [...(scaled ? [scaled] : []), ...turns];
+  const threat = threatReadout(unit.threat, unit.defense);
+  // The name has the colour of the threat, unless the unit is out of the fight.
+  const band = isFallen ? "" : threat.key;
+  // In the second line scale and turns have the room that the button or the numbers of the GM leave.
+  const isAbove =
+    canTake || (reader.isGM && (band === "fatalOpening" || states.includes("acting") || context.length > 1));
+  // Where both stand in the first line, the picture and the ground of the row have to tell these two alone.
+  const isFull = isAbove && scaled && turns.length > 0;
+  const isSpare = isFull && states.length === 1 && ["acting", "acted"].includes(states[0]);
+  const standing = states
+    // The button says that the unit may act.
+    .filter((state) => state !== "free" || !canTake)
+    .map((state) => brief(say(`${KEY}Short.${state}`), say(`${KEY}State.${state}`)));
   const icons = conditions.map((one) => conditionView(one, say));
-  const rest = icons.length > MOST_ICONS ? icons.splice(MOST_ICONS - 1) : [];
+  const most = isFull ? 2 : MOST_ICONS;
+  const rest = icons.length > most ? icons.splice(most - 1) : [];
   return {
-    ...{ id, name, img, isFallen },
+    ...{ id, name, img, isFallen, band },
     isActing: states.includes("acting"),
     hasActed: states.includes("acted"),
-    wounds: isSecret ? null : woundTrack({ wounds, max: maxWounds, most: MOST_CIRCLES }, say),
-    // Of an enemy "knocked out" is said already.
-    readings: isSecret && isFallen ? [] : readingsOf(unit, isSecret, say),
-    scale: canTake ? null : scaled,
-    standing: joined(notes),
+    // The wounds of a fallen enemy are all it can take, and that is secret.
+    numbers:
+      isSecret && (isFallen || hasAllWounds(unit))
+        ? null
+        : numbersOf(
+            unit,
+            { word: say(`ANIMAPRIME.Component.Threat.${threat.key}`), band },
+            { isGM: reader.isGM, isSecret },
+            say,
+          ),
+    above: isAbove && context.length ? { ...joined(context), ...shortened(scaled, turns) } : null,
+    below: !isAbove && context.length ? { ...joined(context), notes: context } : null,
+    ...(isSpare ? { standing: null, spare: standing[0].label } : { standing: joined(standing) }),
     conditions: icons,
     more: rest.length ? brief(`+${rest.length}`, rest.map((one) => one.name).join(" · ")) : null,
     controls: controlsOf(unit, reader, say),

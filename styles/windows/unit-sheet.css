@@ -34,6 +34,34 @@
       color: var(--ap-muted);
     }
 
+    /* Small diamonds: between words, before each resistance, beside the trait that is being rolled. */
+    :where(
+      .unit-sheet__words > li + li,
+      .unit-sheet__origin > * + *,
+      .unit-sheet__resistances li,
+      .unit-trait[data-asking] .unit-trait__roll
+    )::before {
+      content: "";
+      flex: none;
+      inline-size: var(--ap-box-mark);
+      block-size: var(--ap-box-mark);
+      background: var(--ap-line);
+      clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    }
+
+    /* The two halves. They scroll as a whole only in a window too low for their lists. */
+    :is(.unit-sheet__column, .unit-sheet__main) {
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--ap-scroll-thumb) var(--ap-scroll-track);
+
+      > * {
+        flex: none;
+      }
+    }
+
     .unit-sheet__fields {
       display: flex;
       flex-wrap: wrap;
@@ -85,18 +113,8 @@
 
       position: relative;
       flex: none;
-      display: flex;
-      flex-direction: column;
       inline-size: var(--ap-box-column);
-      /* With many fields in a low window the list keeps three rows and the column scrolls. */
-      overflow-y: auto;
-      scrollbar-width: thin;
-      scrollbar-color: var(--ap-scroll-thumb) var(--ap-scroll-track);
       border-inline-end: var(--ap-line-width-frame) solid var(--ap-line);
-
-      > * {
-        flex: none;
-      }
 
       /* A thin upright line along each side. */
       &::before {
@@ -154,14 +172,9 @@
       }
 
       > li + li::before {
-        content: "";
         display: inline-block;
-        inline-size: var(--ap-box-mark);
-        block-size: var(--ap-box-mark);
         margin-inline-end: var(--ap-space-2);
         vertical-align: middle;
-        background: var(--ap-line);
-        clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
       }
     }
 
@@ -308,13 +321,9 @@
       font-weight: 700;
 
       &::before {
-        content: "";
         position: absolute;
         inset-inline-start: 7px;
-        inline-size: var(--ap-box-mark);
-        block-size: var(--ap-box-mark);
         background: var(--ap-accent);
-        clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
       }
 
       .unit-trait__rating {
@@ -335,17 +344,7 @@
     /* Everything beside the column. */
     .unit-sheet__main {
       flex: 1;
-      display: flex;
-      flex-direction: column;
       min-inline-size: 0;
-      /* Only in a window so low that the cards have no room left. */
-      overflow-y: auto;
-      scrollbar-width: thin;
-      scrollbar-color: var(--ap-scroll-thumb) var(--ap-scroll-track);
-
-      > * {
-        flex: none;
-      }
     }
 
     .unit-sheet__header {
@@ -393,12 +392,7 @@
         gap: var(--ap-space-4);
 
         &::before {
-          content: "";
-          flex: none;
-          inline-size: var(--ap-box-mark);
-          block-size: var(--ap-box-mark);
           background: var(--ap-accent);
-          clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
         }
       }
     }
@@ -538,13 +532,7 @@
           line-height: 18px;
 
           &::before {
-            content: "";
-            flex: none;
-            inline-size: var(--ap-box-mark);
-            block-size: var(--ap-box-mark);
             translate: 0 calc(-1 * var(--ap-line-width-glyph));
-            background: var(--ap-line);
-            clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
           }
 
           > span:first-child {

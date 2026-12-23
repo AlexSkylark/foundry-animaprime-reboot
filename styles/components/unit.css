@@ -262,6 +262,31 @@
       margin: 0;
     }
 
+    /* The colour of a level, also for a name. */
+    [data-band="guarded"] {
+      --level: var(--ap-level-0);
+    }
+
+    [data-band="cautious"] {
+      --level: var(--ap-level-1);
+    }
+
+    [data-band="exposed"] {
+      --level: var(--ap-level-2);
+    }
+
+    [data-band="vulnerable"] {
+      --level: var(--ap-level-3);
+    }
+
+    [data-band="defenseless"] {
+      --level: var(--ap-level-4);
+    }
+
+    [data-band="fatalOpening"] {
+      --level: var(--ap-level-5);
+    }
+
     /* The sign, what it says, and marks that fill up. Word and marks tell the level, the colour comes on top. */
     .ap-reading {
       display: inline-flex;
@@ -269,36 +294,6 @@
       gap: var(--ap-line-width-glyph);
       font-weight: 600;
       white-space: nowrap;
-
-      &[data-band="untouched"],
-      &[data-band="guarded"] {
-        --level: var(--ap-level-0);
-      }
-
-      &[data-band="grazed"],
-      &[data-band="cautious"] {
-        --level: var(--ap-level-1);
-      }
-
-      &[data-band="injured"],
-      &[data-band="exposed"] {
-        --level: var(--ap-level-2);
-      }
-
-      &[data-band="wounded"],
-      &[data-band="vulnerable"] {
-        --level: var(--ap-level-3);
-      }
-
-      &[data-band="critical"],
-      &[data-band="defenseless"] {
-        --level: var(--ap-level-4);
-      }
-
-      > i {
-        inline-size: var(--ap-box-sign);
-        --level: var(--ap-wound-line);
-      }
 
       > .ap-sign {
         --level: var(--ap-pool-threat);
@@ -311,7 +306,7 @@
       /* The worst: a box of its colour. */
       &[data-band="fatalOpening"] {
         padding-inline: var(--ap-space-1);
-        background: var(--ap-level-5);
+        background: var(--level);
 
         > * {
           color: var(--ap-surface-base);

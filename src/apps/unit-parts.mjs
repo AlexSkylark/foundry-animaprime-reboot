@@ -227,22 +227,24 @@ export function chipsPart(view, say) {
       if (chip.less) chip.less.isDisabled = value <= least;
       return chip;
     });
+  // Only the GM gives and takes conditions by hand, at any time: no padlock and no pencil stands before it.
+  const mayChoose = Boolean(isGM && mayChange);
   return {
-    isShown: isEditing || counts.length > 0 || known.length > 0,
+    isShown: isEditing || mayChoose || counts.length > 0 || known.length > 0,
     conditions: known.map(({ id, icon }) =>
       conditionChip({ id, strength: conditions[id], icon, time: times[id], isHostileToReader }, say),
     ),
     counts,
     counterName: isEditing && isGM ? { value: counterName } : null,
-    // Only the GM gives and takes conditions by hand.
-    isGM,
-    choice: isChoosingConditions
-      ? allConditions.map(({ id, icon }) => ({
-          id,
-          isOn: id in conditions,
-          chip: conditionChip({ id, strength: conditions[id], icon, time: times[id] }, say),
-        }))
-      : null,
+    mayChoose,
+    choice:
+      mayChoose && isChoosingConditions
+        ? allConditions.map(({ id, icon }) => ({
+            id,
+            isOn: id in conditions,
+            chip: conditionChip({ id, strength: conditions[id], icon, time: times[id] }, say),
+          }))
+        : null,
   };
 }
 

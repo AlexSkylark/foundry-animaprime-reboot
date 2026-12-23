@@ -259,7 +259,7 @@ The legacy version is described in [legacy-analysis.md §4](legacy-analysis.md#4
 What players see of **hostile** units is a coarse readout, not numbers:
 
 - Threat ÷ defense: 0 guarded · ≤0.2 cautious · ≤0.6 exposed · ≤0.85 vulnerable · ≤1.1 defenseless · above, fatal opening.
-- Health by wounds remaining: untouched; then grazed / injured (3 left) / wounded (2) / critical (1), compressed for units with only 2 or 3 wounds.
+- Wounds: how many the unit has suffered, never how many it can take (Q69). A knocked-out one is only said to be so, as its wounds would tell the maximum. The words for the health of the old system (untouched, grazed, injured, wounded, critical) are gone, since beside the number they would tell it too.
 - Hostile goals show progress as a percentage of difficulty only. The progress dice a roll adds to one or takes from it stay visible on the chat card, one by one (owner, 2026-12-22; Q45), though both together give the difficulty away.
 
 ## 9. Rerolls ✅ `rerolls.mjs`, `src/net/waiting-logic.mjs`

@@ -22,7 +22,7 @@
  */
 import { templatePath } from "../config/constants.mjs";
 import { conditionStrength } from "../rules/conditions.mjs";
-import { healthReadout, threatReadout } from "../rules/readouts.mjs";
+import { threatReadout } from "../rules/readouts.mjs";
 
 const KEY = "ANIMAPRIME.Component.";
 const PARTIALS =
@@ -113,7 +113,7 @@ export function poolCounter({ pool, value, max = null, canEdit }, say) {
  * @param {Say} say
  */
 export function woundTrack({ wounds, max, defense = null, canEdit, most = 9 }, say) {
-  const isDefeated = healthReadout(wounds, max) === null;
+  const isDefeated = wounds >= max;
   const isMany = max > most;
   // With more wounds: one circle, red when there are any, and the numbers. Who may change them heals with it, and gets an empty
   // one to take another.
@@ -141,29 +141,28 @@ export function woundTrack({ wounds, max, defense = null, canEdit, most = 9 }, s
   };
 }
 
+/** How many wounds an enemy has suffered, in words. How many it can take is not in it (rules-spec Q69). */
+export function sufferedText({ wounds, isFallen }, say) {
+  if (isFallen) return say(`${KEY}Defeated`);
+  return wounds ? counted(`${KEY}Suffered`, wounds, say) : say(`${KEY}Unhurt`);
+}
+
 /**
- * What players see of an enemy instead of its numbers: words and marks, none of the four numbers. `band` is the key of the
- * word, and gives the colour.
- * @param {{ threat: number, defense: number, wounds: number, maxWounds: number }} numbers
+ * What players see of an enemy instead of its numbers: the wounds it has suffered, and for its threat a word and marks.
+ * `band` is the key of the word, and gives the colour.
+ * @param {{ threat: number, defense: number, wounds: number, isFallen: boolean }} numbers
  * @param {Say} say
- * @returns {{ lines: { id: "health"|"threat", isHealth: boolean, label: string, word: string, band: string, marks: boolean[] }[] }}
+ * @returns {{ lines: { id: "health"|"threat", label: string, word: string, band?: string, marks?: boolean[] }[] }}
  */
-export function readouts({ threat, defense, wounds, maxWounds }, say) {
-  const health = healthReadout(wounds, maxWounds);
-  const exposure = threatReadout(threat, defense);
-  const line = (id, word, { key, level }, length) => ({
-    ...{ id, isHealth: id === "health", label: say(`${KEY}Readout.${id}`), word, band: key },
-    marks: Array.from({ length }, (_, i) => i < level),
-  });
+export function readouts({ threat, defense, wounds, isFallen }, say) {
+  const { key, level } = threatReadout(threat, defense);
   return {
     lines: [
-      line(
-        "health",
-        say(KEY + (health ? `Health.${health.key}` : "Defeated")),
-        health ?? { key: "critical", level: 4 },
-        4,
-      ),
-      line("threat", say(`${KEY}Threat.${exposure.key}`), exposure, 5),
+      { id: "health", label: say(`${KEY}Readout.health`), word: sufferedText({ wounds, isFallen }, say) },
+      {
+        ...{ id: "threat", label: say(`${KEY}Readout.threat`), word: say(`${KEY}Threat.${key}`), band: key },
+        marks: Array.from({ length: 5 }, (_, i) => i < level),
+      },
     ],
   };
 }

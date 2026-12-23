@@ -56,7 +56,8 @@ describe("what the reader may know of a target", () => {
     chargeDice: 5151,
     progressDice: 3131,
   };
-  const secret = /4321|4322|1717|9191|1234|8181|7171|6161|5151|3131|2121|2122/;
+  // Not the wounds it has suffered (rules-spec Q69).
+  const secret = /4321|4322|1717|9191|1234|7171|6161|5151|3131|2121|2122/;
   const cards = [strikeCard({ maxTargets: 5 }), achievementCard(), maneuverCard(), otherCard("power")];
   const enemy = (id) => unit(id, { type: "adversity", ...numbers, pools });
   const enemyGoal = goal("ritual", { side: "hostile", difficulty: 2121, pools });
@@ -74,10 +75,12 @@ describe("what the reader may know of a target", () => {
         expect(JSON.stringify(optionsOf({ card, owner: hero, targets }))).not.toMatch(secret);
   });
 
-  it("is the words of the readouts of an enemy, and of its goal whose it is", () => {
-    expect(seenBy(false, strikeCard(), unit("a", { type: "adversity", pools: { wounds: 1, threatDice: 3 } }))).toEqual({
-      ...{ kind: "unit", health: "injured", threat: "exposed" },
-    });
+  it("is the wounds an enemy has suffered and the word of its threat, and of its goal whose it is", () => {
+    const enemyWith = (wounds, more) => unit("a", { type: "adversity", pools: { wounds, threatDice: 3 }, ...more });
+    const seen = (target) => seenBy(false, strikeCard(), target);
+    expect(seen(enemyWith(1))).toEqual({ kind: "unit", wounds: 1, threat: "exposed" });
+    // They would be all it can take.
+    for (const fallen of [enemyWith(3), enemyWith(1, { isFallen: true })]) expect(seen(fallen).wounds).toBeNull();
     expect(seenBy(false, achievementCard(), enemyGoal)).toEqual({ kind: "goal", isHostile: true });
   });
 

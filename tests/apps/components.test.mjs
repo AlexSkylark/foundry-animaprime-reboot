@@ -10,6 +10,7 @@ import {
   dieView,
   poolCounter,
   readouts,
+  sufferedText,
   tabStrip,
   woundTrack,
 } from "../../src/apps/components.mjs";
@@ -35,11 +36,12 @@ const en = sayIn("en");
 describe.each(Object.keys(languages))("in %s", (language) => {
   const say = sayIn(language);
 
-  it("tells a hostile reader no number but how long a condition lasts", () => {
+  it("tells a hostile reader no number but its wounds and how long a condition lasts", () => {
     for (let wounds = 0; wounds <= 8; wounds++) {
       for (let threat = 0; threat <= 14; threat++) {
-        const seen = JSON.stringify(readouts({ threat, defense: 10, wounds, maxWounds: 8 }, say));
-        expect(seen).not.toMatch(/\d/);
+        const seen = JSON.stringify(readouts({ threat, defense: 10, wounds, isFallen: wounds === 8 }, say));
+        // The wounds it has suffered, while it stands (rules-spec Q69).
+        expect(seen.match(/\d+/g)).toEqual(wounds > 0 && wounds < 8 ? [String(wounds)] : null);
       }
     }
     const time = { kind: "rounds", count: 7 };
@@ -72,8 +74,9 @@ describe.each(Object.keys(languages))("in %s", (language) => {
       poolCounter({ pool, value: 1, canEdit: true }, say);
     woundTrack({ wounds: 1, max: 3, defense: 2, canEdit: true }, say);
     woundTrack({ wounds: 3, max: 3 }, say);
-    for (let wounds = 0; wounds <= 6; wounds++) readouts({ threat: 0, defense: 1, wounds, maxWounds: 6 }, say);
-    for (const threat of [0, 2, 5, 8, 10, 13]) readouts({ threat, defense: 10, wounds: 0, maxWounds: 3 }, say);
+    for (const wounds of [0, 1, 2]) readouts({ threat: 0, defense: 1, wounds, isFallen: false }, say);
+    readouts({ threat: 0, defense: 1, wounds: 3, isFallen: true }, say);
+    for (const threat of [0, 2, 5, 8, 10, 13]) readouts({ threat, defense: 10, wounds: 0, isFallen: false }, say);
     for (const kind of ["edge", "guard", "counter", "boost", "turns"])
       countChip({ kind, value: 1, canEdit: true }, say);
     for (const type of ACTION_TYPES) {
@@ -193,38 +196,31 @@ describe("wounds", () => {
 });
 
 describe("what a player sees of an enemy", () => {
-  const seen = (threat, wounds) =>
-    readouts({ threat, defense: 10, wounds, maxWounds: 6 }, en).lines.map(({ word, marks }) => [
-      word,
-      marks.filter(Boolean).length,
-      marks.length,
-    ]);
+  const lines = (threat, wounds, isFallen = false) => readouts({ threat, defense: 10, wounds, isFallen }, en).lines;
 
   it("has a colour for every band, by the key of its word", () => {
     const css = readFileSync(new URL("../../styles/components/unit.css", import.meta.url), "utf8");
-    const { Health, Threat } = languages.en.ANIMAPRIME.Component;
-    for (const key of [...Object.keys(Health), ...Object.keys(Threat)]) expect(css).toContain(`[data-band="${key}"]`);
-    expect(readouts({ threat: 0, defense: 1, wounds: 3, maxWounds: 3 }, en).lines[0]).toMatchObject({
-      ...{ word: "Knocked out", band: "critical", marks: [true, true, true, true] },
+    for (const key of Object.keys(languages.en.ANIMAPRIME.Component.Threat))
+      expect(css).toContain(`[data-band="${key}"]`);
+  });
+
+  it("is the wounds suffered in words, and for the threat a word and marks", () => {
+    const [health, threat] = lines(8, 3);
+    expect(health).toEqual({ id: "health", label: "Wounds", word: "3 wounds" });
+    expect(threat).toEqual({
+      ...{ id: "threat", label: "Threat", word: "Vulnerable", band: "vulnerable" },
+      marks: [true, true, true, false, false],
     });
   });
 
-  it("is a word and marks for wounds and for threat", () => {
-    expect(seen(0, 0)).toEqual([
-      ["Untouched", 0, 4],
-      ["Guarded", 0, 5],
-    ]);
-    expect(seen(8, 3)).toEqual([
-      ["Injured", 2, 4],
-      ["Vulnerable", 3, 5],
-    ]);
+  it("counts none and one rightly in both languages", () => {
+    const words = (language) => [0, 1, 2].map((wounds) => sufferedText({ wounds, isFallen: false }, sayIn(language)));
+    expect(words("en")).toEqual(["No wounds", "1 wound", "2 wounds"]);
+    expect(words("pt-BR")).toEqual(["Nenhum ferimento", "1 ferimento", "2 ferimentos"]);
   });
 
-  it("says when it is defeated", () => {
-    expect(seen(13, 6)).toEqual([
-      ["Knocked out", 4, 4],
-      ["Fatal Opening", 5, 5],
-    ]);
+  it("says of one that is knocked out only that", () => {
+    expect(lines(13, 6, true)[0].word).toBe("Knocked out");
   });
 });
 

@@ -7,6 +7,6 @@
     {{else}}
     {{#each conditions}}{{> ap-chip}}{{/each}}
     {{/if}}
-    {{#if isGM}}<button type="button" class="ap-bare unit-sheet__choose" data-action="chooseConditions" name="chooseConditions" aria-expanded="{{#if choice}}true{{else}}false{{/if}}" aria-label="{{localize "ANIMAPRIME.Sheet.Conditions"}}" data-tooltip><i class="fa-solid {{#if choice}}fa-check{{else}}fa-plus{{/if}}" aria-hidden="true"></i></button>{{/if}}
+    {{#if mayChoose}}<button type="button" class="ap-bare unit-sheet__choose" data-action="chooseConditions" name="chooseConditions" aria-expanded="{{#if choice}}true{{else}}false{{/if}}" aria-label="{{localize "ANIMAPRIME.Sheet.Conditions"}}" data-tooltip><i class="fa-solid {{#if choice}}fa-check{{else}}fa-plus{{/if}}" aria-hidden="true"></i></button>{{/if}}
   </div>
 </div>

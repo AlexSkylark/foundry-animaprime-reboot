@@ -159,6 +159,40 @@ describe("an open sheet", () => {
     expect(focus).toHaveBeenCalledOnce();
   });
 
+  it("goes on at the next item after one was deleted, else the one before, else at what stays there", async () => {
+    const strikes = ["s", "s2", "s3"].map((id) => ({ ...actor.items.get("s"), id }));
+    actor = makeActor({ type: "character", tokens: "none", pack: "a.pack", system: { enableEdit: true } });
+    for (const item of [...strikes, { id: "t", type: "skill", system: { rating: 3 } }]) actor.items.set(item.id, item);
+    sheet = new CharacterSheet({ document: actor });
+    // It is there only once the sheet has been drawn without the deleted one.
+    let isDrawn = false;
+    sheet._redraw = async () => (isDrawn = true);
+    const focused = [];
+    const querySelector = (selector) => ({ focus: () => focused.push([selector, isDrawn]) });
+    sheet.element = { ownerDocument: { activeElement: null, body: null }, querySelector };
+    const remove = async (itemId) => {
+      const list = [...actor.items.values()].filter(({ type }) => type === actor.items.get(itemId).type);
+      confirmDelete.mockImplementationOnce(async ({ id }) => actor.items.delete(id));
+      const target = targetOf(
+        { itemId },
+        list.map(({ id }) => id),
+      );
+      await actions.deleteItem.call(sheet, {}, target);
+    };
+    for (const id of ["s2", "s3", "s", "t"]) await remove(id);
+    expect(focused).toEqual([
+      ['[data-item-id="s3"] [data-action="deleteItem"]', true],
+      ['[data-item-id="s"] [data-action="deleteItem"]', true],
+      [".tabs .active", true],
+      ['[data-action="addItem"][data-type="skill"]', true],
+    ]);
+    // Somebody has gone on elsewhere.
+    sheet.element.ownerDocument.activeElement = {};
+    actor.items.set("s", strikes[0]);
+    await remove("s");
+    expect(focused).toHaveLength(4);
+  });
+
   it("does nothing for a button at its limit, which stays there for the keyboard", async () => {
     const target = { dataset: { pool: "strike", by: "1" }, getAttribute: () => "true" };
     actions.stepPool.call(sheet, {}, target);
@@ -197,6 +231,33 @@ describe("an open sheet", () => {
     const over = (itemId) => ({ target: { closest: () => ({ dataset: { itemId } }) } });
     expect(sheet._onSortItem(over("t"), actor.items.get("s"))).toBeUndefined();
     expect(sheet._onSortItem(over("s"), actor.items.get("s"))).toBe("sorted");
+  });
+});
+
+describe("giving and taking conditions", () => {
+  const choice = async () => (await sheet._prepareContext({})).described.chips;
+
+  it("is the GM's at any time: no padlock is opened for it, and no field", async () => {
+    user.isGM = true;
+    expect((await choice()).choice).toBeNull();
+    click("chooseConditions");
+    const { described } = await sheet._prepareContext({});
+    expect(described.chips.choice.length).toBeGreaterThan(10);
+    expect([described.header.isEditing, described.header.lock.isOpen]).toEqual([false, false]);
+    expect(described.chips.counts).toEqual([]);
+    click("toggleCondition", { condition: "burning" });
+    expect(actor.toggleStatusEffect).toHaveBeenCalledWith("burning");
+    click("chooseConditions");
+    expect((await choice()).choice).toBeNull();
+  });
+
+  it("is nobody else's, with the padlock open or closed", async () => {
+    for (const isOpen of [false, true]) {
+      actor.system.enableEdit = isOpen;
+      click("chooseConditions");
+      expect(await choice()).toMatchObject({ mayChoose: false, choice: null });
+      click("chooseConditions");
+    }
   });
 });
 

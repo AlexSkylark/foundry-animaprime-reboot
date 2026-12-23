@@ -44,6 +44,13 @@ export const partsOf = (type, names) => ({
   ...Object.fromEntries(names.map((name) => [name, parts[name]])),
 });
 
+/** Ids of the items in the same list, in the order in which one of them takes the place of this one. */
+function neighboursOf(row) {
+  const rows = [...row.parentElement.children];
+  const at = rows.indexOf(row);
+  return [...rows.slice(at + 1), ...rows.slice(0, at).reverse()].map(({ dataset }) => dataset.itemId);
+}
+
 /** The part that shows an item. */
 const partOf = (item) => ({ skill: "traits", resistance: "resistances" })[item.type] ?? listOf(item);
 
@@ -116,7 +123,7 @@ export class UnitSheet extends ActorWindow {
       mayChange: this.isEditable,
       isEditing: this.isEditing,
       isGM: game.user.isGM,
-      isChoosingConditions: this.isEditing && this.#isChoosingConditions,
+      isChoosingConditions: this.#isChoosingConditions,
       side: sideOnSheet(actor),
       isInPack: Boolean(actor.pack),
     });
@@ -272,8 +279,15 @@ export class UnitSheet extends ActorWindow {
   static async #deleteItem(_event, target) {
     if (!this.isEditable) return;
     const item = this.#itemOf(target);
-    await (item && (await openWindow("confirm-delete", "options-dialog"))?.confirmDelete(item));
-    this._focusAgain(target);
+    const nearby = neighboursOf(target.closest("[data-item-id]"));
+    const isDeleted = item && (await (await openWindow("confirm-delete", "options-dialog"))?.confirmDelete(item));
+    if (!isDeleted) return this._focusAgain(target);
+    // Its button is gone with it, but only once the sheet has been drawn.
+    await this._redraw();
+    const next = nearby.find((id) => this.actor.items.has(id));
+    const list = listOf(item);
+    const rest = list === item.type ? `[data-action="addItem"][data-type="${list}"]` : ".tabs .active";
+    return this._focus(next ? `[data-item-id="${next}"] [data-action="deleteItem"]` : rest);
   }
 
   /** Behind all others. */

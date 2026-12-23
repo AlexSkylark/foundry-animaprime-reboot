@@ -88,14 +88,14 @@
     --ap-pool-threat-mid: #17364c;
     --ap-pool-end: #121f30;
 
-    /* How bad it is for an enemy, from fine to the worst. Ours, asked by the owner (G24). Text on dark surfaces; the last is
-       a ground for dark text. */
+    /* How bad it is for an enemy, from fine to the worst. Ours, asked by the owner (G24). Text on dark surfaces, the names
+       in the tracker too; the last is also a ground for dark text. */
     --ap-level-0: #7ddba6;
     --ap-level-1: #c6e67f;
-    --ap-level-2: #f6dc7a;
-    --ap-level-3: #ffb06b;
-    --ap-level-4: #ff9a8e;
-    --ap-level-5: #ff6b5e;
+    --ap-level-2: #ffe680;
+    --ap-level-3: #ffbe55;
+    --ap-level-4: #ff9548;
+    --ap-level-5: #ff7a80;
 
     /* Wounds. Drawn, pages 1 and 4. */
     --ap-wound: #cf4f4d;

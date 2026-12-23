@@ -182,10 +182,15 @@ export class ActorWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry
 
   /** A dialog takes the keyboard focus and drops it when it is closed, so the button that opened it gets it back. */
   _focusAgain(target) {
+    this._focus(selectorOf(target));
+  }
+
+  /** Gives the keyboard focus to a control of this window, unless somebody has it by now. @param {string} selector */
+  _focus(selector) {
     if (!this.rendered) return;
     const { activeElement, body } = this.element.ownerDocument;
     if (activeElement && activeElement !== body) return;
-    this.element.querySelector(selectorOf(target))?.focus();
+    this.element.querySelector(selector)?.focus();
   }
 
   /* -------------------------------------------- */

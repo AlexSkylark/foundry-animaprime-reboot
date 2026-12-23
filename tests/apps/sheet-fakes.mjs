@@ -199,10 +199,14 @@ export function actionsOf(Sheet) {
   return { ...("DEFAULT_OPTIONS" in above ? actionsOf(above) : {}), ...DEFAULT_OPTIONS?.actions };
 }
 
-/** What a click finds. */
-export const targetOf = (dataset = {}) => ({
+/** What a click finds, in the row of an item that is alone in its list or stands among others. */
+export const targetOf = (dataset = {}, itemIds = [dataset.itemId]) => ({
   dataset,
-  closest: () => ({ dataset }),
+  closest() {
+    const rows = itemIds.map((itemId) => ({ dataset: { ...dataset, itemId } }));
+    for (const row of rows) row.parentElement = { children: rows };
+    return rows.find((row) => row.dataset.itemId === dataset.itemId);
+  },
   getAttribute: () => null,
   focus() {},
 });

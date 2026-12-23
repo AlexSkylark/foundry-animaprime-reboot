@@ -531,8 +531,8 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
       return await DialogV2.confirm({
         window: { title: `${KEY}Forget.Title` },
         content: `<p>${escapeHTML(word("Forget.Text", { name: this.document.name }))}</p>`,
-        yes: { label: `${KEY}Forget.Yes` },
-        no: { label: `${KEY}Forget.No` },
+        yes: { label: `${KEY}Forget.Yes`, icon: "fa-solid fa-trash" },
+        no: { label: `${KEY}Forget.No`, icon: "fa-solid fa-pencil" },
         // Beside this window when it is popped out.
         ...(windowId && { renderOptions: { window: { windowId } } }),
       });

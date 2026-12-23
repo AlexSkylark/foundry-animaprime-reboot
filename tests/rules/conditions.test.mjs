@@ -8,7 +8,7 @@ import {
   resolveTurnStart,
   turnStartDice,
 } from "../../src/rules/conditions.mjs";
-import { healthReadout, threatReadout } from "../../src/rules/readouts.mjs";
+import { threatReadout } from "../../src/rules/readouts.mjs";
 import fs from "node:fs";
 
 describe("CONDITIONS", () => {
@@ -120,22 +120,6 @@ describe("threatReadout", () => {
     [6, 5, "fatalOpening", 5],
   ])("threat %i vs defense %i is %s", (threat, defense, key, level) => {
     expect(threatReadout(threat, defense)).toEqual({ key, level });
-  });
-});
-
-describe("healthReadout", () => {
-  it("is untouched without wounds", () => expect(healthReadout(0, 4)).toEqual({ key: "untouched", level: 0 }));
-  it("is null once defeated", () => expect(healthReadout(2, 2)).toBeNull());
-  it("two-wound units go straight to wounded", () => expect(healthReadout(1, 2).key).toBe("wounded"));
-  it("three-wound units pass through injured", () => {
-    expect(healthReadout(1, 3).key).toBe("injured");
-    expect(healthReadout(2, 3).key).toBe("wounded");
-  });
-  it("larger units have the full ladder", () => {
-    expect(healthReadout(1, 6).key).toBe("grazed");
-    expect(healthReadout(3, 6).key).toBe("injured");
-    expect(healthReadout(4, 6).key).toBe("wounded");
-    expect(healthReadout(5, 6).key).toBe("critical");
   });
 });
 

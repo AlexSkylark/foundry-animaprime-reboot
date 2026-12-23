@@ -58,28 +58,31 @@
       }
     }
 
-    .ap-card[data-type="strike"] {
-      --band: var(--ap-card-strike);
-    }
+    /* The band of a type of card, also over the questions about one. */
+    :is(.ap-card, .question__band) {
+      &[data-type="strike"] {
+        --band: var(--ap-card-strike);
+      }
 
-    .ap-card[data-type="maneuver"] {
-      --band: var(--ap-card-maneuver);
-    }
+      &[data-type="maneuver"] {
+        --band: var(--ap-card-maneuver);
+      }
 
-    .ap-card[data-type="power"] {
-      --band: var(--ap-card-power);
-    }
+      &[data-type="power"] {
+        --band: var(--ap-card-power);
+      }
 
-    .ap-card[data-type="achievement"] {
-      --band: var(--ap-card-achievement);
-    }
+      &[data-type="achievement"] {
+        --band: var(--ap-card-achievement);
+      }
 
-    .ap-card[data-type="boost"] {
-      --band: var(--ap-card-boost);
-    }
+      &[data-type="boost"] {
+        --band: var(--ap-card-boost);
+      }
 
-    .ap-card[data-type="reaction"] {
-      --band: var(--ap-card-reaction);
+      &[data-type="reaction"] {
+        --band: var(--ap-card-reaction);
+      }
     }
 
     .ap-card[data-unusable] {

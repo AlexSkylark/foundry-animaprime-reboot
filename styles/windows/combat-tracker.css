@@ -52,12 +52,16 @@
 
     &:focus-visible {
       outline: var(--ap-line-width-glyph) solid var(--ap-ring);
-      outline-offset: calc(-1 * var(--ap-line-width-glyph));
     }
 
     .ap-buttons {
       margin-block-start: var(--ap-space-1);
     }
+  }
+
+  /* Inside, or the next row or the edge would cover it. */
+  :is(.ap-now, .ap-tracker .ap-bare):focus-visible {
+    outline-offset: calc(-1 * var(--ap-line-width-glyph));
   }
 
   .ap-now__text {
@@ -130,16 +134,17 @@
     font-size: var(--ap-size-note);
   }
 
-  /* 44 px with its two lines, 27 for a goal. */
+  /* Two lines, 43 px; a goal has one, 26. Three levels: the name, the numbers, and the rest, small and muted. The one colour
+     of a row is that of its threat. */
   .ap-unit {
     display: flex;
     align-items: center;
-    gap: var(--ap-box-mark);
+    gap: var(--ap-space-2);
     margin: 0;
     padding: var(--ap-line-width) var(--ap-box-mark);
-    border-block-end: var(--ap-line-width) solid var(--ap-line-on-dark);
+    border: 0;
     border-radius: 0;
-    color: var(--ap-text-on-dark);
+    color: var(--ap-muted);
     font-size: var(--ap-size-note);
     line-height: var(--ap-leading-body);
     cursor: var(--cursor-pointer);
@@ -148,8 +153,9 @@
       background: var(--ap-hover);
     }
 
+    /* Darker than what is selected elsewhere, or red could not be read on it. */
     &.active {
-      background: var(--ap-selection);
+      background: color-mix(in srgb, var(--ap-selection) 60%, var(--ap-surface-base));
 
       &::before {
         border: 0;
@@ -165,12 +171,19 @@
     &[data-fallen] .ap-unit__picture > img {
       filter: grayscale(1);
     }
+
+    .ap-chip__icon {
+      opacity: 0.75;
+    }
+
+    > i {
+      color: var(--ap-text-on-dark);
+    }
   }
 
   .ap-unit__divider {
     margin: 0;
     padding-inline: var(--ap-box-mark);
-    border-block-end: var(--ap-line-width) solid var(--ap-line);
     color: var(--ap-label);
     font-size: var(--ap-size-note);
     font-weight: 700;
@@ -181,6 +194,11 @@
 
     inline-size: var(--ap-box-die);
     block-size: var(--ap-box-die);
+    background: var(--ap-line-on-dark);
+
+    [data-band="fatalOpening"] & {
+      background: var(--level);
+    }
 
     > img {
       object-position: top;
@@ -200,61 +218,108 @@
 
     /* The numbers, or a goal: as high as a button. */
     &:last-child {
-      gap: var(--ap-space-1);
       min-block-size: var(--ap-box-chip);
     }
   }
 
-  /* What stands beside it may take as much as leaves the first letters of the name. */
+  /* It gives way before what stands beside it, by a step so large that nothing else loses a pixel. */
   .ap-unit__name {
-    flex: 1;
+    flex: 1 1e4 auto;
     justify-content: flex-start;
     min-inline-size: 5em;
-    font-size: var(--ap-size-body);
+    color: var(--level, var(--ap-text-on-dark));
+    font-family: var(--ap-font-display);
+    font-size: var(--ap-size-speaker);
     font-weight: 700;
 
-    [data-acted] & {
+    /* Room for what hangs below the line, which takes none. */
+    > span {
+      margin-block: calc(-1 * var(--ap-space-1));
+      line-height: 1.3;
+    }
+
+    :is([data-acted], [data-fallen]):not([data-band]) & {
       color: var(--ap-muted);
     }
 
     [data-fallen] & {
       text-decoration: line-through;
     }
-
-    &:focus-visible {
-      outline-offset: calc(-1 * var(--ap-line-width-glyph));
-    }
   }
 
-  .ap-unit__standing {
-    color: var(--ap-muted);
-  }
-
-  /* Circles of 10 px every 12, from the fifth on 8 every 9. */
-  .ap-unit__wounds {
-    --circle: var(--ap-space-gap);
-
-    display: inline-flex;
-    align-items: center;
-    gap: var(--ap-line-width-glyph);
-
-    &:has(> :nth-child(6)) {
-      --circle: var(--ap-space-2);
-
-      gap: var(--ap-line-width);
-    }
+  /* Sign and number, each kind in a column of its own. */
+  .ap-unit__number {
+    flex: none;
+    display: flex;
+    align-items: baseline;
+    block-size: var(--ap-leading-body);
+    font-variant-numeric: tabular-nums;
 
     > i {
-      inline-size: var(--circle);
-      block-size: var(--circle);
-      border: var(--ap-line-width) solid var(--ap-accent);
-      border-radius: 50%;
-      background: var(--ap-wound-empty);
+      align-self: center;
+      margin-inline-end: var(--ap-space-1);
+      font-size: var(--ap-box-sign);
+    }
 
-      &[data-taken] {
-        border-color: var(--ap-wound-line);
-        background: var(--ap-wound);
-      }
+    > b {
+      color: var(--ap-text-on-dark);
+      font-size: var(--ap-size-value);
+      font-weight: 700;
+    }
+
+    .ap-unit__line > & {
+      inline-size: var(--ap-box-step);
+    }
+
+    .ap-unit__line > &:has(> :nth-child(4)) {
+      inline-size: 3.5em;
+    }
+
+    .ap-unit__threat > &:has(> :nth-child(3)) {
+      min-inline-size: 4.8em;
+    }
+  }
+
+  .ap-unit__threat {
+    display: flex;
+    align-items: center;
+    min-inline-size: 0;
+  }
+
+  /* Where the buttons leave no room for the whole word it goes into a second line, which is not seen. */
+  .ap-unit__stage {
+    display: flex;
+    flex-wrap: wrap;
+    block-size: 1.3em;
+    overflow: hidden;
+    color: var(--level);
+    font-family: var(--ap-font-display);
+    font-size: var(--ap-size-limit);
+    font-style: italic;
+    line-height: 1.3;
+
+    &::before {
+      content: "";
+      block-size: 100%;
+    }
+
+    [data-band="fatalOpening"] & {
+      text-decoration: underline var(--ap-line-width);
+      text-underline-offset: 0.18em;
+    }
+  }
+
+  /* It gives way before the word for the threat. Of its own words none is cut: what has no room becomes an ellipsis. */
+  .ap-unit__rest {
+    flex-shrink: 1e4;
+    margin-inline-start: auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    span > span {
+      display: inline-block;
+      white-space: pre;
     }
   }
 
@@ -265,7 +330,7 @@
   }
 
   .ap-unit__controls {
-    display: flex;
+    display: none;
     margin-inline-start: auto;
 
     > .ap-bare {
@@ -281,16 +346,29 @@
       &:is(:hover, [aria-pressed]) {
         color: var(--ap-accent);
       }
+    }
+  }
 
-      &:focus-visible {
-        outline-offset: calc(-1 * var(--ap-line-width-glyph));
+  .ap-unit__line > .ap-button.ap-cut {
+    flex: none;
+    min-block-size: var(--ap-box-chip);
+    margin-inline-start: auto;
+    font-size: var(--ap-size-note);
+  }
+
+  /* The buttons take the place of scale and turns while the row is used, and in the turn of the unit, but there not that of the
+     longest word. */
+  .ap-unit:is(:hover, :focus-within, .active:not([data-band="fatalOpening"])) {
+    .ap-unit__controls {
+      display: flex;
+
+      + .ap-button.ap-cut {
+        margin-inline-start: 0;
       }
     }
 
-    > .ap-button.ap-cut {
-      min-block-size: var(--ap-box-chip);
-      margin-inline-start: var(--ap-space-1);
-      font-size: var(--ap-size-note);
+    .ap-unit__rest:has(+ .ap-unit__controls) {
+      display: none;
     }
   }
 }

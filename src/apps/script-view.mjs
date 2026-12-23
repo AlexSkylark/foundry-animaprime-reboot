@@ -42,6 +42,11 @@ const holdsBlocks = ({ kind }) => kind === "blocks" || kind === "branches";
 /** Whether the branches of a field are options the user of the card chooses from, not cases with a test. */
 const areOptions = ({ fields }) => !fields.some(({ kind }) => kind === "test");
 const optionName = (index, say) => say(`${KEY}Option`, { number: index + 1 });
+/** The option that a path names something of, "Option 2". Its own name would not do: that may be what is missing. */
+function optionOf(script, path, say) {
+  const around = fieldAt(script, path.slice(0, -1));
+  return around?.kind === "branch" && areOptions(around) ? optionName(path.at(-2), say) : "";
+}
 const capital = (text) => text.replace(/^\s*\p{L}/u, (letter) => letter.toUpperCase());
 
 /** How the list at a path is called: its slot, or the block around it with the part or the option of it. */
@@ -85,7 +90,8 @@ export function scriptView({ script, card, canEdit }, say) {
     return taken.map((problem) => {
       const field = fieldAt(script, problem.path);
       const isInside = problem.path.length > path.length;
-      const name = isInside && (field?.label ? say(field.label) : problem.path.at(-1));
+      const name =
+        isInside && (optionOf(script, problem.path, say) || (field?.label ? say(field.label) : problem.path.at(-1)));
       const reason = say(problem.reason);
       return {
         text: name ? say(`${KEY}ProblemAt`, { name, reason }) : reason,
