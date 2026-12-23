@@ -195,7 +195,10 @@ async function loadTurnLog() {
 }
 
 /** What rolls a waiting card and commits it: nobody waits for a card that nobody has used. */
-const loadWaiting = () => loaded(import("./waiting-cards.mjs"));
+let waitingCards = null;
+async function loadWaiting() {
+  return (waitingCards ??= await loaded(import("./waiting-cards.mjs")));
+}
 
 async function loaded(loading) {
   try {

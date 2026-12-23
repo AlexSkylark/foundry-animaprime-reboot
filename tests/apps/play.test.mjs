@@ -18,6 +18,7 @@ vi.mock("../../src/net/queries.mjs", () => ({
   },
 }));
 const { QueryError, askGM } = await import("../../src/net/queries.mjs");
+const { chooseFor } = await import("../../src/apps/choice-dialog.mjs");
 const { createPlay } = await import("../../src/apps/play.mjs");
 const { request } = await import("../../src/apps/request.mjs");
 
@@ -308,6 +309,45 @@ describe("a card with a script", () => {
     expect(await play.useItem(strike)).toBe(ANSWER);
     expect(askGM.mock.calls.map(([name]) => name)).toEqual(["useAction", "useAction", "commitCard"]);
     expect(askGM.mock.lastCall[1]).toEqual({ message: card.uuid, rerolls: 0, answers: [] });
+  });
+
+  describe("that asks before it does anything", () => {
+    const ASK = { index: 0, id: "q", kind: "number", least: 0, most: 2 };
+    const number = (value) => ({ type: "number", number: value });
+    const question = { type: "chooseNumber", text: "", least: number(0), most: number(2) };
+    const cardWith = (...after) =>
+      itemOf(hero, "power", { hasScripts: true, script: { version: 1, requirements: [], before: [], after } });
+    beforeEach(() => {
+      chooseFor.mockReset().mockResolvedValue(1);
+      askGM.mockResolvedValueOnce(NOT_OPENED).mockResolvedValueOnce({ ...NOT_OPENED, ask: ASK });
+    });
+
+    it("goes straight to that question", async () => {
+      expect(await play.useItem(cardWith(question))).toBe(ANSWER);
+      expect(chooseOptions).not.toHaveBeenCalled();
+      expect(chooseFor).toHaveBeenCalledExactlyOnceWith(ASK);
+      expect(askGM.mock.lastCall[1].answers).toEqual([{ id: "q", chosen: 1 }]);
+    });
+
+    it("costs nothing when the question is closed", async () => {
+      chooseFor.mockResolvedValue(null);
+      expect(await play.useItem(cardWith(question))).toBeNull();
+      expect(askGM.mock.calls.map(([, { answers }]) => answers)).toEqual([[], []]);
+      expect(setTargets).not.toHaveBeenCalled();
+      expect(told).toEqual([]);
+    });
+
+    it("is confirmed as ever when this page cannot be certain", async () => {
+      await play.useItem(cardWith({ type: "stop" }, question));
+      expect(chooseOptions).toHaveBeenCalledOnce();
+      const boost = itemOf(hero, "boost", { actionTypes: new Set(["power"]) });
+      hero.items.push(boost);
+      const armed = { id: "b1", unit: hero.uuid, item: boost.uuid, charge: 0, round: 1 };
+      globalThis.game.combats.contents[0].system.boosts.push(armed);
+      askGM.mockReset().mockResolvedValue(NOT_OPENED);
+      await play.useItem(cardWith(question));
+      expect(chooseOptions).toHaveBeenCalledTimes(2);
+    });
   });
 
   it("passes the choices of a macro on, and leaves the user's targets alone", async () => {

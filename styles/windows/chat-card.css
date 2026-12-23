@@ -126,11 +126,14 @@
   }
 
   .ap-chat__fold > summary {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0 var(--ap-space-2);
-    padding: var(--ap-space-1) var(--ap-space-3);
+    /* The arrow stands beside the words, on however many lines they are. */
+    padding: var(--ap-space-1) calc(var(--ap-space-3) + var(--ap-box-sign) + var(--ap-space-2)) var(--ap-space-1)
+      var(--ap-space-3);
     background: var(--ap-surface-base);
     color: var(--ap-text-on-dark-muted);
     font-size: var(--ap-size-note);
@@ -140,9 +143,12 @@
     /* Points down, and up once it is open. */
     &::after {
       content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: var(--ap-space-3);
       inline-size: var(--ap-box-sign);
       block-size: var(--ap-box-mark);
-      margin-inline-start: auto;
+      margin-block: auto;
       background: currentColor;
       clip-path: polygon(0 0, 100% 0, 50% 100%);
     }
@@ -222,6 +228,62 @@
 
     &:first-child {
       margin-block-start: 0;
+    }
+  }
+
+  /*
+   * Beside a closed sidebar and popped out, a card higher than its place scrolls inside: head and buttons stay in sight.
+   */
+  #chat-notifications .overflow {
+    container-type: size;
+  }
+
+  #chat-notifications .ap-message {
+    max-block-size: calc(100cqh - 2 * var(--chat-message-spacing));
+  }
+
+  .chat-popout .window-content > .ap-message {
+    overflow: hidden;
+  }
+
+  :is(#chat-notifications, .chat-popout) .ap-message {
+    > .message-header {
+      flex: none;
+    }
+
+    > .message-content {
+      flex: 0 1 auto;
+      min-block-size: 0;
+      overflow: hidden auto;
+      background: var(--ap-surface-panel);
+      scrollbar-width: thin;
+      scrollbar-color: var(--ap-accent) var(--ap-line-on-dark);
+    }
+
+    .ap-chat__waiting {
+      position: sticky;
+      /* At a fraction of a pixel, what scrolls would show below it. */
+      inset-block-end: calc(-1 * var(--ap-line-width));
+      background: var(--ap-surface-panel);
+    }
+  }
+
+  /*
+   * Foundry lets all that stands beside a closed sidebar fade, as one. While a card there waits for this user, the others
+   * fade one by one and it does not. By a filter, for Foundry's animation of a message holds its opacity.
+   */
+  #chat-notifications:has([data-action="card.choose"], [data-action="card.commit"]) {
+    --others: var(--ui-fade-opacity);
+
+    opacity: 1;
+
+    &:is(.active, :hover) {
+      --others: 1;
+    }
+
+    :is(.message, .chat-input, #chat-controls):not(:has([data-action="card.choose"], [data-action="card.commit"])) {
+      filter: opacity(var(--others));
+      transition: filter var(--ui-fade-delay) var(--ui-fade-duration);
     }
   }
 }

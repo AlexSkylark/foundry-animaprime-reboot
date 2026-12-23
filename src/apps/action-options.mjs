@@ -161,8 +161,14 @@ export function optionsOf(action, { isGM = false, known = [], images = [], isPai
   };
 }
 
-/** Whether there is something to ask. A maneuver without styles is rolled at once; all else is at least confirmed. */
-export const isToAsk = ({ type, styles }) => type !== "maneuver" || styles.length > 0;
+/**
+ * Whether the dialog is to be opened. Not for a maneuver without styles, which is rolled at once, nor for a card whose
+ * script asks at once: until that is answered nothing is spent. All else is at least confirmed.
+ * @param {Options} options
+ * @param {boolean} [scriptAsks]  See `asksAtOnce` in first-question.mjs.
+ */
+export const isToAsk = ({ type, styles }, scriptAsks = false) =>
+  type === "maneuver" ? styles.length > 0 : !scriptAsks;
 
 /**
  * @param {string} name  Of the trait.

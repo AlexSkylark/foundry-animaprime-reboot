@@ -212,24 +212,63 @@ describe("a card", () => {
     const updateMessage = vi.fn();
     const inLog = { querySelector: (selector) => (selector.includes("old") ? null : {}) };
     vi.stubGlobal("ui", { chat: { element: inLog, updateMessage } });
-    const [a, b] = ["a", "b"].map((id) => ({ ...rolled({ state: "pending" }), id }));
-    const others = [
-      { ...rolled({ state: "committed" }), id: "c" },
-      { ...a, id: "old" },
-      { id: "d", type: "base" },
-    ];
-    globalThis.game.messages = [a, b, ...others];
+    const [a, b, old] = ["a", "b", "old"].map((id) => ({ ...rolled({ state: "pending" }), id }));
+    const done = { ...rolled({ state: "committed" }), id: "c" };
+    globalThis.game.messages = new Map([a, b, old, done].map((one) => [one.id, one]));
+    for (const one of [old, done, b, a]) await drawCard(one);
     const drawnAgain = () => updateMessage.mock.calls.map(([{ id }]) => id);
+    const leave = (reroll) => {
+      unitOfCard.mockReturnValue({ actor: { ...mine.actor, system: { reroll } } });
+      onLoad.updateActor({}, { system: { reroll } });
+    };
     onLoad.updateActor(mine.actor, { system: { strikeDice: 1 } });
-    onLoad.updateActor({}, { system: { reroll: 1 } });
     onLoad.updateActor(mine.actor, { name: "Hero" });
+    leave(2);
     expect(drawnAgain()).toEqual([]);
-    await drawCard(a);
-    rerollCard.mockImplementationOnce(async () => onLoad.updateActor(mine.actor, { system: { reroll: 1 } }));
+    rerollCard.mockImplementationOnce(async () => leave(1));
     await drawn.buttons[0].press();
     expect(drawnAgain()).toEqual(["b"]);
-    onLoad.updateActor(mine.actor, { system: { reroll: 0 } });
-    expect(drawnAgain()).toEqual(["b", "a", "b"]);
+    leave(0);
+    expect(drawnAgain().sort()).toEqual(["a", "b", "b"]);
+  });
+
+  it("that waits is drawn again when its item or its unit is deleted, once, and no other is looked at", async () => {
+    globalThis.game.user.isGM = true;
+    const updateMessage = vi.fn();
+    vi.stubGlobal("ui", { chat: { element: { querySelector: () => ({}) }, updateMessage } });
+    const opened = (id) => ({
+      ...rolled({ state: "choosing", charge: 1, given: {}, aimed: [], item: `Item.${id}` }),
+      id,
+    });
+    const [x, y] = [opened("x"), opened("y")];
+    const done = { ...rolled({ state: "committed" }), id: "z" };
+    globalThis.game.messages = new Map([x, y, done].map((one) => [one.id, one]));
+    const gone = new Set();
+    globalThis.foundry.utils.fromUuidSync = (uuid) => (gone.has(uuid) ? null : { system: {} });
+    unitOfCard.mockReturnValue(mine);
+    for (const one of [x, y, done]) await drawCard(one);
+    const drawnAgain = () => updateMessage.mock.calls.splice(0).map(([{ id }]) => id);
+    onLoad.deleteItem({});
+    expect(drawnAgain()).toEqual([]);
+    // Also while its dialog is open.
+    await drawCard(x);
+    finishCard.mockImplementationOnce(async () => {
+      gone.add("Item.x");
+      onLoad.deleteItem({});
+    });
+    await drawn.buttons[0].press();
+    onLoad.deleteItem({});
+    expect(drawnAgain()).toEqual(["x"]);
+    await drawCard(x);
+    expect(drawn.buttons.map(({ dataset }) => dataset.action)).toEqual(["card.end"]);
+    unitOfCard.mockReturnValue(null);
+    onLoad.deleteToken({});
+    expect(drawnAgain()).toEqual(["x", "y"]);
+    // Both are done with: nothing waits.
+    for (const one of [x, y]) await drawCard(Object.assign(one, { system: { ...one.system, state: "cancelled" } }));
+    unitOfCard.mockClear();
+    for (const name of ["Item", "Actor", "Token", "Scene"]) onLoad[`delete${name}`]({});
+    expect([drawnAgain(), unitOfCard.mock.calls]).toEqual([[], []]);
   });
 
   it("that was opened goes back to the dialog", async () => {

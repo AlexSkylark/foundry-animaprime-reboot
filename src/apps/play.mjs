@@ -10,6 +10,7 @@ import { checkAction, checkChoices } from "../net/action-checks.mjs";
 import { describeBeing, describeCard } from "../net/beings.mjs";
 import { armedBoostOf, mayActNow } from "../net/turn-gate.mjs";
 import { isToAsk, optionsOf, skillOptions } from "./action-options.mjs";
+import { asksAtOnce } from "./first-question.mjs";
 import { readerOf } from "./target-reader.mjs";
 import { goOnWith, requestWithChoices } from "./asking.mjs";
 import { request } from "./request.mjs";
@@ -109,7 +110,9 @@ export function createPlay(chooseOptions, rollOpened) {
       return mayActNow(unit, item) ?? checkAim() ?? checkAction(now) ?? checkChoices(now, some);
     };
     const options = optionsOf(action, readerOf(units));
-    const chosen = choices ?? (isToAsk(options) ? await chooseOptions(options, checkNow) : {});
+    // With the numbers as they are now: the GM's client may have taken a while.
+    const scriptAsks = item.system.hasScripts && !armedBoostOf(unit) && asksAtOnce(describe(), item.system.script);
+    const chosen = choices ?? (isToAsk(options, scriptAsks) ? await chooseOptions(options, checkNow) : {});
     if (!chosen) return null;
     const answer = await requestWithChoices("useAction", {
       unit: uuidOfUnit(unit),
