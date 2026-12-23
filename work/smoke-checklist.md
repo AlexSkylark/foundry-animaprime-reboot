@@ -305,6 +305,7 @@ The script, the exact steps and the expected output are in `work/packages/WP-022
 | N44 | Two GM pages: back on the first, and at once on the second. F5 on both, then forward | One turn, not two: the second is told that the fight has moved on. After F5 forward still works | WP-029e |
 | N45 | Hide a unit that has acted, take another out of the fight, delete the token of a third; back to the start of the round | Every step works, with what is still there | WP-029e |
 | N46 | Start a fight and play two turns before the update, update, load the world; take another turn | The fight loads and goes on. Nothing to go back to at first, then the new turn | WP-029e |
+| N47 | One fight with a linked and two unlinked tokens of the same enemy, a player's page beside it. A card gives the linked one a condition; "Cancelar turno", redo, back, forward. Then a card that ends the condition for all three; once more with a condition for one round, and the next round; then end the fight with a condition on them | Every step works at once on both pages, all three have the condition or none; no error in the GM's console | WP-029e |
 
 ## O. Sheets of the other actors (WP-033 and WP-034 now)
 

@@ -162,7 +162,7 @@ export function addItem(actor, name, type, { slots, actionTypes = [], ...system 
 
 export function addEffect(actor, id, strength, _id = newId()) {
   const flags = strength ? { "animaprime-reboot": { strength } } : {};
-  return addEffectFrom(actor, { _id, name: id, statuses: [id], flags });
+  return bring(actor, { _id, name: id, statuses: [id], flags });
 }
 /** @param {object} source  As the server keeps it. */
 export function addEffectFrom(actor, source) {
@@ -207,6 +207,29 @@ export function addFight(id, tokens) {
   return fight;
 }
 
+/** The copies of an actor that unlinked tokens stand for. */
+const copiesOf = (actor) =>
+  scene.tokens.filter((token) => token.baseActor === actor && token.actor !== actor).map((token) => token.actor);
+/** An effect comes on an actor, and on the copies that inherit it: not on one that has it, or had it and lost it. */
+function bring(actor, source) {
+  actor.lost?.delete(source._id);
+  for (const copy of copiesOf(actor))
+    if (!copy.lost?.has(source._id) && !copy.effects.some(({ id }) => id === source._id))
+      addEffectFrom(copy, source).isInherited = true;
+  return addEffectFrom(actor, source);
+}
+/** It goes, for the copies too that have it from the actor alone. Not when it is not there any more. */
+function drop(actor, ids) {
+  if (!ids.every((id) => actor.effects.some((effect) => effect.id === id))) throw new Error("No such effect");
+  actor.effects = actor.effects.filter(({ id }) => !ids.includes(id));
+  if (actor.isToken) {
+    const isAbove = (id) => actor.token.baseActor.effects.some((effect) => effect.id === id);
+    actor.lost = new Set([...(actor.lost ?? []), ...ids.filter(isAbove)]);
+  }
+  for (const copy of copiesOf(actor))
+    copy.effects = copy.effects.filter(({ id, isInherited }) => !(isInherited && ids.includes(id)));
+}
+
 /** The server refuses a whole batch when one of its documents is there already, also when the batch deletes that one. */
 function refuseTwice({ action, documentName, parent, data, keepId }) {
   if (action !== "create" || (documentName === "ActiveEffect" && !keepId)) return;
@@ -219,7 +242,7 @@ function refuseTwice({ action, documentName, parent, data, keepId }) {
   if (twice) throw new Error(`The _id [${twice}] already exists within the parent collection`);
 }
 
-/** Writes all or nothing, as the server does. */
+/** Each part is looked at before anything is written, and once more as its turn comes: then what came before is written. */
 async function modifyBatch(operations) {
   operations.forEach(refuseTwice);
   written.push(operations);
@@ -229,7 +252,8 @@ async function modifyBatch(operations) {
         if (documentName === "ActiveEffect") {
           // Without `keepId` the server gives ids of its own.
           const _id = (keepId && source._id) || newId();
-          return addEffectFrom(parent, { flags: {}, ...json(source), _id });
+          refuseTwice({ action, documentName, parent, data: [{ _id }], keepId: true });
+          return bring(parent, { flags: {}, ...json(source), _id });
         }
         const { _id, author, ...message } = source;
         // What the model of a strike has from the start.
@@ -242,8 +266,7 @@ async function modifyBatch(operations) {
     if (action === "delete") {
       if (documentName === "Combat")
         globalThis.game.combats.contents = globalThis.game.combats.contents.filter(({ id }) => !ids.includes(id));
-      else if (!ids.every((id) => parent.effects.some((effect) => effect.id === id))) throw new Error("No such effect");
-      else parent.effects = parent.effects.filter(({ id }) => !ids.includes(id));
+      else drop(parent, ids);
       return ids;
     }
     return updates.map((update) => {
@@ -251,6 +274,8 @@ async function modifyBatch(operations) {
       const isMeant = (one) => one.documentName === documentName && (one.parent ?? null) === parent;
       const found = [...documents.values()].find((one) => isMeant(one) && one.id === update._id);
       applyTo(found, update);
+      // Whatever is changed on a copy is its own from then on.
+      delete found.isInherited;
       return found;
     });
   });
