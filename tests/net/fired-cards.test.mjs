@@ -202,7 +202,7 @@ describe("a card that fires", () => {
       const wrong = passive(user, "turnStart", slots, { isWrong: true });
       const { fired, forGM } = fire([turnOf(user)], [wrong], [user]);
       expect(fired).toEqual([]);
-      expect(forGM[0].data.reason).toBe("ANIMAPRIME.Script.Problem.wrongTrigger");
+      expect(forGM[0].data.reason).toEqual({ key: "ANIMAPRIME.Script.Problem.wrongTrigger" });
     }
   });
 

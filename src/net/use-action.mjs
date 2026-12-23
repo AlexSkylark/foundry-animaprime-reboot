@@ -118,11 +118,11 @@ export function refuseIf(no) {
 
 /** On this client only. Names and reasons in it may be secret, so none of it goes into an answer or a card. */
 export function tellGM(notices = []) {
-  const say = (key, data) => game.i18n.localize(key, data);
-  for (const { key, data } of notices) {
-    const words = data.reason ? { ...data, reason: say(data.reason) } : data;
-    ui.notifications.warn(say(key, words), { permanent: true });
-  }
+  const say = ({ key, data = {} }) => {
+    const words = Object.entries(data).map(([name, value]) => [name, value.key ? say(value) : value]);
+    return game.i18n.localize(key, Object.fromEntries(words));
+  };
+  for (const notice of notices) ui.notifications.warn(say(notice), { permanent: true });
 }
 
 /** The unit that acts and the item it uses, which must be its own: a card is paid by whoever has it. */

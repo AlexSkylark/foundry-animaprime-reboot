@@ -386,6 +386,7 @@
       "Decided": "Essa rolagem já foi aceita em outro lugar, então sua escolha não contou.",
       "ScriptLeftOut": "Algo que {name} faz por conta própria ficou de fora. O Mestre sabe por quê.",
       "ScriptStopped": "O script de {name} não foi executado: {reason} (Em: {path})",
+      "ScriptPlace": "{place}, bloco {number}: {label}",
       "ScriptSkipped": "O script de {name} tinha algo para {unit} que não se aplica, e isso ficou de fora.",
       "NotesCut": "{count} notas de um script ficaram de fora, porque o cartão no chat está cheio.",
       "ChainCut": "{name} ia disparar, mas {count} cartas já tinham disparado umas às outras, então a cadeia termina aqui.",

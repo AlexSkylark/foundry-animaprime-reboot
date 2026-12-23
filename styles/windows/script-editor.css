@@ -65,12 +65,11 @@
       }
     }
 
-    .script-hint,
-    .script-place {
+    .script-hint {
       color: var(--ap-muted);
     }
 
-    .script-editor p:empty {
+    .script-editor :is(p, ol, ul):empty {
       display: none;
     }
 
@@ -99,15 +98,12 @@
       .script-spacer {
         flex: 1;
       }
+    }
 
-      [data-faulty] {
-        font-weight: 700;
-
-        &::before {
-          content: "! ";
-          color: var(--ap-wound);
-        }
-      }
+    .script-status [data-faulty]::before,
+    .script-problems > li:not(.script-warning)::before {
+      content: "! ";
+      color: var(--ap-wound);
     }
 
     .script-columns {
@@ -147,6 +143,7 @@
     .script-palette section,
     .script-palette ul,
     .script-rows,
+    .script-list,
     .script-list > ol {
       display: flex;
       flex-direction: column;
@@ -158,11 +155,17 @@
       margin-block-start: var(--ap-space-4);
     }
 
-    .script-tabs,
-    .script-actions {
+    .script-tabs {
       display: flex;
-      flex-wrap: wrap;
-      gap: var(--ap-space-1) var(--ap-space-3);
+      gap: var(--ap-space-3);
+    }
+
+    /* Two by two, as they belong together. */
+    .script-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 130px));
+      gap: var(--ap-space-2);
+      margin-block-start: var(--ap-space-2);
     }
 
     .script-tab {
@@ -179,30 +182,36 @@
       inline-size: 100%;
     }
 
-    /* The line at the left: what a block is for. */
     .script-offer,
-    .script-block {
-      --kind: var(--ap-label-on-paper);
-
-      border: var(--ap-line-width) solid var(--ap-line-on-paper);
-      border-inline-start: 4px solid var(--kind);
+    .script-block,
+    .script-value,
+    .script-add,
+    .script-button {
+      padding: var(--ap-space-1) var(--ap-space-2);
       border-radius: var(--ap-space-1);
-      background: var(--ap-surface-paper);
     }
 
-    [data-group="flow"] .script-offer,
-    .script-block[data-group="flow"] {
+    /* The line at the left: what a block is for. */
+    [data-group] {
+      --kind: var(--ap-label-on-paper);
+    }
+
+    [data-group="flow"] {
       --kind: var(--ap-pool-threat-top);
     }
 
-    [data-group="ask"] .script-offer,
-    .script-block[data-group="ask"] {
+    [data-group="ask"] {
       --kind: var(--ap-pool-focus-top);
     }
 
+    .script-offer,
+    .script-block {
+      border: var(--ap-line-width) solid var(--ap-line-on-paper);
+      border-inline-start: 4px solid var(--kind);
+      background: var(--ap-surface-paper);
+    }
+
     .script-offer {
-      display: block;
-      padding: var(--ap-space-1) var(--ap-space-2);
       cursor: pointer;
 
       &:hover {
@@ -264,44 +273,60 @@
         inline-size: 34ch;
         field-sizing: content;
         min-inline-size: 12ch;
+        min-block-size: 0;
         resize: none;
+      }
+
+      .script-link {
+        margin-inline-start: var(--ap-space-1);
       }
     }
 
     /* Several numbers in one sentence: each with a light ground, so that what belongs together is seen. */
     .script-value {
       padding: 3px;
-      border-radius: var(--ap-space-1);
       background: color-mix(in srgb, var(--ap-line) 22%, transparent);
       box-decoration-break: clone;
 
-      /* Where the number comes from: only the arrow, the sentence itself says it. */
-      > select {
-        inline-size: 24px;
-        margin-inline-start: var(--ap-line-width-glyph);
-        padding-inline: var(--ap-line-width-glyph);
-        color: transparent;
-
-        option {
-          color: var(--ap-text-on-paper);
-        }
+      /* A plain number stays with its list. */
+      &:has(> span > input) {
+        white-space: nowrap;
       }
     }
 
-    .script-list {
-      display: flex;
-      flex-direction: column;
-      gap: var(--ap-space-2);
+    /* Where the number comes from: signs over an empty list, the sentence itself says it. */
+    .script-from {
+      display: inline-grid;
+      grid-template-columns: 15px 15px;
+      align-items: center;
+      margin-inline-start: 2px;
+      color: var(--ap-selection);
+      font-size: var(--ap-size-note);
+      vertical-align: middle;
 
-      > ol:empty {
-        display: none;
+      > select {
+        grid-area: 1 / 1 / 2 / 3;
+        inline-size: 100%;
+        appearance: none;
+        color: transparent;
+      }
+
+      > i {
+        grid-area: 1 / 1;
+        pointer-events: none;
+
+        + i {
+          grid-column: 2;
+        }
+      }
+
+      option {
+        color: var(--ap-text-on-paper);
       }
     }
 
     .script-add {
-      padding: var(--ap-space-1) var(--ap-space-2);
       border: var(--ap-line-width) dashed var(--ap-field-line);
-      border-radius: var(--ap-space-1);
       color: var(--ap-muted);
 
       &:is(:hover, [data-drop], [data-chosen]) {
@@ -334,9 +359,7 @@
     }
 
     .script-button {
-      padding: var(--ap-space-1) var(--ap-space-2);
       border: var(--ap-line-width) solid var(--ap-field-line);
-      border-radius: var(--ap-space-1);
       background: var(--ap-field-fill);
       color: var(--ap-text-on-paper);
 
@@ -354,15 +377,6 @@
     .script-problems {
       grid-column: 2 / -1;
       font-weight: 600;
-
-      &:empty {
-        display: none;
-      }
-
-      > li:not(.script-warning)::before {
-        content: "! ";
-        color: var(--ap-wound);
-      }
     }
 
     /* In plain letters, with its word before it and a broken line: a mistake is bold, with a mark. */
@@ -377,6 +391,7 @@
       margin-block-start: var(--ap-space-3);
     }
 
+    .script-status [data-faulty],
     .script-keys dt {
       font-weight: 700;
     }
