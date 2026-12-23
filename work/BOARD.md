@@ -68,7 +68,8 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 034 | Goal sheet | interface | gate | [WP-034](packages/WP-033-034-other-sheets.md); built; section O of the smoke checklist passes, but for what needs a second GM |
 | 035 | Item sheets | interface | gate | [WP-035](packages/WP-035-item-sheets.md); 20 steps run in Foundry; Escape and a lost click are being fixed with WP-042d |
 | 036 | Combat tracker | interface | gate | [WP-036](packages/WP-036-combat-tracker.md); 16 steps pass in Foundry; the retry after a failed load is being fixed with WP-036c |
-| 036c | Turns and times on the screens | interface | in progress | several turns in the tracker, turns per round on the sheets, time left on conditions |
+| 036c | Turns and times on the screens | interface | gate | [WP-036c](packages/WP-036c-turns-on-screens.md); built; not seen in Foundry (C15–C20, E12–E14, F1) |
+| 036d | A denser combat tracker | interface | in progress | the owner wants more units visible at once: shorter rows, less text |
 | 037 | Roll dialogs | interface | gate | [WP-037](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
 | 038 | Chat cards | interface | gate | [WP-038](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
 | 039 | Cards on the hotbar, row of basic actions | interface | done | [WP-039](packages/WP-039-hotbar-actions.md); M1–M10 observed in Foundry; not seen: a second player, a cancelled turn of a character |
