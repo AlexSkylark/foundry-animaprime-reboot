@@ -63,6 +63,24 @@ describe("the background", () => {
   });
 });
 
+describe("the text about the passion", () => {
+  it("comes with a press, and goes with the next one or with the focus", () => {
+    const tooltip = { element: null };
+    tooltip.activate = (target) => (tooltip.element = target);
+    tooltip.deactivate = () => (tooltip.element = null);
+    globalThis.game.tooltip = tooltip;
+    const button = new EventTarget();
+    const press = () => actions.explainPassion.call(sheet, {}, button);
+    press();
+    expect(tooltip.element).toBe(button);
+    press();
+    expect(tooltip.element).toBeNull();
+    press();
+    button.dispatchEvent(new Event("blur"));
+    expect(tooltip.element).toBeNull();
+  });
+});
+
 describe("a locked sheet", () => {
   it("takes no change from its owner, however it is asked", async () => {
     click("stepPool", { pool: "strike", by: "1" });
