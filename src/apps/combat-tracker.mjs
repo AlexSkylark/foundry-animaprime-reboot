@@ -331,6 +331,13 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
     this.element.addEventListener("mousedown", (event) => {
       if (event.target.closest("button")) event.preventDefault();
     });
+    // Only what is cut needs a tooltip. Foundry looks for one with the `pointerenter` that comes right after this.
+    this.element.addEventListener("pointerover", ({ target }) => {
+      const text = target.closest("[data-if-cut]");
+      if (!text) return;
+      if (text.scrollWidth > text.clientWidth) text.dataset.tooltipText = text.textContent.trim();
+      else delete text.dataset.tooltipText;
+    });
   }
 
   /* -------------------------------------------- */

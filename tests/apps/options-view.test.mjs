@@ -55,8 +55,10 @@ describe("the numbers of a strike", () => {
 describe("what is said of a target", () => {
   const told = (options) => show(options).body.targets.map(({ facts, need }) => [facts, need]);
 
-  it("of an enemy, to a player: words, and never what is needed", () => {
-    expect(told(strike([foe("a", { pools: { wounds: 1, threatDice: 3 } })]))).toEqual([[["Machucado", "Exposto"], ""]]);
+  it("of an enemy, to a player: its wounds and a word for its threat, and never what is needed", () => {
+    expect(told(strike([foe("a", { pools: { wounds: 1, threatDice: 3 } })]))).toEqual([
+      [["1 ferimento", "Exposto"], ""],
+    ]);
     expect(told(strike([foe("a", { pools: { wounds: 3 } })]))[0][0][0]).toBe("A nocaute");
   });
 

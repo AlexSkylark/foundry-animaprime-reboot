@@ -354,6 +354,16 @@ describe("a choice", () => {
     const names = controls.filter(({ path }) => path.endsWith('"name"]'));
     expect(names.map(({ isFaulty }) => isFaulty)).toEqual([false, true]);
   });
+  it("says which option has no name", () => {
+    const both = script({
+      after: [{ ...choose({ A: [] }), branches: ["", " "].map((name) => ({ name, blocks: [] })) }],
+    });
+    const { blocks } = collect(draw(both, "power"));
+    expect(blocks.get('["after",0]').problems.map(({ text }) => text)).toEqual([
+      "Opção 1: Dê um nome a esta opção: é ele que aparece na pergunta.",
+      "Opção 2: Dê um nome a esta opção: é ele que aparece na pergunta.",
+    ]);
+  });
   it("gives a further option that is valid but for its name", () => {
     const at = ["after", 0, "branches"];
     const items = tree.wanted(tree.fieldAt(value, at), tree.placeOf(value, at, card));

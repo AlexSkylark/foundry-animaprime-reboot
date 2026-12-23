@@ -100,6 +100,7 @@ class FakeTracker {
   _getCombatContextOptions() {
     return [{ label: "COMBAT.ACTIONS.EditName" }, { label: "COMBAT.InitiativeReset" }];
   }
+  _attachFrameListeners() {}
   _onCombatantMouseDown() {
     mouseDown();
   }
@@ -262,7 +263,9 @@ async function open(viewed = fight, user = PLAYER) {
 const rows = (list) =>
   page.querySelector(`[data-list="${list}"]`).children.map(({ html }) => {
     const row = JSON.parse(html);
-    return { ...row, states: row.standing?.label.split(" · ") ?? [] };
+    const told = [row.standing, row.above ?? row.below].filter(Boolean);
+    const words = told.flatMap(({ label }) => label.split(" · "));
+    return { ...row, states: words.filter((word) => !word.startsWith("Scale")) };
   });
 const names = (list) => rows(list).map(({ name, divider }) => name ?? divider);
 const press = (action, combatant) => {
@@ -432,7 +435,7 @@ describe("the rows", () => {
     addCombatant(fight, out);
     await open();
     const words = Object.fromEntries(rows("friendly").map(({ name, states }) => [name, states]));
-    expect(words).toMatchObject({ Hero: ["Scale +88"], Fallen: ["knocked out"], Late: ["takes no part"] });
+    expect(words).toMatchObject({ Hero: [], Fallen: ["knocked out"], Late: ["takes no part"] });
     expect(words.Newcomer).toEqual(["acts from the next round on"]);
     expect(rows("friendly")[0].take).not.toBeNull();
     begin(fight, { acted: [hero.actor.uuid], acting: null, side: "hostile" });
@@ -452,7 +455,7 @@ describe("the rows", () => {
     expect(rows("friendly")[0]).toMatchObject({ states: ["acts again this round"], hasActed: false, take: null });
     begin(fight, { acted: [id, foe.actor.uuid], side: "friendly" });
     await open();
-    expect(rows("friendly")[0]).toMatchObject({ states: ["Scale +88"], hasActed: false });
+    expect(rows("friendly")[0]).toMatchObject({ states: [], hasActed: false });
     expect(rows("friendly")[0].take).not.toBeNull();
     begin(fight, { acted: [id, foe.actor.uuid, id], side: "hostile", extra: [], lost: [id] });
     await open();
@@ -586,7 +589,8 @@ describe("drawing again", () => {
     fight.combatants.splice(fight.combatants.indexOf(combatant), 1);
     await tracker.render();
     expect(names("friendly")).toEqual(["Hero"]);
-    expect(look()).toEqual({ drawn: [], moves: 0 });
+    // The side that chooses is called by who is in it.
+    expect(look()).toEqual({ drawn: ["now"], moves: 0 });
     fight.combatants.push(combatant);
     await tracker.render();
     expect(names("friendly")).toEqual(["Hero", "Allies", "Third"]);
@@ -703,6 +707,26 @@ describe("the buttons", () => {
     tracker._onCombatantMouseDown(event(null), row({ combatantId: "", token: gate.uuid }));
     expect(pan).toHaveBeenCalledWith({ token: gate, sceneId: "s" });
   });
+});
+
+it("has a tooltip only for a text that is cut", async () => {
+  await open();
+  const heard = {};
+  tracker.element = { addEventListener: (event, fn) => (heard[event] = fn) };
+  tracker._attachFrameListeners();
+  const name = { dataset: { ifCut: "" }, textContent: " Benedita of the Seven Tides ", clientWidth: 90 };
+  const over = (scrollWidth) => {
+    const target = {
+      closest: (selector) => (selector === "[data-if-cut]" ? Object.assign(name, { scrollWidth }) : null),
+    };
+    heard.pointerover({ target });
+    return name.dataset.tooltipText;
+  };
+  expect([over(90), over(180), over(90)]).toEqual([undefined, "Benedita of the Seven Tides", undefined]);
+  heard.pointerover({ target: { closest: () => null } });
+  const row = readFileSync(new URL("../../templates/combat/row.hbs", import.meta.url), "utf8");
+  // Beside the list: below or above it, it would lie on somebody's threat.
+  expect(row).toMatch(/<span data-if-cut data-tooltip-direction="LEFT">\{\{name\}\}<\/span>/);
 });
 
 it("has nothing about initiative: menus, templates, and Foundry's windows", async () => {

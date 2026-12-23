@@ -270,6 +270,8 @@
         "Acting": "{name} is acting",
         "Choosing": {
           "friendly": "The main side chooses who acts",
+          "allies": "The allies choose who acts",
+          "mixed": "The main side and allies choose who acts",
           "hostile": "The adversaries choose who acts"
         },
         "Over": "Nobody is left to act in this round.",
@@ -319,23 +321,41 @@
         "fallen": "knocked out",
         "hidden": "hidden",
         "unseen": "hidden on the map",
-        "left": "{count} left",
-        "after": "then: {count}",
-        "extra": "turns +{count}",
-        "more": "actions +{count}",
-        "lost": "turns −{count}",
+        "left": {
+          "one": "{count} left",
+          "other": "{count} left"
+        },
+        "after": {
+          "one": "then: {count}",
+          "other": "then: {count}"
+        },
+        "extra": {
+          "one": "+{count} turn",
+          "other": "+{count} turns"
+        },
+        "more": {
+          "one": "+{count} action",
+          "other": "+{count} actions"
+        },
+        "lost": {
+          "one": "−{count} turn",
+          "other": "−{count} turns"
+        },
         "scale": "Sc. {scale}",
         "take": "Take"
       },
+      "Wounds": "Wounds suffered: {count}",
+      "ThreatOf": "Threat {threat}, defense {defense}",
+      "Exposure": "Threat: {word}",
       "Threat": "Threat Dice: {count}",
       "TakeAs": "Take turn: {name}",
       "Control": {
-        "Hide": "Hide in the fight",
-        "Show": "Show in the fight",
+        "Hide": "Hide from the players (takes no turn)",
+        "Show": "Show to the players (takes turns again)",
         "Mark": "Mark as knocked out",
         "Unmark": "Remove the knocked-out mark",
-        "Ping": "Ping on the map",
-        "PanTo": "Go to the token"
+        "Ping": "Point it out on the map to everybody",
+        "PanTo": "Centre the map on the token"
       },
       "Goal": {
         "Progress": "Progress: {progress}",
@@ -1389,12 +1409,10 @@
         "health": "Wounds",
         "threat": "Threat"
       },
-      "Health": {
-        "untouched": "Untouched",
-        "grazed": "Grazed",
-        "injured": "Injured",
-        "wounded": "Wounded",
-        "critical": "Critical Condition"
+      "Unhurt": "No wounds",
+      "Suffered": {
+        "one": "{count} wound",
+        "other": "{count} wounds"
       },
       "Threat": {
         "guarded": "Guarded",

@@ -334,6 +334,9 @@ describe("closing", () => {
     type("system.cost", "4");
     await sheet.close();
     expect(sheet.rendered).toBe(true);
+    // Foundry would put a tick before "Discard" and a cross before "Keep editing".
+    const [{ yes, no }] = confirm.mock.calls[0];
+    expect([yes.icon, no.icon]).toEqual(["fa-solid fa-trash", "fa-solid fa-pencil"]);
     confirm.mockResolvedValue(true);
     await sheet.close();
     expect(sheet.rendered).toBe(false);

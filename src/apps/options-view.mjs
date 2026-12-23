@@ -9,7 +9,7 @@
  */
 import { STYLE_TARGETS } from "../rules/maneuver.mjs";
 import { SKILL_DIFFICULTIES } from "../rules/skill.mjs";
-import { counted, listed, stepper } from "./components.mjs";
+import { counted, listed, stepper, sufferedText } from "./components.mjs";
 import { footOf } from "./question-foot.mjs";
 
 const KEY = "ANIMAPRIME.Dialog.";
@@ -83,8 +83,11 @@ function factsOf({ seen, isHampering }, say) {
     return [whose, ...(difficulty === undefined ? [] : [`${progress} / ${difficulty}`]), ...hampers];
   }
   if (seen.threat !== undefined) {
-    const health = seen.health ? `Health.${seen.health}` : "Defeated";
-    return [say(`ANIMAPRIME.Component.${health}`), say(`ANIMAPRIME.Component.Threat.${seen.threat}`)];
+    const { wounds } = seen;
+    return [
+      sufferedText({ wounds, isFallen: wounds === null }, say),
+      say(`ANIMAPRIME.Component.Threat.${seen.threat}`),
+    ];
   }
   const { wounds, maxWounds, threatDice, defense } = seen;
   return [

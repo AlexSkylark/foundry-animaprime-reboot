@@ -22,12 +22,9 @@ import { chipsPart, scaleText } from "./unit-parts.mjs";
 
 const KEY = "ANIMAPRIME.Component.";
 
-/** The readouts of health and threat. The GM's mark knocks out as well, and a unit without wounds to take never falls. */
-function linesOf({ stored, defense, isFallen }, say) {
-  const { value, max } = stored.health;
-  const [wounds, maxWounds] = isFallen ? [1, 1] : max ? [value, max] : [0, 1];
-  return readouts({ threat: stored.threatDice, defense, wounds, maxWounds }, say).lines;
-}
+/** What is told of its wounds and its threat. */
+const linesOf = ({ stored, defense, isFallen }, say) =>
+  readouts({ threat: stored.threatDice, defense, wounds: stored.health.value, isFallen }, say).lines;
 
 /** @param {BriefView} view */
 function headerPart({ name, img, type, system, isFallen, isSecret }, say) {

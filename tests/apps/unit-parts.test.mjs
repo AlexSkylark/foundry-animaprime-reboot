@@ -108,7 +108,7 @@ describe("who may change what", () => {
   });
 
   it("offers conditions and the name of the counter to the GM only", () => {
-    expect(chipsPart(viewOf(editing), say)).toMatchObject({ counterName: null, isGM: false });
+    expect(chipsPart(viewOf(editing), say)).toMatchObject({ counterName: null, mayChoose: false });
     const seen = chipsPart(viewOf({ ...editing, isGM: true, isChoosingConditions: true }), say);
     expect(seen.counterName).toEqual({ value: "" });
     expect(seen.choice.map(({ id, isOn }) => [id, isOn])).toEqual([
@@ -151,6 +151,12 @@ describe("numbers", () => {
     expect(chipsPart(viewOf(), say)).toMatchObject({ isShown: false, counts: [] });
     const fury = chipsPart(viewOf({}, { counter: { value: 0, name: "Fury" } }), say);
     expect(fury.counts.map(({ name, value }) => [name, value])).toEqual([["Fury", "0"]]);
+  });
+
+  it("shows the strip to the GM even when it is empty: the first condition is given there", () => {
+    expect(chipsPart(viewOf({ isGM: true, mayChange: true }), say)).toMatchObject({ isShown: true, mayChoose: true });
+    // In a locked compendium there is nothing to give.
+    expect(chipsPart(viewOf({ isGM: true }), say)).toMatchObject({ isShown: false, mayChoose: false });
   });
 
   it("shows all of them while editing, and lets the power scale go below 0", () => {

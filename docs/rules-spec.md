@@ -128,7 +128,7 @@ A choice that a card asks for (`src/scripting/README.md`) never comes after dice
 
 A card that waits for its choice can no longer be rolled once its unit or its item is gone. A GM can end it. The basic actions of an actor are not restored while one of them waits.
 
-**An enemy's defense is always secret** (owner, 2026-12-22). No player ever sees the defense of a hostile unit, nor the total needed to hit it: not in dialogs, chat cards, tooltips, the tracker or a sheet, and it is not stored in the chat message. The GM may see both. It goes by the side alone (Q34): an adversity that turned friendly shows its defense, an ally or vehicle that turned hostile hides it. While a defense is secret, health and threat stay coarse readouts too: exact threat next to a coarse readout would give it away. One exception (owner, 2026-12-22): a strike card shows every die rolled, the target's threat dice among them, though they can be counted. Chat cards also go on telling the threat a unit gains, from a strike or a condition, and the dice its guard or resistance removed, for enemies too. Known limit: a player's browser still receives the number, and the console can show it (ADR-0008).
+**An enemy's defense is always secret** (owner, 2026-12-22). No player ever sees the defense of a hostile unit, nor the total needed to hit it: not in dialogs, chat cards, tooltips, the tracker or a sheet, and it is not stored in the chat message. The GM may see both. It goes by the side alone (Q34): an adversity that turned friendly shows its defense, an ally or vehicle that turned hostile hides it. While a defense is secret, threat stays a coarse readout too: exact threat next to it would give the defense away. Of the wounds a player reads the number suffered, never the maximum (Q69). One exception (owner, 2026-12-22): a strike card shows every die rolled, the target's threat dice among them, though they can be counted. Chat cards also go on telling the threat a unit gains, from a strike or a condition, and the dice its guard or resistance removed, for enemies too. Known limit: a player's browser still receives the number, and the console can show it (ADR-0008).
 
 Players see neither an enemy's **power scale** nor how strong _shielded_ or _unguarded_ is on it (owner, 2026-12-22; Q46). The card of a strike goes on saying that scale changed its result.
 
@@ -259,7 +259,7 @@ The legacy version is described in [legacy-analysis.md §4](legacy-analysis.md#4
 What players see of **hostile** units is a coarse readout, not numbers:
 
 - Threat ÷ defense: 0 guarded · ≤0.2 cautious · ≤0.6 exposed · ≤0.85 vulnerable · ≤1.1 defenseless · above, fatal opening.
-- Health by wounds remaining: untouched; then grazed / injured (3 left) / wounded (2) / critical (1), compressed for units with only 2 or 3 wounds.
+- Wounds: how many the unit has suffered, never how many it can take (Q69). A knocked-out one is only said to be so, as its wounds would tell the maximum. The words for the health of the old system (untouched, grazed, injured, wounded, critical) are gone, since beside the number they would tell it too.
 - Hostile goals show progress as a percentage of difficulty only. The progress dice a roll adds to one or takes from it stay visible on the chat card, one by one (owner, 2026-12-22; Q45), though both together give the difficulty away.
 
 ## 9. Rerolls ✅ `rerolls.mjs`, `src/net/waiting-logic.mjs`

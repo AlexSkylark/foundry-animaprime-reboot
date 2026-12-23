@@ -92,7 +92,7 @@ export function samples(say, changes, open) {
     sample(id, { img: "icons/svg/mystery-man.svg", name: "Iara Montenegro", track: track(id, taken, 6) }),
   );
 
-  const enemy = (threat, taken) => parts.readouts({ threat, defense: 10, wounds: taken, maxWounds: 6 }, say);
+  const enemy = (threat, taken) => parts.readouts({ threat, defense: 10, wounds: taken, isFallen: taken === 6 }, say);
   const enemies = [
     [0, 0],
     [2, 1],

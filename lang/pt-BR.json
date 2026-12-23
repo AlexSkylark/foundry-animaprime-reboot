@@ -269,7 +269,9 @@
         "NotBegun": "O combate ainda não começou.",
         "Acting": "{name} está agindo",
         "Choosing": {
-          "friendly": "Principal e aliados escolhem quem age",
+          "friendly": "Principal escolhe quem age",
+          "allies": "Aliados escolhem quem age",
+          "mixed": "Principal e aliados escolhem quem age",
           "hostile": "Adversários escolhem quem age"
         },
         "Over": "Ninguém mais pode agir nesta rodada.",
@@ -319,23 +321,41 @@
         "fallen": "a nocaute",
         "hidden": "oculto",
         "unseen": "oculto no mapa",
-        "left": "restam {count}",
-        "after": "depois: {count}",
-        "extra": "turnos +{count}",
-        "more": "ações +{count}",
-        "lost": "turnos −{count}",
+        "left": {
+          "one": "resta {count}",
+          "other": "restam {count}"
+        },
+        "after": {
+          "one": "depois: {count}",
+          "other": "depois: {count}"
+        },
+        "extra": {
+          "one": "+{count} turno",
+          "other": "+{count} turnos"
+        },
+        "more": {
+          "one": "+{count} ação",
+          "other": "+{count} ações"
+        },
+        "lost": {
+          "one": "−{count} turno",
+          "other": "−{count} turnos"
+        },
         "scale": "Esc. {scale}",
         "take": "Assumir"
       },
+      "Wounds": "Ferimentos sofridos: {count}",
+      "ThreatOf": "Ameaça {threat}, defesa {defense}",
+      "Exposure": "Ameaça: {word}",
       "Threat": "Dados de Ameaça: {count}",
       "TakeAs": "Assumir turno: {name}",
       "Control": {
-        "Hide": "Ocultar no combate",
-        "Show": "Mostrar no combate",
+        "Hide": "Esconder dos jogadores (fica sem turno)",
+        "Show": "Mostrar aos jogadores (volta a ter turno)",
         "Mark": "Marcar como a nocaute",
         "Unmark": "Tirar a marca de nocaute",
-        "Ping": "Sinalizar no mapa",
-        "PanTo": "Ir até o token"
+        "Ping": "Apontar no mapa para todos",
+        "PanTo": "Centralizar o mapa no token"
       },
       "Goal": {
         "Progress": "Progresso: {progress}",
@@ -1389,12 +1409,10 @@
         "health": "Ferimentos",
         "threat": "Ameaça"
       },
-      "Health": {
-        "untouched": "Ileso",
-        "grazed": "Arranhado",
-        "injured": "Machucado",
-        "wounded": "Ferido",
-        "critical": "Estado crítico"
+      "Unhurt": "Nenhum ferimento",
+      "Suffered": {
+        "one": "{count} ferimento",
+        "other": "{count} ferimentos"
       },
       "Threat": {
         "guarded": "Resguardado",
