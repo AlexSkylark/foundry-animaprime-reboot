@@ -2,8 +2,6 @@
 
 Você está criando cartas para a sua mesa: o golpe característico de um jogador, o truque sujo de um chefe. Este guia ensina um jeito de trabalhar, não um conjunto de regras. **O sistema não impõe nada disso.** Uma carta pode fazer qualquer coisa e custar qualquer valor; o jogo só impede o que não faz sentido, como uma reserva abaixo de zero. O que o sistema oferece é um _custo recomendado_ ao lado do campo de custo, e este guia explica as razões por trás dele.
 
-Algumas peças citadas aqui (o custo recomendado, limite de usos, dados de guarda, cura, cartas que disparam sozinhas) chegam em versões futuras do sistema. O método é o mesmo sem elas.
-
 ## 1. O combate em seis números
 
 - Um dado dá sucesso **duas vezes em três**.
@@ -121,6 +119,15 @@ Nenhum é proibido. Cada um vem com o que ele faz com o combate e com um jeito d
 | **Modificador fixo** | Um sucesso garantido: 1,5 dado que nunca falha | +1, raramente +2 |
 | **Cura** (_Grit Your Teeth_) | Uma ação desfaz sete. Dois curandeiros travam um combate para sempre | Um ferimento por uso, gastando o turno, custo 3 ou 4, e um limite de usos |
 | **Progresso de graça** (_Move the Goal_) | Dois de progresso valem mais que duas ações do grupo num objetivo difícil | Uns 2 por uso. Atrapalhar já é forte: um inimigo atrapalhando um objetivo de dificuldade 8 toda rodada aumenta o trabalho em 40% |
+
+### As quatro ferramentas por trás dos tipos perigosos
+
+Você monta todas com blocos, no script da carta. Nada nelas é limitado por equilíbrio.
+
+- **Cartas que disparam sozinhas.** Num poder, numa reação ou num extra você define o que dispara a carta: começa o turno da unidade, a rodada termina, a unidade é atacada, ferida ou nocauteada, ou um aliado é ferido ou nocauteado. Ninguém usa uma carta dessas; ela dispara depois do acontecimento e paga o próprio custo, ou fica quieta se não houver carga. O "causador" é quem atacou. Duas cartas que disparam uma à outra param depois de 20, e você é avisado. Dê o preço pela frequência com que o momento dela chega (seção 3) e, se for sempre, coloque um limite de usos.
+- **Prazo para uma condição.** "Por 1 rodada" acaba com a rodada em andamento; "por 1 turno", com o próximo turno de quem está com ela. É a saída para condições em unidades difíceis de ferir: durar um turno só vale a metade.
+- **Uma escolha.** "Escolher de uma lista" e "Escolher um número" perguntam ao jogador que usa a carta. Se quem deve escolher é o oponente, o jogador pergunta a ele na mesa. Faça as opções valerem mais ou menos o mesmo; o sistema dá o preço da mais cara.
+- **Turnos.** Um bloco dá um turno a mais nesta rodada, tira o próximo, ou dá uma ação a mais no turno em andamento. O turno extra é jogado quando for a vez daquele lado, e some quando a rodada acaba. O turno perdido é o próximo, mesmo que seja em outra rodada. Quantos turnos uma unidade tem em toda rodada é um número na ficha dela, para o chefe que precisa acompanhar a mesa.
 
 ## 7. Ajustando os números à sua mesa
 

@@ -12,5 +12,8 @@
 - [Server database in Node](foundry-server-database-in-node.md) — open a world folder, or send requests as a user, with the v14 server classes; which stand-ins it needs
 - [GM-only fields and effects in v14](gm-only-fields-and-effects-v14.md) — refused on update, dropped on creation, but open on unlinked tokens
 - [Measure with the real build](measure-with-the-real-build.md) — my own size script was 1.1 kB off; moves between entry and gm.mjs
+- [Chat order in v14](chat-order-and-turns-v14.md) — messages of one batch share a timestamp; set it yourself when order matters
+- [Stay inside the worktree](stay-inside-the-worktree.md) — my `> ../../../nul` landed in the main folder; use /dev/null
 - [What the server checks in v14](what-the-server-checks-v14.md) — only keys an update names; no GM-only storage in a world
+- [Empty objects in matchers](empty-objects-in-matchers.md) — `toMatchObject({ x: {} })` accepts any object; test "nothing" with toEqual
 - [Mutation runs by test name](mutation-exit-codes.md) — exit codes hide flakes; print the failing tests, repeat the control

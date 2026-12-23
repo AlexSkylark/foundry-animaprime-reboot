@@ -1149,6 +1149,42 @@ describe("a condition for a time", () => {
     await use(brand("target", "add", "rounds", 9));
     expect(flagsOf(foe)).toEqual([undefined]);
   });
+
+  describe("with another strength", () => {
+    const burn = (strength, more) => ({ ...condition("target", "add", "burning"), strength: t.n(strength), ...more });
+    let more;
+    const give = (strength, length) =>
+      use(
+        addScript(addItem(hero, `burn${strength}for${length}`, "power"), {
+          after: [burn(strength, length && { lasts: "turns", length: t.n(length) }), ...more],
+        }),
+      );
+
+    describe.each([
+      ["alone", false],
+      // Then all that was worked out goes through another ledger once more.
+      ["with a wound, beside a card that could fire", true],
+    ])("%s", (_how, isFollowed) => {
+      beforeEach(() => {
+        addFight([heroToken, foeToken]);
+        more = isFollowed ? [{ ...t.pool("self", "add", 1, "wounds"), keep: "everything" }] : [];
+        if (isFollowed) addScript(addItem(foe, "rest", "reaction", { fires: "roundEnd" }), { after: [] });
+      });
+
+      it.each([
+        ["keeps the longer time when it becomes stronger", [2, 3], [4, 1], { strength: 4, lasts: { turns: 3 } }],
+        ["keeps the longer time beside the strength it has", [4, 3], [2, 1], { strength: 2, lasts: { turns: 3 } }],
+        ["takes a longer time", [2, 1], [4, 3], { strength: 4, lasts: { turns: 3 } }],
+        ["takes a longer time, the strength as it was", [2, 1], [2, 3], { strength: 2, lasts: { turns: 3 } }],
+        ["stays without an end", [2], [4, 1], { strength: 4 }],
+        ["has no end any more", [2, 3], [4], { strength: 4 }],
+      ])("%s", async (_what, first, second, expected) => {
+        await give(...first);
+        await give(...second);
+        expect(flagsOf(foe)).toEqual([expected]);
+      });
+    });
+  });
 });
 
 describe("a card that fires by itself", () => {
@@ -1220,6 +1256,27 @@ describe("a card that fires by itself", () => {
     expect(foe.effects.map(({ statuses }) => [...statuses])).toEqual([["marked"]]);
     expect(fired().map(({ system }) => system.fired)).toEqual(["wounded"]);
     expect(writes).toHaveLength(1);
+  });
+
+  it("counts as no wound of a strike what a miss did by its script", async () => {
+    addScript(slash, { after: [{ ...pool("target", "add", 1, "wounds"), keep: "everything" }] });
+    addPassive(foe, "wounded", { after: [pool("self", "add", 1, "guard")] });
+    faces = [1, 1, 1];
+    await ask("useAction", strikeAt(slash, foeToken));
+    expect(foe.system.health.value).toBe(1);
+    // It was missed and it was wounded.
+    expect(fired().map(({ system }) => system.fired)).toEqual(["struck", "wounded"]);
+  });
+
+  it("comes in the chat after the one before it", async () => {
+    addPassive(hero, "roundEnd", { after: [] });
+    addScript(addItem(foe, "second", "reaction", { fires: "struck", useLimit: { times: null, per: "fight" } }), {
+      after: [pool("self", "add", 1, "guard")],
+    });
+    faces = [1, 1, 1];
+    const { message: uuid } = await ask("useAction", strikeAt(slash, foeToken));
+    const [first, second] = fired().map(({ timestamp }) => timestamp);
+    expect([first > documents.get(uuid).timestamp, second - first]).toEqual([true, 1]);
   });
 
   it("is seen by who sees what set it off, but of a unit that players do not see by the GMs alone", async () => {

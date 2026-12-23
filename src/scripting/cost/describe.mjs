@@ -87,12 +87,17 @@ function effectText({ who, kind, name, amount, conditions }, format) {
     }
     case "boost":
       return format(BLOCKS.disarmBoost.summary, { who: unit });
+    case "hand": {
+      const turns = { lostTurn: "lost", extraTurn: "extra", extraAction: "more" }[name];
+      if (!turns) break;
+      const data = { who: unit, change: format(`${SCRIPT}TurnChange.${turns}`), amount: count };
+      return format(BLOCKS.changeTurns.summary, data);
+    }
     case "roll": {
       const what = format(ROLL_CHANGES.find(({ id }) => id === name).label);
       const changed = name === "abilityFactor" ? amount + 1 : amount;
       return format(BLOCKS.addDice.summary, { what, amount: numberText(changed, format) });
     }
-    default:
-      return format(`${KEY}Line.byHand`, { effect: format(`${KEY}Effect.${name}`), amount: count });
   }
+  return format(`${KEY}Line.byHand`, { effect: format(`${KEY}Effect.${name}`), amount: count });
 }

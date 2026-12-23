@@ -375,7 +375,7 @@ export function played(type, { card, owner, targets, scripts }, charge) {
   };
 }
 
-/** Whether the card has to be opened with `openCard` of scripted-action.mjs before anything is chosen. */
+/** Whether the card has to be opened with `openCard` of waiting-logic.mjs before anything is chosen. */
 export const mustOpen = ({ scripts }) => Boolean(scripts?.has("before"));
 
 /**

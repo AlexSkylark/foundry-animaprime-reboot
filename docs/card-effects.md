@@ -10,6 +10,8 @@ Written by Fable at the owner's request, 2026-12-22; reworked the same day after
 - **small**: it needs a new block, value, test, pool or slot of a kind the registry already has (WP-024).
 - **engine**: it needs new machinery: something that fires by itself, lasts a set time, waits, asks for a choice, or changes the turn order (WP-027).
 
+The marks say what each effect needed when this was written. Since then all of it was built: _small_ with WP-024, armed boosts with WP-019, _engine_ with WP-027. The effects of items 5, 11, 12 and 13 are scripts in the tests: `tests/net/fired-cards.test.mjs`, `choices.test.mjs`, `turns.test.mjs` and `tests/scripting/effects.test.mjs`.
+
 **What was checked, and what was not.**
 
 - Before the merge, every effect marked _today_ was written as a real script and passed the repository's `validateScript` for its card type (69 scripts for 64 effects, none refused, against the committed code), and the 19 trickiest were run through `runScript` and gave the result described. The merge changed no script: a merged effect is the same blocks with other numbers. Three things I call _small_ were confirmed to be refused today: bonus dice on a maneuver, a boost that reacts to the hit, and healing a wound. The scripts were throwaway and are not in the repository.
@@ -285,6 +287,8 @@ Item numbers are unchanged from the first version, since WP-024 (items 2, 3, 4, 
 | 12 | **A choice when the card is used**: one of several branches, an amount, or some of a list | engine | G3; a chosen amount for B2; "any X of these" for C6 | WP-027. The user chooses, also when the card says the opponent does: they ask at the table |
 | 13 | **Turn-order operations**: act again, lose a turn, turns per round | engine | D7, F4 | WP-027: built, since the owner wants nothing withheld; rows 2 and 12 say why they are dangerous |
 
+**How items 5, 11, 12 and 13 were built** (WP-027; the rules are in rules-spec §6 to §8): triggers are a field of the card, "What sets this card off"; a time is part of the block that gives a condition; choices are two blocks, "Choose from a list" and "Choose a number", with the value "the number chosen"; turns are one block for extra turns, lost turns and one more action, and a number on the unit. A fuse (C8) is a counter and a card that fires as the turn starts. Not built: a choice made by the opponent on their own screen; the user asks at the table.
+
 Mind the weight: the scripting code already takes about a quarter of the 60 kB budget (WP-018 gate). Items 2, 3, 6, 7, 9 and 10 are entries in tables; items 4, 5 and 12 are code.
 
 ### 3.2 What is not planned
@@ -448,7 +452,7 @@ The first version ended with seven questions. They are answered; this is the rec
 | 1 | Is a wound caused by a card a full wound? | Yes by default: it resets threat, clears conditions and can defeat. The block lets the GM keep threat or conditions. Healing touches nothing but the wound (WP-024) |
 | 2 | Should the system enforce use limits, and what is the default? | No. A use limit is a tool the GM may set on any card; empty means unlimited, for every type (Q35) |
 | 3 | Edge dice, guard dice and the condition _unguarded_? | To be built (WP-024, second half), with counters and the strength of conditions |
-| 4 | Cards that fire by themselves: only after the event? | Built in WP-027, after the event. Interrupting another player's roll is not planned, for technical reasons |
+| 4 | Cards that fire by themselves: only after the event? | Yes (built, WP-027), after the event. Interrupting another player's roll is not planned, for technical reasons |
 | 5 | Lost turns and extra turns? | Built (WP-027): the owner wants nothing withheld, and the guide says why they are dangerous. Several tokens of one actor remain one being with one turn (WP-025) |
 | 6 | The secret defense? | Secrecy goes by side alone (Q34): hidden while the unit is hostile, and it may be shown while friendly. Scripts may read it; row 14 is advice for whoever writes them |
 | 7 | One spare pool or a system of counters? | Counters (WP-024) |

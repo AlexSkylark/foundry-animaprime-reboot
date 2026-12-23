@@ -70,8 +70,8 @@ function refund({ unit, charge }) {
  */
 export function partsOf({ scriptsOf, item, unit, boost, roll, describe, answers }) {
   const boostItem = boost && unit.actor.items.find(({ uuid }) => uuid === boost.item);
-  const partOf = ({ name, type: actionType, _source, system: { raisesFallen } }) => ({
-    ...{ name, actionType, script: _source.system.script, raisesFallen },
+  const partOf = ({ uuid: id, name, type: actionType, _source, system: { raisesFallen } }) => ({
+    ...{ id, name, actionType, script: _source.system.script, raisesFallen },
     ...(actionType === "boost" && boostItem && { boosted: item.type }),
   });
   const parts = [boostItem, item].filter((one) => one?.system.hasScripts).map(partOf);
@@ -123,7 +123,7 @@ export function boostsAfter({ changes, system, given = [] }, used = null, { unit
 const usesWithout = ({ system: { uses, boosts } }, given) =>
   boosts
     .filter((boost) => given.some(({ id }) => id === boost.id))
-    .reduce((left, { item, round, unit }) => withoutUse(left, { item, round, turn: unit }), uses);
+    .reduce((left, boost) => withoutUse(left, boost), uses);
 
 /** Their uses come back, and that they were armed is no longer to be undone. @returns {Changes} */
 const forgetIn = (fights, given) => [

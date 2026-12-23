@@ -193,6 +193,52 @@ describe("the action of a turn", () => {
   });
 });
 
+describe("with several turns or actions", () => {
+  const surge = () => use(addItem(hero, "Surge", "extra", { slots: { after: [t.changeTurns("self", "more")] } }));
+
+  it("each turn of a unit has one, and cancelling the second frees that one only", async () => {
+    hero.system.turns = 2;
+    await again();
+    await expectRefusal(again(), USED);
+    await step("endTurn");
+    await take(tokens.a1);
+    await step("endTurn");
+    await take(tokens.h1);
+    await again();
+    await expectRefusal(again(), USED);
+    expect(fight.system.actions.map((one) => one.turn)).toEqual([hero.uuid, `${hero.uuid}#2`]);
+    await step("cancelTurn");
+    expect(fight.system.actions.map((one) => one.turn)).toEqual([hero.uuid]);
+    await take(tokens.h1);
+    await again();
+    await expectRefusal(again(), USED);
+  });
+
+  it("one more action is one more, for a boost too, and is gone when the turn is cancelled", async () => {
+    await again();
+    await expectRefusal(use(power), "Boost.TooLate", { name: "Power Strike" });
+    await surge();
+    await use(power);
+    await play(slash, { targets: [tokens.a1] });
+    await expectRefusal(again(), USED);
+    await step("cancelTurn");
+    await take(tokens.h1);
+    await again();
+    await expectRefusal(again(), USED);
+  });
+
+  it("one more action is for the turn it was given in, not for the next of the unit", async () => {
+    hero.system.turns = 2;
+    await surge();
+    await step("endTurn");
+    await take(tokens.a1);
+    await step("endTurn");
+    await take(tokens.h1);
+    await again();
+    await expectRefusal(again(), USED);
+  });
+});
+
 describe("a boost after the action of the turn", () => {
   const arm = (...types) => {
     power.system.actionTypes = new Set(types);

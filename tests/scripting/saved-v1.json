@@ -1010,5 +1010,43 @@
         }
       ]
     }
+  },
+  {
+    "name": "Turns",
+    "actionType": "power",
+    "script": {
+      "version": 1,
+      "requirements": [],
+      "before": [],
+      "after": [
+        {
+          "type": "changeTurns",
+          "who": "self",
+          "change": "extra",
+          "amount": {
+            "type": "number",
+            "number": 1
+          }
+        },
+        {
+          "type": "changeTurns",
+          "who": "target",
+          "change": "lost",
+          "amount": {
+            "type": "number",
+            "number": 2
+          }
+        },
+        {
+          "type": "changeTurns",
+          "who": "self",
+          "change": "more",
+          "amount": {
+            "type": "number",
+            "number": 1
+          }
+        }
+      ]
+    }
   }
 ]

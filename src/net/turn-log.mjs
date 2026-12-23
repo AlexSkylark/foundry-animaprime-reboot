@@ -9,6 +9,7 @@
  * When both touched the same thing:
  * - of a number, the other change stays and only the card's goes, down to 0 at most;
  * - a yes or no, or a word, goes back only if it still is as the card left it;
+ * - turns that cards gave or took in another fight stay once that fight has another round;
  * - a condition that a card gave goes, also when a GM has changed its strength since;
  * - a condition that a card ended comes back unless the unit is under it again.
  *
@@ -21,6 +22,7 @@
  * @typedef {{ cards: string[] }                                         Chat cards that were made.
  *   | { at: string, path: string, by: number }                         A number. `at` is the uuid of the document.
  *   | { at: string, path: string, added: any[], removed: any[] }       A list.
+ *   | { at: string, path: string, round: number, added: string[], removed: string[] }  Turns given or taken in a fight.
  *   | { at: string, path: string, old: any, now: any }                 Anything else.
  *   | { at: string, made: string[] }                                   Effects given to an actor.
  *   | { at: string, lost: object[] }} Step                             Effects taken from it, whole.
@@ -35,8 +37,11 @@ const json = JSON.stringify;
 const isSame = (a, b) => json(a) === json(b);
 const plain = (value) => (value instanceof Set ? [...value] : value);
 
-/** Of a fight only these are the doing of a card. The rest is the turn order, which goes back by its own rules. */
+/** Of a fight only these are the doing of a card. The rest of the turn order goes back by its own rules. */
 const FIGHT_LISTS = ["system.uses", "system.actions", "system.boosts"];
+const TURN = "system.turn";
+/** What cards give and take of it (given-turns.mjs). */
+const TURN_LISTS = ["extra", "lost", "more"];
 
 function find(uuid) {
   try {
@@ -78,13 +83,24 @@ function stepOf(document, path, value) {
   return { at, path, old: old ?? null, now };
 }
 
+/** Of the turn order, which is written whole, the turns that a card gave or took. @returns {[string, Step][]} */
+function turnSteps(fight, value) {
+  const { round } = fight.system;
+  return TURN_LISTS.flatMap((list) => {
+    const step = stepOf(fight, `${TURN}.${list}`, value[list]);
+    return step ? [[`${fight.uuid} ${step.path}`, { ...step, round }]] : [];
+  });
+}
+
 /** Effects get their id here, for they could not be found again. @returns {Step[]} */
 function stepsOf(card, changes, others) {
   const steps = new Map();
   for (const { document, update } of changes) {
     if (document.documentName === "ChatMessage" && document.id === card) continue;
     for (const [path, value] of Object.entries(update)) {
-      if (document.documentName === "Combat" && !FIGHT_LISTS.includes(path)) continue;
+      const isFight = document.documentName === "Combat";
+      if (isFight && path === TURN) for (const [place, step] of turnSteps(document, value)) steps.set(place, step);
+      if (isFight && !FIGHT_LISTS.includes(path)) continue;
       const step = stepOf(document, path, value);
       // A field may be named twice with the same value, see `groupUpdates`.
       if (step) steps.set(`${document.uuid} ${path}`, step);
@@ -177,7 +193,7 @@ const writeDice = (list) => list.map((one) => ({ ...one, rolls: json(one.rolls) 
 export const recordUse = (unit, item, card) =>
   fightsOf(unit).flatMap((fight) => {
     const { uses, actions } = fight.system;
-    const use = useIn(fight, fight.actingUnit, item);
+    const use = useIn(fight, item);
     // Apart, for the cards that it sets off may have uses to add.
     return [
       ...(item.system.useLimit.times === null ? [] : [{ document: fight, update: { "system.uses": [...uses, use] } }]),
@@ -207,16 +223,24 @@ export const freeAction = (card) =>
 /**
  * Everything as if the cards of the turn in progress had not been used, and their dice waiting for them.
  * @param {Combat} fight
- * @returns {{ changes: Changes, others: object[] }}
+ * @returns {{ turn: import("../rules/turn-order.mjs").TurnState, changes: Changes, others: object[] }}  `turn` is that of this
+ *   fight without what they gave and took. It is not in `changes`, for whoever cancels writes the turn order.
  */
 export function takeBack(fight) {
   const { log } = fight.system;
+  const turn = { ...fight.system.turn };
   const cards = [...new Set(log.map(({ card }) => card))];
   const back = new Reversal();
   for (const { steps } of log.toReversed()) for (const step of JSON.parse(steps).toReversed()) back.undo(step);
   const { changes, others } = back.writes();
+  for (const { document, update } of changes)
+    for (const list of document === fight ? TURN_LISTS : []) {
+      const path = `${TURN}.${list}`;
+      if (path in update) turn[list] = update[path];
+      delete update[path];
+    }
   for (const one of game.combats.contents) changes.push(...forget(one, cards));
-  return { changes, others };
+  return { turn, changes, others };
 }
 
 /** Another fight of the same units has them too. @returns {Changes} */
@@ -273,10 +297,11 @@ class Reversal {
     if (actor) for (const source of lost) this.#restored.set(`${at}.ActiveEffect.${source._id}`, { actor, source });
   }
 
-  #change({ at, path, by, added, removed, old, now }) {
+  #change({ at, path, by, added, removed, old, now, round }) {
     const restored = this.#restored.get(at)?.source;
     const document = restored ? null : find(at);
     if (!restored && !document) return;
+    if (round !== undefined && document.system.round !== round) return;
     const fields = this.#fields.get(at)?.fields ?? {};
     const current = path in fields ? fields[path] : plain(getProperty(restored ?? document._source, path));
     let value = current;

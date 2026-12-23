@@ -22,7 +22,7 @@ export async function requestWithChoices(name, data, isDecided = () => false) {
   for (;;) {
     const answer = await request(name, { ...data, answers: [...answers] });
     if (!answer?.ask) return answer;
-    const { index, path } = answer.ask;
+    const { index, id } = answer.ask;
     const chosen = await chooseFor(answer.ask);
     if (chosen === null) return null;
     // The GM's client would answer that all is done, and nobody would know that this choice did not count.
@@ -31,7 +31,7 @@ export async function requestWithChoices(name, data, isDecided = () => false) {
       return null;
     }
     // Of numbers that have changed, a later answer may be to another question.
-    answers.splice(index, Infinity, { path, chosen });
+    answers.splice(index, Infinity, { id, chosen });
   }
 }
 

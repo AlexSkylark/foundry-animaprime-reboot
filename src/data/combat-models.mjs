@@ -25,6 +25,9 @@ export class FightModel extends TypeDataModel {
         acted: new ArrayField(id()),
         started: new ArrayField(id()),
         joined: new ArrayField(id()),
+        extra: new ArrayField(id()),
+        lost: new ArrayField(id()),
+        more: new ArrayField(id()),
       }),
       /** Who takes part: the `Roster` of rules/roster.mjs. */
       members: new ArrayField(id()),

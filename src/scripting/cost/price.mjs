@@ -28,7 +28,7 @@ export function toLines(items) {
       line.conditions = [...new Set([...line.conditions, ...item.conditions])];
       line.amount = line.conditions.length;
     } else {
-      const isSum = item.kind === "pool" || (item.kind === "roll" && name !== "abilityFactor");
+      const isSum = item.kind === "pool" || item.kind === "hand" || (item.kind === "roll" && name !== "abilityFactor");
       line.amount = isSum ? line.amount + item.amount : Math.max(line.amount, item.amount);
       line.isTypical ||= item.isTypical;
     }
@@ -59,7 +59,7 @@ function helps({ kind, name, amount, conditions }) {
   if (kind === "pool") return amount > 0 !== Boolean(PRICES.POOLS[name].isBetterLow);
   if (kind === "condition") return !isHarmful(name);
   if (kind === "cleanse") return conditions.some(isHarmful);
-  return kind !== "boost";
+  return kind !== "boost" && name !== "lostTurn";
 }
 
 /** Prices lines for one card. */

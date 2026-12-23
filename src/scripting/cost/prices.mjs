@@ -91,6 +91,7 @@ export const BY_HAND = {
   revive: { price: 6 },
   lostTurn: { price: 6 },
   extraTurn: { price: 6, isResource: true },
+  extraAction: { price: 6, isResource: true },
   weakness: { price: 2 },
   resistance: { price: 2 },
   cheaperCard: { price: 1 },

@@ -4,6 +4,7 @@
  */
 import { fightsOf, isFallen } from "../documents/units.mjs";
 import { goesWithoutAction, hasActed, takesTurn } from "../rules/turn-actions.mjs";
+import { actionsAllowed, turnKey } from "../rules/turn-order.mjs";
 import { isUsedUp } from "../rules/use-limits.mjs";
 
 /**
@@ -18,17 +19,17 @@ import { isUsedUp } from "../rules/use-limits.mjs";
 const TURN = "ANIMAPRIME.Turn.";
 const BOOST = "ANIMAPRIME.Boost.";
 
-/** How a use of a card is written down. */
-export const useIn = ({ system }, acting, item) => ({ item: item.uuid, round: system.round, turn: acting.id });
+/** How a use of a card in the turn in progress is written down. */
+export const useIn = ({ system: { round, turn } }, item) => ({ item: item.uuid, round, turn: turnKey(turn) });
 
-/** How many cards that take the turn may be used in one (Q65). */
-const ACTIONS_ALLOWED = 1;
-
-/** @returns {import("./action-checks.mjs").Notice|null} */
-function actionRefusal(fight, acting, { name, type, system }) {
+/**
+ * One card that takes the turn for each turn, of which a unit may have several (Q65), or as many as cards allow it.
+ * @returns {import("./action-checks.mjs").Notice|null}
+ */
+function actionRefusal({ system: { actions, turn } }, { name, type, system }) {
   const isBoost = type === "boost";
   if (isBoost ? goesWithoutAction(system.actionTypes) : !takesTurn(type)) return null;
-  if (!hasActed(fight.system.actions, acting.id, ACTIONS_ALLOWED)) return null;
+  if (!hasActed(actions, turnKey(turn), actionsAllowed(turn))) return null;
   return isBoost ? { key: `${BOOST}TooLate`, data: { name } } : { key: `${TURN}ActionUsed` };
 }
 
@@ -45,9 +46,9 @@ function refusalIn(fight, unit, item, isInSeveral) {
     }
   }
   const { useLimit } = item.system;
-  if (isUsedUp(useLimit, fight.system.uses, useIn(fight, acting, item)))
+  if (isUsedUp(useLimit, fight.system.uses, useIn(fight, item)))
     return { key: `${TURN}UsedUp.${useLimit.per}`, data: { name: item.name, times: useLimit.times } };
-  return actionRefusal(fight, acting, item);
+  return actionRefusal(fight, item);
 }
 
 /**

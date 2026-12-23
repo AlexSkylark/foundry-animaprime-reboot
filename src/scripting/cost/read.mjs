@@ -332,6 +332,12 @@ export const BLOCK_READERS = {
   disarmBoost({ who }, place) {
     return [this.item(place, { who, kind: "boost", name: "boost", amount: 1 })];
   },
+  changeTurns({ who, change, amount }, place) {
+    const number = (estimate(amount, this.average) ?? 0) * place.times;
+    if (number <= 0) return [];
+    const name = { extra: "extraTurn", lost: "lostTurn", more: "extraAction" }[change];
+    return [this.item(place, { who, kind: "hand", name, amount: number, isTypical: !isTyped(amount) })];
+  },
   note: null,
 };
 
@@ -417,7 +423,7 @@ class Reader {
   item({ loops, group, ways, chance, isTypical }, item) {
     const isRoll = item.who === "roll";
     const own = loops.findIndex(({ who }) => who === (isRoll ? "target" : item.who));
-    const hasRepeats = ["pool", "roll"].includes(item.kind);
+    const hasRepeats = ["pool", "roll", "hand"].includes(item.kind);
     const rounds = hasRepeats ? loops.reduce((total, { count }, i) => (i === own ? total : total * count), 1) : 1;
     const amount = Math.min(LIMITS.result, Math.max(-LIMITS.result, item.amount * rounds));
     // A change of the roll made outside the loop is for every roll of the card.

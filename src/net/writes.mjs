@@ -36,16 +36,20 @@ export function writesFor(changes, units) {
 const maxWoundsOf = ({ actor }) => actor.system.health?.max;
 
 /**
- * Cards of these units that are paid and wait for a choice are cancelled (Q57): a unit was knocked out, or its fight ends.
+ * Cards of these units that are paid and wait for a choice are cancelled, because the units were knocked out (Q57). What ends
+ * with a fight is more: `waitingIn` in documents/units.mjs.
  * @param {string[]} ids
  * @returns {{ document: ChatMessage, update: object }[]}
  */
-export const endChoices = (ids) =>
+const endChoices = (ids) =>
   game.messages
     .filter(
       ({ system, author }) => system?.state === "choosing" && author?.isGM && ids.includes(unitOfCard(system)?.id),
     )
-    .map((document) => ({ document, update: { "system.state": "cancelled" } }));
+    .map(cancelled);
+
+/** @param {ChatMessage} document  A card that waits. */
+export const cancelled = (document) => ({ document, update: { "system.state": "cancelled" } });
 
 /** The GM's defeat mark goes from every combatant of a unit that a card brings back. */
 function unmark(unit, writes) {

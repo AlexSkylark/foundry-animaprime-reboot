@@ -12,8 +12,20 @@ const { pool, repeat, rollDice, script, stat, unit, when } = t;
 
 const KEY = "ANIMAPRIME.Script.";
 const gain = (name, amount = 1) => pool("self", "add", amount, name);
-const run = (blocks, answers, more = {}) =>
-  runScript(script({ after: blocks }), "after", context({ actionType: "power", fires: "", ...more, answers }));
+const play = (card, slot, answers, more) => runScript(card, slot, context({ fires: "", ...more, answers }));
+/** Answers as a page sends them: each with the `id` of what was asked in its place, if that has the same path. */
+function answered(card, slot, answers, more) {
+  const known = [];
+  for (const one of answers ?? []) {
+    const { choice } = play(card, slot, known, more);
+    const isIt = choice && JSON.stringify(one?.path) === JSON.stringify(choice.path);
+    known.push(isIt ? { ...one, id: choice.id } : one);
+  }
+  return known;
+}
+const runCard = (card, slot, answers, more) => play(card, slot, answers && answered(card, slot, answers, more), more);
+const run = (blocks, answers, more) =>
+  runCard(script({ after: blocks }), "after", answers, { actionType: "power", ...more });
 const answer = (index, value) => ({ path: ["after", index], chosen: value });
 const values = ({ changes }) =>
   Object.fromEntries(changes.map(({ unit: id, path, value }) => [`${id} ${path.replace("system.", "")}`, value]));
@@ -130,6 +142,41 @@ describe("choosing from a list", () => {
     });
     expect(run([repeat(LIMITS.choices, choose(colors))], answers).status).toBe("done");
   });
+});
+
+describe("the id of a question", () => {
+  const card = script({ after: [chooseNumber(0, stat("self", "charge")), gain("strike", chosen)] });
+  const idOf = (more, one = card) => play(one, "after", [], { actionType: "power", card: "c", ...more }).choice.id;
+  const known = idOf();
+
+  it("is the same whenever the same is asked", () => {
+    expect(idOf()).toBe(known);
+    expect(idOf({ round: 7 }, structuredClone(card))).toBe(known);
+  });
+
+  it.each([
+    ["card", { card: "d" }],
+    ["user", { self: unit("b") }],
+    ["bound", { self: unit("self", { chargeDice: 2 }) }],
+  ])("is another for another %s", (_what, more) => {
+    expect(idOf(more)).not.toBe(known);
+  });
+
+  it("is another for each target and each unit, and says nothing of them", () => {
+    const asked = choose(colors);
+    const targets = (id) => ({ targets: [unit(id)] });
+    const each = script({ after: [forEach(asked)] });
+    const [a, b] = [idOf(targets("a"), each), idOf(targets("b"), each)];
+    expect(a).not.toBe(b);
+    const members = script({ after: [forEachUnit("everyone", asked)] });
+    expect(idOf({ units: [unit("y")] }, members)).not.toBe(idOf({ units: [unit("z")] }, members));
+    expect(a).toMatch(/^[0-9a-z]+-[0-9a-z]+$/);
+  });
+});
+
+it("a script that stops says how many answers it has used", () => {
+  const blocks = [choose(colors), repeat(LIMITS.repeats + 1, gain("edge"))];
+  expect(run(blocks, [answer(0, [0])])).toMatchObject({ status: "failed", asked: 1 });
 });
 
 describe("choosing an amount", () => {
@@ -294,7 +341,7 @@ describe("effects of the catalogue that ask", () => {
       ],
     });
     const at = (charge, answers) =>
-      runScript(card, "before", context({ actionType: "strike", self: unit("self", { chargeDice: charge }), answers }));
+      runCard(card, "before", answers, { actionType: "strike", self: unit("self", { chargeDice: charge }) });
     expect([at(9).choice.most, at(2).choice.most]).toEqual([4, 2]);
     const result = at(9, [{ path: ["before", 0], chosen: 3 }]);
     expect([values(result), result.dice]).toEqual([{ "self chargeDice": 6 }, [3, 3]]);

@@ -3,6 +3,7 @@ import * as t from "../scripting/helpers.mjs";
 import {
   GM,
   OTHER,
+  PLAYER,
   addItem,
   ask,
   cardOf,
@@ -20,6 +21,7 @@ import {
   warnings,
   written,
 } from "./play-world.mjs";
+import { LIMITS } from "../../src/scripting/registry.mjs";
 import pack from "../../packs-src/basic-vehicle-actions/defensive-maneuvers.json";
 
 // Cards that ask their user for a choice, as a whole: what the page of a player gets and sends, and that nothing is written
@@ -32,7 +34,7 @@ const { choose, chooseNumber, chosen, forEach, n, pool, rollDice } = t;
 const gain = (name, amount = 1) => pool("self", "add", amount, name);
 const ways = { Rage: [gain("strike", 2)], Calm: [gain("guard", 2)] };
 const threat = (token) => token.actor.system.threatDice;
-const answerTo = ({ ask: { path } }, value) => ({ path, chosen: value });
+const answerTo = ({ ask: { path, id } }, value) => ({ path, id, chosen: value });
 const texts = (answer) => cardOf(answer).system.notes.map(({ text }) => text);
 
 /** Sends a request until nothing is asked any more, as a page does. `choices` are what its user picks, in order. */
@@ -62,6 +64,7 @@ describe("a card without a roll", () => {
       ...{ message: null, state: null, notices: [] },
       ask: {
         ...{ name: "Mood", about: null, index: 0, path: ["after", 0], kind: "options", text: "Which?" },
+        id: expect.any(String),
         ...{ options: ["Rage", "Calm"], least: 1, most: 1, target: null, unit: null, isWrong: false },
       },
     });
@@ -90,8 +93,8 @@ describe("a card without a roll", () => {
   it.each([[[2]], [[0, 1]], [[]], ["0"], [null], [{ length: 1 }]])(
     "is asked about again for a choice it does not offer: %j",
     async (wrong) => {
-      const path = ["after", 0];
-      const answer = await ask("useAction", { ...data(card), answers: [{ path, chosen: wrong }] });
+      const question = await ask("useAction", { ...data(card), answers: [] });
+      const answer = await ask("useAction", { ...data(card), answers: [answerTo(question, wrong)] });
       expect(answer).toMatchObject({ message: null, ask: { index: 0, isWrong: true } });
       expect(written).toEqual([]);
     },
@@ -112,7 +115,7 @@ describe("a card without a roll", () => {
     await expect(refused).rejects.toMatchObject({ code: "refused" });
   });
 
-  it("names whom it asks about, but not one that players do not see", async () => {
+  it("names whom it asks about, a hidden one to the GM", async () => {
     card.system.script = t.script({
       after: [forEach(choose({ Hit: [pool("target", "add", 1, "threat")], Spare: [] }))],
     });
@@ -120,7 +123,7 @@ describe("a card without a roll", () => {
     const first = await ask("useAction", request);
     expect(first.ask).toMatchObject({ target: 0, about: "foe a1" });
     tokens.a1.hidden = true;
-    expect((await ask("useAction", request, { as: GM })).ask).toMatchObject({ target: 0, about: "" });
+    expect((await ask("useAction", request, { as: GM })).ask).toMatchObject({ target: 0, about: "foe a1" });
     tokens.a1.hidden = false;
     await talk("useAction", request, [[1], [0]]);
     expect([threat(tokens.a1), threat(tokens.a2)]).toEqual([0, 1]);
@@ -187,7 +190,92 @@ describe("a card with a roll", () => {
   });
 });
 
+const pay = (most) => [chooseNumber(0, most), pool("self", "remove", chosen, "charge")];
+
+describe("an answer to another question does not count", () => {
+  const fate = choose({ Hurt: [pool("target", "add", 5, "threat")], Spare: [] });
+
+  /** A strike at two units that is rolled and hits neither. */
+  async function strikeAtBoth(slots) {
+    for (const { actor } of [tokens.a1, tokens.a2]) actor.system.defense = 9;
+    faces.push(...Array(8).fill(1));
+    const card = addItem(hero, "Fate", "strike", { slots });
+    const { message, state } = await use(card, { targets: [tokens.a1, tokens.a2] });
+    expect(state).toBe("pending");
+    written.length = 0;
+    return { message, rerolls: 0 };
+  }
+
+  it("when the target it was about has fallen meanwhile", async () => {
+    const commit = await strikeAtBoth({ after: [forEach(fate)] });
+    const first = await ask("commitCard", { ...commit, answers: [] });
+    expect(first.ask).toMatchObject({ index: 0, about: "foe a1" });
+    tokens.a1.actor.system.health.value = 3;
+    const answers = [answerTo(first, [0])];
+    const second = await ask("commitCard", { ...commit, answers });
+    expect(second.ask).toMatchObject({ index: 0, about: "foe a2", isWrong: true });
+    expect(written).toEqual([]);
+    await ask("commitCard", { ...commit, answers: [answerTo(second, [1])] });
+    expect(threat(tokens.a2)).toBe(0);
+  });
+
+  it("when it was to the boost, which was taken back meanwhile", async () => {
+    const armed = await use(addItem(hero, "Fuel", "boost", { slots: { before: pay(5) } }));
+    const card = addItem(hero, "Burn", "strike", { slots: { before: pay(5) } });
+    const request = { ...data(card, [tokens.a1]), open: true };
+    const first = await ask("useAction", { ...request, answers: [] });
+    expect(first.ask.name).toBe("Fuel");
+    await ask("retractBoost", { boost: cardOf(armed).id });
+    written.length = 0;
+    const second = await ask("useAction", { ...request, answers: [answerTo(first, 5)] });
+    expect(second.ask).toMatchObject({ name: "Burn", index: 0, isWrong: true });
+    expect([written, hero.system.chargeDice]).toEqual([[], 6]);
+  });
+
+  it("when the GM has changed the script meanwhile: the order, what a way does, or what follows", async () => {
+    const good = [gain("guard", 2)];
+    const bad = [gain("threat", 2)];
+    const after = [choose({ Good: good, Bad: bad })];
+    const card = addItem(hero, "Mood", "power", { slots: { after } });
+    const question = await ask("useAction", { ...data(card), answers: [] });
+    const request = { ...data(card), answers: [answerTo(question, [0])] };
+    for (const changed of [
+      [choose({ Bad: bad, Good: good })],
+      [choose({ Good: bad, Bad: good })],
+      [...after, gain("threat")],
+    ]) {
+      card.system.script = t.script({ after: changed });
+      expect((await ask("useAction", request)).ask).toMatchObject({ index: 0, isWrong: true });
+    }
+    expect(written).toEqual([]);
+    card.system.script = t.script({ after });
+    expect(await ask("useAction", request)).toMatchObject({ state: "committed" });
+  });
+
+  it("names a unit that was hidden meanwhile to the GM only", async () => {
+    const commit = await strikeAtBoth({ after: [forEach(fate)] });
+    tokens.a1.hidden = true;
+    const about = async (as) => (await ask("commitCard", { ...commit, answers: [] }, { as })).ask.about;
+    expect([await about(GM), await about(PLAYER)]).toEqual(["foe a1", ""]);
+  });
+});
+
 describe("a boost that asks", () => {
+  it("and then fails has used its answer up, and the card asks its own question", async () => {
+    const broken = [chooseNumber(0, 5), t.repeat(LIMITS.repeats + 1, gain("edge"))];
+    await use(addItem(hero, "Broken", "boost", { slots: { after: broken } }));
+    const card = addItem(hero, "Pay", "strike", { slots: { after: pay(5) } });
+    const { message, state } = await use(card, { targets: [tokens.a1] });
+    expect(state).toBe("pending");
+    const commit = (...answers) => ask("commitCard", { message, rerolls: 0, answers });
+    const first = await commit();
+    expect(first.ask).toMatchObject({ name: "Broken", index: 0 });
+    const second = await commit(answerTo(first, 5));
+    expect(second.ask).toMatchObject({ name: "Pay", index: 1, isWrong: false });
+    const done = await commit(answerTo(first, 5), answerTo(second, 1));
+    expect([done.state, hero.system.chargeDice]).toEqual(["committed", 5]);
+  });
+
   it("does so with the action it is used with, together with what that one asks", async () => {
     const boost = addItem(hero, "Mood", "boost", { slots: { before: [choose(ways)], after: [gain("edge")] } });
     const armed = await use(boost);

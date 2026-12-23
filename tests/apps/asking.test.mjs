@@ -48,6 +48,9 @@ describe("a card that asks", () => {
     expect(chooseFor.mock.lastCall[0]).toMatchObject({ kind: "number", least: 0, most: 2, name: pack.name });
     expect(hero.system).toMatchObject({ strikeDice: 3, threatDice: 1 });
     expect(written).toHaveLength(1);
+    const { id } = chooseFor.mock.lastCall[0];
+    expect(id).toEqual(expect.any(String));
+    expect(request.mock.lastCall[1].answers).toEqual([{ id, chosen: 2 }]);
   });
 
   it("costs nothing when its dialog is closed, the second one too", async () => {

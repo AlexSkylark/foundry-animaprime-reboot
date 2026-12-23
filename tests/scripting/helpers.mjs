@@ -74,4 +74,8 @@ export const chooseNumber = (least, most) => ({
   ...{ type: "chooseNumber", least: typeof least === "number" ? n(least) : least },
   most: typeof most === "number" ? n(most) : most,
 });
+export const changeTurns = (who, change, amount = 1) => ({
+  ...{ type: "changeTurns", who, change },
+  amount: typeof amount === "number" ? n(amount) : amount,
+});
 export const chosen = { type: "chosen" };

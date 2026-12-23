@@ -12,14 +12,17 @@
 import { SYSTEM_ID } from "../config/constants.mjs";
 import {
   distinctUnits,
+  everybodyIn,
   fightsOf,
   goalsInFight,
   hasFiringCards,
+  leavingWith,
   nameOf,
   turnUnits,
   unitById,
   unitOfCard,
   unitOfCombatant,
+  waitingIn,
 } from "../documents/units.mjs";
 import { resolveTurnStart, turnStartDice } from "../rules/conditions.mjs";
 import { afterRound, afterTurn } from "../rules/durations.mjs";
@@ -32,10 +35,11 @@ import { describeBeing } from "./beings.mjs";
 import { boostsAfter, endBoosts, endCard, findArmed, giveAllBack, giveBack } from "./boosts.mjs";
 import { applyChanges, findDocument, requireOwner } from "./documents.mjs";
 import { countDown } from "./durations.mjs";
+import { turnsAfter, withTurns } from "./given-turns.mjs";
 import { QueryRefusal } from "./queries.mjs";
 import { takeBack } from "./turn-log.mjs";
 import { createCards, loadAftermath, rollDice, speakerOf, tellGM } from "./use-action.mjs";
-import { endChoices, writesFor } from "./writes.mjs";
+import { cancelled, writesFor } from "./writes.mjs";
 
 const TURN = "ANIMAPRIME.Turn.";
 /** What stands for a turn while nobody has one, for the use limits of cards that fire then. */
@@ -51,9 +55,6 @@ const refuse = (key) => {
 
 /** Every being in the fight, goals and hidden ones included. */
 const beingsIn = (fight) => distinctUnits(fight.combatants.map(unitOfCombatant));
-
-/** Those, and who takes part without a combatant: its player has taken it out. */
-const everybodyIn = (fight) => distinctUnits([...beingsIn(fight), ...fight.system.members.map(unitById)]);
 
 const isRepeat = (fight, { requestId }) => fight.system.step === requestId;
 
@@ -94,6 +95,8 @@ function requireActing(fight, context) {
 class Writes {
   changes = [];
   others = [];
+  /** What cards that fired did to units: `move` gives and takes their turns. */
+  fired = [];
 
   add({ changes = [], others = [] }) {
     this.changes.push(...changes);
@@ -104,7 +107,8 @@ class Writes {
    * Brings the fight to a new state, Foundry's own numbers included. A turn that is left in any other way than by undoing
    * it cannot be undone any more.
    */
-  move(fight, { round = fight.system.round, turn, roster, isUndone = false }, requestId) {
+  move(fight, { round = fight.system.round, turn: next, roster, isUndone = false }, requestId) {
+    const turn = withTurns(fight, this.fired, next);
     const update = { "system.round": round, "system.turn": turn, "system.step": requestId };
     if (roster) Object.assign(update, rosterUpdate(roster));
     if (!isUndone) Object.assign(update, afterThisTurn(fight, round));
@@ -182,6 +186,8 @@ function follow(writes, aftermath, now, event, step, { user }) {
   const none = { changes, units, cards: [], forGM: [] };
   const after = aftermath?.afterStep(now, event, unit, changes, user.id, units) ?? none;
   writes.add(writesFor(after.changes, after.units));
+  writes.add({ changes: turnsAfter(after.changes, now.fight) });
+  writes.fired.push(...after.changes);
   // The cards that fire come after that of the conditions.
   if (after.cards.length) for (const card of cards) card.timestamp = after.cards[0].timestamp - 1;
   const all = [...cards, ...after.cards];
@@ -220,11 +226,21 @@ function endWithBoosts(writes, aftermath, fight, context) {
   return follow(writes, aftermath, now, "roundEnd", { units, changes: charges, given }, context);
 }
 
-/** The conditions that end with the turn in progress, also when its unit was hidden or taken out of the fight in it. */
-function endTheirTurn(writes, fight) {
+/**
+ * The conditions that end with the turn in progress, also when its unit was hidden or taken out of the fight in it, and with
+ * turns that units have lost.
+ * @param {string[]} [lost]  Their ids, one for each turn.
+ */
+function endTheirTurns(writes, fight, lost = []) {
+  const ended = lost.map((unit, i) => ({ unit, mark: `${fight.id} ${fight.system.round} lost ${i}` }));
   const now = fight.turnOf();
-  const unit = now && unitById(now.unit);
-  if (unit) writes.add(countDown(unit, (lasts) => afterTurn(lasts, now.mark), writes));
+  if (now) ended.unshift(now);
+  for (const id of new Set(ended.map(({ unit }) => unit))) {
+    const marks = ended.filter(({ unit }) => unit === id).map(({ mark }) => mark);
+    const count = (lasts) => marks.reduce((left, mark) => left && afterTurn(left, mark), lasts);
+    const unit = unitById(id);
+    if (unit) writes.add(countDown(unit, count, writes));
+  }
 }
 
 /** Those that end with the round, after the cards that it sets off. */
@@ -290,7 +306,11 @@ async function finishTurn(fight, { turn, effects, rejected }, context, aftermath
     notices.push(goals.tell);
     endTheirRound(writes, fight);
   }
-  endTheirTurn(writes, fight);
+  endTheirTurns(
+    writes,
+    fight,
+    effects.filter(({ type }) => type === "turnLost").map(({ id }) => id),
+  );
   writes.move(fight, { round: round + (isRoundOver ? 1 : 0), turn }, context.requestId);
   await applyChanges(writes.changes, writes.others);
   for (const tell of notices) tell();
@@ -343,7 +363,7 @@ export const fightQueries = {
       const { round, uses } = fight.system;
       // Not the turn itself: its start is not taken back when it is cancelled, and does not come again (Q22).
       const acting = fight.turnOf({ round, turn });
-      const now = { fight, round, turn: `start ${unit.id}`, acting, joined: turn.joined, uses };
+      const now = { fight, round, turn: `start ${acting.key}`, acting, joined: turn.joined, uses };
       const step = { unit, ...startOfTurn(unit, context) };
       tell = follow(writes, aftermath, now, "turnStart", step, context);
     }
@@ -371,12 +391,13 @@ export const fightQueries = {
     requireBegun(fight);
     requireActing(fight, context);
     const isUndone = fight.actingUnit !== null;
-    const { turn, rejected } = cancelTurn(fight.system.turn, turnUnits(fight));
+    // A turn that is only taken up again goes on from where it ended.
+    const back = isUndone ? takeBack(fight) : { turn: fight.system.turn };
+    const { turn, rejected } = cancelTurn(back.turn, turnUnits(fight));
     if (rejected) refuse(rejected);
     const writes = new Writes();
+    writes.add(back);
     writes.move(fight, { turn, isUndone }, context.requestId);
-    // A turn that is only taken up again goes on from where it ended.
-    if (isUndone) writes.add(takeBack(fight));
     await applyChanges(writes.changes, writes.others);
     return DONE;
   },
@@ -411,7 +432,7 @@ export const fightQueries = {
     const fight = findFight(data, context);
     if (!fight) return DONE;
     requireBegun(fight);
-    return finishTurn(fight, nextRound(turnUnits(fight)), context, aftermath);
+    return finishTurn(fight, nextRound(fight.system.turn, turnUnits(fight)), context, aftermath);
   },
 
   /**
@@ -425,15 +446,14 @@ export const fightQueries = {
     const writes = new Writes();
     // A fight that never began has changed nothing, so nothing is to be put back.
     if (fight.system.hasBegun) {
-      // Who is also in another running fight needs its pools and conditions there.
-      const beings = everybodyIn(fight).filter((unit) => fightsOf(unit).every((one) => one === fight));
+      const beings = leavingWith(fight);
       writes.add(
         writesFor(
           beings.map((unit) => setPools(describeBeing(unit), POOLS_AT_END)),
           beings,
         ),
       );
-      writes.add({ changes: [...endBoosts(fight), ...endChoices(beings.map(({ id }) => id))] });
+      writes.add({ changes: [...endBoosts(fight), ...waitingIn(fight).map(cancelled)] });
       for (const { actor } of beings) {
         const ids = actor.effects.filter(isTemporary).map(({ id }) => id);
         if (ids.length) writes.others.push({ action: "delete", documentName: "ActiveEffect", parent: actor, ids });
@@ -469,7 +489,7 @@ export const fightQueries = {
     writes.add(poolsFor(beingsIn(fight).filter(({ id }) => roster.fresh.includes(id))));
     if (turn.acting !== before.acting) {
       endWithBoosts(writes, null, fight, context);
-      endTheirTurn(writes, fight);
+      endTheirTurns(writes, fight);
     }
     await applyChanges(writes.changes, writes.others);
     return DONE;

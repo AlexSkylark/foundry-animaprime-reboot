@@ -18,7 +18,6 @@ import {
   NO_SCRIPTS,
   aftermath,
   answerFor,
-  askBack,
   createCards,
   isCard,
   loadAftermath,
@@ -32,6 +31,8 @@ import {
 } from "./use-action.mjs";
 import { commitCard as applyWaiting, prepareChosen, prepareReroll } from "./waiting-logic.mjs";
 import { writesFor } from "./writes.mjs";
+
+export { openCard } from "./waiting-logic.mjs";
 
 /** The kinds of cards that may wait for a reroll or the commit. */
 const ROLL_CARDS = ["skill", "maneuver", "strike", "achievement"];
@@ -62,7 +63,7 @@ export async function commitCard(data, { user }) {
     return update(message, { system: { state: "cancelled" }, changes: [], notices: [] }, units, waiting, followed);
   requirePending(waiting, data.rerolls);
   const result = applyWaiting(waiting);
-  if (result.ask) return askBack(result.ask, data, message);
+  if (result.ask) return scripting.askBack(result.ask, data, { user }, message);
   return update(message, result, units, waiting, followed);
 }
 
@@ -170,7 +171,7 @@ async function update(message, result, units, { owner: acting }, followed, freed
     cause: acting?.id ?? null,
     roll: followed.dice("fired"),
   };
-  const after = withAftermath({ ...result, type }, units, (all) => scripting?.boostsAfter(all) ?? [], context);
+  const after = withAftermath({ ...result, type }, units, (all) => scripting?.boostsAndTurnsAfter(all) ?? [], context);
   const fields = Object.fromEntries(Object.entries(system).map(([field, value]) => [`system.${field}`, value]));
   const writes = writesFor(after.changes, after.units);
   // Its own unit was knocked out: that the card waits no more is in `fields`.

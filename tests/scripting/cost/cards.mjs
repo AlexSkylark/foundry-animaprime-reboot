@@ -326,7 +326,8 @@ export const CATALOGUE = {
     2,
     byHand(reaction([{ type: "disarmBoost", who: "target" }], oneTarget), { moment: "sometimes" }),
   ],
-  "D7 Knock Senseless": [6, byHand(power([], oneTarget), { added: [{ effect: "lostTurn" }] })],
+  "D7 Knock Senseless": [6, power([t.changeTurns("target", "lost")], oneTarget)],
+  "D7 Knock Senseless, by hand": [6, byHand(power([], oneTarget), { added: [{ effect: "lostTurn" }] })],
   "E1 Bloodied Fury": [1, strike("1d", { before: [bonus(upTo(3, stat("self", "wounds")))] })],
   "E1 Cornered": [
     2,
@@ -391,7 +392,9 @@ export const CATALOGUE = {
     }),
   ],
   "F3 Gather the Storm": [0, power([condition("self", "add", "immobilized")], need(not(has("self", "immobilized"))))],
-  "F4 Baton Pass": [3, byHand(power([], oneTarget), { added: [{ effect: "extraTurn" }] })],
+  "F4 Baton Pass": [3, power([t.changeTurns("target", "extra")], oneTarget, need({ type: "isOnSide", who: "target" }))],
+  "F4 Act Again, in the same turn": [3, power([t.changeTurns("self", "more")])],
+  "F4 Baton Pass, by hand": [3, byHand(power([], oneTarget), { added: [{ effect: "extraTurn" }] })],
   "G2 Tall Poppies": [
     3,
     power([forEach(when(isAtLeast("target", "strike", 4), [gain("target", "threat", 2)]))], targetsAtMost(3)),

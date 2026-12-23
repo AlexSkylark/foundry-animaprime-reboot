@@ -56,9 +56,10 @@ export function afterCard(result, units, alongside, { cause, ...context }) {
   const counted = alongside(result);
   const now = [...new Set(units.flatMap(fightsOf))].map((fight) => {
     const { round, turn, uses } = fight.system;
+    const acting = fight.turnOf();
     const own = counted.find(({ document, update }) => document === fight && "system.uses" in update);
     return {
-      ...{ fight, round, turn: turn.acting ?? NO_TURN, acting: fight.turnOf(), joined: turn.joined },
+      ...{ fight, round, turn: acting?.key ?? NO_TURN, acting, joined: turn.joined },
       uses: own?.update["system.uses"] ?? uses,
     };
   });
@@ -75,10 +76,13 @@ export function afterCard(result, units, alongside, { cause, ...context }) {
   return { ...rest, alongside: [...others, ...uses] };
 }
 
-/** Being struck, for each target that took the outcome of a strike, a miss included. */
+/**
+ * Being struck, for each target of a strike, a miss included. One that took nothing because it is gone, knocked out or no
+ * fighter has no card that fires at this.
+ */
 function hits(records, before, after, cause) {
   return records.flatMap((record) => {
-    const id = record.skipped ? null : unitOfCard(record)?.id;
+    const id = unitOfCard(record)?.id;
     const place = after.findIndex((state) => state.id === id);
     if (place < 0) return [];
     // What the script of the strike did to it besides is no wound of the strike, but there is no telling them apart.

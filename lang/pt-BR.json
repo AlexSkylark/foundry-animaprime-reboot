@@ -194,7 +194,8 @@
         "costing": "anotações do custo",
         "scriptValidations": "script antigo",
         "scriptBeforeResolve": "script antigo",
-        "scriptAfterResolve": "script antigo"
+        "scriptAfterResolve": "script antigo",
+        "turns": "turnos por rodada"
       }
     },
     "NumbersChanged": "{player} alterou {unit}: {changes}",
@@ -237,7 +238,8 @@
         "joined": "Esta unidade acabou de entrar no combate. Ela age a partir da próxima rodada.",
         "turnInProgress": "O turno de outra unidade ainda está em andamento.",
         "wrongSide": "Agora é a vez do outro lado.",
-        "allyTooEarly": "Aliados agem depois dos personagens dos jogadores."
+        "allyTooEarly": "Aliados agem depois dos personagens dos jogadores.",
+        "lostTurn": "Esta unidade perdeu o próximo turno."
       },
       "sideStillChoosing": "Não há turno para encerrar: uma unidade precisa assumi-lo primeiro.",
       "noTurnToCancel": "Ninguém agiu nesta rodada ainda, então não há turno para cancelar.",
@@ -249,7 +251,8 @@
       "Looming": "O objetivo {name} é iminente. Rodadas restantes: {count}.",
       "Expired": "O prazo do objetivo iminente {name} se esgotou.",
       "ActionUsed": "Esta unidade já usou a ação deste turno. Encerre o turno, ou cancele-o para escolher de novo.",
-      "FiresAlone": "{name} dispara sozinha quando chega o momento dela, então ninguém a usa."
+      "FiresAlone": "{name} dispara sozinha quando chega o momento dela, então ninguém a usa.",
+      "CardsWait": "Cartas no chat que ainda esperam e serão canceladas: {count}."
     },
     "Boost": {
       "TooLate": "{name} só acompanha cartões que tomam o turno, e esta unidade já usou sua ação. Encerre o turno ou cancele-o.",
@@ -723,6 +726,7 @@
         "revive": "trazer de volta quem está a nocaute, ferimentos curados",
         "lostTurn": "turnos perdidos pelo alvo",
         "extraTurn": "turnos extras",
+        "extraAction": "ações a mais no mesmo turno",
         "weakness": "fraqueza a um tipo de dano",
         "resistance": "resistência a um tipo de dano",
         "cheaperCard": "outra carta custa a menos",
@@ -865,6 +869,10 @@
         "chooseNumber": {
           "label": "Escolher um número",
           "summary": "o usuário escolhe um número{text} de {least} a {most}"
+        },
+        "changeTurns": {
+          "label": "Dar ou tirar turnos e ações",
+          "summary": "turnos do {who}: {amount} {change}"
         }
       },
       "Value": {
@@ -1132,6 +1140,14 @@
       "Lasts": {
         "rounds": "rodadas, contando esta",
         "turns": "turnos próprios, sem contar o atual"
+      },
+      "TurnChange": {
+        "extra": "a mais nesta rodada",
+        "lost": "a perder",
+        "more": "ação a mais no turno em andamento"
+      },
+      "Warning": {
+        "tellsSecret": "A pergunta mostra este número ao jogador que usa a carta. De um inimigo, ele é secreto."
       }
     },
     "ScriptEditor": {
@@ -1253,7 +1269,8 @@
           "disarmBoost": "O reforço que a unidade tinha preparado para a próxima ação é perdido.",
           "note": "Mostra um texto seu no cartão do chat, para o que a mesa resolve na conversa.",
           "choose": "Pergunta a quem usa a carta qual das opções vale, no momento do uso. Dê um nome a cada opção: é o que aparece na pergunta e, depois, na carta do chat. “No mínimo” e “no máximo” dizem quantas podem ser escolhidas. Deve vir antes de “Rolar dados”. Uma carta que dispara sozinha não pode perguntar nada.",
-          "chooseNumber": "Pede um número a quem usa a carta, por exemplo quanto foco gastar. Nos blocos seguintes, use-o como quantidade: “Número que o usuário escolheu”. Deve vir antes de “Rolar dados”. Uma carta que dispara sozinha não pode perguntar nada."
+          "chooseNumber": "Pede um número a quem usa a carta, por exemplo quanto foco gastar. Nos blocos seguintes, use-o como quantidade: “Número que o usuário escolheu”. Deve vir antes de “Rolar dados”. Uma carta que dispara sozinha não pode perguntar nada.",
+          "changeTurns": "Dá a alguém turnos a mais nesta rodada, tira os próximos, ou dá uma ação a mais no turno em andamento. Esta última é só para a unidade que está no turno dela."
         },
         "value": {
           "number": "Um número fixo.",

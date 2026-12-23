@@ -110,7 +110,7 @@ Price of one. "Own side" means the user or an ally; **R** marks a resource the t
 | Heal 1 wound | 4 | T |
 | Bring back a unit that is knocked out, per wound healed; all healing of wounds on a card with `raisesFallen` | 6 | J. The tool says 2, less than a heal; I read that as a slip |
 | 1 wound with no roll | 10 | J, from C: a wound is 7 team actions, and takes about 2 strike dice from the victim (Q37) |
-| A lost turn; an extra turn (**R** when it goes to an ally) | 6 | J |
+| A lost turn; an extra turn, or one more action in the turn (**R** when it goes to the own side) | 6 | J |
 | 1 point on a counter | 1 | J: it becomes a die later |
 | Removes one named condition; a list of them | 1.5; 3 | J |
 | Ignores resistance; counts the target as weak | 1; 2 | J; T (weakness 2) |
@@ -209,7 +209,7 @@ Each multiplies the gains it applies to. Together they never go below **× 0.2**
 | Its focus is paid by someone else | 0.8 | T | the GM |
 | A boost for one damage type only | 0.7 | T | the GM |
 | Once per fight (a use limit) | 0.6 | J | the card's use limit |
-| The effect comes later (a fuse); lasts one turn only | 0.75; 0.5 | J | the GM, until WP-027 |
+| The effect comes later (a fuse); lasts one turn only | 0.75; 0.5 | J | the GM; for a condition with a time of one turn or round, the time itself |
 
 **Made into an object.** The power's effect does not sit on a unit: it lives in a token the GM places in the fight, such as a drone launched by a boss, and it ends when that token is destroyed. Half price, because the enemies can end it. The object needs wounds, a defense and a side, like any unit; the system does not create it, so the card says in a note what to place. The discount is **not earned** when nobody can reach or hurt the token, or when it is so tough that nobody would spend the actions: as a guide, one wound, and a defense no higher than that of the unit that made it. An object that acts by itself is more than this limitation covers: price what it does each round as a card that fires by itself (2.7).
 
@@ -223,7 +223,9 @@ A reaction is priced as a power: its lines at × 1. It gets none of the free 3 p
 | Sometimes            | 0.75   | T                                          |
 | Rarely: once a fight | 0.5    | T                                          |
 
-The GM chooses; the system starts from "often", because it cannot read a trigger written as text. In a model fight Last Breath comes up on about one turn in twenty, which is why it has its own factor (2.6). A card that fires by itself (WP-027) is priced per firing in the same way. If it charges nothing, read the figure as its weight: a way to compare two passives, not a bill.
+The GM chooses; the system starts from "often", because it cannot read a trigger written as text. In a model fight Last Breath comes up on about one turn in twenty, which is why it has its own factor (2.6). A card that fires by itself is priced per firing in the same way, whatever its type, and the GM says how often its moment comes. If it charges nothing, read the figure as its weight: a way to compare two passives, not a bill.
+
+**Cards that ask.** Where the user chooses among branches, the dearest count, as many of them as may be chosen: it is their choice, so they take the best (accepted by the orchestrator, WP-027). Where a card says that the opponent chooses, the GM corrects the line to the cheaper branch (G3). A number that is chosen counts as the highest one offered.
 
 ### 2.8 The catalogue
 
@@ -329,7 +331,7 @@ An adversity carries a category. It takes a flat number of charge off the recomm
 
 **The floor.** A card that takes the turn (maneuver, strike, achievement, power) may reach 0. A free card (extra, boost, reaction) stops at 1, unless it has a use limit: then it may reach 0 as well. A free card at 0 with no use limit can be played without end in one turn; with "once per round" it is one more thing the unit does each round, which is what the discount is for. Like everything here it is advice: the GM may write 0 anyway.
 
-**Several turns a round** (WP-027). A unit with two turns a round takes the discount of the category below (a major boss −2, a boss −1, a sub-boss none); with three turns, two below. Each turn brings its own charge and the action that the free cards stood in for.
+**Several turns a round.** The number is on the unit (`turns`). A unit with two turns a round takes the discount of the category below (a major boss −2, a boss −1, a sub-boss none); with three turns, two below. Each turn brings its own charge and the action that the free cards stood in for.
 
 **Easy to tune.** Three numbers, one floor and one step per extra turn, kept together as constants.
 

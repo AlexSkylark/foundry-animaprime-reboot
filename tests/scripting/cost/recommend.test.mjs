@@ -281,6 +281,7 @@ describe("what is priced", () => {
         revive: 6,
         lostTurn: 6,
         extraTurn: 6,
+        extraAction: 6,
         weakness: 2,
         resistance: 2,
         cheaperCard: 1,
@@ -826,7 +827,7 @@ describe("what a line tells its reader", () => {
     expect(lines.filter(({ id }) => id.startsWith("added")).map(({ text }) => text)).toEqual([
       "the target's edge dice: gain 1 (in the note)",
       "conditions removed: 2",
-      "turns lost by the target: 1",
+      "the target's turns: 1 lost",
     ]);
     const typical = extra(gain("self", "strike", stat("self", "charge")));
     const corrected = (amount) =>

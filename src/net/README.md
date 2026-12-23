@@ -22,6 +22,8 @@ The one channel through which a client asks the GM's client to act (ADR-0004, AD
 | `turn-gate.mjs` | Whether a unit may use a card now: in a fight, standing, by turn, use limit, action of the turn and armed boost; asked on both clients |
 | `turn-watch.mjs` | Asks for `settleFight` after a change that touches the turn order: a unit that joins, is hidden, deleted, on another side. GM's client only |
 | `beings.mjs`, `pools.mjs` | Units and cards as plain values; where each number is stored |
+| `ask-back.mjs` | The answer to a request when a script asks its user. Loaded with scripts |
+| `given-turns.mjs` | Turns that cards give and take, in the turn order of the fights. Loaded with scripts and with fights |
 | `writes.mjs` | What was worked out as updates, effects given and taken, and defeat marks. GM's client only |
 | `sides.mjs` | The query `changeSide` |
 | `basic-actions.mjs` | The queries `settleActor` (basic cards for a new actor, the mark for a copy of the basic maneuver) and `restoreBasics`. GM's client only |
@@ -104,17 +106,25 @@ async function requestWithChoices(name, data, choose) {
     if (!answer?.ask) return answer;
     const chosen = await choose(answer.ask);
     if (chosen === null) return null;
-    answers.splice(answer.ask.index, Infinity, { path: answer.ask.path, chosen });
+    answers.splice(answer.ask.index, Infinity, { id: answer.ask.id, chosen });
   }
 }
 ```
 
 - While there is an `ask`, nothing was written, paid or told. Closing the dialog costs nothing.
-- `ask`: `name` of the card or boost that asks, `text` of the GM (may be empty), `about` the unit it asks about (null for none, "" for one that players do not see), `kind`, `least`, `most`. With `kind: "options"` pick `least` to `most` of `options`, each once. With `kind: "number"` a whole number. `isWrong`: the last answer was none that the card offers, or the numbers have changed since.
+- `ask.id` goes back with the answer, untouched. It is another one when the question is: another card, script, user, unit or target, options or bounds. So an answer never counts for something else that has come into its place while the dialog was open; it is asked again, with `isWrong`.
+- `ask`: `name` of the card or boost that asks, `text` of the GM (may be empty), `about` the unit it asks about (null for none, "" for one that is hidden from who asked; a GM and its owners get the name), `kind`, `least`, `most`. With `kind: "options"` pick `least` to `most` of `options`, each once. With `kind: "number"` a whole number. `isWrong`: the last answer was none that the card offers, or the numbers have changed since.
 - A card whose script may ask after the roll waits in the state `pending` even when its unit has no reroll left, because the dice that fell must be kept. Send `commitCard` with `answers: []` at once then, so that nobody has to press a button; if the outcome leaves nothing to ask, it is done.
 - No question comes after dice of a script that fell in the same step: they would fall anew with the answer, and whoever sends an answer that fits only good dice could go on until they are good. So an armed boost that rolls dice cannot be used with a card that would ask after them (`Refusal.ChoiceAfterDice`). That is refused before anything is rolled or paid. Dice of the step before are on the card and stay.
 - Of a card in the state `choosing` nothing is asked when a GM ends it (`commitCard` once its unit or its item is gone). A `pending` one whose item is gone is committed without its script, so without a question.
 - Without `answers`, or from a page that does not know them, a card that asks is refused (`Refusal.NeedsChoice`).
+
+## Turns, times and cards that fire
+
+- `system.turn` of a combat is written by `fight.mjs`, and by `turnsAfter` of `given-turns.mjs` for turns that a card gave or took. Nothing else may write it. One write holds one record: a step that moves the fight merges what its cards gave (`move`).
+- A card with `system.fires` is refused when somebody uses it (`Turn.FiresAlone`): do not offer it for use. Its card in the chat has `system.fired`, the trigger. It comes in the same write as what set it off, after it.
+- How long a condition lasts, for display: `lastingOf` of `rules/durations.mjs`, with the applied effects as `{ statuses, lasts: flags["animaprime-reboot"]?.lasts }`.
+- Whether a unit can still go, how many turns it has left and whether it loses the next one follows from the whole record. Ask `takeTurnBlocker`; `acted.includes(id)` is wrong for who has several turns.
 
 ## An armed boost
 
@@ -130,7 +140,7 @@ A new query for the GM's client goes into `gmQueries()` of `src/gm.mjs`, and its
 
 ## What a cancelled turn takes back
 
-`cancelTurn` during a turn undoes its cards (rules-spec §8). Whoever writes for a card must let `followCard(…)` see it: take the dice from its `dice(purpose)`, not from `rollDice`, and add what its `log(changes, others)` answers to the write. `post` in `use-action.mjs` and `update` in `waiting-cards.mjs` do both. What is written past them stays when the turn is cancelled. Of the fight itself only `uses`, `actions` and `boosts` are looked at: the turn order goes back by its own rules, so a card that changes it needs a line of its own there.
+`cancelTurn` during a turn undoes its cards (rules-spec §8). Whoever writes for a card must let `followCard(…)` see it: take the dice from its `dice(purpose)`, not from `rollDice`, and add what its `log(changes, others)` answers to the write. `post` in `use-action.mjs` and `update` in `waiting-cards.mjs` do both. What is written past them stays when the turn is cancelled. Of the fight itself only `uses`, `actions` and `boosts` are looked at, and of the turn order `extra`, `lost` and `more`: the rest of it goes back by its own rules, so a card that changes more of it needs a line there. `takeBack` does not write the turn order of the fight but answers it, for `cancelTurn` goes on from it.
 
 ## Restoring the basic actions
 

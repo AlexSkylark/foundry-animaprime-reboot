@@ -58,6 +58,7 @@ export function actionQueries({ mayActNow = () => null, recordUse = (...use) => 
       await loadTurnLog();
       if (needsScripting(findPlayed(data, context.user))) await loadScripting();
       if (hasFiringCards()) await loadAftermath();
+      const waiting = data.open === true ? await loadWaiting() : null;
       // From here on without waiting: what is read now is still true when it is written.
       const { unit, item } = findPlayed(data, context.user);
       if (!item?.isAction) throw new QueryRefusal("ANIMAPRIME.Query.NotFound");
@@ -82,18 +83,18 @@ export function actionQueries({ mayActNow = () => null, recordUse = (...use) => 
       const extra = item.type === "boost" ? { state: "pending" } : { boost };
       const alongside = (result) => [
         ...recordUse(unit, item, context.requestId),
-        ...(scripting?.boostsAfter(result, armed, { unit, item, id: context.requestId }) ?? []),
+        ...(scripting?.boostsAndTurnsAfter(result, armed, { unit, item, id: context.requestId }) ?? []),
       ];
       if (data.open === true) {
         refuseIf(checkUse(action));
         if (!mustOpen(action)) return { message: null, state: null, notices: [] };
-        const opened = scripting.openCard(action);
-        if (opened.ask) return askBack(opened.ask, data);
+        const opened = waiting.openCard(action);
+        if (opened.ask) return scripting.askBack(opened.ask, data, context);
         return post(opened, units, context, data.mode, extra, alongside, followed);
       }
       const prepared = prepareAction({ ...action, choices: { style: data.style, targets: choices } });
       const rolled = roll(prepared, nameOf(unit), followed.dice);
-      if (rolled.ask) return askBack(rolled.ask, data);
+      if (rolled.ask) return scripting.askBack(rolled.ask, data, context);
       return post(rolled, units, context, data.mode, extra, alongside, followed);
     },
 
@@ -243,12 +244,6 @@ export function roll(prepared, name, diceFor = () => rollDice) {
 
 /** @returns {ActionAnswer} */
 export const answerFor = (message, notices = []) => ({ message: message.uuid, state: message.system.state, notices });
-
-/** The answer when a script wants a choice. Nothing is written, and whoever cannot choose is refused. */
-export function askBack(ask, { answers }, message = null) {
-  if (answers === undefined) throw new QueryRefusal("ANIMAPRIME.Refusal.NeedsChoice", { name: ask.name });
-  return { message: message?.uuid ?? null, state: message?.system.state ?? null, notices: [], ask };
-}
 
 /** The answer to a request whose card is already there. */
 export function answerIfKnown({ user, requestId }) {

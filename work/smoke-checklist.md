@@ -226,6 +226,14 @@ The script, the exact steps and the expected output are in `work/packages/WP-022
 | N23 | With a boost armed: a reaction it is not for, then the strike | The reaction works, the boost stays armed and goes with the strike | WP-029 |
 | N24 | Arm a boost, then end the turn as its player; again with "next round" as GM, and by hiding the unit | Each time its card says "Cancelled", and charge and use are back, once | WP-029 |
 | N25 | As a player and as GM: a strike, then a power, a boost for strikes, an extra and a reaction, from the sheet and the row of basic cards | The power and the boost are refused with the reason, and shown so before the click; extra and reaction work. After cancelling all can be used again | WP-029 |
+| N26 | `wp027.run()` as GM. The script and the output are in `work/packages/WP-027-triggers-durations-choices-turns.md` | The package's table, line by line; every page shows the same dice, conditions and order | WP-027 |
+| N27 | After step 3 of N26 by hand (`setup`, then Flash on A1): reload the GM's page, then let another GM take over; go on to the end of A1's turn and of two rounds | _Dazed_ is gone after A1's turn, _hexed_ after the second round, each once; no error | WP-027 |
+| N28 | As a player, by the interface: use a card that asks for a branch and for a number; close the dialog at the second question; use it again and answer | Nothing is spent by closing; then one card in the chat that names the branch | WP-027 |
+| N29 | As a player with a reroll left, use a strike whose script asks after the roll; reroll, then commit and answer. Again without rerolls; reload before answering | The question comes with the commit only; the dice that fell stay; the reload loses nothing | WP-027 |
+| N30 | Two units with a reaction "is wounded" that wounds who did it, one wound each, many wounds left; strike one | At most 20 cards of the chain in the chat, in order; the GM reads that it was cut | WP-027 |
+| N31 | A hidden adversity with a card that fires at the end of the round; look on a player's page | No card and no name there; the GM has it | WP-027 |
+| N32 | GM: `system.turns` of an adversity at 2; play two rounds in the tracker. Then a card that takes the next turn of everybody | Two turns in each round, the second offered while it is left; the round ends by itself, nothing is stuck | WP-027 |
+| N33 | As a player: `actor.update({ "system.turns": 5 })` in the console on their own unit | Refused by Foundry, nothing changed | WP-027 |
 
 ## O. Sheets of the other actors (WP-033 and WP-034 now)
 

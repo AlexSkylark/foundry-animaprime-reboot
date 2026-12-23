@@ -194,7 +194,8 @@
         "costing": "notes on the cost",
         "scriptValidations": "old script",
         "scriptBeforeResolve": "old script",
-        "scriptAfterResolve": "old script"
+        "scriptAfterResolve": "old script",
+        "turns": "turns in each round"
       }
     },
     "NumbersChanged": "{player} changed {unit}: {changes}",
@@ -237,7 +238,8 @@
         "joined": "This unit has just joined the fight. It acts from the next round on.",
         "turnInProgress": "Another unit's turn is still in progress.",
         "wrongSide": "The other side goes now.",
-        "allyTooEarly": "Allies go after the players' characters."
+        "allyTooEarly": "Allies go after the players' characters.",
+        "lostTurn": "This unit has lost its next turn."
       },
       "sideStillChoosing": "There is no turn to end: a unit has to take it first.",
       "noTurnToCancel": "Nobody has acted in this round yet, so there is no turn to cancel.",
@@ -249,7 +251,8 @@
       "Looming": "The goal {name} is looming. Rounds left: {count}.",
       "Expired": "The looming goal {name} has expired.",
       "ActionUsed": "This unit has used the action of this turn. End the turn, or cancel it to choose again.",
-      "FiresAlone": "{name} fires by itself when its moment comes, so nobody uses it."
+      "FiresAlone": "{name} fires by itself when its moment comes, so nobody uses it.",
+      "CardsWait": "Cards in the chat that still wait and will be cancelled: {count}."
     },
     "Boost": {
       "TooLate": "{name} goes only with cards that take the turn, and this unit has used its action. End the turn, or cancel it.",
@@ -723,6 +726,7 @@
         "revive": "bring back a unit that is knocked out, wounds healed",
         "lostTurn": "turns lost by the target",
         "extraTurn": "extra turns",
+        "extraAction": "more actions in the same turn",
         "weakness": "weakness to a damage type",
         "resistance": "resistance to a damage type",
         "cheaperCard": "another card costs less by",
@@ -865,6 +869,10 @@
         "chooseNumber": {
           "label": "Choose a number",
           "summary": "the user chooses a number{text} from {least} to {most}"
+        },
+        "changeTurns": {
+          "label": "Give or take turns and actions",
+          "summary": "the {who}'s turns: {amount} {change}"
         }
       },
       "Value": {
@@ -1132,6 +1140,14 @@
       "Lasts": {
         "rounds": "rounds, this one included",
         "turns": "turns of its own, without the one it is in"
+      },
+      "TurnChange": {
+        "extra": "more this round",
+        "lost": "lost",
+        "more": "more action in the turn in progress"
+      },
+      "Warning": {
+        "tellsSecret": "The question shows this number to the player who uses the card. Of an enemy it is secret."
       }
     },
     "ScriptEditor": {
@@ -1253,7 +1269,8 @@
           "disarmBoost": "The boost the unit had ready for its next action is lost.",
           "note": "Shows a text of yours on the chat card, for what the table settles by talking.",
           "choose": "Asks whoever uses the card which of the options counts, at the moment of use. Give each option a name: it is what the question shows and, afterwards, the card in the chat. “At least” and “at most” say how many may be chosen. It must come before “Roll dice”. A card that goes off by itself cannot ask anything.",
-          "chooseNumber": "Asks whoever uses the card for a number, for example how much focus to spend. In the blocks after it, use it as an amount: “Number the user chose”. It must come before “Roll dice”. A card that goes off by itself cannot ask anything."
+          "chooseNumber": "Asks whoever uses the card for a number, for example how much focus to spend. In the blocks after it, use it as an amount: “Number the user chose”. It must come before “Roll dice”. A card that goes off by itself cannot ask anything.",
+          "changeTurns": "Gives somebody more turns in this round, takes the next ones, or gives one more action in the turn in progress. That last one is only for the unit whose turn it is."
         },
         "value": {
           "number": "A fixed number.",

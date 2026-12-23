@@ -35,6 +35,7 @@ const addActor = (id, type, disposition = -1) => ({
   id,
   uuid: `Actor.${id}`,
   type,
+  system: type === "goal" ? {} : { turns: 1 },
   isToken: false,
   pack: null,
   prototypeToken: { disposition },
@@ -221,11 +222,12 @@ describe("turnUnits", () => {
       addToken(scene, "goal", addActor("escape", "goal")),
     ];
     const gone = { tokenId: "gone", token: null, actor: goblin, hidden: false, isDefeated: false };
-    const able = { hidden: false, defeated: false };
+    const able = { hidden: false, defeated: false, turns: 1 };
+    hero.system.turns = 2;
     expect(
       turnUnits({ system: { hasBegun: false }, combatants: [...tokens.map((token) => combatantOf(token)), gone] }),
     ).toEqual([
-      { id: "Actor.hero", faction: "friendly", isAlly: false, ...able },
+      { id: "Actor.hero", faction: "friendly", isAlly: false, ...able, turns: 2 },
       { id: "Actor.friend", faction: "friendly", isAlly: true, ...able },
       { id: "Scene.s.Token.deserter.Actor.friend", faction: "hostile", isAlly: false, ...able },
       { id: "Scene.s.Token.g.Actor.goblin", faction: "hostile", isAlly: false, ...able },

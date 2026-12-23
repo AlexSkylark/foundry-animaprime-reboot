@@ -189,7 +189,7 @@ export function addFight(id, tokens) {
         tokens: [],
         entered: [],
       },
-      turn: { side: "friendly", acting: null, acted: [], started: [], joined: [] },
+      turn: { side: "friendly", acting: null, acted: [], started: [], joined: [], extra: [], lost: [], more: [] },
       get hasBegun() {
         return this.round > 0;
       },
