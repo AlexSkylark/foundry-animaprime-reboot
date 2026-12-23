@@ -151,21 +151,18 @@ export function sufferedText({ wounds, isFallen }, say) {
 }
 
 /**
- * What players see of an enemy instead of its numbers: the wounds it has suffered, and for its threat a word and marks.
- * `band` is the key of the word, and gives the colour. The reduced window draws neither the word of the wounds nor the marks.
+ * What players see of an enemy instead of its numbers: the wounds it has suffered, and for its threat a word.
+ * `band` is the key of the word, and gives the colour.
  * @param {{ threat: number, defense: number, wounds: number, isFallen: boolean }} numbers
  * @param {Say} say
- * @returns {{ lines: { id: "health"|"threat", label: string, word: string, band?: string, marks?: boolean[] }[] }}
+ * @returns {{ lines: { id: "health"|"threat", label: string, word: string, band?: string }[] }}
  */
 export function readouts({ threat, defense, wounds, isFallen }, say) {
-  const { key, level } = threatReadout(threat, defense);
+  const { key } = threatReadout(threat, defense);
   return {
     lines: [
       { id: "health", label: say(`${KEY}Readout.health`), word: sufferedText({ wounds, isFallen }, say) },
-      {
-        ...{ id: "threat", label: say(`${KEY}Readout.threat`), word: say(`${KEY}Threat.${key}`), band: key },
-        marks: Array.from({ length: 5 }, (_, i) => i < level),
-      },
+      { id: "threat", label: say(`${KEY}Readout.threat`), word: say(`${KEY}Threat.${key}`), band: key },
     ],
   };
 }

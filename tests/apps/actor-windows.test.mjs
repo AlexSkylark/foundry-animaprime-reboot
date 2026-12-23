@@ -242,11 +242,11 @@ describe("what the page never tells a player", () => {
     expect((await healthOf({ value: 3, max: 12 })).track).toMatchObject({ circles: [], total: "3 / 12" });
   });
 
-  it("has for an enemy's threat the word and its colour, without marks", async () => {
+  it("has for an enemy's threat the word and its colour, and no more", async () => {
     const system = { threatDice: 8, defense: 10, effectiveDefense: 10 };
     const actor = makeActor({ type: "adversity", level: LEVEL.limited, disposition: -1, system });
     const { described } = await new BriefSheet({ document: actor })._prepareContext({});
-    expect(described.threat).toMatchObject({ word: "Vulnerable", band: "vulnerable", marks: null });
+    expect(described.threat).toEqual({ id: "threat", label: "Threat", word: "Vulnerable", band: "vulnerable" });
   });
 
   it("says of an enemy that is knocked out only that", async () => {

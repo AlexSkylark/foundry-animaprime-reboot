@@ -64,7 +64,7 @@ function healthPart(view, say) {
 
 /** Of an enemy the word alone, in its colour. @param {BriefView} view */
 function threatPart(view, say) {
-  if (view.isSecret) return { ...linesOf(view, say)[1], marks: null };
+  if (view.isSecret) return linesOf(view, say)[1];
   return { id: "threat", label: say(`${KEY}Pool.threat`), sign: "threat", word: String(view.stored.threatDice) };
 }
 

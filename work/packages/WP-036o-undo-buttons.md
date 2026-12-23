@@ -186,12 +186,12 @@ Branch `wp/036r-scale-open`. The owner, asked about the reduced window and the d
 
 | `npm run build:prod`        | WP-036q | WP-036r | Limit  | Left  |
 | --------------------------- | ------- | ------- | ------ | ----- |
-| Windows of a player, code   | 86,595  | 86,745  | 87,000 | 255   |
+| Windows of a player, code   | 86,595  | 86,681  | 87,000 | 319   |
 | Windows of a player, styles | 32,976  | 32,976  | 33,000 | 24    |
 | Entry, code                 | 56,680  | 56,680  | 60,000 | 3,320 |
-| Entry, styles               | 39,983  | 39,983  | 40,000 | 17    |
+| Entry, styles               | 39,983  | 39,782  | 40,000 | 218   |
 
-The scale alone gave 20 B of code back; the circles below took 170. The styles are the same, as the squares stay in the gallery.
+The scale alone gave 20 B of code back, the circles below took 170, and the squares taken out gave 64 B of code and 201 B of styles.
 
 **Circles and no squares in the reduced window** (owner, on the pictures, the same day: "instead of '5 wounds' put the red wound circles with just the number beside them. And the little squares beside the name of the threat stage are not needed"; the dialog he approved).
 
@@ -199,7 +199,7 @@ The scale alone gave 20 B of code back; the circles below took 170. The styles a
 - **Wounds of a friend:** box, empty circles and defense were there; the number is new. From 10 on "3 / 12" without the one circle, which would read as one wound; on the full sheet that stays (G13).
 - **The GM** never gets this window but always the full sheet, which has not changed.
 - **Threat of an enemy:** ▼ and the word in its colour. A friend's is ▼ and a number, as before.
-- **The squares are left in one place**, the gallery for developers (`game["animaprime-reboot"].gallery()`, "O que os jogadores veem de um inimigo"). Taking them out there too would give back their styles in the entry and some code.
+- **The squares are out for good**, in the gallery too, which alone had them left: `marks` of `readouts`, its styles and its template. The `level` of `threatReadout` stays: a condition of the script editor compares with it. No script, chat card or stored value read the marks.
 
 **Checked** on a static page in headless Edge with the real templates, styles and strings: the reduced window with 0, 1, 5, 6, 9 and 14 wounds, knocked out, of a friend with 0, 2 of 6, 9 of 9 and 3 of 12, in both languages, at 420 px and at its least width of 320; both windows as a player in Portuguese, the dialog also as GM, in English with a long name, and 360 px wide. In the dialog the sentence takes two lines, as the total with the scale did before.
 

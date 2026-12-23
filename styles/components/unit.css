@@ -287,7 +287,7 @@
       --level: var(--ap-level-5);
     }
 
-    /* The sign, what it says, and marks that fill up. Word and marks tell the level, the colour comes on top. */
+    /* The sign and what it says. The word tells the level, the colour comes on top. */
     .ap-reading {
       display: inline-flex;
       align-items: center;
@@ -310,21 +310,6 @@
 
         > * {
           color: var(--ap-surface-base);
-        }
-      }
-    }
-
-    .ap-reading__marks {
-      display: inline-flex;
-      gap: var(--ap-line-width);
-
-      > i {
-        inline-size: var(--ap-space-1);
-        block-size: var(--ap-space-gap);
-        border: var(--ap-line-width) solid;
-
-        &[data-full] {
-          background: currentColor;
         }
       }
     }
