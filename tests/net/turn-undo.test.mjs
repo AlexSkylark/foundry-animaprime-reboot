@@ -690,13 +690,23 @@ describe("going back to a turn", () => {
     await fight.rewindTo(1);
     const [{ content }] = confirm.mock.calls[0];
     expect(content).toContain("<p>Wolf &lt;1> will be acting again");
-    expect(content).toContain("Wolf &lt;1> and mate m1 (2)");
+    expect(content).toContain("The 2 turns of Wolf &lt;1> and mate m1 are undone");
     expect(asked).toEqual([["rewindTurn", { combat: fight.uuid, step: fight.system.step, place: 1 }]]);
     confirm.mockResolvedValue(false);
     await fight.rewindTo(1);
     await fight.rewindTo(9);
     expect(asked).toHaveLength(1);
     expect(globalThis.ui.notifications.warn.mock.calls.map(([key]) => key)).toEqual(["ANIMAPRIME.Turn.Rewind.unknown"]);
+
+    // The turn of the one that acts starts over. Of who is gone from the fight the name is still known.
+    confirm.mockClear();
+    await fight.rewindTo(2);
+    const goneId = fight.system.turn.acted[2];
+    fight.combatants.splice(0, Infinity, ...fight.combatants.filter(({ token }) => token.actor.uuid !== goneId));
+    await fight.rewindTo(1);
+    const texts = confirm.mock.calls.map(([question]) => [question.window.title.split(".").at(-2), question.content]);
+    expect(texts[0]).toEqual(["Restart", expect.stringContaining("mate m1 goes on acting")]);
+    expect(texts[1]).toEqual(["Back", expect.stringContaining("The 2 turns of Wolf &lt;1> and mate m1 are undone")]);
   });
 });
 

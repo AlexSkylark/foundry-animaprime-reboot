@@ -18,8 +18,10 @@
       flex-wrap: wrap;
     }
 
+    /* Foundry colours it only inside the row of buttons it has here. On its ground the text follows its colour scheme. */
     .encounter-title {
       margin-inline: auto;
+      color: var(--color-text-secondary);
     }
 
     [aria-busy] {
@@ -100,7 +102,6 @@
 
     .ap-label {
       padding: var(--ap-space-1) var(--ap-box-mark) 0;
-      border: 0;
       background: var(--ap-surface-panel);
     }
   }
@@ -173,7 +174,6 @@
     font-family: var(--ap-font-display);
     font-size: var(--ap-size-window);
     line-height: 1.1;
-    text-shadow: none;
 
     /* It gets the focus when a button on top is gone. A ring of the browser would hide this one. */
     &[data-choosing] {
@@ -204,7 +204,6 @@
     border-radius: 0;
     color: var(--ap-muted);
     font-size: var(--ap-size-note);
-    line-height: var(--ap-leading-body);
     cursor: var(--cursor-pointer);
 
     /* In the colour of the side; below the last row too, where the next block begins. */

@@ -63,17 +63,21 @@ export async function loadWindow(name, styles = name) {
 }
 
 /**
- * The same for somebody who waits for it: a failure is shown. A module may export `prepare`, which fetches its templates:
- * without them there is no window either.
+ * The same for somebody who waits for it: a failure is shown. `prepare`, which a module exports or the class that is to be
+ * opened has, fetches its templates: without them there is no window either.
  * @param {string} name
  * @param {string} [styles]
- * @param {string} [id]  Which class is to be opened, for the `prepare` of a file that holds several.
+ * @param {string} [id]  Which class is to be opened, of a file that holds several.
  * @returns {Promise<object|null>}
  */
 export async function openWindow(name, styles, id) {
   try {
     const module = await loadWindow(name, styles);
-    await withDeadline(Promise.resolve(module.prepare?.(id)), LOAD_TIMEOUT_MS, new Error(`${name} has no templates`));
+    await withDeadline(
+      Promise.resolve((module[id] ?? module).prepare?.()),
+      LOAD_TIMEOUT_MS,
+      new Error(`${name} has no templates`),
+    );
     return module;
   } catch (error) {
     ui.notifications.error("ANIMAPRIME.Window.NotLoaded", { localize: true, console: false });

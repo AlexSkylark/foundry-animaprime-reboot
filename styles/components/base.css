@@ -190,10 +190,14 @@
       }
     }
 
+    /* All that has four cut corners, each --c large. */
     .ap-cut::before,
     .ap-cut::after,
     .ap-frame,
-    .ap-frame > img {
+    .ap-frame > img,
+    .ap-chat__clip,
+    .goal-sheet__bar > i,
+    &.ap-message {
       clip-path: polygon(
         var(--c) 0,
         calc(100% - var(--c)) 0,

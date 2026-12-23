@@ -219,6 +219,10 @@ globalThis.wp029b = {
       await this.token("M1").actor.toggleStatusEffect(status, { active: true });
     return this.fight.actingUnit?.token.name;
   },
+  /** The messages that are cards. A plain one of the chat has no data of its own. */
+  get cards() {
+    return game.messages.contents.filter(({ system }) => system.state && system.toObject);
+  },
   /** All that a turn may change, the cards that are there, and whose turn it is. */
   shot() {
     const { turn } = this.fight.system.toObject();
@@ -229,7 +233,7 @@ globalThis.wp029b = {
       turn.acted,
       ...["extra", "lost", "more", "started"].map((one) => list(turn[one])),
     ];
-    const cards = game.messages.contents.map(({ id, system }) => [id, JSON.stringify(system.toObject())]);
+    const cards = this.cards.map(({ id, system }) => [id, JSON.stringify(system.toObject())]);
     const goal = game.actors.get(this.id("goal")).system.toObject();
     return {
       state: JSON.stringify([this.snap(), order, goal, this.fight.round, this.fight.turn]),
@@ -288,7 +292,7 @@ globalThis.wp029b = {
   },
   /** Of all cards of the round: what each shows, in the order of the chat. */
   shown() {
-    return game.messages.contents
+    return this.cards
       .filter(({ system }) => system.state !== "cancelled")
       .map(({ type, system }) => {
         const { faces, target, targets = [], scriptDice = [], conditions = [] } = system.toObject();

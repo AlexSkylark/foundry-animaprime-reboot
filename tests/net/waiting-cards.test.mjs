@@ -182,7 +182,7 @@ describe("what still waits when a fight ends (Q66)", () => {
     const confirm = async (options) => ((content = options.content), false);
     globalThis.foundry.applications = { api: { DialogV2: { confirm } } };
     await fight.endCombat();
-    expect(content).toBe("<p>COMBAT.EndConfirmation</p>");
+    expect(content).toBe("<p>ANIMAPRIME.Turn.EndFight</p>");
     await pendingStrike();
     await fight.endCombat();
     expect(content).toContain("ANIMAPRIME.Turn.CardsWait1");

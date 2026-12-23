@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { lateDialog } from "../late-dialog.mjs";
 import { sayIn } from "./language.mjs";
 
 // The tracker without a page: whom it shows to whom, what is drawn again, and what its buttons ask for. The Combat and
@@ -689,6 +690,36 @@ describe("drawing again", () => {
     expect(render).toHaveBeenCalledOnce();
   });
 
+  it("shows the new picture of a token at once, also the still of a video, and that of who has none", async () => {
+    // As Foundry's: written once, until the document is made ready anew.
+    for (const one of fight.combatants) {
+      one.reset = vi.fn(function () {
+        const src = this.token.texture?.src;
+        Object.assign(
+          this,
+          src?.endsWith(".webm") ? { img: undefined, isVideo: true } : { img: src ?? this.actor.img },
+        );
+      });
+    }
+    await open(fight, GM);
+    tracker._getCombatantThumbnail = async (one) => one.isVideo && (one._thumb ??= `still of ${one.token.texture.src}`);
+    const pictures = () => [...rows("friendly"), ...rows("hostile")].map(({ img }) => img);
+    const change = async (event, document, changed) => {
+      run(event, Object.assign(document, changed), changed);
+      await Promise.resolve();
+      await tracker.render();
+      return pictures();
+    };
+    const foes = pictures().slice(1);
+    expect(await change("updateToken", hero, { texture: { src: "new.webp" } })).toEqual(["new.webp", ...foes]);
+    expect(await change("updateToken", hero, { texture: { src: "a.webm" } })).toEqual(["still of a.webm", ...foes]);
+    expect(await change("updateToken", hero, { texture: { src: "b.webm" } })).toEqual(["still of b.webm", ...foes]);
+    hero.texture = null;
+    fight.combatants[0].isVideo = false;
+    expect(await change("updateActor", hero.actor, { img: "face.webp" })).toEqual(["face.webp", ...foes]);
+    expect(fight.combatants[1].reset).not.toHaveBeenCalled();
+  });
+
   it("shows the other of two fights when that one is looked at", async () => {
     const other = addFight("g", [addToken(addActor("Stranger", "adversity"))]);
     await open(fight, GM);
@@ -821,10 +852,10 @@ describe("the buttons", () => {
       await open(fight, GM);
       const focus = vi.fn();
       const seek = vi.fn(() => ({ focus }));
-      tracker.element = { querySelector: seek };
       const body = {};
       const closing = async (then, before) => {
         const page = { body, activeElement: before };
+        tracker.element = { ownerDocument: page, querySelector: seek };
         rewindTo.mockImplementationOnce(async () => void (page.activeElement = then));
         await press("rewindTo", fight.combatants[0], { place: "0" }, page);
         return focus.mock.calls.length;
@@ -834,6 +865,31 @@ describe("the buttons", () => {
       expect(await closing({})).toBe(1);
       // By the mouse: a button does not take the focus from the map.
       expect(await closing(body, body)).toBe(1);
+    });
+
+    it.each([
+      ["going back", "rewindTo", { place: "0" }],
+      ["ending the fight", "endCombat", {}],
+    ])("and have it only once the window of the question is gone: %s", async (_what, action, data) => {
+      const { i18n } = globalThis.game;
+      i18n.getListFormatter = () => new Intl.ListFormat("en");
+      fight.system.entered = [];
+      Object.assign(globalThis.game, { messages: { contents: [], filter: () => [] } });
+      globalThis.foundry.utils.escapeHTML = (text) => text;
+      play(1);
+      await open(fight, GM);
+      rewindTo.mockRestore();
+      vi.spyOn(fight, "rewindBlocker").mockReturnValue(null);
+      for (const answer of [true, false]) {
+        const { DialogV2, page, button } = lateDialog(answer);
+        globalThis.foundry.applications.api = { DialogV2 };
+        tracker.element = { ownerDocument: page, querySelector: () => button };
+        // The button that is pressed has it.
+        page.activeElement = null;
+        ask.mockClear();
+        await press(action, fight.combatants[0], data, page);
+        expect([ask.mock.calls.length, page.activeElement === button]).toEqual([answer ? 1 : 0, true]);
+      }
     });
 
     it("without a trace of it on the page of a player", async () => {

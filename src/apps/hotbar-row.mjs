@@ -6,7 +6,7 @@ import { SYSTEM_ID, templatePath } from "../config/constants.mjs";
 import { distinctUnits, nameOf } from "../documents/units.mjs";
 import { cardCheck } from "./card-check.mjs";
 import { actionCard, say } from "./components.mjs";
-import { DrawsChanges, selectorOf } from "./draw-changes.mjs";
+import { DrawsChanges, focusIn, selectorOf } from "./draw-changes.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -203,8 +203,7 @@ export class HotbarRow extends DrawsChanges(HandlebarsApplicationMixin(Applicati
     const { activeElement } = target.ownerDocument;
     game.tooltip.deactivate();
     await useOnce(item, { token: token ?? undefined });
-    const { activeElement: now, body } = this.element.ownerDocument;
-    if (activeElement === target && (!now || now === body)) this.element.querySelector(selectorOf(target))?.focus();
+    if (activeElement === target) focusIn(this.element, selectorOf(target));
   }
 }
 

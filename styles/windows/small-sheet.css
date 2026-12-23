@@ -188,21 +188,11 @@
 
       /* Cut like the track it fills, so that a full bar keeps its corners. */
       > i {
-        --c: calc(var(--ap-cut-step) - var(--ap-line-width));
+        --c: min(calc(var(--ap-cut-step) - var(--ap-line-width)), 50%);
 
         display: block;
         block-size: 100%;
         background: var(--ink);
-        clip-path: polygon(
-          min(var(--c), 50%) 0,
-          calc(100% - min(var(--c), 50%)) 0,
-          100% var(--c),
-          100% calc(100% - var(--c)),
-          calc(100% - min(var(--c), 50%)) 100%,
-          min(var(--c), 50%) 100%,
-          0 calc(100% - var(--c)),
-          0 var(--c)
-        );
       }
     }
 

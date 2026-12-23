@@ -7,6 +7,7 @@
  * That is `isEditable`, which Foundry asks as well before a drop or a form. Cards and rolls are any owner's.
  */
 import { ACTION_TYPES, SYSTEM_ID, templatePath } from "../config/constants.mjs";
+import { isSure } from "../documents/sure.mjs";
 import { sideOnSheet } from "../documents/units.mjs";
 import { ActorWindow, FIGHT_EVENTS, unitView } from "./actor-window.mjs";
 import { cardCheck } from "./card-check.mjs";
@@ -14,8 +15,6 @@ import { say, tabStrip } from "./components.mjs";
 import { request } from "./request.mjs";
 import { COUNTS, PART_CONTENT, POOLS, listOf } from "./unit-parts.mjs";
 import { openWindow } from "./windows.mjs";
-
-const { DialogV2 } = foundry.applications.api;
 
 const sheetTemplate = (name) => templatePath(`sheets/${name}.hbs`);
 const component = (name) => ({ template: templatePath(`components/${name}.hbs`) });
@@ -66,7 +65,8 @@ export class UnitSheet extends ActorWindow {
       stepWound: UnitSheet.#stepWound,
       stepCount: UnitSheet.#stepCount,
       useCard: UnitSheet.#useCard,
-      rollTrait: UnitSheet.#rollTrait,
+      // A trait is an item like a card, and `useItem` knows what to do with either.
+      rollTrait: UnitSheet.#useCard,
       rollUntrained: UnitSheet.#rollUntrained,
       rollLuck: UnitSheet.#rollLuck,
       openCard: UnitSheet.#editItem,
@@ -253,11 +253,6 @@ export class UnitSheet extends ActorWindow {
     return item && this.#ask(item.id, target, () => game[SYSTEM_ID].useItem(item));
   }
 
-  static #rollTrait(_event, target) {
-    const item = this.#itemOf(target);
-    return item && this.#ask(item.id, target, () => game[SYSTEM_ID].useItem(item));
-  }
-
   static #rollUntrained(_event, target) {
     return this.#ask("untrained", target, () => game[SYSTEM_ID].checkSkill(this.actor));
   }
@@ -327,12 +322,13 @@ export class UnitSheet extends ActorWindow {
     };
     const { replaced, added } = found;
     const word = (key, data) => `<p>${foundry.utils.escapeHTML(say(`ANIMAPRIME.Sheet.Restore.${key}`, data))}</p>`;
-    const isSure = await DialogV2.confirm({
+    const mayRestore = await isSure({
       window: { title: "ANIMAPRIME.Sheet.Restore.Button" },
       content:
         (replaced.length ? word("Replaced", { name }) + list(replaced) : "") + word("Added", { name }) + list(added),
+      yes: "ANIMAPRIME.Sheet.Restore.Yes",
     });
-    if (isSure) await request("restoreBasics", { actor, replace: replaced.map(({ id }) => id) });
+    if (mayRestore) await request("restoreBasics", { actor, replace: replaced.map(({ id }) => id) });
     this._focusAgain(target);
   }
 

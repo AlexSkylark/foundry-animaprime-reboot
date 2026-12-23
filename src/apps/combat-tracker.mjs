@@ -12,7 +12,7 @@ import { goalTokensInFight, nameOf, turnUnits, unitOfCombatant } from "../docume
 import { CONDITIONS } from "../rules/conditions.mjs";
 import { actionsAllowed, cancelTurn, turnsOf } from "../rules/turn-order.mjs";
 import { loadComponents, say } from "./components.mjs";
-import { DrawsChanges, selectorOf } from "./draw-changes.mjs";
+import { DrawsChanges, focusIn, selectorOf } from "./draw-changes.mjs";
 import { timesOf } from "./lasting.mjs";
 import { bandPart, footerPart, headerPart, lists, nowPart } from "./tracker-parts.mjs";
 
@@ -143,6 +143,15 @@ function viewOf(fight) {
 /*  Keeping up                                  */
 /* -------------------------------------------- */
 
+/** A combatant takes the picture of its token, or the still of a video, only once. */
+function renewPictures(isMeant) {
+  for (const { combatants } of game.combats.contents)
+    for (const one of combatants.filter(isMeant)) {
+      one._thumb = null;
+      one.reset();
+    }
+}
+
 /** Foundry draws its tracker after changes of combatants, and of actors and effects of their tokens. This is the rest. */
 function watch(redraw) {
   let isAsked = false;
@@ -155,7 +164,10 @@ function watch(redraw) {
     });
   };
   const fields = ["name", "disposition", "hidden", "texture", "actorId", "actorLink"];
-  Hooks.on("updateToken", (_token, changed) => fields.some((field) => field in changed) && redrawSoon());
+  Hooks.on("updateToken", (token, changed) => {
+    if (changed.texture) renewPictures((one) => one.token === token);
+    if (fields.some((field) => field in changed)) redrawSoon();
+  });
   // A GM has said that the turns of a token are right (src/documents/trust.mjs).
   Hooks.on("updateScene", (_scene, changed) => changed.flags?.[SYSTEM_ID] && redrawSoon());
   for (const event of ["createToken", "deleteToken", "deleteActor"]) Hooks.on(event, redrawSoon);
@@ -168,7 +180,10 @@ function watch(redraw) {
   });
   // The goals, and who fights without a token.
   const isAlone = (actor) => actor && (actor.type === "goal" || !actor.getDependentTokens().length);
-  Hooks.on("updateActor", (actor) => isAlone(actor) && redrawSoon());
+  Hooks.on("updateActor", (actor, changed) => {
+    if (changed.img) renewPictures((one) => one.actor === actor);
+    if (isAlone(actor)) redrawSoon();
+  });
   for (const event of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"])
     Hooks.on(event, ({ target }) => isAlone(target) && redrawSoon());
 }
@@ -313,7 +328,7 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
       arrange(content.querySelector(`[data-list="${name}"]`), elements);
     }
 
-    if (focused && !content.contains(page.activeElement)) this.#focusAgain(focused);
+    if (focused) this.#focusAgain(focused);
   }
 
   /**
@@ -321,8 +336,7 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
    * else the side that chooses or the unit that acts.
    */
   #focusAgain(control) {
-    const again = selectorOf(control) && this.element.querySelector(selectorOf(control));
-    (again || this.element.querySelector(".ap-now:not([hidden]), [data-choosing], .ap-unit.active button"))?.focus();
+    focusIn(this.element, selectorOf(control), ".ap-now:not([hidden]), [data-choosing], .ap-unit.active button");
   }
 
   /** @inheritDoc */
@@ -397,15 +411,14 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
   async #ask(button, work) {
     if (this.#isAsking) return;
     this.#isAsking = true;
-    const page = button.ownerDocument;
-    const hadFocus = page.activeElement === button;
+    const hadFocus = button.ownerDocument.activeElement === button;
     button.ariaBusy = "true";
     try {
       await work();
     } finally {
       this.#isAsking = false;
       button.ariaBusy = null;
-      if (hadFocus && page.activeElement === page.body) this.#focusAgain(button);
+      if (hadFocus) this.#focusAgain(button);
     }
   }
 
