@@ -32,6 +32,8 @@ export class FightModel extends TypeDataModel {
       entered: new ArrayField(id()),
       /** Each use of a card with a limit, see `CardUse` in rules/use-limits.mjs. */
       uses: new ArrayField(new SchemaField({ item: id(), round: count(), turn: id() })),
+      /** The cards that took the action of a turn in this round: `TurnAction` in rules/turn-actions.mjs. */
+      actions: new ArrayField(new SchemaField({ turn: id(), card: id() })),
       /** One for each unit that has a boost armed: `ArmedBoost` in src/net/turn-gate.mjs. */
       boosts: new ArrayField(new SchemaField({ id: id(), unit: id(), item: id(), charge: count(), round: count() })),
       /**

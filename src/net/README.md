@@ -15,7 +15,8 @@ The one channel through which a client asks the GM's client to act (ADR-0004, AD
 | `ledger.mjs` | The numbers and conditions of everybody in an action while it is worked out. No Foundry |
 | `action-checks.mjs` | What speaks against an action before anything is chosen; asked on both clients. No Foundry |
 | `fight.mjs` | The queries `startFight`, `takeTurn`, `endTurn`, `cancelTurn`, `nextRound`, `endFight`, `settleFight`: one step of the turn order each, with all that follows from it. And `retractBoost`, which moves nothing. GM's client only |
-| `turn-gate.mjs` | Whether a unit may use a card now: in a fight, standing, by turn, use limit and armed boost; asked on both clients. And what to write down once it did |
+| `turn-log.mjs` | What the cards of the turn in progress did, written down with each of them; what is written when the turn is cancelled; and the dice that come again after that. Loaded by `use-action.mjs` with the first card, and with `waiting-cards.mjs` and `fight.mjs`. GM's client only |
+| `turn-gate.mjs` | Whether a unit may use a card now: in a fight, standing, by turn, use limit, action of the turn and armed boost; asked on both clients. And what to write down once it did |
 | `turn-watch.mjs` | Asks for `settleFight` after a change that touches the turn order: a unit that joins, is hidden, deleted, on another side. GM's client only |
 | `beings.mjs`, `pools.mjs` | Units and cards as plain values; where each number is stored |
 | `writes.mjs` | What was worked out as updates, effects given and taken, and defeat marks. GM's client only |
@@ -84,7 +85,7 @@ What a handler must do:
 
 ## An armed boost
 
-A card of the type `boost` is used like any other, and its answer has the state `pending`: it is armed. `armedBoostOf(unit)` of `turn-gate.mjs` finds it, on every client. While it is there, ask for the next card with `open: true`, or be refused with `Refusal.CardChanged` when the boost does something before the roll. Nothing in a request names the boost: the GM's client looks.
+A card of the type `boost` is used like any other, and its answer has the state `pending`: it is armed. `armedBoostOf(unit)` of `turn-gate.mjs` finds it, on every client; `armedBoostFor(unit, item)` says whether this card would use it up, which a reaction it is not for does not. It is armed for the turn in progress at most: whatever ends the turn gives it back. While it is there, ask for the next card with `open: true`, or be refused with `Refusal.CardChanged` when the boost does something before the roll. Nothing in a request names the boost: the GM's client looks.
 
 `retractBoost` takes `{ boost }`, the id of the armed boost, which is that of its message. The owner of the unit or a GM may ask at any time; a repeat does nothing. `game["animaprime-reboot"].retractBoost(actor, { token })` finds the id itself.
 
@@ -93,6 +94,10 @@ A card of the type `boost` is used like any other, and its answer has the state 
 A request names the fight and the `step` it was asked at (`combat.system.step`, the id of the request that moved it last). So a repeat is recognised after a reload too, and a click on an older state is refused (`ANIMAPRIME.Turn.MovedOn`) instead of ending the turn of somebody else. `takeTurn` names a combatant only: a unit that may not go is refused anyway. The interface asks through the methods of the Combat document (`startCombat`, `nextTurn`, `previousTurn` to cancel, `nextRound`, `endCombat`) and never writes `round`, `turn` or `system`.
 
 A new query for the GM's client goes into `gmQueries()` of `src/gm.mjs`, and its name into the list in `src/animaprime.mjs`; a test compares the two.
+
+## What a cancelled turn takes back
+
+`cancelTurn` during a turn undoes its cards (rules-spec §8). Whoever writes for a card must let `followCard(…)` see it: take the dice from its `dice(purpose)`, not from `rollDice`, and add what its `log(changes, others)` answers to the write. `post` in `use-action.mjs` and `update` in `waiting-cards.mjs` do both. What is written past them stays when the turn is cancelled. Of the fight itself only `uses`, `actions` and `boosts` are looked at: the turn order goes back by its own rules, so a card that changes it needs a line of its own there.
 
 ## Restoring the basic actions
 

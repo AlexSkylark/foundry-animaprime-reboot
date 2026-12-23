@@ -164,7 +164,18 @@ export function addFight(id, tokens) {
   const fight = asDocument("Combat", `Combat.${id}`, Object.assign(new COMBAT.AnimaPrimeCombat(), { combatants }));
   Object.assign(fight, {
     system: {
-      ...{ round: 0, uses: [], boosts: [], log: [], dice: [], step: "", members: [], tokens: [], entered: [] },
+      ...{
+        round: 0,
+        uses: [],
+        actions: [],
+        boosts: [],
+        log: [],
+        dice: [],
+        step: "",
+        members: [],
+        tokens: [],
+        entered: [],
+      },
       turn: { side: "friendly", acting: null, acted: [], started: [], joined: [] },
       get hasBegun() {
         return this.round > 0;
@@ -180,10 +191,14 @@ export function addFight(id, tokens) {
 /** Writes all, as the server does. */
 async function modifyBatch(operations) {
   written.push(operations);
-  return operations.map(({ action, documentName, parent, updates, data, ids }) => {
+  return operations.map(({ action, documentName, parent, updates, data, ids, keepId }) => {
     if (action === "create")
       return data.map((source) => {
-        if (documentName === "ActiveEffect") return addEffectFrom(parent, { flags: {}, _id: newId(), ...json(source) });
+        if (documentName === "ActiveEffect") {
+          // Without `keepId` the server gives ids of its own.
+          const _id = (keepId && source._id) || newId();
+          return addEffectFrom(parent, { flags: {}, ...json(source), _id });
+        }
         const { _id, author, ...message } = source;
         // What the model of a strike has from the start.
         const system = { rerolls: 0, ...(message.type === "strike" && { targets: [] }), ...json(message.system) };
@@ -195,10 +210,12 @@ async function modifyBatch(operations) {
     if (action === "delete") {
       if (documentName === "Combat")
         globalThis.game.combats.contents = globalThis.game.combats.contents.filter(({ id }) => !ids.includes(id));
+      else if (!ids.every((id) => parent.effects.some((effect) => effect.id === id))) throw new Error("No such effect");
       else parent.effects = parent.effects.filter(({ id }) => !ids.includes(id));
       return ids;
     }
     return updates.map((update) => {
+      if (Object.keys(update).length < 2) throw new Error("An update of nothing");
       const isMeant = (one) => one.documentName === documentName && (one.parent ?? null) === parent;
       const found = [...documents.values()].find((one) => isMeant(one) && one.id === update._id);
       applyTo(found, update);
@@ -245,6 +262,7 @@ export let slash;
 export let power;
 
 export async function setUp() {
+  table.hasOneAction = false;
   documents = new Map();
   scene.tokens = [];
   written.length = 0;
@@ -308,8 +326,11 @@ export async function setUp() {
 export const take = (token, of = fight) =>
   ask("takeTurn", { combatant: of.combatants.find((one) => one.token === token).uuid }, { as: GM });
 export const step = (name, of = fight, as = GM) => ask(name, { combat: of.uuid, step: of.system.step }, { as });
-export const use = (item, { unit = tokens.h1, targets = [], as = PLAYER, id, ...more } = {}) =>
-  ask(
+/** Whether a turn has one action only (Q65). Most tests are about something else and use several cards in one. */
+export const table = { hasOneAction: false };
+export const use = (item, { unit = tokens.h1, targets = [], as = PLAYER, id, ...more } = {}) => {
+  if (!table.hasOneAction) for (const { system } of globalThis.game.combats.contents) system.actions = [];
+  return ask(
     "useAction",
     {
       ...{ unit: unit.uuid, item: item.uuid, ...more },
@@ -317,6 +338,7 @@ export const use = (item, { unit = tokens.h1, targets = [], as = PLAYER, id, ...
     },
     { as, id },
   );
+};
 export const cardOf = ({ message }) => documents.get(message);
 /** Uses a card as the player's page does: opened first when a script has something to do before the roll. */
 export async function play(item, { targets = [], ...more } = {}) {

@@ -31,8 +31,8 @@ const LOAD_TIMEOUT_MS = 5_000;
  * @typedef {object} Gates  What later packages know. Each is asked on the GM's client, before anything is spent.
  * @property {(unit: import("../documents/units.mjs").Unit, item: Item) => import("./action-checks.mjs").Notice|null} mayActNow
  *   Why the unit may not use this card now, or null: see turn-gate.mjs.
- * @property {(unit: import("../documents/units.mjs").Unit, item: Item) => { document: Document, update: object }[]} recordUse
- *   What to write with the action so that this use counts.
+ * @property {(unit: import("../documents/units.mjs").Unit, item: Item, card: string) => { document: Document, update: object }[]} recordUse
+ *   What to write with the action so that this use counts. `card` is the id of its card in the chat.
  */
 
 /** @param {Partial<Gates>} [gates]  @returns {Record<string, Function>} handlers for `registerQueries` */
@@ -74,7 +74,7 @@ export function actionQueries({ mayActNow = () => null, recordUse = () => [] } =
       // Once it is paid, a boost waits for the next action.
       const extra = item.type === "boost" ? { state: "pending" } : { boost };
       const alongside = (result) => [
-        ...recordUse(unit, item),
+        ...recordUse(unit, item, context.requestId),
         ...(scripting?.boostsAfter(result, armed, { unit, item, id: context.requestId }) ?? []),
       ];
       if (data.open === true) {

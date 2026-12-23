@@ -12,6 +12,7 @@ import { targetsOf } from "./action-logic.mjs";
 import { describeBeing, describeCard } from "./beings.mjs";
 import { applyChanges, findDocument, mayActFor } from "./documents.mjs";
 import { QueryRefusal } from "./queries.mjs";
+import { freeAction } from "./turn-gate.mjs";
 import { followCard } from "./turn-log.mjs";
 import {
   NO_SCRIPTS,
@@ -77,7 +78,9 @@ export async function rollOpened(data, { user }) {
   const targets = Array.isArray(data.targets) ? data.targets : [];
   const chosen = { card: describeCard(item), choices: { style: data.style, targets } };
   const rolled = roll(scripting.prepareChosen(waiting, chosen), waiting.system.name, followed.dice);
-  return update(message, rolled, units, waiting, followed);
+  // Nobody was left to roll against, so the card did nothing and its charge is back (Q58): so is the action of its turn.
+  const freed = rolled.system.state === "cancelled" ? freeAction(message.id) : [];
+  return update(message, rolled, units, waiting, followed, freed);
 }
 
 /* ---- Finding the card ---- */
@@ -148,7 +151,7 @@ function requirePending({ system }, rerolls) {
 /* ---- Writing ---- */
 
 /** Writes what changes in a card together with all it changes elsewhere, and what a cancelled turn has to take back. */
-async function update(message, result, units, { owner: acting }, followed) {
+async function update(message, result, units, { owner: acting }, followed, freed = []) {
   const { system, notices, forGM = [] } = result;
   const { type, whisper, blind } = message;
   const context = {
@@ -162,7 +165,7 @@ async function update(message, result, units, { owner: acting }, followed) {
   const fields = Object.fromEntries(Object.entries(system).map(([field, value]) => [`system.${field}`, value]));
   const writes = writesFor(after.changes, after.units);
   // Its own unit was knocked out: that the card waits no more is in `fields`.
-  const changes = [...writes.changes.filter(({ document }) => document !== message), ...after.alongside];
+  const changes = [...writes.changes.filter(({ document }) => document !== message), ...after.alongside, ...freed];
   const others = after.cards.length ? [...writes.others, createCards(after.cards)] : writes.others;
   const all = [...changes, { document: message, update: fields }];
   await applyChanges([...all, ...followed.log(all, others)], others);

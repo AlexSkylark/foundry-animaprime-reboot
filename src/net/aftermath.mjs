@@ -93,11 +93,12 @@ function hits(records, before, after, cause) {
  * @param {Unit|null} unit   Whose turn starts.
  * @param {BeingChange[]} changes  What the step did to that unit.
  * @param {string} user      Id of who asked for it.
+ * @param {Unit[]} [units]   All those the changes are about.
  * @returns {Aftermath & { uses?: CardUse[] }}  `uses` are those of the fight, when there are more.
  */
-export function afterStep(now, id, unit, changes, user) {
+export function afterStep(now, id, unit, changes, user, units = unit ? [unit] : []) {
   const event = { id, unit: unit?.id ?? null, side: unit?.side, cause: null, wounds: 0 };
-  const { uses, ...rest } = follow([now], unit ? [unit] : [], changes, () => [event], {
+  const { uses, ...rest } = follow([now], units, changes, () => [event], {
     ...{ user, whisper: [], blind: false },
   });
   return { ...rest, uses: uses[0]?.update["system.uses"] };

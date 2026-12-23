@@ -28,6 +28,7 @@ import {
   setUp,
   slash,
   step,
+  table,
   take,
   tokens,
   use,
@@ -51,7 +52,7 @@ const state = () =>
         effects.map(({ id, statuses, flags }) => [id, [...statuses].sort(), flags]).sort(),
       ]),
       globalThis.game.combats.contents.map(({ system, combatants }) => [
-        ...[system.boosts, system.uses, system.log],
+        ...[system.boosts, system.uses, system.actions, system.log],
         combatants.map(({ defeated }) => defeated),
       ]),
     ]),
@@ -140,6 +141,8 @@ describe("cancelling a turn takes back", () => {
     await use(hero.items.at(-1));
     await use(cleanse("burning"));
     expect(hero.effects).not.toContain(effect);
+    // Foundry's own notes on it are not repeated.
+    expect(fight.system.log.at(-1).steps).not.toContain("_stats");
     await isUndone();
     expect(hero.effects.find(({ id }) => id === source._id)).toMatchObject({ name: "Curse", changes: [1] });
   });
@@ -153,6 +156,24 @@ describe("cancelling a turn takes back", () => {
     await use(end);
     await cancel();
     expect(state()).toEqual(before);
+  });
+
+  it("a condition that one card gave and another made stronger, without writing to what goes", async () => {
+    const [weak, strong] = [2, 5].map((strength) =>
+      addItem(hero, `Hex ${strength}`, "extra", {
+        slots: { after: [t.condition("self", "add", "hexed", t.n(strength))] },
+      }),
+    );
+    before = state();
+    await use(weak);
+    await use(strong);
+    // No card changes an effect that a card gave yet. One that will is covered.
+    const { uuid: at, name } = hero.effects.at(-1);
+    const later = { card: newId(), steps: JSON.stringify([{ at, path: "name", old: "Hex", now: name }]) };
+    fight.system.log = [...fight.system.log, later];
+    await isUndone();
+    const updated = written.at(-1).filter(({ action }) => action === "update");
+    expect(updated.map(({ documentName }) => documentName)).not.toContain("ActiveEffect");
   });
 
   it("a card that waits, whether for its choice, a reroll or the commit, and what followed on it", async () => {
@@ -175,19 +196,17 @@ describe("cancelling a turn takes back", () => {
     expect(state()).toEqual(before);
   });
 
-  it("a boost that was armed, and one that was armed before and used", async () => {
-    await use(power);
-    await isUndone();
-    await take(tokens.h1);
+  it("a boost that was armed, whether it was used or not, and arms it anew", async () => {
     const armed = cardOf(await use(power));
-    await step("nextRound");
-    await take(tokens.h1);
-    before = state();
-    await play(slash, { targets: [tokens.a1] });
-    expect(armed.system.state).toBe("committed");
     await isUndone();
-    expect([armed.system.state, fight.system.boosts[0].id]).toEqual(["pending", armed.id]);
+    expect(armed.system.state).toBe("cancelled");
     await take(tokens.h1);
+    await use(power);
+    const strike = cardOf(await play(slash, { targets: [tokens.a1] }));
+    await isUndone();
+    expect(strike.system.state).toBe("cancelled");
+    await take(tokens.h1);
+    await use(power);
     expect(cardOf(await play(slash, { targets: [tokens.a1] })).system.targets[0].pool.bonus).toBe(2);
   });
 
@@ -211,11 +230,20 @@ describe("cancelling a turn takes back", () => {
 
   it("the uses of limited cards, its own and those of a reaction", async () => {
     slash.system.useLimit = { times: 1, per: "turn" };
-    const parry = addItem(mate, "Parry", "reaction", { cost: 1, useLimit: { times: 1, per: "round" } });
+    const parry = addItem(mate, "Parry", "reaction", { cost: 1, useLimit: { times: 2, per: "round" } });
+    // One of the turn before stays, though it looks the same as nothing in this one.
+    await step("endTurn");
+    await take(tokens.a1);
+    await use(parry, { unit: tokens.m1, as: OTHER });
+    await step("endTurn");
+    await step("nextRound");
+    await take(tokens.h1);
+    before = state();
     await use(slash, { targets: [tokens.a1] });
     await use(parry, { unit: tokens.m1, as: OTHER });
-    expect(fight.system.uses).toHaveLength(2);
+    expect(fight.system.uses).toHaveLength(3);
     await isUndone();
+    expect(fight.system.uses).toHaveLength(1);
   });
 
   it("a unit that was knocked out, or brought back with both of Foundry's marks", async () => {
@@ -270,6 +298,7 @@ describe("cancelling a turn takes back", () => {
   });
 
   it("the choice that somebody waited for whom the turn knocked out", async () => {
+    table.hasOneAction = true;
     const wound = { before: [t.pool("self", "add", 1, "edge")] };
     const counter = addItem(tokens.a1.actor, "Counter", "strike", { slots: wound });
     await step("endTurn");
@@ -333,6 +362,20 @@ describe("what somebody did meanwhile", () => {
     expect([hero.system.guardDice, hero.system.chargeDice]).toEqual([0, 10]);
   });
 
+  it("stays: a number that somebody put back already, and nothing is written about it", async () => {
+    const { actor } = tokens.a1;
+    const taunt = addItem(hero, "Taunt", "extra", {
+      slots: { after: [t.forEach(t.pool("target", "add", 2, "guard"))] },
+    });
+    const before = actor.system.guardDice;
+    await use(taunt, { targets: [tokens.a1] });
+    expect(actor.system.guardDice).toBe(before + 2);
+    actor.system.guardDice = 0;
+    await cancel();
+    expect(actor.system.guardDice).toBe(0);
+    expect(written.at(-1).map(({ documentName }) => documentName)).not.toContain("Actor");
+  });
+
   it("stays: a condition that is there again, one that is gone, and a word that was changed again", async () => {
     addEffect(hero, "dazed");
     addEffect(hero, "burning");
@@ -345,14 +388,39 @@ describe("what somebody did meanwhile", () => {
     await use(addItem(hero, "Swap", "power", { slots }));
     const byHand = addEffect(hero, "dazed", 4);
     hero.effects = hero.effects.filter(({ statuses }) => !statuses.has("hexed"));
+    // Switched off, it is no condition.
+    addEffectFrom(hero, { _id: newId(), statuses: ["burning"], disabled: true, flags: {} });
     await cancel();
-    expect(hero.effects.map(({ statuses }) => [...statuses][0]).sort()).toEqual(["burning", "dazed"]);
+    expect(hero.effects.map(({ statuses }) => [...statuses][0]).sort()).toEqual(["burning", "burning", "dazed"]);
     expect(hero.effects).toContain(byHand);
+  });
+
+  it("stays: an effect that somebody restored with its own id, and what a card in the chat says by now", async () => {
+    const { id: _id } = addEffect(tokens.a1.actor, "dazed");
+    waits();
+    slash.system.script = t.script({ before: [t.pool("self", "add", 1, "edge")] });
+    const choosing = await use(slash, { targets: [tokens.a1], open: true });
+    await step("endTurn");
+    await take(tokens.a1);
+    hero.system.health.value = 2;
+    const bite = addItem(tokens.a1.actor, "Bite", "power", {
+      slots: { after: [t.condition("self", "remove", "dazed"), t.forEach(t.pool("target", "add", 1, "wounds"))] },
+    });
+    await use(bite, { unit: tokens.a1, targets: [tokens.h1], as: GM });
+    expect(cardOf(choosing).system.state).toBe("cancelled");
+    cardOf(choosing).system.state = "committed";
+    addEffectFrom(tokens.a1.actor, { _id, statuses: ["dazed"], disabled: true, flags: {} });
+    await cancel();
+    expect(hero.system.health.value).toBe(2);
+    expect(tokens.a1.actor.effects).toHaveLength(1);
+    expect(cardOf(choosing).system.state).toBe("committed");
   });
 
   it("does not matter when a target, its token or a card in the chat is gone", async () => {
     const before = [hero.system.strikeDice, hero.system.chargeDice];
     slash.system.cost = 1;
+    addEffect(tokens.a1.actor, "hexed");
+    faces.push(6, 6, 6, 6);
     const { message } = await use(slash, { targets: [tokens.a1, tokens.a2] });
     for (const key of [...documents.keys()]) if (key.startsWith(tokens.a1.uuid)) documents.delete(key);
     scene.tokens.splice(scene.tokens.indexOf(tokens.a1), 1);
@@ -381,6 +449,18 @@ describe("the log", () => {
     for (const one of fight.combatants) if (one.actor === hero) one.hidden = true;
     await ask("settleFight", { combat: fight.uuid }, { as: GM });
     expect(fight.system.log).toEqual([]);
+  });
+
+  it("tells the use before the end of a turn from the same use after it was taken up again", async () => {
+    const twice = addItem(hero, "Twice", "extra", { useLimit: { times: 2, per: "round" } });
+    await use(twice);
+    await step("endTurn");
+    await cancel();
+    const { uses } = fight.system;
+    await use(twice);
+    expect(fight.system.uses).toEqual([...uses, ...uses]);
+    await cancel();
+    expect(fight.system.uses).toEqual(uses);
   });
 
   it("does not name what follows on a card from a turn that is over", async () => {
@@ -597,6 +677,44 @@ describe("the dice of a cancelled turn", () => {
     expect(seen).toEqual([[[1, 1]], [[2, 2]], [[3, 3]], [[6, 6]]]);
   });
 
+  it("of the second reroll stay those of the second, also when fewer dice are rolled", async () => {
+    waits();
+    const strike = (strikeDice) =>
+      ask("useAction", { unit: tokens.h1.uuid, item: slash.uuid, targets: [{ unit: tokens.a1.uuid, strikeDice }] });
+    const play = async (strikeDice) => {
+      const answer = await strike(strikeDice);
+      const seen = [facesOf(answer)];
+      for (const rerolls of [0, 1]) {
+        await reroll(answer, rerolls);
+        seen.push(facesOf(answer));
+      }
+      return seen;
+    };
+    roll(1, 1, 1, 2, 2, 3, 3, 4, 4);
+    const [all, first, second] = (await play(1)).map(([one]) => one);
+    await again();
+    roll();
+    expect(await play(0)).toEqual([all, first, second].map((one) => [one.slice(0, 2)]));
+  });
+
+  it("of cards that fire at the commit of one that waited come again", async () => {
+    waits();
+    const slots = { after: [t.rollDice(2, 6), t.pool("self", "add", t.total, "guard")] };
+    addItem(tokens.a1.actor, "Guard up", "reaction", { fires: "struck", slots });
+    const run = async () => {
+      await commit(await use(slash, { targets: [tokens.a1] }));
+      const fired = messages().filter(({ type, system }) => type === "action" && system.state === "committed");
+      expect(fired).toHaveLength(1);
+      return fired[0].system.scriptDice;
+    };
+    roll(1, 1, 3, 5);
+    const once = await run();
+    expect(once).toEqual([expect.objectContaining({ faces: [3, 5] })]);
+    await again();
+    roll(6, 6, 6, 6);
+    expect(await run()).toEqual(once);
+  });
+
   it("of scripts come again, before the roll and after it, each kind of die its own", async () => {
     waits();
     slash.system.script = t.script({
@@ -620,6 +738,17 @@ describe("the dice of a cancelled turn", () => {
     await loadGM();
     roll(...Array(20).fill(6));
     expect(await run()).toEqual(first);
+  });
+
+  it("of one kind are never those of another, whatever the card rolls the second time", async () => {
+    const [eight, six] = [t.rollDice(1, 8), t.rollDice(1, 6)];
+    const omen = addItem(hero, "Omen", "power", { slots: { after: [eight, six] } });
+    roll(8, 3);
+    await use(omen);
+    await again();
+    omen.system.script = t.script({ after: [six, eight] });
+    roll(1, 1);
+    expect(cardOf(await use(omen)).system.scriptDice.map((one) => one.faces)).toEqual([[3], [8]]);
   });
 
   it("are forgotten with a turn that ends properly, by who used them or waited for them, and with the round", async () => {
@@ -684,6 +813,8 @@ describe("random turns", () => {
       after: random(3) ? [t.forEach(block("target"), block("self")), t.forEachUnit("everyone", block("unit"))] : [],
     });
     if (random(2)) waits();
+    // As it is at the table, and with more cards that take the turn, for more of them to be taken back.
+    table.hasOneAction = random(2) > 0;
     const targets = [tokens.a1, tokens.a2, tokens.m1];
     for (const { actor } of [...targets, tokens.h1]) {
       Object.assign(actor.system, { threatDice: random(5), edgeDice: random(3), guardDice: random(3), chargeDice: 20 });

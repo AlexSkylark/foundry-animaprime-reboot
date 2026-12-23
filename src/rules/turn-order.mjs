@@ -176,7 +176,8 @@ export function endTurn(turn, units) {
 /**
  * Takes back one step of the round. During a turn, the unit has not acted after all and its side chooses again. While
  * a side is choosing, the turn that ended last is resumed, aside from units that are hidden or have joined since. A new
- * round cannot be taken back. The caller disarms any active boost.
+ * round cannot be taken back. What its cards did is
+ * taken back by the caller (src/net/turn-log.mjs).
  * @param {TurnState} turn
  * @param {TurnUnit[]} units
  * @returns {TurnResult} rejected with "noTurnToCancel"

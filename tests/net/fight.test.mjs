@@ -150,7 +150,19 @@ function addFight(id = "f") {
   });
   const turn = { side: "friendly", acting: null, acted: [], started: [], joined: [] };
   const system = {
-    ...{ round: 0, turn, uses: [], boosts: [], log: [], dice: [], step: "", members: [], tokens: [], entered: [] },
+    ...{
+      round: 0,
+      turn,
+      uses: [],
+      actions: [],
+      boosts: [],
+      log: [],
+      dice: [],
+      step: "",
+      members: [],
+      tokens: [],
+      entered: [],
+    },
     get hasBegun() {
       return this.round > 0;
     },
@@ -1258,10 +1270,10 @@ describe("using a card in a fight", () => {
     expect([mate.system.actionDice, mate.system.chargeDice]).toEqual([2, 0]);
   });
 
-  it("writes nothing down for a card without a limit", async () => {
+  it("writes nothing down for a card without a limit that does not take the turn", async () => {
     await ask("startFight");
     await take(heroIn);
-    expect(recordUse(unit(heroIn), card(hero))).toEqual([]);
+    expect(recordUse(unit(heroIn), { ...card(hero), type: "extra" }, "c")).toEqual([]);
   });
 });
 

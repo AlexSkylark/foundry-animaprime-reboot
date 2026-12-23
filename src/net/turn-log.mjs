@@ -34,7 +34,7 @@ const isSame = (a, b) => json(a) === json(b);
 const plain = (value) => (value instanceof Set ? [...value] : value);
 
 /** Of a fight only these are the doing of a card. The rest is the turn order, which goes back by its own rules. */
-const FIGHT_LISTS = ["system.uses", "system.boosts"];
+const FIGHT_LISTS = ["system.uses", "system.actions", "system.boosts"];
 
 function find(uuid) {
   try {
@@ -191,13 +191,14 @@ function forget(fight, cards) {
 }
 
 /**
- * What to write with a boost that is taken back by hand: that it was armed is no longer to be undone.
- * @param {string} card
+ * What to write with boosts that are taken back by other means: that they were armed is no longer to be undone.
+ * @param {Combat[]} fights
+ * @param {string[]} cards
  * @returns {Changes}
  */
-export const forgetCard = (card) =>
-  game.combats.contents.flatMap((fight) => {
-    const left = fight.system.log.filter((entry) => entry.card !== card);
+export const forgetCards = (fights, cards) =>
+  fights.flatMap((fight) => {
+    const left = fight.system.log.filter(({ card }) => !cards.includes(card));
     return left.length < fight.system.log.length ? [{ document: fight, update: { "system.log": left } }] : [];
   });
 
@@ -241,7 +242,7 @@ class Reversal {
     const current = path in fields ? fields[path] : plain(getProperty(restored ?? document._source, path));
     let value = current;
     if (by !== undefined) value = current - by;
-    else if (added) value = [...without(current, added), ...without(removed, current)];
+    else if (added) value = [...without(current, added), ...removed];
     else if (isSame(current, now)) value = old;
     if (restored) foundry.utils.setProperty(restored, path, value);
     else this.#fields.set(at, { document, fields: { ...fields, [path]: value } });
@@ -256,7 +257,7 @@ class Reversal {
           .map(([path, value]) => [path, typeof value === "number" ? inRange(document, path, value) : value])
           .filter(([path, value]) => !isSame(value, plain(getProperty(document._source, path)))),
       );
-      if (Object.keys(update).length) changes.push({ document, update });
+      changes.push({ document, update });
     }
     for (const id of this.#cards) {
       const document = game.messages.get(id);
@@ -275,13 +276,12 @@ class Reversal {
   #isThere(actor, { _id, statuses }) {
     const effects = actor.effects.filter(({ uuid }) => !this.#removed.has(uuid));
     const held = new Set(effects.filter(({ active }) => active).flatMap((one) => [...one.statuses]));
-    return effects.some(({ id }) => id === _id) || (statuses.length > 0 && statuses.every((id) => held.has(id)));
+    return effects.some(({ id }) => id === _id) || statuses.every((id) => held.has(id));
   }
 }
 
 /** Below 0, or above all wounds, only what somebody did meanwhile can lead. */
 function inRange(document, path, value) {
-  if (path !== "system.health.value") return Math.max(0, value);
-  const { value: current, max } = document._source.system.health;
-  return Math.min(Math.max(0, value), Math.max(max, current));
+  const most = path === "system.health.value" ? document._source.system.health.max : Infinity;
+  return Math.min(Math.max(0, value), most);
 }

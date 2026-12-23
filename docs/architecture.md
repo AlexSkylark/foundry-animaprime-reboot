@@ -81,6 +81,8 @@ Each transition is one query with one write on the GM's client (`src/net/fight.m
 
 - `combat.system` also holds `step`, the request that moved the fight last, and `uses`, one entry for each use of a card with a limit in this fight: `{ item, round, turn }`. Nothing is ever reset; a new turn or round simply does not count the old entries.
 - `boosts` holds what is armed, at most one for each unit: `{ id, unit, item, charge, round }`. `id` is the request that armed it, and so its card in the chat. A unit in several running fights has the same entry in each. Whatever ends a boost takes the entry out and ends its card in one write with the refund, if there is one, so nothing is given back twice (`src/net/boosts.mjs`).
+- `actions` names the cards that took the action of a turn in this round, `{ turn, card }`; `mayActNow` counts those of the turn in progress (rules-spec §8, Q65). It is emptied with the round, not with the turn, so a turn that is taken up again has no second action.
+- `log` and `dice` serve a cancelled turn (rules-spec §8). `log` holds what each card of the turn in progress changed, as differences and not as states, written by the GM's client in the very write of the card: `src/net/turn-log.mjs` looks at every write of a card just before it goes out, so whatever a card learns to change is covered without more. `dice` holds the faces those cards rolled, for the same unit and card. Both are JSON text, for Foundry would read the paths in it as its own. The log ends with the turn, the dice with the next proper turn of the unit, at the latest with the round. Every client can read both, as it can read everything (docs/foundry-migration.md), so no die is ever rolled ahead: what is remembered was on a card.
 - `combat.system.members` names who takes part, by `unit.id`, and only the GM's client writes it. Who gets a combatant in a running fight takes part, whoever added it, and acts from the next round on (`turn.joined`). Foundry lets a player delete and create the combatants of their own units, and write `actorLink` and `actorId` of their own tokens, which makes a token another being; without a record each of these would be a way around the turn. So who a player takes out stays a member, `tokens` remembers for whom each token has stood, and `entered` who has ever taken part, for the dice of the beginning come only once (Q54). Three things count only when a GM does them: making a token another unit, adding a second unit of an actor, linked or a copy, and adding a unit that is in another running fight. When a player does, that unit has a combatant but neither turn nor cards, and the GM is told. The rule is `src/rules/roster.mjs`. Ask `turnUnits` and `fightsOf`, never the combatants.
 - Units are named by `unit.id` (`src/documents/units.mjs`), not by combatant: a being with two combatants has one turn, and keeps it when one is deleted and put back.
 - Foundry's `round` and `turn` follow the record, for its tracker, the marker on the token and effects with a duration. `turn` is null while a side chooses. Written by somebody else, they are put right (`turn-watch.mjs`), and nothing reads them. Meanwhile the Combat document keeps Foundry's turn events back (`_manageTurnEvents`), or effects with a duration would end by a false number.
@@ -111,8 +113,8 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 
 | Measure | Budget | Legacy |
 | --- | --- | --- |
-| What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (53.4 kB on 2026-12-22, with WP-019) | ~180 kB unminified, 27 requests |
-| `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (23.9 kB on 2026-12-22; beside it `gm-fights.mjs` 11.3 and `gm-actors.mjs` 7.2 kB) | in the above |
+| What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (55.0 kB on 2026-12-22, with WP-029) | ~180 kB unminified, 27 requests |
+| `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (23.4 kB on 2026-12-22; beside it `gm-fights.mjs` 19.8 with what a turn is cancelled with, and `gm-actors.mjs` 7.3 kB) | in the above |
 | `scripted-action.mjs`: the interpreter and what runs scripts in an action, loaded on demand by the GM's client | ≤ 30 kB (27.5 kB on 2026-12-22) | in the above |
 | The recommended cost (`src/scripting/cost`), a file of its own, loaded when a GM edits a card | ≤ 30 kB (25.9 kB on 2026-12-22) | not there |
 | `animaprime.css`, production build | ≤ 40 kB (38.0 kB on 2026-12-22) | 88 kB |
@@ -122,6 +124,7 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 | External network requests | 0 | Google Fonts |
 | Database writes to resolve one action | ≤ 1 per affected document + 1 message | 4–10 sequential |
 | Stored size of one roll message | ordinary strike at up to 5 targets ≤ 2 kB; everything at once at 3 targets about 2 kB | tens of kB |
+| Stored for the turn in progress (`log` and `dice` of a fight) | none set; a strike with a condition and a card it sets off 1.3 kB, five cards 2.6 kB, a card that ends one condition and gives another on 12 units about 10 kB; gone with the turn (WP-029) | not there |
 | Timers used for sequencing | 0 | 5 |
 | Re-render on an unrelated actor update | none | whole tracker and HUD |
 

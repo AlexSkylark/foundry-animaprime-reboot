@@ -3,6 +3,7 @@
  * with its armed boost (rules-spec §7 and §8). The player's client asks before its dialog, the GM's client before it rolls.
  */
 import { fightsOf, isFallen } from "../documents/units.mjs";
+import { goesWithoutAction, hasActed, takesTurn } from "../rules/turn-actions.mjs";
 import { isUsedUp } from "../rules/use-limits.mjs";
 
 /**
@@ -19,6 +20,17 @@ const BOOST = "ANIMAPRIME.Boost.";
 
 const useIn = ({ system }, acting, item) => ({ item: item.uuid, round: system.round, turn: acting.id });
 
+/** How many cards that take the turn may be used in one (Q65). */
+const ACTIONS_ALLOWED = 1;
+
+/** @returns {import("./action-checks.mjs").Notice|null} */
+function actionRefusal(fight, acting, { name, type, system }) {
+  const isBoost = type === "boost";
+  if (isBoost ? goesWithoutAction(system.actionTypes) : !takesTurn(type)) return null;
+  if (!hasActed(fight.system.actions, acting.id, ACTIONS_ALLOWED)) return null;
+  return isBoost ? { key: `${BOOST}TooLate`, data: { name } } : { key: `${TURN}ActionUsed` };
+}
+
 /** @returns {import("./action-checks.mjs").Notice|null} */
 function refusalIn(fight, unit, item, isInSeveral) {
   const acting = fight.actingUnit;
@@ -32,8 +44,9 @@ function refusalIn(fight, unit, item, isInSeveral) {
     }
   }
   const { useLimit } = item.system;
-  if (!isUsedUp(useLimit, fight.system.uses, useIn(fight, acting, item))) return null;
-  return { key: `${TURN}UsedUp.${useLimit.per}`, data: { name: item.name, times: useLimit.times } };
+  if (isUsedUp(useLimit, fight.system.uses, useIn(fight, acting, item)))
+    return { key: `${TURN}UsedUp.${useLimit.per}`, data: { name: item.name, times: useLimit.times } };
+  return actionRefusal(fight, acting, item);
 }
 
 /**
@@ -91,15 +104,34 @@ export function mayActNow(unit, item) {
 }
 
 /**
- * What to write, together with the action, so that the use of a limited card counts.
+ * What to write, together with the action, so that it counts: for the use limit of the card, and as the action of the turn.
  * @param {import("../documents/units.mjs").Unit} unit
  * @param {Item} item  That `mayActNow` lets pass.
+ * @param {string} card  Id of its card in the chat.
  * @returns {{ document: Combat, update: object }[]}  For `applyChanges`.
  */
-export function recordUse(unit, item) {
-  if (item.system.useLimit.times === null) return [];
-  return fightsOf(unit).map((fight) => {
-    const uses = [...fight.system.uses, useIn(fight, fight.actingUnit, item)];
-    return { document: fight, update: { "system.uses": uses } };
+export const recordUse = (unit, item, card) =>
+  fightsOf(unit).flatMap((fight) => {
+    const { uses, actions } = fight.system;
+    const use = useIn(fight, fight.actingUnit, item);
+    // Apart, for the cards that it sets off may have uses to add.
+    return [
+      ...(item.system.useLimit.times === null ? [] : [{ document: fight, update: { "system.uses": [...uses, use] } }]),
+      ...(takesTurn(item.type)
+        ? [{ document: fight, update: { "system.actions": [...actions, { turn: use.turn, card }] } }]
+        : []),
+    ];
   });
-}
+
+/**
+ * What to write when a card that took the action of a turn did nothing after all, so that the turn has it again.
+ * @param {string} card  Id of the card in the chat.
+ * @returns {{ document: Combat, update: object }[]}
+ */
+export const freeAction = (card) =>
+  game.combats.contents
+    .filter(({ system }) => system.actions.some((one) => one.card === card))
+    .map((fight) => {
+      const left = fight.system.actions.filter((one) => one.card !== card);
+      return { document: fight, update: { "system.actions": left } };
+    });

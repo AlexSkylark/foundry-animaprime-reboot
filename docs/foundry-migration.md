@@ -172,7 +172,7 @@ Observed: a message with 3 faces, an actor UUID and a state, with empty `content
 
 Read in the installed 14.371 source for WP-015, not run:
 
-- The server sends every client the whole world: all messages, whispers to others included, and all settings of all users. **No field of a world document can be secret.** Whispers and blind messages are only hidden by the client.
+- The server sends every client the whole world: all messages, whispers to others included, and all settings of all users. **No field of a world document can be secret.** Whispers and blind messages are only hidden by the client. The socket action "get" asks for no permission either, compendiums included (read for WP-029), so the only place a player cannot read is the storage of a GM's own browser, which another GM or another machine does not have.
 - A player can create messages of any type, only with themselves as `author`, and cannot change or delete those of others. So a card is genuine when a GM wrote it.
 - `ChatMessage#renderHTML(options)` hands unknown options on to the third argument of the `renderChatMessageHTML` hook, which runs before it returns.
 - A `system` with its own `renderHTML` replaces the whole message, header and buttons included, and its hook gets no third argument.
