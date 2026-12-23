@@ -356,18 +356,14 @@
   .ap-unit__scale {
     position: absolute;
     inset: auto 0 0 auto;
-    padding: 1px 3px 0;
+    /* The number is clear of the cut at its right. */
+    padding: 0 3px 0 2px;
     border: 2px solid var(--edge);
     border-radius: 5px 0;
     corner-shape: bevel;
     background: var(--rest);
+    font-size: var(--ap-size-plate);
     line-height: 1;
-
-    /* As high as the picture there, with all its cuts. */
-    [data-short] & {
-      border-radius: 5px;
-      line-height: 15px;
-    }
   }
 
   .ap-unit__body {

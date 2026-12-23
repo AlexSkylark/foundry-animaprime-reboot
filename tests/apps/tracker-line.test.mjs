@@ -130,9 +130,13 @@ describe.each(Object.keys(languages))("the lower line of a unit in the tracker, 
 });
 
 it("has on the portrait room for a power scale of two digits, and the picture is still seen", () => {
-  const [, side, line] = css.match(/\.ap-unit__scale \{[^}]*padding: 1px (\d+)px 0;\s+border: (\d+)px/s).map(Number);
+  const [, right, left, line] = css
+    .match(/\.ap-unit__scale \{[^}]*padding: 0 (\d+)px 0 (\d+)px;\s+border: (\d+)px/s)
+    .map(Number);
+  // The widths are those of 12 px.
+  const [, size] = read("styles/tokens.css").match(/--ap-size-plate: (\d+)px/);
   for (const value of ["+10", "−10"])
-    expect(widthOf(value, BOLD) + 2 * (side + line)).toBeLessThan(Number(PORTRAIT[0]) - 5);
+    expect((widthOf(value, BOLD) * size) / 12 + left + right + 2 * line).toBeLessThan(Number(PORTRAIT[0]) - 5);
 });
 
 it("leaves the circles far enough apart to be counted", () => {

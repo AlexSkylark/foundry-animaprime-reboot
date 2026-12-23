@@ -136,7 +136,8 @@ The cut corners stay. Mirrored left to right and top to bottom, the new buttons 
 
 **The power scale on the portrait** (owner, the same day: "take the power scale out of the cell, put only a +X in the corner of the picture, in a way that goes well with the layout").
 
-- A plate in the lower right corner, built from the frame of the portrait: its line, its cut, the ground of the row. It reads on any picture, also a grey one. "+10" has room. On the 20 px rows of the queue the plate is as high as the picture.
+- A plate in the lower right corner, built from the frame of the portrait: its line, its cut, the ground of the row. It reads on any picture, also a grey one. "+10" has room.
+- **A little smaller** (owner, on the pictures, the same day: "just make the label of the power scale a tiny bit smaller, and it can go into the project"): 15 high instead of 17, "+1" 21 wide instead of 23, type of 11 px instead of 12 (`--ap-size-plate`, for this plate alone). Line and cut are as before. With 12 px in 15 the number all but touched the line on a usual screen. On the 20 px rows of the queue the plate is the same now, no longer as high as the picture: more of the face is seen.
 - Tooltip of the portrait and spoken after the name: "Escala de poder +2". Nothing at 0; "−1" with a real minus sign.
 - The lines are free of it: the name has its room, "age de novo" is told in words again beside a scale, and three conditions stand there where there were two.
 
@@ -151,9 +152,9 @@ The cut corners stay. Mirrored left to right and top to bottom, the new buttons 
 | `npm run build:prod`        | WP-036p | WP-036q | Limit  | Left  |
 | --------------------------- | ------- | ------- | ------ | ----- |
 | Windows of a player, code   | 86,795  | 86,595  | 87,000 | 405   |
-| Windows of a player, styles | 32,967  | 32,994  | 33,000 | 6     |
+| Windows of a player, styles | 32,967  | 32,976  | 33,000 | 24    |
 | Entry, code                 | 56,680  | 56,680  | 60,000 | 3,320 |
-| Entry, styles               | 39,789  | 39,961  | 40,000 | 39    |
+| Entry, styles               | 39,789  | 39,983  | 40,000 | 17    |
 
 The code of the entry is that of the branch with the engine's fixes. Step 1 gave some styles back, but the heights in low windows and the borders of the buttons took them. The plate and the zone were paid for in the styles of the tracker itself; seen of that is only that the triangle stands 2 px before its number instead of 3 and the icons of conditions are no longer 10% transparent.
 
