@@ -317,19 +317,20 @@
         font-size: var(--ap-size-value);
         font-weight: 700;
 
-        .ap-sign {
-          color: var(--ap-die-charge);
-        }
-
         s {
           font-weight: 400;
         }
       }
 
+      /* Sign, word and number of the cost. */
+      &[data-cell="cost"] > * {
+        color: var(--ap-die-charge);
+      }
+
       &[data-changed] {
         background: var(--ap-accent);
 
-        dt {
+        > * {
           color: var(--ap-text-on-paper);
         }
       }
@@ -338,8 +339,7 @@
         background: var(--ap-outcome-failure);
         color: var(--ap-outcome-failure-text);
 
-        dt,
-        .ap-sign {
+        > * {
           color: var(--ap-outcome-failure-text);
         }
       }
