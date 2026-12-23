@@ -278,6 +278,9 @@
           content: "";
           position: absolute;
           inset: 0;
+          /* Foundry's are 20 px in both directions. */
+          inline-size: auto;
+          block-size: auto;
           background: var(--ap-accent);
           clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
         }

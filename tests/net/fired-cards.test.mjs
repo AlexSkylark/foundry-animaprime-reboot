@@ -45,6 +45,8 @@ function fire(events, passives, fighters, { round = 2, roll = (dice) => Array(di
   return { fired, forGM, pools, changes: ledger.changes(), names: fired.map(({ system }) => system.name) };
 }
 
+const NOTHING = { fired: [], forGM: [], pools: {}, changes: [], names: [] };
+
 describe("effects of the catalogue that fire by themselves", () => {
   it("C7 Mounting Dread: at the end of the round every enemy gains 1 threat", () => {
     const [boss, a, b] = [foe(), hero(), unit("mate")];
@@ -93,7 +95,7 @@ describe("effects of the catalogue that fire by themselves", () => {
       parry([struck(hero(), foe(), 1)]),
       parry([struck(hero(), foe())], hero({ pools: { strikeDice: 0 } })),
     ])
-      expect(one).toMatchObject({ fired: [], forGM: [], pools: {} });
+      expect(one).toEqual(NOTHING);
   });
 
   it("E3 Avenge: when an ally is wounded, 3 strike dice and a focus die", () => {
@@ -152,9 +154,7 @@ describe("a card that fires", () => {
     const guard = passive(mine, "allyWounded", { after: [pool("self", "add", 1, "strike")] });
     const answer = passive(mine, "struck", thorns);
     const others = [mine, seen, hurt];
-    expect(fire([wounded(hurt, seen), struck(mine, seen)], [guard, answer], others)).toMatchObject({
-      ...{ fired: [], forGM: [], pools: {} },
-    });
+    expect(fire([wounded(hurt, seen), struck(mine, seen)], [guard, answer], others)).toEqual(NOTHING);
     const theirs = passive(seen, "struck", thorns);
     expect(fire([struck(seen, hurt)], [theirs], others).pools).toEqual({ vehicle: { threatDice: 1 } });
     // A hidden unit of a player's still finds itself.
@@ -172,7 +172,7 @@ describe("a card that fires", () => {
     };
     expect(at(2).pools.hero).toEqual({ chargeDice: 0, strikeDice: 6 });
     expect(at(2).fired[0].system.charge).toBe(2);
-    expect(at(2, { hexed: true })).toMatchObject({ fired: [], forGM: [], pools: {} });
+    expect(at(2, { hexed: true })).toEqual(NOTHING);
     expect(at(3, { hexed: true }).pools.hero.chargeDice).toBe(0);
   });
 
@@ -192,8 +192,7 @@ describe("a card that fires", () => {
 
     const endless = t.repeat(100, t.repeat(100, pool("self", "add", 1, "strike")));
     const stuck = fire([turnOf(user)], [passive(user, "turnStart", { after: [endless] }, { cost: 1 })], [user]);
-    expect(stuck).toMatchObject({ fired: [], pools: {} });
-    expect(stuck.forGM).toMatchObject([{ key: "ANIMAPRIME.Action.ScriptStopped" }]);
+    expect(stuck).toEqual({ ...NOTHING, forGM: [expect.objectContaining({ key: "ANIMAPRIME.Action.ScriptStopped" })] });
   });
 
   it("tells the GM of a script that is wrong for its trigger, and does nothing", () => {
@@ -210,7 +209,7 @@ describe("a card that fires", () => {
   it("does nothing to who did it when nobody did, or when it is gone", () => {
     const user = hero();
     const back = passive(user, "wounded", { after: [pool("cause", "add", 1, "threat")] });
-    expect(fire([wounded(user, null)], [back], [user])).toMatchObject({ fired: [], pools: {} });
+    expect(fire([wounded(user, null)], [back], [user])).toEqual(NOTHING);
   });
 
   it("is aimed at who did it to the unit itself, and at the ally it happened to", () => {
@@ -232,10 +231,47 @@ describe("a card that fires", () => {
     expect(fired[0].system.scriptDice).toEqual([{ sides: 6, faces: [5, 5] }]);
   });
 
+  it("fires whatever its own dice said: what it needs and does not find, or a limit, stops nothing after a die", () => {
+    const user = hero();
+    const onOne = (...blocks) => ({ after: [t.rollDice(1, 6), when(compare(t.total, "equal", n(1)), blocks)] });
+    const tooMuch = t.repeat(t.math(stat("self", "strike"), "multiply", n(99)), pool("self", "add", 1, "guard"));
+    for (const slots of [onOne(pool("cause", "add", 1, "threat")), onOne(tooMuch)]) {
+      const fires = (face) =>
+        fire([wounded(user, null)], [passive(user, "wounded", slots, { cost: 1 })], [user], { roll: () => [face] });
+      for (const face of [1, 2]) {
+        const { fired, pools } = fires(face);
+        expect(fired[0].system).toMatchObject({ charge: 1, scriptDice: [{ faces: [face] }] });
+        expect(pools).toEqual({ hero: { chargeDice: 3 } });
+      }
+      expect([fires(1).forGM.length, fires(2).forGM.length]).toEqual([1, 0]);
+    }
+  });
+
   it("does not name a unit that players do not see", () => {
     const [user, ghost] = [hero(), foe({ isHidden: true })];
     const back = passive(user, "struck", { after: [pool("cause", "add", 1, "threat")] });
     expect(fire([struck(user, ghost)], [back], [user, ghost]).fired[0].system.targets).toMatchObject([{ name: "" }]);
+  });
+
+  it("tells a player's unit nothing of who did it when players do not see that one, not even that somebody did", () => {
+    const ghost = foe({ isHidden: true });
+    const targetsOf = (bearer) => {
+      const calm = passive(bearer, "struck", { after: [pool("self", "add", 1, "guard")] });
+      return fire([struck(bearer, ghost)], [calm], [bearer, ghost]).fired[0].system.targets;
+    };
+    expect(targetsOf(hero({ isPlayers: true }))).toEqual([]);
+    expect(targetsOf(hero())).toMatchObject([{ name: "" }]);
+  });
+
+  it("gets back what it paid when its script stops after it did something", () => {
+    const user = hero();
+    const back = passive(
+      user,
+      "wounded",
+      { after: [pool("self", "add", 1, "strike"), pool("cause", "add", 1, "threat")] },
+      { cost: 2 },
+    );
+    expect(fire([wounded(user, null)], [back], [user])).toEqual(NOTHING);
   });
 
   it.each(TRIGGERS.map(({ id }) => [id]))("does nothing once its unit is knocked out: %s", (trigger) => {

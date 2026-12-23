@@ -483,7 +483,10 @@
     .unit-sheet__about {
       position: absolute;
       inset-block-start: 0;
-      inset-inline-end: var(--ap-space-3);
+      inset-inline-end: var(--ap-space-2);
+      min-inline-size: 24px;
+      min-block-size: 24px;
+      margin-block-start: -4px;
       color: var(--ap-label);
     }
 

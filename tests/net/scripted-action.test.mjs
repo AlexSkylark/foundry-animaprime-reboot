@@ -466,23 +466,90 @@ describe("after the roll", () => {
   });
 
   describe("when it cannot be done", () => {
+    const tooMuch = t.math(stat("self", "strike"), "multiply", n(99));
+
     it("refuses a card without a roll", () => {
-      const slots = { after: [t.repeat(t.math(stat("self", "strike"), "multiply", n(99)), note("a"))] };
+      const slots = { after: [t.repeat(tooMuch, note("a"))] };
       const { refused, forGM } = play(otherCard("power", { cost: 1 }), slots);
       expect(refused.key).toBe("ANIMAPRIME.Refusal.BrokenScript");
       expect(forGM).toHaveLength(1);
     });
 
-    it("leaves a roll as it is, without the script", () => {
+    /** Of 1 on a d6: runs into a limit. Anything else does nothing. */
+    const mayBreak = [rollDice(1, 6), when(t.compare(t.total, "equal", n(1)), [t.repeat(tooMuch, note("a"))])];
+
+    it("goes on with a card whose script fails after a die, or the player could try until the die is good", () => {
+      const slots = { after: [note("lost"), ...mayBreak] };
+      const card = otherCard("power", { cost: 1 });
+      const { system, forGM, notices, refused, changes } = play(card, slots, { roll: () => [1] });
+      expect(refused).toBeUndefined();
+      expect(system).toMatchObject({ state: "committed", notes: [], scriptDice: [{ sides: 6, faces: [1] }] });
+      expect(changes).toEqual([expect.objectContaining({ id: "hero", pools: { chargeDice: 3 } })]);
+      expect(notices).toEqual([{ key: "ANIMAPRIME.Action.ScriptLeftOut", data: { name: "The power" } }]);
+      expect(forGM).toHaveLength(1);
+    });
+
+    it("opens a card whose script fails after a die, and gives its roll nothing", () => {
+      const slots = { before: [changeRoll("dice", 9), ...mayBreak] };
+      const { opened, system } = play(strikeCard(), slots, { targets: [unit("foe")], roll: () => [1] });
+      expect(opened.system).toMatchObject({ state: "choosing", given: { dice: [0], abilityFactor: [1] } });
+      expect(opened.system.scriptDice).toEqual([{ sides: 6, faces: [1] }]);
+      expect(opened.notices).toEqual([{ key: "ANIMAPRIME.Action.ScriptLeftOut", data: { name: "The strike" } }]);
+      expect(opened.forGM).toHaveLength(1);
+      expect(system.targets[0].faces).toHaveLength(2);
+    });
+
+    it("names the boost when it is the boost's script that fails", () => {
+      const before = [{ type: "boost", boosted: "strike", slots: { before: mayBreak } }];
+      const { opened } = play(strikeCard(), {}, { before, targets: [unit("foe")], roll: () => [1] });
+      expect(opened.notices).toEqual([{ key: "ANIMAPRIME.Action.ScriptLeftOut", data: { name: "The boost" } }]);
+    });
+
+    it("tells the card's own reason before the boost's need of a target", () => {
+      const before = [{ type: "boost", boosted: "maneuver", slots: { before: [pool("target", "add", 1, "threat")] } }];
+      const reason = (slots) => play(maneuverCard(), slots, { before }).refused;
+      expect(reason({}).key).toBe("ANIMAPRIME.Script.Result.noTarget");
+      expect(reason({ requirements: [{ ...need(never), message: "Not now" }] }).data).toEqual({ text: "Not now" });
+    });
+
+    it("opens nothing when it fails without a die", () => {
+      const { refused, system } = play(
+        strikeCard(),
+        { before: [t.repeat(tooMuch, note("a"))] },
+        { targets: [unit("foe")] },
+      );
+      expect([refused.key, system]).toEqual(["ANIMAPRIME.Refusal.BrokenScript", undefined]);
+    });
+
+    it("does without a target what needs none, whatever the die was, and says once that a part had none", () => {
+      const onDie = when(t.compare(t.total, "equal", n(1)), [
+        pool("target", "add", 1, "strike"),
+        condition("target", "add", "marked"),
+      ]);
+      const blocks = [rollDice(1, 6), onDie, pool("self", "add", 1, "edge")];
+      const lacks = { text: "ANIMAPRIME.Card.NoTarget", target: null };
+      const power = (face) => play(otherCard("power", { cost: 1 }), { after: blocks }, { roll: () => [face] });
+      expect(power(1).system.notes).toEqual([lacks]);
+      expect(power(2).system.notes).toEqual([]);
+      for (const face of [1, 2]) expect(poolsOf(power(face), "hero")).toMatchObject({ chargeDice: 3, edgeDice: 1 });
+
+      const both = { before: blocks, after: blocks };
+      const { opened, system, refused } = play(maneuverCard(), both, { roll: (count) => Array(count).fill(1) });
+      expect(refused).toBeUndefined();
+      expect(opened.system.notes).toEqual([lacks]);
+      expect(system.notes).toEqual([lacks]);
+    });
+
+    it("leaves a roll as it is, and does what needs no target", () => {
       const slots = { after: [pool("self", "add", 1, "strike"), pool("target", "add", 1, "strike")] };
       const owner = unit("hero", { pools: { reroll: 1 } });
       const { system, scripts } = play(strikeCard(), slots, { owner, targets: [foe] });
       const waiting = { type: "strike", system, owner, targets: [foe], scripts };
       const leftOut = { key: "ANIMAPRIME.Action.ScriptLeftOut", data: { name: "The strike" } };
       const noTarget = commitCard({ ...waiting, targets: [null] });
-      expect(noTarget).toMatchObject({ system: { state: "committed" }, changes: [] });
-      expect(noTarget.notices).toContainEqual(leftOut);
-      expect(noTarget.forGM[0].data).toMatchObject({ reason: "ANIMAPRIME.Script.Result.noTarget", path: "after › 1" });
+      expect(noTarget.system).toMatchObject({ state: "committed", notes: [{ text: "ANIMAPRIME.Card.NoTarget" }] });
+      expect(noTarget.changes).toEqual([expect.objectContaining({ id: "hero" })]);
+      expect([noTarget.notices, noTarget.forGM]).toEqual([[expect.not.objectContaining(leftOut)], []]);
 
       const cardGone = commitCard({ ...waiting, scripts: null });
       expect(poolsOf(cardGone, "foe")).toMatchObject({ wounds: 1 });

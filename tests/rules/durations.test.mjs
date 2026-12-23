@@ -33,6 +33,7 @@ describe("a condition given again", () => {
     ["takes the new kind of time", turns(3), rounds(1), rounds(1)],
     // Given in the bearer's turn, which counts for the old one only.
     ["knows which one the turn counts for", turns(1), turns(1, "t1"), turns(1, "t1")],
+    ["knows a turn that counts for neither from one that is over", turns(3, "old"), turns(2, "t1"), turns(2, "t1")],
     ["knows two that it does not count for", turns(2, "t1"), turns(1, "t1"), turns(2, "t1")],
   ])("%s", (_what, held, given, expected) => {
     expect(renew(held, given)).toEqual(expected);

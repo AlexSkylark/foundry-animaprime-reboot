@@ -24,9 +24,15 @@ export class CharacterSheet extends UnitSheet {
     super._onChangeForm(formConfig, event);
   }
 
-  /** What the mouse is shown by resting on it, for the keyboard and for a finger. */
+  /** What the mouse is shown by resting on it, for the keyboard and for a finger. Pressed again, or left, it goes. */
   static #explainPassion(_event, target) {
-    game.tooltip.activate(target);
+    const { tooltip } = game;
+    if (tooltip.element === target) {
+      tooltip.deactivate();
+      return;
+    }
+    tooltip.activate(target);
+    target.addEventListener("blur", () => tooltip.element === target && tooltip.deactivate(), { once: true });
   }
 }
 

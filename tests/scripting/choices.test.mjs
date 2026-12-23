@@ -260,9 +260,63 @@ it("is not for cards that fire, nor for requirements", () => {
     const found = validateScript(script({ [slot]: blocks }), { actionType: "reaction", fires });
     return found.map(({ reason }) => reason.replace(`${KEY}Problem.`, ""));
   };
-  expect(reasons("after", "struck")).toEqual(["wrongTrigger", "wrongTrigger", "wrongTrigger"]);
+  expect(reasons("after", "struck")).toEqual(["nobodyChooses", "nobodyChooses", "nobodyChooses"]);
   expect(reasons("after", "")).toEqual([]);
   expect(new Set(reasons("requirements", ""))).toEqual(new Set(["wrongSlot"]));
+});
+
+it("the options of a choice need a name, or the question says nothing", () => {
+  const problems = (...names) => {
+    const branches = names.map((name) => ({ name, blocks: [] }));
+    const found = validateScript(script({ after: [{ ...choose({}), branches }] }), { actionType: "power", fires: "" });
+    return found.map(({ path, reason }) => [path.slice(2).join("."), reason.replace(`${KEY}Problem.`, "")]);
+  };
+  expect(problems("A", " B ")).toEqual([]);
+  expect(problems("", "B", "  ")).toEqual([
+    ["branches.0.name", "noName"],
+    ["branches.2.name", "noName"],
+  ]);
+  // The text of the question itself may be missing.
+  expect(run([choose({ A: [], B: [] }, { text: " " })]).status).toBe("needsChoice");
+});
+
+describe("a choice that is left out for lack of a target", () => {
+  const none = { targets: [] };
+  const lost = (blocks, answers) => run(blocks, answers, none);
+
+  it.each([
+    ["in what looks at the target first", [when(has("target", "marked"), [choose(colors)], [choose(colors)])]],
+    ["for each of no targets", [forEach(choose(colors))]],
+    ["in a loop as long as the target is strong", [repeat(stat("target", "strike"), choose(colors))]],
+    ["with a limit of the target's", [chooseNumber(0, stat("target", "strike"))]],
+  ])("asks nothing: %s", (_where, blocks) => {
+    const isLoop = blocks[0].type === "forEachTarget";
+    expect(lost(blocks)).toMatchObject({ status: "done", asked: 0, lacksTarget: !isLoop, changes: [], notes: [] });
+  });
+
+  it("the next question is the first one, and an answer to the lost one is none to it", () => {
+    const blocks = [chooseNumber(0, stat("target", "strike")), chooseNumber(1, 2), gain("strike", chosen)];
+    expect(lost(blocks, []).choice).toMatchObject({ index: 0, path: ["after", 1], isWrong: false });
+    expect(lost(blocks, [answer(0, 1)]).choice).toMatchObject({ index: 0, path: ["after", 1], isWrong: true });
+    expect(lost(blocks, [answer(1, 2)])).toMatchObject({ status: "done", asked: 1, lacksTarget: true });
+  });
+
+  it("leaves no number, not the one chosen before it", () => {
+    const blocks = [chooseNumber(1, 3), chooseNumber(0, stat("target", "strike")), gain("strike", chosen)];
+    expect(lost(blocks, [answer(0, 3)])).toMatchObject({ status: "done", asked: 1, changes: [], lacksTarget: true });
+  });
+
+  it("does of an option that was chosen what it can", () => {
+    const blocks = [choose({ Both: [pool("target", "add", 1, "threat"), gain("strike")], None: [] })];
+    const result = lost(blocks, [answer(0, [0])]);
+    expect(values(result)).toEqual({ "self strikeDice": 4 });
+    expect(result).toMatchObject({ lacksTarget: true, asked: 1, notes: [{ text: "Both" }] });
+  });
+});
+
+it("a run that fails after a choice says how many answers were its own", () => {
+  const blocks = [choose(colors), repeat(999, gain("strike"))];
+  expect(run(blocks, [answer(0, [0])])).toMatchObject({ status: "failed", asked: 1, changes: [] });
 });
 
 describe("effects of the catalogue that ask", () => {

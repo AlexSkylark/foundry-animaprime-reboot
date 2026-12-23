@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SYSTEM_ID } from "../../src/config/constants.mjs";
 import { needsSettling, restoreBasics, settleActor } from "../../src/net/basic-actions.mjs";
 import { askGM, registerQueries, startAnswering } from "../../src/net/queries.mjs";
-import { addActor, addItem, addScene, addToken, PLAYER, setUpWorld, text, world } from "./actor-helpers.mjs";
+import { addActor, addItem, addScene, addToken, GM, PLAYER, setUpWorld, text, world } from "./actor-helpers.mjs";
 
 const BASICS = [
   ...["Basic Maneuver", "Basic Attack", "Confront Challenge", "Focus Mind"],
@@ -249,6 +249,47 @@ describe("restoring the basic cards", () => {
     expect(await restore(actor)).toMatchObject({ replaced: [{ name: "My Attack" }, { name: "Basic Maneuver" }] });
     actor.owner = null;
     await expectRefusal(restore(actor), "ANIMAPRIME.Query.NotOwner");
+  });
+
+  it("goes by no lock that a player may have opened: on their own token, or with an effect", async () => {
+    const { actor: copy } = addToken(addScene("s"), "t", actor, { actorLink: false });
+    Object.assign(copy, { owner: PLAYER.id, _source: { system: { enableEdit: false } } });
+    Object.assign(globalThis.game, {
+      system: { documentTypes: { Actor: { character: { gmOnlyFields: ["enableEdit"] } } } },
+    });
+    Object.assign(globalThis.game.users, { some: () => false });
+    globalThis.game.scenes.contents[0].flags = {};
+    vi.stubGlobal("Hooks", { callAll: vi.fn() });
+
+    world.asker = PLAYER;
+    copy.system.enableEdit = true;
+    await expectRefusal(restore(copy), "ANIMAPRIME.Basics.Locked");
+    copy._source.system.enableEdit = true;
+    await expectRefusal(restore(copy), "ANIMAPRIME.GMOnly.Refused");
+    expect(globalThis.Hooks.callAll).toHaveBeenCalledOnce();
+    actor.system.enableEdit = true;
+    await expect(restore(copy)).resolves.toMatchObject({ replaced: [] });
+    actor.system.enableEdit = false;
+    world.asker = GM;
+    await expect(restore(copy)).resolves.toMatchObject({ replaced: [] });
+  });
+
+  it("refuses while one of them waits for a choice, which nobody could make without it", async () => {
+    const [basic, own] = [changed.name, claw.name].map((name) => actor.items.find((item) => item.name === name).uuid);
+    const waits = (item, state = "choosing", author = GM) => [{ author, system: { state, item } }];
+    for (const messages of [waits(basic), [...waits(own), ...waits(basic)]]) {
+      globalThis.game.messages = messages;
+      await expectRefusal(restore(actor), "ANIMAPRIME.Basics.Waiting");
+    }
+    // One of another item, one that is rolled, one a player made up, one without an author and one of another kind.
+    const others = [
+      waits(own),
+      waits(basic, "pending"),
+      waits(basic, "choosing", PLAYER),
+      waits(basic, "choosing", null),
+    ];
+    globalThis.game.messages = [...others.flat(), { author: GM }];
+    expect(await restore(actor)).toMatchObject({ replaced: [{ name: "My Attack" }, { name: "Basic Maneuver" }] });
   });
 
   it("refuses a goal, which has none", async () => {

@@ -2,7 +2,7 @@
  * Anima Prime: REBOOT — system entry point.
  * Wires the layers together; holds no game logic of its own.
  */
-import { cardRenderers } from "./apps/chat-cards.mjs";
+import { cardRenderers, connectCards } from "./apps/chat-cards.mjs";
 import { connectHotbar } from "./apps/hotbar.mjs";
 import { request } from "./apps/request.mjs";
 import { connectTracker } from "./apps/tracker.mjs";
@@ -52,7 +52,9 @@ const playing = (name) => [
 Hooks.once("init", () => {
   // Public surface for macros, modules and the browser console.
   game[SYSTEM_ID] = {
-    ...Object.fromEntries(["useItem", "checkSkill", "rollLuck", "finishCard", "retractBoost"].map(playing)),
+    ...Object.fromEntries(
+      ["useItem", "checkSkill", "rollLuck", "finishCard", "rerollCard", "commitCard", "retractBoost"].map(playing),
+    ),
     gallery: async () => {
       const module = await openWindow("gallery");
       return module && new module.Gallery().render({ force: true });
@@ -74,6 +76,7 @@ Hooks.once("init", () => {
 
   AnimaPrimeChatMessage.cardRenderers = cardRenderers;
   placeCards();
+  connectCards();
   AnimaPrimeCombat.ask = request;
   connectTracker();
   connectHotbar();

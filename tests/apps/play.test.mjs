@@ -7,6 +7,7 @@ vi.stubGlobal("foundry", {
   abstract: { TypeDataModel: class {} },
   data: { fields: new Proxy({}, { get: () => class {} }) },
 });
+vi.mock("../../src/apps/choice-dialog.mjs", () => ({ chooseFor: vi.fn() }));
 vi.mock("../../src/net/queries.mjs", () => ({
   askGM: vi.fn(),
   QueryError: class extends Error {
@@ -64,6 +65,7 @@ beforeEach(() => {
   setTargets = vi.fn();
   hero = actorOf("hero", "character");
   foe = tokenOf(actorOf("foe", "adversity"));
+  foe.actor.getDependentTokens = () => [foe];
   const tell = (text) => told.push(text);
   let ids = 0;
   vi.stubGlobal("foundry", {
@@ -82,7 +84,7 @@ beforeEach(() => {
     actingUnit: { id: hero.uuid },
   };
   vi.stubGlobal("game", {
-    user: { targets: new Set([{ document: foe }]) },
+    user: { isGM: false, targets: new Set([{ document: foe }]) },
     settings: { get: (scope, key) => `${scope}.${key}` },
     combats: { contents: [{ ...fight, combatants: [{ tokenId: null, actor: hero }] }] },
     i18n: { localize: (key) => key },
@@ -101,7 +103,14 @@ describe("useItem", () => {
     expect(chooseOptions).toHaveBeenCalledOnce();
     expect(JSON.stringify(chooseOptions.mock.calls)).not.toContain("99");
     const targets = [{ unit: foe.uuid, strikeDice: 1 }];
-    const data = { unit: hero.uuid, item: strike.uuid, style: undefined, targets, mode: "core.messageMode" };
+    const data = {
+      unit: hero.uuid,
+      item: strike.uuid,
+      style: undefined,
+      targets,
+      mode: "core.messageMode",
+      answers: [],
+    };
     expect(askGM).toHaveBeenCalledExactlyOnceWith("useAction", data, { id: "id1" });
     expect(setTargets).toHaveBeenCalledExactlyOnceWith([]);
   });
@@ -111,6 +120,59 @@ describe("useItem", () => {
     const [, check] = chooseOptions.mock.calls[0];
     expect(check({ targets: [{ strikeDice: 0 }] })).toBeNull();
     expect(check({ targets: [{ strikeDice: 98 }] }).key).toBe("ANIMAPRIME.Refusal.Budget");
+  });
+
+  it("looks again at the pools and the turn when the choice is made, for the dialog may be open for long", async () => {
+    await play.useItem(itemOf(hero, "strike", { cost: 1 }));
+    const [, check] = chooseOptions.mock.calls[0];
+    const chosen = { targets: [{ strikeDice: 2 }] };
+    expect(check(chosen)).toBeNull();
+    hero.system.strikeDice = 1;
+    expect(check(chosen).key).toBe("ANIMAPRIME.Refusal.Budget");
+    hero.system.chargeDice = 0;
+    expect(check(chosen).key).toBe("ANIMAPRIME.Refusal.Charge");
+    const [fight] = globalThis.game.combats.contents;
+    Object.assign(fight, { actingUnit: null }).system.turn = { joined: [] };
+    expect(check(chosen).key).toMatch(/^ANIMAPRIME\.Turn\./);
+  });
+
+  it("does not ask a player about somebody who was marked and is hidden since, nor lets it pass in the dialog", async () => {
+    await play.useItem(itemOf(hero, "strike"));
+    const [, check] = chooseOptions.mock.lastCall;
+    expect(check({ targets: [{ strikeDice: 1 }] })).toBeNull();
+    foe.hidden = true;
+    expect(check({ targets: [{ strikeDice: 1 }] }).key).toBe("ANIMAPRIME.Query.NotFound");
+    await play.useItem(itemOf(hero, "strike"));
+    expect(chooseOptions).toHaveBeenCalledOnce();
+    expect(told).toEqual(["ANIMAPRIME.Query.NotFound"]);
+    globalThis.game.user.isGM = true;
+    await play.useItem(itemOf(hero, "strike"));
+    expect(chooseOptions).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows a player the numbers of friends only, and the picture on the map", async () => {
+    const friend = tokenOf(actorOf("friend", "ally"));
+    Object.assign(friend, { disposition: 1, texture: { src: "friend.webp" } });
+    friend.actor.getDependentTokens = () => [friend];
+    foe.texture = { src: "foe.webm" };
+    foe.actor.img = "secret-portrait.webp";
+    const targets = [foe, friend];
+    const seen = async (type) => {
+      for (const target of targets) await play.useItem(itemOf(hero, type), { targets: [target] });
+      return chooseOptions.mock.calls.splice(0).map(([options]) => options.targets[0]);
+    };
+    const [enemy, ally] = await seen("power");
+    expect([enemy.seen.defense, enemy.image, ally.seen.defense, ally.image]).toEqual([
+      ...[undefined, "", 99, "friend.webp"],
+    ]);
+    globalThis.game.user.isGM = true;
+    expect((await seen("power")).map((target) => target.seen.defense)).toEqual([99, 99]);
+  });
+
+  it("rolls a maneuver without styles at once", async () => {
+    await play.useItem(itemOf(hero, "maneuver", { basicManeuver: false, gainTable: {} }));
+    expect(chooseOptions).not.toHaveBeenCalled();
+    expect(askGM).toHaveBeenCalledOnce();
   });
 
   it("acts with the token it is told, or the one that is in a fight", async () => {
@@ -198,7 +260,11 @@ describe("a card with a script", () => {
     askGM.mockResolvedValueOnce(OPENED);
     expect(await play.useItem(strike)).toBe("rolled");
     const data = { open: true, unit: hero.uuid, item: strike.uuid, targets: [{ unit: foe.uuid }] };
-    expect(askGM).toHaveBeenCalledExactlyOnceWith("useAction", { ...data, mode: "core.messageMode" }, { id: "id1" });
+    expect(askGM).toHaveBeenCalledExactlyOnceWith(
+      "useAction",
+      { ...data, mode: "core.messageMode", answers: [] },
+      { id: "id1" },
+    );
     expect(rollOpened).toHaveBeenCalledExactlyOnceWith({
       ...{ uuid: OPENED.message, item: strike, choices: undefined },
       unit: expect.objectContaining({ id: hero.uuid }),
@@ -229,6 +295,18 @@ describe("a card with a script", () => {
     expect(await play.useItem(strike)).toBeNull();
     expect(told).toEqual(["Needs a friend"]);
     expect([chooseOptions, rollOpened, setTargets].map(({ mock }) => mock.calls.length)).toEqual([0, 0, 0]);
+  });
+
+  it("goes on by itself with a roll that waits only for what its script asks", async () => {
+    const card = { uuid: "ChatMessage.w", type: "strike", visible: true, system: { state: "pending", rerolls: 0 } };
+    Object.assign(card.system, { unit: hero.uuid });
+    const { fromUuidSync } = globalThis.foundry.utils;
+    globalThis.foundry.utils.fromUuidSync = (uuid) => (uuid === card.uuid ? card : fromUuidSync(uuid));
+    const waits = { message: card.uuid, state: "pending", notices: [] };
+    askGM.mockResolvedValueOnce(NOT_OPENED).mockResolvedValueOnce(waits);
+    expect(await play.useItem(strike)).toBe(ANSWER);
+    expect(askGM.mock.calls.map(([name]) => name)).toEqual(["useAction", "useAction", "commitCard"]);
+    expect(askGM.mock.lastCall[1]).toEqual({ message: card.uuid, rerolls: 0, answers: [] });
   });
 
   it("passes the choices of a macro on, and leaves the user's targets alone", async () => {

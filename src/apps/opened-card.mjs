@@ -5,9 +5,11 @@
 import { nameOnCard, unitOfCard } from "../documents/units.mjs";
 import { checkChoices } from "../net/action-checks.mjs";
 import { describeBeing, describeCard } from "../net/beings.mjs";
-import { optionsOf } from "./action-options.mjs";
+import { isToAsk, optionsOf } from "./action-options.mjs";
+import { goOnWith, requestWithChoices } from "./asking.mjs";
 import { chooseOptions } from "./options-dialog.mjs";
 import { request } from "./request.mjs";
+import { readerOf } from "./target-reader.mjs";
 
 /** @returns {null} */
 function tell(type, key, data) {
@@ -23,6 +25,14 @@ function sayItWaits(uuid) {
   return tell("info", message?.visible === false ? "Action.Blind" : "Action.Waits");
 }
 
+/** What its script and the boost gave the roll, for those who are left. A maneuver has one amount, whomever it is aimed at. */
+function givenBy(uuid, targets) {
+  const { type, system } = foundry.utils.fromUuidSync(uuid) ?? {};
+  if (!system?.given || type === "maneuver") return system?.given ?? null;
+  const ofThoseLeft = ([id, amounts]) => [id, amounts.filter((_amount, i) => targets[i])];
+  return Object.fromEntries(Object.entries(system.given).map(ofThoseLeft));
+}
+
 /**
  * Lets the user choose, and has the card rolled. Closing the dialog leaves it waiting.
  * @param {object} card
@@ -30,37 +40,54 @@ function sayItWaits(uuid) {
  * @param {Item} card.item
  * @param {import("../documents/units.mjs").Unit} card.unit
  * @param {(import("../documents/units.mjs").Unit|null)[]} card.targets  In the order of the card; null who is gone.
- * @param {string[]} [card.names]  Of the targets, when the user may not know them by those of the units.
+ * @param {{ name: string, isUnknown: boolean }[]} [card.known]  What the card tells this user of each target. Who had no
+ *   name on it stays unknown, whatever is seen of it by now (rules-spec §4).
  * @param {{ style?: string, targets?: object[] }} [card.choices]  Instead of asking; `targets` in the order of the card.
  * @returns {Promise<import("./request.mjs").ActionAnswer|null>} null when nothing came of it; the user knows why
  */
-export async function rollOpened({ uuid, item, unit, targets, names = [], choices }) {
-  const beings = targets.map((target, i) => {
-    const being = target && describeBeing(target);
-    return being && { ...being, name: names[i] ?? being.name };
+export async function rollOpened({ uuid, item, unit, targets, known = [], choices }) {
+  // Who is gone while the dialog is open keeps its place in it; the GM's client leaves it out.
+  const left = targets.filter(Boolean);
+  const seen = (target) => {
+    const being = describeBeing(target);
+    const { name, isUnknown } = known[targets.indexOf(target)] ?? being;
+    return { ...being, name, isHidden: being.isHidden || Boolean(isUnknown) };
+  };
+  const describe = () => ({
+    // The charge is paid.
+    card: { ...describeCard(item), cost: 0 },
+    owner: describeBeing(unit),
+    targets: left.map(seen),
   });
-  const left = beings.filter(Boolean);
-  // The charge is paid.
-  const action = { card: { ...describeCard(item), cost: 0 }, owner: describeBeing(unit), targets: left };
+  const action = describe();
   if (!action.card.roll) return tell("warn", "Refusal.BadRoll", { name: item.name });
-  const chosen = choices ?? (await chooseOptions(optionsOf(action), (some) => checkChoices(action, some)));
+  const options = optionsOf(action, { ...readerOf(left), isPaid: true, given: givenBy(uuid, targets) });
+  // The pools may have changed while the dialog was open.
+  const checkNow = (some) => checkChoices(describe(), some);
+  const chosen = choices ?? (isToAsk(options) ? await chooseOptions(options, checkNow) : {});
   if (!chosen) return sayItWaits(uuid);
   // Who chose by hand saw only those that are left.
-  const forAll = choices ? choices.targets : beings.map((being) => chosen.targets?.[left.indexOf(being)]);
-  const answer = await request("useAction", { message: uuid, style: chosen.style, targets: forAll });
-  return answer ?? sayItWaits(uuid);
+  const forAll = choices ? choices.targets : targets.map((target) => chosen.targets?.[left.indexOf(target)]);
+  const answer = await requestWithChoices("useAction", { message: uuid, style: chosen.style, targets: forAll });
+  return answer ? goOnWith(answer) : sayItWaits(uuid);
 }
 
 /**
- * Goes on with a card in the chat, after a reload or a closed dialog.
+ * Goes on with a card in the chat, after a reload or a closed dialog. For a GM this ends one whose unit or item is gone.
  * @param {ChatMessage} message
  * @param {{ choices?: object }} [options]  As for `rollOpened`.
  */
 export async function finishCard({ uuid, system }, { choices } = {}) {
   if (system.state !== "choosing") return tell("warn", "Refusal.NotPending");
   const [unit, item] = [unitOfCard(system), foundry.utils.fromUuidSync(system.item)];
-  if (!unit) return tell("warn", "Refusal.OwnerGone");
-  if (!item) return tell("warn", "Refusal.CardGone");
-  const { aimed } = system;
-  return rollOpened({ uuid, item, unit, targets: aimed.map(unitOfCard), names: aimed.map(nameOnCard), choices });
+  if (!unit || !item) {
+    tell("warn", unit ? "Refusal.CardGone" : "Refusal.OwnerGone");
+    return game.user.isGM ? request("commitCard", { message: uuid, rerolls: system.rerolls }) : null;
+  }
+  const targets = system.aimed.map(unitOfCard);
+  const known = system.aimed.map((being, i) => ({
+    name: nameOnCard(being),
+    isUnknown: !being.name && !targets[i]?.actor.isOwner,
+  }));
+  return rollOpened({ uuid, item, unit, targets, known, choices });
 }

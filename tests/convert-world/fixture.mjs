@@ -69,6 +69,7 @@ export const ACTORS = [
     "character",
     {
       ...{ ...unit, ...pools, actionDice: 1, actionDiceMax: "2", race: "Fox", img: "x.webp" },
+      ...{ passion: "Glória", background: "Heir of a drowned city" },
       ...{ dice: { actionDiceMax: "3", strikeDice: 0 }, traits: { trait1: { name: "Brave" } }, skills: [], exp: 3 },
     },
     { items: CARDS, effects: [shielded], flags: { core: { sheetClass: "animaprime.AnimaPrimeActorSheet" } } },
@@ -184,7 +185,7 @@ export function recordsOf(collection, doc, levels = [], ids = []) {
   const own = { ...doc };
   const inner = [];
   for (const name of EMBEDDED[collection] ?? []) {
-    if (!(name in doc)) continue;
+    if (!doc[name]) continue;
     const parts = [doc[name]].flat();
     own[name] = Array.isArray(doc[name]) ? parts.map((part) => part._id) : doc[name]._id;
     inner.push(...parts.flatMap((part) => recordsOf(name, part, path_, id_)));

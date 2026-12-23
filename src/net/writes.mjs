@@ -2,18 +2,16 @@
 import { SYSTEM_ID } from "../config/constants.mjs";
 import { fightsOf, unitOfCard, unitOfCombatant } from "../documents/units.mjs";
 import { hasAllWounds } from "../rules/fallen.mjs";
-import { giveTurns } from "../rules/turn-order.mjs";
 import { POOL_PATHS } from "./pools.mjs";
 
 /**
  * @param {import("./ledger.mjs").BeingChange[]} changes
  * @param {import("../documents/units.mjs").Unit[]} units  All those of the action.
- * @param {Combat} [moved]  A fight whose turn order is written anyway, with the turns that were given and lost in it.
  * @returns {{ changes: { document: Document, update: object }[], others: object[] }}  For `applyChanges`.
  */
-export function writesFor(changes, units, moved) {
+export function writesFor(changes, units) {
   const byId = new Map(units.map((unit) => [unit.id, unit]));
-  const writes = { changes: turnsIn(changes, moved), others: [] };
+  const writes = { changes: [], others: [] };
   const fallen = changes.filter(({ id, pools: { wounds } }) =>
     hasAllWounds({ wounds, maxWounds: maxWoundsOf(byId.get(id)) }),
   );
@@ -34,26 +32,6 @@ export function writesFor(changes, units, moved) {
   }
   return writes;
 }
-
-/** Turns that units get and lose, in every running fight they are in. */
-function turnsIn(changes, moved) {
-  const given = changes.filter(({ turns }) => turns);
-  const fights = new Set(given.flatMap(fightsOf));
-  fights.delete(moved);
-  return [...fights].map((fight) => ({ document: fight, update: { "system.turn": withTurns(fight, given) } }));
-}
-
-/**
- * The turn order of a fight with the turns that its units get and lose.
- * @param {Combat} fight
- * @param {import("./ledger.mjs").BeingChange[]} changes
- * @param {import("../rules/turn-order.mjs").TurnState} [turn]  Of this fight.
- */
-export const withTurns = ({ system }, changes, turn = system.turn) =>
-  giveTurns(
-    turn,
-    changes.filter(({ id }) => system.members.includes(id)),
-  );
 
 const maxWoundsOf = ({ actor }) => actor.system.health?.max;
 

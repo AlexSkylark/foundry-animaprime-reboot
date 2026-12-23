@@ -18,7 +18,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | O6 | Rule questions Q1–Q28 | yes | 2026-12-22: Q13–Q16, Q18–Q22, Q24, Q28 answered; Q26 and Q27 left as they are. Q1–Q6, Q10–Q12, Q25 and Q29 answered; Not brought: Q7, Q9, Q17, Q23 |
 | O7 | Icon source / licence | yes | 2026-12-22: the owner supplied 13 icons for the basic actions, made with ChatGPT (`assets/actions/`). Open: the source of the 18 condition icons |
 | O8 | Hosting for releases | yes | 2026-12-22: GitHub, `FoundryVTT-AnimaPrimeReboot`; private; first push 2026-12-22 (`03f0f6b`), full history. Releases, public visibility and force pushes are still asked |
-| O10 | Six conversion questions from WP-003 (end of its Result) | no | needed by WP-053; question 3 by WP-018 |
+| O10 | Conversion questions from WP-003 and WP-053 | in part | 2026-12-22: several sets of basic cards become one present set; pictures on The Forge are not fetched. The others as built, not brought: they concern no case the owner has to settle now |
 | O9 | Standing permission to commit | yes | 2026-12-22: yes, each accepted package, and pushing it to the private repository |
 
 ## Phase 1 — Ground truth
@@ -39,20 +39,21 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 013 | Query layer | engine | done | [WP-013](packages/WP-013-query-layer.md) |
 | 014 | Action pipeline, reroll, commit | engine | done | [WP-014](packages/WP-014-action-pipeline.md); K1–K17 pass in Foundry but K7, which waits for WP-044 |
 | 015 | Chat message sub-types | engine | done | [WP-015](packages/WP-015-chat-message-types.md); J1–J5 observed |
-| 016 | Combat and Combatant documents | engine | gate | [WP-016](packages/WP-016-combat-documents.md); all of the owner's answers built (`7b4416f`), gate of the additions running; C1–C14 left |
+| 016 | Combat and Combatant documents | engine | gate | [WP-016](packages/WP-016-combat-documents.md); all of the owner's answers built (`7b4416f`), gate of the additions running; C1 and C3–C14 observed; C2 needs a second GM user |
 | 017 | Actor and token lifecycle | engine | gate | [WP-017](packages/WP-017-actor-token-lifecycle.md); built (`7b4416f`), gate of the additions running; L1–L8 left |
 | 018 | Script blocks: format, interpreter, converter | engine | done | [WP-018](packages/WP-018-script-blocks.md) |
-| 019 | Boosts and condition effects | engine | gate | [WP-019](packages/WP-019-boosts.md); built, not yet seen in Foundry (N10–N14) |
+| 019 | Boosts and condition effects | engine | gate | [WP-019](packages/WP-019-boosts.md); built, N10–N14 observed |
 | 020 | Apply the owner's turn-order decisions | engine | done | [WP-020](packages/WP-020-owner-turn-order-decisions.md) |
 | 021 | Apply the owner's strike decisions | engine | done | [WP-021](packages/WP-021-owner-strike-decisions.md) |
 | 022 | Scripts in the action pipeline | engine | gate | [WP-022](packages/WP-022-scripts-in-the-pipeline.md); built (`7b4416f`); N1–N9 left |
+| 022b | GM-only fields on unlinked tokens | engine | gate | [WP-022b](packages/WP-022b-gm-only-fields-on-tokens.md); built; the attack is to be repeated in Foundry. 022c, tokens that lose their first write, in progress |
 | 023 | Apply the owner's rule decisions, round 3 | engine | done | [WP-023](packages/WP-023-rule-decisions.md); not run in Foundry |
 | 024 | More script blocks, from the effect catalogue | engine | done | [WP-024](packages/WP-024-more-script-blocks.md); not run in Foundry |
 | 025 | Tokens, actors and sides | engine | done | [WP-025](packages/WP-025-tokens-actors-and-sides.md); I1–I3 observed |
 | 026 | Recovering from a lost connection | engine | done | [WP-026](packages/WP-026-connection-recovery.md); third gate passed; not tried on The Forge |
-| 027 | Cards that fire by themselves, last, ask, or change turns | engine | in progress | [WP-027](packages/WP-027-triggers-durations-choices-turns.md); merged after 019 |
+| 027 | Cards that fire by themselves, last, ask, or change turns | engine | in progress | [WP-027](packages/WP-027-triggers-durations-choices-turns.md); steps 1 to 3 are in main, not run in Foundry; 4 (turn order) follows |
 | 028 | Recommended cost | engine | done | [WP-028](packages/WP-028-recommended-cost.md); shown by WP-035 and 042; three open points in [the design](../docs/recommended-cost.md) §6 |
-| 029 | A cancelled turn is undone | engine | in progress | [WP-029](packages/WP-029-undo-a-turn.md); owner's decision Q55 |
+| 029 | A cancelled turn is undone | engine | in progress | [WP-029](packages/WP-029-undo-a-turn.md); built (Q55, Q62, Q63, Q65), being joined with main |
 
 ## Phase 3 — Interface
 
@@ -65,12 +66,12 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 034 | Goal sheet | interface | gate | [WP-034](packages/WP-033-034-other-sheets.md); built, not yet seen in Foundry (section O of the smoke checklist) |
 | 035 | Item sheets | interface | gate | [WP-035](packages/WP-035-item-sheets.md); built, not yet seen in Foundry (20 steps in the package); fields for the cost and the category are with lead-engine |
 | 036 | Combat tracker | interface | gate | [WP-036](packages/WP-036-combat-tracker.md); built, not yet seen in Foundry (16 steps in the package) |
-| 037 | Roll dialogs | interface | in progress | [WP-037](packages/WP-037-038-dialogs-and-chat-cards.md) |
-| 038 | Chat cards | interface | in progress | [WP-038](packages/WP-037-038-dialogs-and-chat-cards.md); after 037 |
+| 037 | Roll dialogs | interface | gate | [WP-037](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
+| 038 | Chat cards | interface | gate | [WP-038](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
 | 039 | Cards on the hotbar, row of basic actions | interface | done | [WP-039](packages/WP-039-hotbar-actions.md); M1–M10 observed in Foundry; not seen: a second player, a cancelled turn of a character |
 | 040 | GM tools | interface | blocked: 014 |  |
 | 041 | Settings and localization completion | interface | blocked: Phase 3 |  |
-| 042 | Visual script editor | interface | in progress | brief on branch `wp/042-script-editor` |
+| 042 | Visual script editor | interface | gate | brief on branch `wp/042-script-editor` |
 | 043 | Multi-language support | interface | blocked: 015, 041 | Owner's request, 2026-12-22 |
 
 ## Phase 4 — Release

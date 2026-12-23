@@ -11,12 +11,12 @@ import { fightsOf, hasFiringCards, unitOfCard } from "../documents/units.mjs";
 import { targetsOf } from "./action-logic.mjs";
 import { describeBeing, describeCard } from "./beings.mjs";
 import { applyChanges, findDocument, mayActFor } from "./documents.mjs";
+import { requireTrustedCards } from "./gm-only.mjs";
 import { QueryRefusal } from "./queries.mjs";
 import {
   NO_SCRIPTS,
   aftermath,
   answerFor,
-  askBack,
   createCards,
   isCard,
   loadAftermath,
@@ -49,15 +49,18 @@ export async function rerollCard(data, { user }) {
 
 /**
  * @param {{ message: string, rerolls: number, answers?: object[] }} data  As for `rerollCard`: nobody commits a roll they
- * have not seen. `answers` as for `useAction`.
+ *   have not seen. `answers` as for `useAction`. Of a card that waits for its choice and has lost its unit or its item, a GM
+ *   ends the wait. What it took and did stays.
  * @returns {Promise<ActionAnswer>}
  */
 export async function commitCard(data, { user }) {
-  const { message, waiting, units } = await readCard(data, user);
+  const { message, waiting, units, item } = await readCard(data, user);
   if (waiting.system.state === "committed") return answerFor(message);
+  if (waiting.system.state === "choosing" && user.isGM && !(waiting.owner && item))
+    return update(message, { system: { state: "cancelled" }, changes: [], notices: [] }, units, waiting);
   requirePending(waiting, data.rerolls);
   const result = applyWaiting(waiting);
-  if (result.ask) return askBack(result.ask, data, { user }, message);
+  if (result.ask) return scripting.askBack(result.ask, data, { user }, message);
   return update(message, result, units, waiting);
 }
 
@@ -104,6 +107,7 @@ function findCard(data, user) {
   const aimed = (system.aimed ?? []).map(unitOfCard);
   const item = type === "skill" ? null : itemOf(system);
   const isScripted = Boolean(system.scripted) || system.state === "choosing";
+  if (isScripted && unit && item && system.state !== "committed") requireTrustedCards(unit, item, system.boost);
   const { scripts, fighters } =
     isScripted && unit && item ? scriptsOf(item, unit, system.boost, data.answers) : NO_SCRIPTS;
   const describe = (one) => one && describeBeing(one);
@@ -153,7 +157,7 @@ async function update(message, result, units, { owner: acting }) {
   const { system, notices, forGM = [] } = result;
   const { type, whisper, blind } = message;
   const context = { whisper, blind, user: message.system.user, cause: acting?.id ?? null };
-  const after = withAftermath({ ...result, type }, units, (all) => scripting?.boostsAfter(all) ?? [], context);
+  const after = withAftermath({ ...result, type }, units, (all) => scripting?.boostsAndTurnsAfter(all) ?? [], context);
   const fields = Object.fromEntries(Object.entries(system).map(([field, value]) => [`system.${field}`, value]));
   const writes = writesFor(after.changes, after.units);
   // Its own unit was knocked out: that the card waits no more is in `fields`.

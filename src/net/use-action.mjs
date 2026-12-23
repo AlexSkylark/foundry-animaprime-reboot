@@ -1,7 +1,7 @@
 /**
- * The queries that use a card, roll again and commit (rules-spec §4 and §9). The last two are in
- * waiting-cards.mjs. A handler fetches, asks src/net/action-logic.mjs what happens, and writes it in one go; nothing is
- * decided here. Checks without a card: checks.mjs.
+ * The queries that use a card, roll again and commit (rules-spec §4 and §9). The last two are in waiting-cards.mjs. A handler
+ * fetches, asks src/net/action-logic.mjs what happens, and writes it in one go; nothing is decided here. Checks without a
+ * card: checks.mjs.
  *
  * All are safe to repeat, also when this client has forgotten the request: a new card has the id of the request, and
  * a waiting card says itself how far it has come.
@@ -18,10 +18,11 @@
  */
 import { SYSTEM_ID } from "../config/constants.mjs";
 import { MOST_TARGETS } from "../data/roll-record.mjs";
-import { distinctUnits, findActingUnit, findUnit, hasFiringCards, nameOf, unitById } from "../documents/units.mjs";
+import { distinctUnits, findActingUnit, findUnit, hasFiringCards, nameOf } from "../documents/units.mjs";
 import { checkUse, mustOpen, prepareAction } from "./action-logic.mjs";
 import { describeBeing, describeCard } from "./beings.mjs";
-import { applyChanges, findDocument, mayActFor, requireOwner } from "./documents.mjs";
+import { applyChanges, findDocument, requireOwner } from "./documents.mjs";
+import { requireTrustedCards } from "./gm-only.mjs";
 import { withDeadline } from "./logic.mjs";
 import { QueryRefusal } from "./queries.mjs";
 import { armedBoostOf } from "./turn-gate.mjs";
@@ -65,6 +66,7 @@ export function actionQueries({ mayActNow = () => null, recordUse = () => [] } =
       refuseIf(mayActNow(unit, item));
 
       const armed = armedBoostOf(unit);
+      requireTrustedCards(unit, item, armed);
       const { scripts, fighters, boost = null } = scriptsOf(item, unit, armed, data.answers);
       const action = {
         card: describeCard(item),
@@ -77,17 +79,17 @@ export function actionQueries({ mayActNow = () => null, recordUse = () => [] } =
       const extra = item.type === "boost" ? { state: "pending" } : { boost };
       const alongside = (result) => [
         ...recordUse(unit, item),
-        ...(scripting?.boostsAfter(result, armed, { unit, item, id: context.requestId }) ?? []),
+        ...(scripting?.boostsAndTurnsAfter(result, armed, { unit, item, id: context.requestId }) ?? []),
       ];
       if (data.open === true) {
         refuseIf(checkUse(action));
         if (!mustOpen(action)) return { message: null, state: null, notices: [] };
         const opened = waiting.openCard(action);
-        if (opened.ask) return askBack(opened.ask, data, context);
+        if (opened.ask) return scripting.askBack(opened.ask, data, context);
         return post(opened, units, context, data.mode, extra, alongside);
       }
       const rolled = roll(prepareAction({ ...action, choices: { style: data.style, targets: choices } }), nameOf(unit));
-      if (rolled.ask) return askBack(rolled.ask, data, context);
+      if (rolled.ask) return scripting.askBack(rolled.ask, data, context);
       return post(rolled, units, context, data.mode, extra, alongside);
     },
 
@@ -228,17 +230,6 @@ export function roll(prepared, name) {
 
 /** @returns {ActionAnswer} */
 export const answerFor = (message, notices = []) => ({ message: message.uuid, state: message.system.state, notices });
-
-/**
- * The answer when a script wants a choice. Nothing is written, and whoever cannot choose is refused. A unit that players do
- * not see has its name for who may act for it, like on a card, and "" for others.
- */
-export function askBack({ about: being, ...ask }, { answers }, { user }, message = null) {
-  if (answers === undefined) throw new QueryRefusal("ANIMAPRIME.Refusal.NeedsChoice", { name: ask.name });
-  const mayRead = being && (!being.isHidden || mayActFor(user, unitById(being.id).actor));
-  const about = being && (mayRead ? being.name : "");
-  return { message: message?.uuid ?? null, state: message?.system.state ?? null, notices: [], ask: { ...ask, about } };
-}
 
 /** The answer to a request whose card is already there. */
 export function answerIfKnown({ user, requestId }) {

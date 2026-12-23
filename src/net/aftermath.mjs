@@ -34,6 +34,7 @@ import { woundsBetween } from "../rules/chain.mjs";
 import { isUsedUp } from "../rules/use-limits.mjs";
 import { describeBeing, describeCard } from "./beings.mjs";
 import { fireCards, stateOf } from "./fired-cards.mjs";
+import { isTrusted } from "./gm-only.mjs";
 import { openLedger } from "./ledger.mjs";
 import { rollDice, speakerOf } from "./use-action.mjs";
 
@@ -74,10 +75,13 @@ export function afterCard(result, units, alongside, { cause, ...context }) {
   return { ...rest, alongside: [...others, ...uses] };
 }
 
-/** Being struck, for each target that took the outcome of a strike, a miss included. */
+/**
+ * Being struck, for each target of a strike, a miss included. One that took nothing because it is gone, knocked out or no
+ * fighter has no card that fires at this.
+ */
 function hits(records, before, after, cause) {
   return records.flatMap((record) => {
-    const id = record.skipped ? null : unitOfCard(record)?.id;
+    const id = unitOfCard(record)?.id;
     const place = after.findIndex((state) => state.id === id);
     if (place < 0) return [];
     // What the script of the strike did to it besides is no wound of the strike, but there is no telling them apart.
@@ -165,7 +169,7 @@ function redo(ledger, changes) {
 function passivesOf(unit, now) {
   const own = now.filter(({ fight }) => fight.system.members.includes(unit.id));
   if (own.some(({ joined }) => joined.includes(unit.id))) return [];
-  const cards = unit.actor.items.filter(({ system }) => system.fires).sort((a, b) => a.sort - b.sort);
+  const cards = unit.actor.items.filter((item) => item.system.fires && isTrusted(item)).sort((a, b) => a.sort - b.sort);
   return cards.map((item) => {
     const { fires, useLimit } = item.system;
     const useIn = ({ round, turn }) => ({ item: item.uuid, round, turn });

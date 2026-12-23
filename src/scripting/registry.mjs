@@ -26,6 +26,7 @@ import { CAUSED_TRIGGERS } from "../rules/triggers.mjs";
  *   fields in `fields`. `tests` and `branches` may not be empty.
  * @property {string} label       Localization key.
  * @property {boolean} [optional] May be missing, which means the same as `initial`. Readers never notice: `completeBlocks`.
+ * @property {boolean} [needed]   Of a text: it may not be empty.
  * @property {unknown} [initial]  What it holds in a new node. Without it, the default of its kind: see `defaultOf`. With
  *   null a new node lacks the field, and missing has a meaning of its own.
  * @property {Record<string, string[]>} [when]  It matters only while these fields hold one of these. See `matters`.
@@ -198,7 +199,7 @@ const defaultsOf = (fields, place) =>
   );
 
 /**
- * A new node of an entry, valid as it is wherever the entry is offered.
+ * A new node of an entry, valid as it is wherever the entry is offered, but for texts that only the GM can write (`needed`).
  * @param {Entry} entry
  * @param {Place} [place]
  * @returns {Node}
@@ -285,7 +286,7 @@ export const BLOCKS = describe("Block", {
       field("text", "text", { optional: true, clause: `${KEY}Block.choose.text` }),
       field("number", "least"),
       field("number", "most"),
-      field("branches", "branches", { fields: [field("text", "name"), field("blocks", "blocks")] }),
+      field("branches", "branches", { fields: [field("text", "name", { needed: true }), field("blocks", "blocks")] }),
     ],
   },
   chooseNumber: {
@@ -454,6 +455,9 @@ export function isOffered({ slots, actionTypes, inside, events }, place) {
     (place.fires === undefined || !events || events.includes(place.fires))
   );
 }
+
+/** Which problem it is that an entry is not for what sets the card off: one that is for no such card at all is a choice. */
+export const triggerProblem = ({ events }) => (events.some(Boolean) ? "wrongTrigger" : "nobodyChooses");
 
 /** Whether a field means anything, given the others of its node. The editor hides the rest; what they hold is ignored. */
 export const matters = ({ when = {} }, node) =>

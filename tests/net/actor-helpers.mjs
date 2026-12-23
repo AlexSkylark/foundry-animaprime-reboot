@@ -144,6 +144,7 @@ export function setUpWorld() {
     actors: [],
     scenes: { contents: [] },
     combats: { contents: [] },
+    messages: [],
     packs: new Map([packOf("basic-actions"), packOf("basic-vehicle-actions")]),
   });
   vi.stubGlobal("foundry", {

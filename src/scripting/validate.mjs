@@ -1,6 +1,6 @@
 /** Finds everything that is wrong with a stored script. Reads the registry; knows no block by name. */
 import { findLateChoice } from "./questions.mjs";
-import { BLOCKS, LIMITS, SLOTS, TESTS, VALUES, isOffered } from "./registry.mjs";
+import { BLOCKS, LIMITS, SLOTS, TESTS, VALUES, isOffered, triggerProblem } from "./registry.mjs";
 
 /**
  * @typedef {object} Problem
@@ -55,6 +55,7 @@ export function validateScript(script, { actionType, fires } = {}) {
       case "text":
         if (typeof value !== "string") report(path, "badText");
         else if (value.length > LIMITS.text) report(path, "textTooLong");
+        else if (field.needed && !value.trim()) report(path, "noName");
         return;
       case "choice": {
         const option = field.options.find(({ id }) => id === value);
@@ -95,7 +96,7 @@ export function validateScript(script, { actionType, fires } = {}) {
     const entry = entries[type];
     if (!isOffered(entry, { slot: place.slot })) report(path, "wrongSlot");
     else if (!isOffered(entry, { actionType })) report(path, "wrongActionType");
-    else if (!isOffered(entry, { fires })) report(path, "wrongTrigger");
+    else if (!isOffered(entry, { fires })) report(path, triggerProblem(entry));
     checkFields(node, entry.fields, path, depth + 1, { ...place, inside: [...place.inside, type] }, ["type"]);
   };
 

@@ -194,7 +194,7 @@ As GM and as a player, in both languages. What to measure is in `work/packages/W
 | M9 | Tab into the row, use a card, close its dialog | Ring, name and text; focus comes back; after a click with the mouse the number keys still work | WP-039 |
 | M10 | Change pages of the bar and drop a macro while the row is there; change other actors | The row stays; it is not drawn again | WP-039 |
 
-## N. Scripts and boosts (WP-022, WP-019; then WP-027, 042)
+## N. Scripts and boosts (WP-022, WP-019; then WP-027)
 
 The script, the exact steps and the expected output are in `work/packages/WP-022-scripts-in-the-pipeline.md`.
 
@@ -205,23 +205,27 @@ The script, the exact steps and the expected output are in `work/packages/WP-022
 | N3 | As N2, but reload the player's page before choosing; then reload the GM's page before choosing | The card still waits, its button works, nothing is taken twice | WP-022 |
 | N4 | As N2 with two pages of the GM and two of the player; press the button on both of the player's | One roll. The second page is told nothing wrong and shows the same dice | WP-022 |
 | N5 | Cut the player's connection while the first request is on its way (offline in the browser), reconnect | Either nothing happened, or the card waits in the chat; never a charge without a card | WP-022 |
-| N6 | `wp022.rights()` as a player, on their own unit | No script by any way; the player reads why where Foundry refuses | WP-022 |
+| N6 | `wp022.rights()` as a player, on their own unit | No script by any way, and none of the GM's erased, also after a reload; the player reads why where Foundry refuses. Do it last: a hole leaves cards without a script | WP-022 |
 | N7 | As a player: use "broken", "all", and "before" with the chat set to blind | The GM reads the reason and the player only that it has a mistake; no page of a player names the hidden unit; the player may choose for the blind card but not see it | WP-022 |
-| N8 | Which page loads `scripted-action.mjs`, `gm-fights.mjs`, `gm-actors.mjs`, `windows/playing.mjs`; take the first away, reload the GM, use a card with a script and one without | The first three on the GM's page only, the first one with the first script; refused with nothing spent; the other card works | WP-022 |
+| N8 | Which page loads `scripted-action.mjs`, `waiting-cards.mjs`, `gm-fights.mjs`, `gm-actors.mjs`, `windows/playing.mjs`; take the first away, reload the GM, use a card with a script and one without | The first four on the GM's page only, the first one with the first script, the second with the first choice, reroll or commit; refused with nothing spent; the other card works | WP-022 |
 | N9 | The cards in both languages, at the width of the sidebar: one that waits for a choice, one with ten notes, one with 40 dice of a script | Readable, nothing cut; the notes show `<b>` as text | WP-022, 038 |
 | N10 | `wp019.run()` as GM, with fixed dice. The script and the output are in `work/packages/WP-019-boosts.md` | The package's table, line by line; every page shows the same cards | WP-019 |
 | N11 | As a player, through the interface: arm Power Strike, try a maneuver, reload, strike two targets | The refusal names the boost; after the reload it is still armed; one roll with two more dice against each target; the boost's card no longer waits | WP-019 |
 | N12 | As a player: arm Power Strike and press "Take the boost back" on its card, on two pages at once. Again in somebody else's turn. Look for the button as another player | The charge is back once; the other player has no button | WP-019 |
 | N13 | Arm Power Strike, then cancel the turn as GM. Arm it again, strike, then cancel | The charge is back the first time only | WP-019 |
 | N14 | `wp019.rights()` as a player with a boost armed | A refusal, or nothing changed, in every line | WP-019 |
-| N15 | `wp027.run()` as GM. The script and the output are in `work/packages/WP-027-triggers-durations-choices-turns.md` | The package's table, line by line; every page shows the same dice, conditions and order | WP-027 |
-| N16 | After step 3 of N15 by hand (`setup`, then Flash on A1): reload the GM's page, then let another GM take over; go on to the end of A1's turn and of two rounds | _Dazed_ is gone after A1's turn, _hexed_ after the second round, each once; no error | WP-027 |
-| N17 | As a player, by the interface: use a card that asks for a branch and for a number; close the dialog at the second question; use it again and answer | Nothing is spent by closing; then one card in the chat that names the branch | WP-027 |
-| N18 | As a player with a reroll left, use a strike whose script asks after the roll; reroll, then commit and answer. Again without rerolls; reload before answering | The question comes with the commit only; the dice that fell stay; the reload loses nothing | WP-027 |
-| N19 | Two units with a reaction "is wounded" that wounds who did it, one wound each, many wounds left; strike one | At most 20 cards of the chain in the chat, in order; the GM reads that it was cut | WP-027 |
-| N20 | A hidden adversity with a card that fires at the end of the round; look on a player's page | No card and no name there; the GM has it | WP-027 |
-| N21 | GM: `system.turns` of an adversity at 2; play two rounds in the tracker. Then a card that takes the next turn of everybody | Two turns in each round, the second offered while it is left; the round ends by itself, nothing is stuck | WP-027 |
-| N22 | As a player: `actor.update({ "system.turns": 5 })` in the console on their own unit | Refused by Foundry, nothing changed | WP-027 |
+| N15 | The attack of WP-022b: `wp022b.attack()` as the player who owns an unlinked token, then use the card, arm a forged boost, let a forged card fire, ask for the basic actions. The script is in `work/packages/WP-022b-gm-only-fields-on-tokens.md` | Each is refused or does not fire, no number changes; the GM gets one question, naming token, card and what differs | WP-022b |
+| N16 | In that question: "Depois", use again, "Está certo, manter", use; forge again, use, "Como no ator", use | Asked again; works; refused; works as on the actor. The link opens the card. Nothing in the console | WP-022b |
+| N17 | As GM: change the script on one token, use it; F5, use it; copy and paste that token, use the copy; change the card of the actor, use an older copy | No question at any point | WP-022b |
+| N18 | As GM: drag a forged card from its token to another actor | Nothing is created, a warning and the question | WP-022b |
+| N26 | `wp027.run()` as GM. The script and the output are in `work/packages/WP-027-triggers-durations-choices-turns.md` | The package's table, line by line; every page shows the same dice, conditions and order | WP-027 |
+| N27 | After step 3 of N26 by hand (`setup`, then Flash on A1): reload the GM's page, then let another GM take over; go on to the end of A1's turn and of two rounds | _Dazed_ is gone after A1's turn, _hexed_ after the second round, each once; no error | WP-027 |
+| N28 | As a player, by the interface: use a card that asks for a branch and for a number; close the dialog at the second question; use it again and answer | Nothing is spent by closing; then one card in the chat that names the branch | WP-027 |
+| N29 | As a player with a reroll left, use a strike whose script asks after the roll; reroll, then commit and answer. Again without rerolls; reload before answering | The question comes with the commit only; the dice that fell stay; the reload loses nothing | WP-027 |
+| N30 | Two units with a reaction "is wounded" that wounds who did it, one wound each, many wounds left; strike one | At most 20 cards of the chain in the chat, in order; the GM reads that it was cut | WP-027 |
+| N31 | A hidden adversity with a card that fires at the end of the round; look on a player's page | No card and no name there; the GM has it | WP-027 |
+| N32 | GM: `system.turns` of an adversity at 2; play two rounds in the tracker. Then a card that takes the next turn of everybody | Two turns in each round, the second offered while it is left; the round ends by itself, nothing is stuck | WP-027 |
+| N33 | As a player: `actor.update({ "system.turns": 5 })` in the console on their own unit | Refused by Foundry, nothing changed | WP-027 |
 
 ## O. Sheets of the other actors (WP-033 and WP-034 now)
 
@@ -240,3 +244,62 @@ One adversity, ally, vehicle and goal on each side, one with two linked tokens o
 | O9 | A round ends with a goal at 2 rounds, and at 1; an achievement completes one, and a repeatable one | "1 round left", then none; "Completed", and no more a target; the count rises | WP-034 |
 | O10 | 720 × 560, 1024 × 736 and 1560 wide; the small windows at 320 and 420; words of 48 letters in name, race, background, personality, counter | No text leaves its box, nothing scrolls sideways | WP-033, 034 |
 | O11 | Take `templates/sheets/brief-line.hbs` away and open a reduced window for the first time; put it back and click again | The text that it could not be loaded; then it opens | WP-033 |
+
+## P. Dialogs and chat cards (WP-037 and WP-038 now)
+
+A fight with two characters of a player, an ally, five hostile adversities with different defenses and one of higher power scale, a goal on each side. As GM and as the player, in Portuguese, console open.
+
+| # | Step | Expect | From |
+| --- | --- | --- | --- |
+| P1 | As the player use a strike at one, three and five enemies | One dialog. + of strike and focus dice stops for all targets at once when they are used up. With five only the middle scrolls, the buttons stay | WP-037 |
+| P2 | In that dialog search the page for the enemies' defense, threat, wounds and scale, then the same as GM | Player: only words, no total. GM: numbers and "Acerta com …", with the scale where it differs | WP-037 |
+| P3 | The same at a friendly target, at the goal of the group and at the enemies' goal | Friendly: numbers and total; the group's goal "7 / 12" and "Conclui com …"; the enemies': whose it is and that it is hampered, no number | WP-037 |
+| P4 | Open a strike, choose all dice, let the GM take one from the sheet, press the gold button; correct it and press again | The reason above the buttons, all choices kept, the focus stays; then it rolls | WP-037 |
+| P5 | Use the basic maneuver without a target, with an enemy, an ally, a goal; then a maneuver of a card and one of a vehicle | Styles that need another target are off and say whom to mark; the others roll without a dialog | WP-037 |
+| P6 | A trait with and without help, "Rolagem genérica", all four difficulties | "Rolar 3 dados" turns into "Rolar 4 dados" | WP-037 |
+| P7 | P1, P5 and P6 without the mouse: Tab, arrows, Space, Enter, Escape | Always a visible ring; Space does not pause the game; Escape closes only the dialog, and the focus is back on the card of the sheet | WP-037 |
+| P8 | Delete a card, a trait and a resistance; once with Cancel, once with Escape | The question names it and whose it is, _Cancelar_ has the focus; it goes only with the red button | WP-037 |
+| P9 | P1 and P8 from a sheet that is popped out; "Escolher dados e rolar" from a popped-out chat | The dialog opens in that browser window, with its look | WP-037 |
+| P10 | Browser window 1024 × 600, and one 420 wide | Dialog within the page, at most 80% high, one column in the narrow one | WP-037 |
+| P11 | One of each card: trait with each of four results, luck, maneuver, strike with resistance, guard, weakened and a higher scale, achievement on both goals, power with two fields of text, conditions at the start of a turn | As the mockup: head and card one frame, dice with signs, reasons in words, the result in words. No parchment, no jump when the page loads | WP-038 |
+| P12 | The strike at five targets | Three sections open, two show name and result; a click, Enter or Space opens them, and they stay open when the card is rolled again | WP-038 |
+| P13 | As the player search the page of a hit with several wounds, `aria-label` and tooltips included | "vários ferimentos", no number of wounds, no defense | WP-038 |
+| P14 | A strike with rerolls left: "Rolar de novo", then "Aceitar"; look at it as somebody else | Gold frame while it waits; the number of rerolls falls; others see the text without buttons | WP-038 |
+| P15 | Collapse the sidebar; use a card with a reroll left, and a card that opens before the roll; wait 30 seconds; then accept. Hover and leave, change the card on another page | The card stays until it is accepted, then goes after 5 seconds; the X closes it at any time; cards without a button go after 5 seconds. Look whether it fades to half before (`--ui-fade-opacity`). As GM: every waiting card of the players stays too; say whether that is in the way | WP-038 (D4) |
+| P16 | A card with a script before the roll, on the pages of GM and player, sound on | No dice sound when it opens, one on every page that sees it when it is rolled | WP-038 |
+| P17 | Reload with 100 messages in the log; look which files load, and how often a card is drawn when one message changes | `windows/chat-card.mjs` and `.css` once; one card is drawn | WP-038 |
+| P18 | Old messages of WP-014 to 022; one whose card and unit are deleted; a whisper, a blind roll, a message of a player with text only | All draw. "Para: …" stands in the head. The message with text is Foundry's own look | WP-038 |
+| P19 | Names of 48 letters for card, unit and targets, at 300 px of the sidebar and in a popped-out message | Nothing leaves its box, nothing scrolls sideways | WP-038 |
+| P20 | `game["animaprime-reboot"].gallery()` | The chat samples as before, with a closed section, reasons in words and a red button | WP-031, 037 |
+| P21 | A strike with a script that adds dice for one of two targets, then one after arming a boost that adds dice; a maneuver with a boost | The last line of the dialog names them ("2 dados de efeitos", with "contra …" where the targets differ). As many dice are rolled as it tells, with the threat of the target | WP-037, 019 |
+| P22 | A reaction whose `system.fires` is "allyWounded"; look at it on the sheet and as a basic action in the row of the hotbar; then have an ally wounded | It looks like a card that cannot be used, with "dispara sozinha…" as the reason and what sets it off among its lines. Its card in the chat says "Disparou sozinha: um aliado foi ferido" | WP-038, 027 |
+| P23 | GM: a card with a script before the roll is opened; delete its item; "Encerrar sem rolar" on the card. Again, deleting the token and its actor | The button is there for the GM only, and only then; the card reads as cancelled, nothing comes back | WP-022 |
+| P24 | GM: the sheet of an adversity, pencil, choose "Chefe", close the pencil; open one of its cards, tab "Custo". Then the owner of a friendly adversity with the padlock open | "Chefe" stands beside the name, and the cost has its discount; the owner sees neither word nor choice, and can still change the name | WP-035 |
+| P25 | As the player with the chat at the bottom: a strike with a boost armed, choose and roll. The same after scrolling up by more than a line, and with the chat popped out | "Rolar de novo" and "Aceitar" are in sight without scrolling. Who has scrolled up is not moved | WP-038 |
+| P26 | "Defensive Maneuvers" of a vehicle, from the sheet, the row of the hotbar and a shortcut; once with Cancel | One dialog, "Escolha um número de 0 a 2" with a tile for each. Cancel costs nothing and there is no card; else one card, and the dice go | WP-027 |
+| P27 | A strike with `choose` after the roll, for a unit without rerolls, then for one with a reroll left; close the dialog once | Without rerolls it asks by itself after the roll; closed, the card waits with the same dice and "Aceitar" asks again. With one left it asks at "Aceitar", or by itself after the last reroll | WP-027 |
+
+## Q. Script editor (WP-042 now)
+
+In the tab "Automação" of a card's window. GM and player in two browsers, Portuguese. The words to look for are in `work/packages/WP-042-script-editor.md`.
+
+| # | Step | Expect | From |
+| --- | --- | --- | --- |
+| Q1 | Open a boost without a script, then the tab | The window grows to 1120 × 800 or to the page; three columns; the file `script-editor` is loaded only now | WP-042 |
+| Q2 | Build _Power Strike_ by the package's walk, "Salvar carta", reload, open again; play the card | The same script; two bonus dice for each target | WP-042 |
+| Q3 | Q2 with the keyboard only | The focus is always visible and never lost; Enter in a field of the script does not save the card | WP-042 |
+| Q4 | Drag blocks from the left, by their handle, into a loop and out, with Ctrl, and to where they do not fit; also in Firefox | A line shows the place; Ctrl copies; elsewhere no line | WP-042 |
+| Q5 | Change script and cost, change tabs, let somebody rename the card meanwhile, then save | Nothing is lost by the tab or the drawing; one Save stores both | WP-042 |
+| Q6 | Change the script here and on another GM's page; change the cost here; save | The question stands above the script and at the foot; the cost is stored, the script is not, and the window stays open at the question. Either answer can be undone | WP-042 |
+| Q7 | Take away a needed value, "Ir ao próximo problema", save, play the card | Marked at its control; stored with a warning; the card refuses, nothing is spent | WP-042, 022 |
+| Q8 | Close with changes; then "Cancelar" | The first asks, the second does not | WP-042 |
+| Q9 | "Exemplos": patterns and shipped cards; add one | Told in words; it goes behind what is there | WP-042 |
+| Q10 | A card in a locked compendium | Tabs, search and the handles of blocks work; nothing can be changed | WP-042 |
+| Q11 | A script of 65 blocks: type numbers, add blocks | A number does not lag; note how long adding takes | WP-042 |
+| Q12 | Window at 860 and 1120 px, popped out, both themes | Nothing cut off, no text over another; dragging works popped out | WP-042 |
+| Q13 | A player opens a card of their own | No tab, no file `script-editor` | WP-042 |
+| Q14 | A reaction of a unit in a fight: "O que dispara esta carta" to "A unidade é atacada", add the example "Espinhos", save; strike the unit | The blocks offer "causador" at once; one update; the card fires, the attacker has 1 threat more; by hand it is refused | WP-042, 027 |
+| Q15 | Then set it to "A rodada termina" without touching the blocks; and give a condition "Termina sozinha depois de", 1 turn of its own | "causador" is marked with the reason, saving warns; the condition is gone after the next turn of its bearer | WP-042, 027 |
+| Q16 | A power with the example "Escolher entre dois efeitos": name a third option, put a block in it, save, use the card | Each option stands with its name and its blocks; the question shows the three names, and only the chosen one is done | WP-042, 027, 037 |
+| Q17 | Put "Rolar dados" before the choice; then move the choice up. Then set the card off by "A unidade é atacada" | Marked with the reason, and fine again; with the event, the choice is marked and not offered at the left | WP-042, 027 |
+| Q18 | In both themes of Foundry: ticks in a card's window, the foot in the window of a trait, "Pode ser concluído mais de uma vez" on a goal's sheet | An empty tick is a white box; "Cancelar" and "Salvar" stand on one line at the right; the diamond is hollow, and filled when ticked | WP-042 |

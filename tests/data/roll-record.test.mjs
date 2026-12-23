@@ -114,10 +114,9 @@ describe("a strike in a message", () => {
     const changes = { modifier: 1, weakened: 1, extraWounds: 1, defenseChange: 2 };
     const record = recordStrike({ ...target, pool, faces: [6, 6, 6], ...changes }, 1);
     const before = structuredClone(record);
-    const { defenseChange, ...rest } = record;
-    expect(defenseChange).toBe(2);
+    const { defenseChange, extraWounds, ...rest } = record;
+    expect([defenseChange, extraWounds]).toEqual([2, 1]);
     expect(settleStrike(record)).toEqual(rest);
-    expect(settleStrike(record)).not.toHaveProperty("defenseChange");
     expect(readStrike(settleStrike(record))).toEqual(readStrike(record));
     expect(record).toEqual(before);
   });

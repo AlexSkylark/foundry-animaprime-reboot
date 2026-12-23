@@ -8,7 +8,7 @@
  */
 import { assetPath, templatePath } from "../config/constants.mjs";
 import { conditionsOf } from "../data/actor-models.mjs";
-import { goalsInFight, nameOf, turnUnits, unitOfCombatant, unitOfToken } from "../documents/units.mjs";
+import { goalTokensInFight, nameOf, turnUnits, unitOfCombatant } from "../documents/units.mjs";
 import { CONDITIONS } from "../rules/conditions.mjs";
 import { cancelTurn } from "../rules/turn-order.mjs";
 import { loadComponents } from "./components.mjs";
@@ -115,15 +115,11 @@ function unitsIn(fight) {
 /** The goals this user may know of. One with several tokens is known as soon as one of them is. */
 function goalsOf(fight) {
   const beings = beingsIn(fight);
-  const isKnown = (token) => game.user.isGM || !token.hidden;
-  return goalsInFight(fight).flatMap(({ id, actor, token }) => {
-    const { combatants } = beings.get(id) ?? { combatants: [] };
+  return goalTokensInFight(fight).flatMap((units) => {
+    const { combatants } = beings.get(units[0].id) ?? { combatants: [] };
     if (combatants.length && !combatants.some(({ visible }) => visible)) return [];
-    const tokens = actor.isToken ? [token] : actor.getDependentTokens({ scenes: token.parent, linked: true });
-    const seen = [token, ...tokens].find(isKnown);
-    if (!seen) return [];
-    const unit = unitOfToken(seen);
-    return [{ id: seen.uuid, name: nameOf(unit), side: unit.side, system: actor.system }];
+    const seen = units.find(({ token }) => game.user.isGM || !token.hidden);
+    return seen ? [{ id: seen.token.uuid, name: nameOf(seen), side: seen.side, system: seen.actor.system }] : [];
   });
 }
 
@@ -219,6 +215,18 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
   /* -------------------------------------------- */
   /*  Drawing                                     */
   /* -------------------------------------------- */
+
+  /**
+   * Looks at another fight as soon as it is asked to, and draws when its turn comes. Foundry does both when the drawing in
+   * progress is done, but its Combat goes on with `viewed` right after asking: of a fight that is deleted while its last
+   * changes are drawn, it would activate the deleted one. @override
+   */
+  async render(options, more) {
+    if (this.isPopout || options?.combat === undefined) return super.render(options, more);
+    const { combat, ...rest } = options;
+    this._configureRenderOptions({ combat });
+    return super.render(rest, more);
+  }
 
   /** @inheritDoc */
   async _preFirstRender(context, options) {

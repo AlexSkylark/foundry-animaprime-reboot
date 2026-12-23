@@ -8,7 +8,7 @@
  * @property {Record<string, any>} pools  The numbers that changed, and only those.
  * @property {string[]} ended             Conditions to take away.
  * @property {{ id: string, strength?: number, lasts?: import("../rules/durations.mjs").Lasts }[]} [given]  Conditions to give,
- *   once those are taken away. Missing when none.
+ *   once those are taken away; without `lasts` they have no end. Missing when none.
  * @property {true} [raised]              It is knocked out no longer: Foundry's defeat mark goes.
  * @property {true} [disarmed]            Its armed boost is lost: `boostsAfter` in boosts.mjs writes it.
  * @property {{ extra: number, lost: number, more: number }} [turns]  What `giveTurns` of rules/turn-order.mjs takes.
@@ -17,8 +17,8 @@
  * @property {Being} being                As it was.
  * @property {Record<string, any>} pools  As they are now.
  * @property {Record<string, true|number>} held  Its conditions, as they are now.
- * @property {Record<string, import("../rules/durations.mjs").Lasts|null>} [renewed]  Conditions that a script gave for another
- *   time than they had, by id; null is without end.
+ * @property {Record<string, import("../rules/durations.mjs").Lasts|null>} [renewed]  How long the conditions last that a script
+ *   gave, by id; null is without end. For each effect to be made anew, or its time would be lost.
  * @property {true} [raised]
  * @property {true} [disarmed]
  * @property {{ extra: number, lost: number, more: number }} [turns]

@@ -25,13 +25,14 @@
  * @property {Given|null} given
  * @property {{ text: string, target: number|null }[]} notes  `target` is a place among the targets.
  * @property {{ sides: number, faces: number[] }[]} scriptDice
- * @property {Notice} [refused]   A script stopped, and did nothing at all.
+ * @property {Notice} [refused]   A script stopped, and did nothing at all. With `scriptDice` the card goes on all the same:
+ *   refused after a die, it could be tried until the die is good.
  * @property {string} [leftOut]   Its name.
  * @property {Ask} [ask]          A script waits for a choice. Nothing of the action may be written then.
  * @property {Notice[]} forGM
  *
  * @typedef {import("../scripting/interpret.mjs").Choice & { name: string, about: Being|null }} Ask  `name` of the card whose
- *   script asks, `about` the unit it asks about. `askBack` in use-action.mjs makes a name of it, for who asked.
+ *   script asks, `about` the unit it asks about. `askBack` makes a name of it, for who asked.
  *
  * @typedef {ReturnType<typeof scriptsOf>} Scripts
  */
@@ -48,13 +49,21 @@ import { CONDITIONS } from "../rules/conditions.mjs";
 import { lastingOf } from "../rules/durations.mjs";
 import { runScript } from "../scripting/interpret.mjs";
 import { holds } from "../scripting/questions.mjs";
+import { emptyScript } from "../scripting/registry.mjs";
 import { validateScript } from "../scripting/validate.mjs";
 import { refusal } from "./action-checks.mjs";
 import { ACTION, PREPARE, openFor, reasonToSkip } from "./action-logic.mjs";
-import { partsOf } from "./boosts.mjs";
+import { boostsAfter, partsOf } from "./boosts.mjs";
+import { turnsAfter } from "./given-turns.mjs";
 import { POOL_PATHS } from "./pools.mjs";
 
-export { boostsAfter } from "./boosts.mjs";
+export { askBack } from "./ask-back.mjs";
+
+/**
+ * What is written besides, with what an action did to units: boosts, and the turns it gave and took.
+ * @param {Parameters<typeof boostsAfter>} action
+ */
+export const boostsAndTurnsAfter = (...action) => [...boostsAfter(...action), ...turnsAfter(action[0].changes)];
 
 /**
  * All that an action needs of its scripts and those of its boost.
@@ -79,29 +88,47 @@ export function scriptsOf({ parts, gone = null, roll, fighters, round, turn, ans
     runSlot(ledger, { parts: some, roll, fighters, round, turn, talk }, slot, action);
   // Without a roll there is nothing to choose between the two. Only a boost has something to do before one that is none.
   const isRolled = Object.hasOwn(PREPARE, parts[0]?.boosted ?? parts[0]?.actionType);
+  /** What can run now. Of a boost that is only being armed that is nothing. */
+  const active = parts.filter(({ actionType, boosted }) => actionType !== "boost" || boosted);
   const slotsFor = { requirements: ["requirements"], ...(isRolled ? AROUND_ROLL : AT_ONCE) };
+  /**
+   * Dice that fall in the same step before a choice would fall anew with the answer, and an answer that only fits good ones
+   * could be given until they are. Of one part of one script validation sees to it.
+   * @returns {Refused|null}
+   */
+  const lateChoice = () => {
+    for (const slots of [slotsFor.before, slotsFor.after]) {
+      let other = null;
+      for (const slot of slots)
+        for (const { name, script } of active) {
+          if (other !== null && holds(script[slot], "asks"))
+            return { refused: refusal("ChoiceAfterDice", { name, other }) };
+          if (holds(script[slot], "rolls")) other ??= name;
+        }
+    }
+    return null;
+  };
   return {
     fighters,
 
     /** Whether any script has something to do at this point. A boost that is only being armed has not. */
-    has: (point) =>
-      parts.some(
-        ({ actionType, boosted, script }) =>
-          (actionType !== "boost" || boosted) && slotsFor[point].some((slot) => script[slot].length > 0),
-      ),
+    has: (point) => active.some(({ script }) => slotsFor[point].some((slot) => script[slot].length > 0)),
 
     /** Whether one may ask for something after the roll. Whether it will depends on what comes of the roll. */
     asksAfter: () => parts.some(({ script }) => !validateScript(script).length && holds(script.after, "asks")),
 
     /**
-     * They see the units as they are before anything is paid. A boost was asked when it was armed, and is not asked again.
+     * They see the units as they are before anything is paid. A boost was asked when it was armed, and is not asked again;
+     * only whether it needs a target can be told no sooner than here, and whether the two go together.
      * @returns {Refused|null}
      */
     checkRequirements(action) {
-      const own = parts.filter(({ boosted }) => !boosted);
+      const asked = parts
+        .map((part) => (part.boosted ? { ...part, script: { ...part.script, requirements: [] } } : part))
+        .sort((one, other) => Boolean(one.boosted) - Boolean(other.boosted));
       const aim = { self: action.owner, targets: action.targets };
-      const { refused, forGM } = run(openFor(action), "requirements", aim, own);
-      return refused ? { refused, forGM } : null;
+      const { refused, forGM } = run(openFor(action), "requirements", aim, asked);
+      return refused ? { refused, forGM } : lateChoice();
     },
 
     /** @returns {Told & { system: object }}  `system` holds the fields of the card that tell of it. */
@@ -125,9 +152,12 @@ export function scriptsOf({ parts, gone = null, roll, fighters, round, turn, ans
         targets: places.map((i) => aimed[i]),
         rolls: type === "maneuver" ? outcomes : places.map((i) => outcomes[i]),
       };
-      const runs = slotsFor.after.map((slot) => run(ledger, slot, action));
-      const { ask } = runs.find((told) => told.ask) ?? {};
-      if (ask) return { ask };
+      const runs = [];
+      for (const slot of slotsFor.after) {
+        const told = run(ledger, slot, action);
+        if (told.ask) return { ask: told.ask };
+        runs.push(told);
+      }
       if (gone) runs.unshift(withoutCard(gone));
       const all = (list) => runs.flatMap((told) => told[list]);
       const onCard = all("notes").map(({ text, target }) => ({
@@ -156,6 +186,9 @@ const OUTCOMES = {
 /* -------------------------------------------- */
 /*  Running a script                            */
 /* -------------------------------------------- */
+
+/** The note on a card of which something needed a target and found none. */
+const NO_TARGET = "ANIMAPRIME.Card.NoTarget";
 
 const POOL_AT = Object.fromEntries(Object.entries(POOL_PATHS).map(([pool, path]) => [`system.${path}`, pool]));
 
@@ -189,7 +222,9 @@ function apply(ledger, { changes, conditions, raised, disarmed, turns }) {
     }
     entry.held[condition] = strength ?? true;
     const { [condition]: before = null } = { ...lastingOf(entry.being.sources ?? []), ...entry.renewed };
-    if (lasts !== before) entry.renewed = { ...entry.renewed, [condition]: lasts };
+    // Another strength is another effect, which has to be told its time even if that is the old one.
+    if (lasts !== before || entry.held[condition] !== entry.being.conditions[condition])
+      entry.renewed = { ...entry.renewed, [condition]: lasts };
   }
   for (const id of raised) ledger.entry(id).raised = true;
   for (const id of disarmed) ledger.entry(id).disarmed = true;
@@ -248,10 +283,12 @@ export function runSlot(ledger, { parts, roll, fighters, round, turn, event, tal
       if (!told.refused) Object.assign(told, { refused: refusalOf(name, result), leftOut: name });
       // The GM is told of what is wrong with a script, and of one that did not do its part after the roll.
       if (result.status === "failed" || slot === "after") told.forGM.push(stoppedNotice(name, result));
-      continue;
+      // Whatever dice it rolled are on the card, and that is all it did.
+      result = runScript(emptyScript(), slot, context);
     }
     apply(ledger, result);
     told.given = addUp(told.given, result);
+    if (result.lacksTarget) told.notes.push({ text: NO_TARGET, target: null });
     told.notes.push(...result.notes);
     told.scriptDice.push(...dice);
     for (const id of new Set(result.skipped.map(({ unit }) => unit)))
@@ -289,7 +326,9 @@ function withoutCard(name) {
 
 /** Notes and dice of scripts added to those on the card, as many as it holds. */
 export function addToCard({ notes = [], scriptDice = [] }, told) {
-  const all = [...notes, ...told.notes];
+  const all = [...notes, ...told.notes].filter(
+    ({ text }, i, list) => text !== NO_TARGET || list.findIndex((note) => note.text === NO_TARGET) === i,
+  );
   let length = 0;
   const kept = all.filter(({ text }, i) => i < MOST_NOTES && (length += text.length) <= LONGEST_NOTES);
   return {

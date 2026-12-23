@@ -53,7 +53,8 @@ import { validateScript } from "./validate.mjs";
  *   same result.
  *
  * @typedef {object} RunResult
- * @property {"done"|"refused"|"failed"|"needsRoll"|"needsChoice"} status  `refused`: the script says no, or needs a target and there is none.
+ * @property {"done"|"refused"|"failed"|"needsRoll"|"needsChoice"} status  `refused`: the requirements say no, or need a target
+ *   and there is none. Nothing else does: once a card has begun, a block that finds no target does nothing.
  *   `failed`: the script is invalid or ran into a limit. `needsRoll`: roll what `roll` says, put the faces in
  *   `faces[roll.index]` and run it again. `needsChoice`: the same with `choice` and `answers`. None of these returns any
  *   change, die or note.
@@ -81,6 +82,7 @@ import { validateScript } from "./validate.mjs";
  * @property {{ path: (string|number)[], unit: string }[]} skipped  Pool changes left out because the unit does not
  *   have that pool, or the amount depends on a number that does not exist, or a healing left out because the unit is
  *   knocked out and the card cannot bring it back.
+ * @property {boolean} lacksTarget      A block did nothing because there is no target.
  *
  * @typedef {object} Choice
  * @property {number} index             Its place in `answers`.
@@ -88,7 +90,7 @@ import { validateScript } from "./validate.mjs";
  *   when the card, its script, the user, the unit or target it is about, or what may be chosen is another.
  * @property {(string|number)[]} path   Of the block.
  * @property {"options"|"number"} kind  `chosen` is a list of places in `options`, or a number.
- * @property {string} text              What the GM wrote about it; may be empty, as may each of the options.
+ * @property {string} text              What the GM wrote about it; may be empty.
  * @property {string[]} options
  * @property {number} least             How many options, or the smallest number.
  * @property {number} most
@@ -153,9 +155,10 @@ export function runScript(script, slot, context) {
     if (end.status !== "done")
       return { ...ended(end.status, end.text || KEY + end.reason, end.path), asked: run.asked };
   }
-  // A card that will need a target is refused before anything is spent. A boost's blocks run with the action it boosts,
-  // which has targets of its own.
-  if (slot === "requirements" && !context.targets.length && context.actionType !== "boost") {
+  // A card that will need a target is refused before anything is spent. A boost that is only being armed has no targets yet:
+  // those of the action it is used with are asked for then.
+  const isArming = context.actionType === "boost" && !context.boosted;
+  if (slot === "requirements" && !context.targets.length && !isArming) {
     for (const later of ["before", "after"]) {
       const index = findTargetNeed(blocksOf(later));
       if (index >= 0) return ended("refused", `${KEY}noTarget`, [later, index]);
@@ -166,7 +169,7 @@ export function runScript(script, slot, context) {
 
 /** A result without any effect. */
 const ended = (status, message, path, problems = []) => ({
-  ...{ status, message, path, problems, roll: null, choice: null, asked: 0 },
+  ...{ status, message, path, problems, roll: null, choice: null, asked: 0, lacksTarget: false },
   ...{ changes: [], conditions: [], notes: [], skipped: [], disarmed: [], raised: [], turns: [] },
   ...Object.fromEntries(ROLL_CHANGES.map(({ id }) => [id, []])),
 });
@@ -245,6 +248,7 @@ class Run {
     this.total = null;
     this.notes = [];
     this.skipped = [];
+    this.lacksTarget = false;
     this.disarmed = new Set();
     this.raised = new Set();
     /** Turns given and lost, by unit id. */
@@ -259,6 +263,19 @@ class Run {
 
   block(block, path) {
     this.step(path);
+    try {
+      this.execute(block, path);
+    } catch (end) {
+      // Refused after a die, a card would cost nothing and could be tried until the die is good.
+      if (end.reason !== "noTarget" || this.slot === "requirements") throw end;
+      this.lacksTarget = true;
+      // What follows must not take the last number for this one.
+      if (block.type === "rollDice") this.total = null;
+      if (block.type === "chooseNumber") this.chosen = null;
+    }
+  }
+
+  execute(block, path) {
     switch (block.type) {
       case "if": {
         const taken = block.branches.findIndex(({ test }) => this.test(test, path));
@@ -632,6 +649,7 @@ class Run {
         raised: [...this.raised],
         turns: [...this.turns.values()],
         asked: this.asked,
+        lacksTarget: this.lacksTarget,
       },
       ...Object.fromEntries(rollChanges),
     };

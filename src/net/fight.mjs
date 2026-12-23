@@ -35,10 +35,11 @@ import { describeBeing } from "./beings.mjs";
 import { boostsAfter, endBoosts, endCard, findArmed, giveBack } from "./boosts.mjs";
 import { applyChanges, findDocument, requireOwner } from "./documents.mjs";
 import { countDown } from "./durations.mjs";
+import { turnsAfter, withTurns } from "./given-turns.mjs";
 import { QueryRefusal } from "./queries.mjs";
 import { armedBoostOf } from "./turn-gate.mjs";
 import { createCards, loadAftermath, rollDice, speakerOf, tellGM } from "./use-action.mjs";
-import { cancelled, withTurns, writesFor } from "./writes.mjs";
+import { cancelled, writesFor } from "./writes.mjs";
 
 const TURN = "ANIMAPRIME.Turn.";
 /** What stands for a turn while nobody has one, for the use limits of cards that fire then. */
@@ -167,7 +168,8 @@ const aftermathIfNeeded = async () => (hasFiringCards() ? loadAftermath() : null
 function follow(writes, aftermath, now, event, { unit = null, changes = [], cards = [] }, { user }) {
   const none = { changes, units: unit ? [unit] : [], cards: [], forGM: [] };
   const after = aftermath?.afterStep(now, event, unit, changes, user.id) ?? none;
-  writes.add(writesFor(after.changes, after.units, now.fight));
+  writes.add(writesFor(after.changes, after.units));
+  writes.add({ changes: turnsAfter(after.changes, now.fight) });
   writes.fired.push(...after.changes);
   // The cards that fire come after that of the conditions.
   if (after.cards.length) for (const card of cards) card.timestamp = after.cards[0].timestamp - 1;
@@ -193,10 +195,8 @@ function endOfRound(fight) {
     changes.push({ document: goal.actor, update: { "system.loomingTurns": loomingTurns } });
     texts.push([expired ? "Expired" : "Looming", { name: nameOf(goal), count: loomingTurns }]);
   }
-  return {
-    changes,
-    tell: () => texts.forEach(([key, data]) => ui.notifications.warn(game.i18n.localize(TURN + key, data))),
-  };
+  const say = ([key, data]) => ui.notifications.warn(game.i18n.localize(TURN + key, data), { console: false });
+  return { changes, tell: () => texts.forEach(say) };
 }
 
 /**

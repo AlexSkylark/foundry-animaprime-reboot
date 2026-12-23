@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
-import { convertDocument } from "../../tools/convert-world/documents.mjs";
+import { PASSIONS } from "../../src/config/constants.mjs";
+import { convertDocument, passionsByName } from "../../tools/convert-world/documents.mjs";
 import { fit, loadModels } from "../../tools/convert-world/models.mjs";
 import { Notes } from "../../tools/convert-world/notes.mjs";
 import { makeReferences } from "../../tools/convert-world/references.mjs";
@@ -12,6 +14,10 @@ const references = makeReferences({
   oldWorld: "old-world",
   newWorld: "new-world",
 });
+const languages = ["en", "pt-BR"].map((language) =>
+  JSON.parse(readFileSync(new URL(`../../lang/${language}.json`, import.meta.url), "utf8")),
+);
+const passions = passionsByName(languages);
 const basicCards = [
   {
     _id: "dxIZ0ggAkWeYkKNA",
@@ -30,7 +36,8 @@ beforeAll(async () => {
 function convert(collection, doc, parents = []) {
   const notes = new Notes();
   const findActor = (one) => ACTORS.find(({ _id }) => _id === one);
-  const result = convertDocument(collection, doc, parents, { models, references, notes, basicCards, findActor });
+  const context = { models, references, notes, basicCards, passions, findActor };
+  const result = convertDocument(collection, doc, parents, context);
   return { result, notes };
 }
 const cardNamed = (name) => CARDS.find((one) => one.name === name);
@@ -176,6 +183,61 @@ describe("actors", () => {
     expect(convert("actors", same).notes.counts).not.toHaveProperty("focusMaximum");
   });
 
+  const character = (system) => {
+    const { result, notes } = convert("actors", { ...actorNamed("Hero"), system });
+    return { system: result.system, notes };
+  };
+
+  it("knows every passion by its id and its name in both languages, and says nothing", () => {
+    for (const id of PASSIONS)
+      for (const name of [id, ...languages.map((texts) => texts.ANIMAPRIME.Passion[id].Name)]) {
+        const { system, notes } = character({ passion: name });
+        expect(system.passion, name).toBe(id);
+        expect(notes.counts, name).toEqual({ worldFile: 2, sheetChoices: 1, ...(name !== id && { passions: 1 }) });
+      }
+  });
+
+  it.each([
+    ["COMPAIXAO", "compassion"],
+    [" sede  de sangue ", "bloodlust"],
+    ["Self loathing", "self-loathing"],
+  ])("knows the passion %o, whatever its capitals, accents and spaces", (passion, id) => {
+    const { system, notes } = character({ passion });
+    expect(system.passion).toBe(id);
+    expect(notes.counts).not.toHaveProperty("otherPassion");
+  });
+
+  it("keeps a passion that is none of the list, and tells of it", () => {
+    const { system, notes } = character({ passion: "Glory and gold" });
+    expect(system.passion).toBe("Glory and gold");
+    expect(notes.of("otherPassion")).toEqual([{ where: ["Hero"], was: "Glory and gold" }]);
+    expect(notes.counts).not.toHaveProperty("passions");
+  });
+
+  it("keeps a background of more than two words, and tells of it", () => {
+    const { system, notes } = character({ background: "Knight of  ash" });
+    expect(system.background).toBe("Knight of  ash");
+    expect(notes.of("longBackground")).toEqual([{ where: ["Hero"], was: "Knight of  ash" }]);
+  });
+
+  it.each(["", " ", "-", "Knight", " Ash  knight "])("has nothing to say about the background %o", (background) => {
+    expect(character({ background }).notes.counts).not.toHaveProperty("longBackground");
+  });
+
+  it.each(["", " ", "-", null])("does not miss a passion where there is none: %o", (passion) => {
+    expect(character({ passion }).notes.counts).not.toHaveProperty("otherPassion");
+  });
+
+  it("calls a passion of a unit that cannot have one a field without a place", () => {
+    const { notes } = convert("actors", {
+      ...actorNamed("Rival"),
+      system: { passion: "Tea", background: "Heir of nothing" },
+    });
+    expect(notes.of("lostField")).toHaveLength(2);
+    expect(notes.counts).not.toHaveProperty("otherPassion");
+    expect(notes.counts).not.toHaveProperty("longBackground");
+  });
+
   it("tells who fights on the other side, now that the token decides", () => {
     expect(convert("actors", actorNamed("Turncoat")).notes.of("sideOfPrototype")).toEqual([
       { where: ["Turncoat"], side: "friendly" },
@@ -223,6 +285,22 @@ describe("effects", () => {
 });
 
 describe("tokens", () => {
+  it("reads the passion and background an unlinked token of a character has of its own", () => {
+    const [token] = SCENE.tokens;
+    const own = (system) => {
+      const changed = { ...token, name: "Double", actorId: id("Hero"), delta: { _id: token._id, system } };
+      const { result, notes } = convert("scenes", { ...SCENE, tokens: [changed] });
+      return { system: result.tokens[0].delta.system, notes };
+    };
+    expect(own({ passion: "Astúcia" }).system).toEqual({ passion: "cunning" });
+    const { system, notes } = own({ passion: "Tea", background: "Heir of nothing" });
+    expect(system).toEqual({ passion: "Tea", background: "Heir of nothing" });
+    const where = ["Harbour", "Double"];
+    expect(notes.of("otherPassion")).toEqual([{ where, was: "Tea" }]);
+    expect(notes.of("longBackground")).toEqual([{ where, was: "Heir of nothing" }]);
+    expect(own({ threatDice: 1 }).notes.counts).not.toHaveProperty("otherPassion");
+  });
+
   it("converts what an unlinked token changed, and only that", () => {
     const { result: scene, notes } = convert("scenes", SCENE);
     const [changed] = scene.tokens;
@@ -303,6 +381,12 @@ describe("the rest", () => {
     expect(result.actors[0].items[2].system.targets).toBe(99);
     expect(result.actors[0].effects[0].changes).toHaveLength(1);
     expect(notes.of("focusMaximum")[0].where).toEqual(["Adventure", "Hero"]);
+    // Unlinked tokens need a delta there too, and only they.
+    const deltas = Object.fromEntries(result.scenes[0].tokens.map(({ name, delta }) => [name, delta]));
+    expect(deltas["Turncoat B"]).toEqual({ _id: id("Turncoat B"), system: {}, items: [], effects: [], flags: {} });
+    expect(deltas.Rival).toBeUndefined();
+    expect(deltas.Orphan.system).toMatchObject({ actionDice: 2 });
+    expect(notes.counts.deltas).toBe(1);
   });
 });
 
