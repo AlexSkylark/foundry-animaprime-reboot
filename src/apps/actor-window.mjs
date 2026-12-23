@@ -3,11 +3,13 @@
  * when the reader may no longer see this one, and change numbers one after another.
  */
 import { assetPath } from "../config/constants.mjs";
-import { sideOnSheet } from "../documents/units.mjs";
+import { conditionsOf } from "../data/actor-models.mjs";
+import { actingUnitOf, isFallen, sideOnSheet } from "../documents/units.mjs";
 import { CONDITIONS } from "../rules/conditions.mjs";
 import { viewOf } from "./actor-view.mjs";
-import { isOff, loadComponents } from "./components.mjs";
+import { isOff, loadComponents, say } from "./components.mjs";
 import { DrawsChanges, selectorOf } from "./draw-changes.mjs";
+import { timesOf } from "./lasting.mjs";
 import { request } from "./request.mjs";
 import { read, stepped } from "./unit-parts.mjs";
 import { openWindow } from "./windows.mjs";
@@ -21,8 +23,23 @@ const TOKEN_FIELDS = ["disposition", "actorLink", "hidden", "name"];
 export const FIGHT_EVENTS = ["Combat", "Combatant"].flatMap((name) =>
   ["create", "update", "delete"].map((event) => event + name),
 );
+
 /** Of the rules, with their icons as paths. */
-export const allConditions = CONDITIONS.map(({ id, icon }) => ({ id, icon: assetPath(`icons/${icon}`) }));
+const allConditions = CONDITIONS.map(({ id, icon }) => ({ id, icon: assetPath(`icons/${icon}`) }));
+
+/** What the sheet of a unit and its reduced window are both drawn from: the beginning of `SheetView` in unit-parts.mjs. */
+export function unitView(actor) {
+  const { name, img, type, system } = actor;
+  const unit = actingUnitOf(actor);
+  return {
+    ...{ name, img, type, system, allConditions },
+    stored: system._source,
+    defense: system.effectiveDefense,
+    isFallen: unit ? isFallen(unit) : system.isDefeated,
+    conditions: conditionsOf(actor),
+    times: timesOf(actor),
+  };
+}
 
 export class ActorWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2)) {
   /** The build may rename classes, and Foundry makes the names of hooks from this. */
@@ -101,6 +118,16 @@ export class ActorWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry
     return (this.#successor ??= this.#handOver(view));
   }
 
+  /**
+   * What the templates of its PARTS get.
+   * @param {Record<string, (view: object, say: Function) => object>} contents  By the name of the part, and maybe of others.
+   * @param {object} view  What they are drawn from.
+   */
+  _describe(contents, view) {
+    const drawn = Object.keys(this.constructor.PARTS).filter((id) => id in contents);
+    return Object.fromEntries(drawn.map((id) => [id, contents[id](view, say)]));
+  }
+
   /** Foundry changes the title with the name of the actor only, and ours may be that of a token. @inheritDoc */
   _configureRenderOptions(options) {
     super._configureRenderOptions(options);
@@ -117,7 +144,7 @@ export class ActorWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry
       // Without one, Foundry makes the sheet that is registered, which is the full one.
       actor._sheet = null;
       if (view === "brief") {
-        const module = await openWindow("brief-sheet", "small-sheet");
+        const module = await openWindow("small-sheets", "small-sheet", "BriefSheet");
         if (!module) return this;
         actor._sheet = new module.BriefSheet({ document: actor });
       }

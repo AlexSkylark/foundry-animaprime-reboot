@@ -9,7 +9,7 @@ Before the first sheet exists, what every client loads measures 59.7 of 60 kB an
 ## Decision
 
 - The limits of the entry (60 kB) and of `animaprime.css` (40 kB) stay. They hold what is needed from the first moment: documents, queries, tokens and the shared components. (Chat cards too, until WP-038 made them a file that comes with the first card.)
-- **A window is a file of its own**, code and styles: each kind of sheet, the tracker, the HUD, the dialogs, the card editor with its scripts. The entry holds only what registers it and loads it at the first opening. Its styles come in the same step, before the first drawing, so that nothing flashes unstyled.
+- **A window is a file of its own**, code and styles: the sheets, the tracker, the HUD, the dialogs, the card editor with its scripts. The entry holds only what registers it and loads it at the first opening. Its styles come in the same step, before the first drawing, so that nothing flashes unstyled. Windows that are mostly the same code are one file together: the sheets of the four kinds of unit, and the two small windows of actors (WP-036e). Each file has 250 to 1,200 bytes of imports and exports of its own.
 - Together, the windows a **player** can open may take 60 kB of code and 25 kB of styles. (Raised to 85 and 32 kB on 2026-12-22: the code of the chat cards moved here from the entry, and a card can ask for a choice. See architecture §6.) The **back office** (item sheets, script editor, cost) and the gallery may take 60 kB and 15 kB; scripting and cost keep their own limits.
 - A window whose loading failed says so and can be opened again. The pattern of `src/net/on-demand.mjs` is reused.
 

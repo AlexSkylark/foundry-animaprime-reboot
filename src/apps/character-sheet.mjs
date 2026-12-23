@@ -1,4 +1,4 @@
-/** The sheet of a character (docs/visual-identity.md, page 1 of the proofs). Loaded when one is opened. */
+/** The sheet of a character (docs/visual-identity.md, page 1 of the proofs). */
 import { isBackground } from "./unit-parts.mjs";
 import { UnitSheet, partsOf } from "./unit-sheet.mjs";
 
@@ -35,5 +35,3 @@ export class CharacterSheet extends UnitSheet {
     target.addEventListener("blur", () => tooltip.element === target && tooltip.deactivate(), { once: true });
   }
 }
-
-export const prepare = () => CharacterSheet.prepare();

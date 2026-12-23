@@ -50,6 +50,10 @@ const playing = (name) => [
   async (...card) => (await openWindow("playing", "options-dialog"))?.[name](...card) ?? null,
 ];
 
+/** Code and styles of the windows of actors. */
+const UNIT_SHEETS = ["unit-sheets", "unit-sheet"];
+const SMALL_SHEETS = ["small-sheets", "small-sheet"];
+
 Hooks.once("init", () => {
   // Public surface for macros, modules and the browser console.
   game[SYSTEM_ID] = {
@@ -90,7 +94,7 @@ Hooks.once("init", () => {
   const { Actors, Items } = foundry.documents.collections;
   for (const type of ACTOR_TYPES) {
     const name = `${type[0].toUpperCase()}${type.slice(1)}Sheet`;
-    const Sheet = sheetOnDemand(name, `${type}-sheet`, type === "goal" ? "small-sheet" : "unit-sheet");
+    const Sheet = sheetOnDemand(name, ...(type === "goal" ? SMALL_SHEETS : UNIT_SHEETS));
     // Our windows look the same in both themes of Foundry, so there is none to choose.
     const options = { types: [type], makeDefault: true, label: `ANIMAPRIME.Sheet.Of.${type}`, themes: null };
     Actors.registerSheet(SYSTEM_ID, Sheet, options);
@@ -109,5 +113,5 @@ Hooks.once("ready", () => {
   startAnswering();
   if (game.user.isGM) onGM.preload();
   // Everybody will open one. A failure is told when somebody does.
-  loadWindow("character-sheet", "unit-sheet").catch(() => {});
+  loadWindow(...UNIT_SHEETS).catch(() => {});
 });

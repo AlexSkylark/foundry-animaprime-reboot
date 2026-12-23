@@ -39,8 +39,7 @@ const PACKS = !args.has("--no-packs");
 const WINDOWS = {
   play: {
     code: [
-      ...["character-sheet", "adversity-sheet", "ally-sheet", "vehicle-sheet", "goal-sheet", "brief-sheet"],
-      ...["chat-card", "combat-tracker", "confirm-delete", "hotbar-row", "playing"],
+      ...["unit-sheets", "small-sheets", "chat-card", "combat-tracker", "confirm-delete", "hotbar-row", "playing"],
     ],
     styles: ["unit-sheet", "small-sheet", "chat-card", "combat-tracker", "hotbar-row", "options-dialog"],
   },

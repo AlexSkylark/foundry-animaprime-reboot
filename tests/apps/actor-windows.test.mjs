@@ -26,13 +26,13 @@ vi.mock("../../src/apps/request.mjs", () => ({ request }));
 vi.mock("../../src/apps/windows.mjs", () => ({ openWindow }));
 stubFoundry();
 const { mayReadNumbers, viewOf } = await import("../../src/apps/actor-view.mjs");
-const { BriefSheet, prepare: prepareBrief } = await import("../../src/apps/brief-sheet.mjs");
-const { GoalSheet } = await import("../../src/apps/goal-sheet.mjs");
+const { BriefSheet, GoalSheet, ...small } = await import("../../src/apps/small-sheets.mjs");
+const { prepare: prepareUnit, ...sheets } = await import("../../src/apps/unit-sheets.mjs");
 const SHEETS = {
-  character: (await import("../../src/apps/character-sheet.mjs")).CharacterSheet,
-  adversity: (await import("../../src/apps/adversity-sheet.mjs")).AdversitySheet,
-  ally: (await import("../../src/apps/ally-sheet.mjs")).AllySheet,
-  vehicle: (await import("../../src/apps/vehicle-sheet.mjs")).VehicleSheet,
+  character: sheets.CharacterSheet,
+  adversity: sheets.AdversitySheet,
+  ally: sheets.AllySheet,
+  vehicle: sheets.VehicleSheet,
   goal: GoalSheet,
 };
 const LEVEL = { none: 0, limited: 1, observer: 2, owner: 3 };
@@ -43,7 +43,9 @@ beforeEach(() => {
   documents.clear();
   for (const fake of [request, openWindow, create, browse, warn, ...Object.values(hooks)]) fake.mockClear();
   request.mockResolvedValue(null);
-  openWindow.mockImplementation(async (name) => (name === "brief-sheet" ? { BriefSheet } : null));
+  openWindow.mockImplementation(async (name, _styles, id) =>
+    name === "small-sheets" && id === "BriefSheet" ? { BriefSheet } : null,
+  );
   loadTemplates.mockReset().mockResolvedValue([]);
   stubGame();
 });
@@ -453,12 +455,16 @@ describe("a goal", () => {
 });
 
 describe("every window", () => {
-  it("fetches its templates before it opens, and passes a failure on", async () => {
-    await prepareBrief();
-    expect(loadTemplates).toHaveBeenCalledWith(Object.values(BriefSheet.PARTS).map(({ template }) => template));
-    loadTemplates.mockRejectedValue(new Error("gone"));
-    await expect(prepareBrief()).rejects.toThrow("gone");
-  });
+  it.each([BriefSheet, ...Object.values(SHEETS)].map((Sheet) => [Sheet.name, Sheet]))(
+    "fetches its templates before it opens, and passes a failure on: %s",
+    async (id, { PARTS }) => {
+      const prepare = id in sheets ? prepareUnit : small.prepare;
+      await prepare(id);
+      expect(loadTemplates).toHaveBeenCalledWith(Object.values(PARTS).map(({ template }) => template));
+      loadTemplates.mockRejectedValue(new Error("gone"));
+      await expect(prepare(id)).rejects.toThrow("gone");
+    },
+  );
 
   it("listens while it is open, and to what of a token matters", async () => {
     const actor = makeActor({ type: "ally" });

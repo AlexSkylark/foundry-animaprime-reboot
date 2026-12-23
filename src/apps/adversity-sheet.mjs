@@ -10,5 +10,3 @@ export class AdversitySheet extends UnitSheet {
     ...["strike", "charge", "threat", "chips", "tabs", "own", "basic"],
   ]);
 }
-
-export const prepare = () => AdversitySheet.prepare();

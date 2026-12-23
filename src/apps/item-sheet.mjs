@@ -13,7 +13,7 @@
  */
 import { ACTION_TYPES, templatePath } from "../config/constants.mjs";
 import { trustedValue } from "../documents/trust.mjs";
-import { actionCard, loadComponents } from "./components.mjs";
+import { actionCard, loadComponents, say } from "./components.mjs";
 import { DrawsChanges } from "./draw-changes.mjs";
 import { Draft, read, textOf } from "./item-draft.mjs";
 import { faceView, factsOf, fieldRows, firesField, nextGain } from "./item-fields.mjs";
@@ -32,7 +32,6 @@ const FACES = [1, 2, 3, 4, 5, 6].map((face) => `system.gain.r${face}`);
 /** Longer than this, what somebody else wrote meanwhile is not repeated below the field. */
 const SHORT = 80;
 
-const say = (key, data) => game.i18n.localize(key, data);
 const word = (key, data) => say(KEY + key, data);
 const part = (name) => ({ template: templatePath(`items/${name}.hbs`) });
 

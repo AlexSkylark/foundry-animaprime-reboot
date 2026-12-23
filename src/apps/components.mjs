@@ -34,6 +34,9 @@ export const COMPONENTS = Object.fromEntries(PARTIALS.map((n) => [`ap-${n}`, tem
 /** Registers the partials. Await it before the first render of a template that uses them. */
 export const loadComponents = () => foundry.applications.handlebars.loadTemplates(COMPONENTS);
 
+/** The words of a key, in the language of the user. The windows give it to what they draw. */
+export const say = (key, data) => game.i18n.localize(key, data);
+
 /** Whether a button that was pressed is to do nothing. @param {HTMLElement} target */
 export const isOff = (target) => target.getAttribute("aria-disabled") === "true";
 
@@ -41,6 +44,9 @@ export const isOff = (target) => target.getAttribute("aria-disabled") === "true"
 
 /** The words for one of something and for several: a text with `one` and `other`. */
 export const counted = (key, count, say) => say(`${key}.${count === 1 ? "one" : "other"}`, { count });
+
+/** "a, b, c", and no rule for each language: the parts stand side by side. */
+export const listed = (parts, say) => parts.reduce((left, right) => say(`${KEY}List`, { left, right }));
 
 /**
  * @typedef {object} StepView  A − or + button.
@@ -219,12 +225,11 @@ function gainText(gain, say) {
     if (runs.at(-1)?.given === given) runs.at(-1).to = face;
     else runs.push({ given, from: face, to: face });
   }
-  return runs
-    .map(({ given, from, to }) => {
-      const word = ["fail", "strike", "charge"][given];
-      return say(`${KEY}Gain.${word}`, { faces: from === to ? String(from) : `${from}–${to}` });
-    })
-    .reduce((left, right) => say(`${KEY}List`, { left, right }));
+  const parts = runs.map(({ given, from, to }) => {
+    const word = ["fail", "strike", "charge"][given];
+    return say(`${KEY}Gain.${word}`, { faces: from === to ? String(from) : `${from}–${to}` });
+  });
+  return listed(parts, say);
 }
 
 function linesOf(system, say) {
@@ -234,10 +239,7 @@ function linesOf(system, say) {
     ["", system.description],
     [word("Fires"), system.fires && say(`ANIMAPRIME.Fires.${system.fires}`)],
     [word("Trigger"), system.trigger],
-    [
-      word("For"),
-      types && (types.length ? types.reduce((left, right) => say(`${KEY}List`, { left, right })) : word("AnyAction")),
-    ],
+    [word("For"), types && (types.length ? listed(types, say) : word("AnyAction"))],
     [say("ANIMAPRIME.Action.Damage"), system.damage],
     [word("Gain"), system.gain && gainText(system.gain, say)],
     [word("Effect"), system.effect],

@@ -60,12 +60,15 @@ export async function loadWindow(name, styles = name) {
 /**
  * The same for somebody who waits for it: a failure is shown. A module may export `prepare`, which fetches its templates:
  * without them there is no window either.
+ * @param {string} name
+ * @param {string} [styles]
+ * @param {string} [id]  Which class is to be opened, for the `prepare` of a file that holds several.
  * @returns {Promise<object|null>}
  */
-export async function openWindow(name, styles) {
+export async function openWindow(name, styles, id) {
   try {
     const module = await loadWindow(name, styles);
-    await withDeadline(Promise.resolve(module.prepare?.()), LOAD_TIMEOUT_MS, new Error(`${name} has no templates`));
+    await withDeadline(Promise.resolve(module.prepare?.(id)), LOAD_TIMEOUT_MS, new Error(`${name} has no templates`));
     return module;
   } catch (error) {
     ui.notifications.error("ANIMAPRIME.Window.NotLoaded", { localize: true, console: false });
@@ -88,7 +91,7 @@ export const sheetOnDemand = (id, name, styles) =>
     /** @inheritDoc */
     async render(options = {}, more = {}) {
       if (options !== true && !options.force) return this;
-      const module = await openWindow(name, styles);
+      const module = await openWindow(name, styles, id);
       if (!module) return this;
       const { document } = this;
       if (document._sheet === this) document._sheet = new module[id]({ document });

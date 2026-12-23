@@ -9,7 +9,8 @@
  */
 import { STYLE_TARGETS } from "../rules/maneuver.mjs";
 import { SKILL_DIFFICULTIES } from "../rules/skill.mjs";
-import { counted, stepper } from "./components.mjs";
+import { counted, listed, stepper } from "./components.mjs";
+import { footOf } from "./question-foot.mjs";
 
 const KEY = "ANIMAPRIME.Dialog.";
 /** What a player may add of these at one target. No rule: the GM's client refuses more, against nonsense. */
@@ -102,9 +103,6 @@ function needOf({ seen }, say) {
   return `${text} ${say(`${KEY}Scale.${factor > 1 ? "more" : "less"}`, { factor: factor > 1 ? factor : 1 / factor })}`;
 }
 
-/** "a, b and c" without a rule for each language: the parts stand side by side. */
-const listed = (parts, say) => parts.reduce((left, right) => say("ANIMAPRIME.Component.List", { left, right }));
-
 /** What is added without being chosen. */
 function addedText({ type, added, gifts, targets }, choices, say) {
   const parts = Object.entries(added).map(([kind, count]) => counted(`${KEY}Adds.${kind}`, count, say));
@@ -156,32 +154,30 @@ function headOf({ name, img, type, cost, isPaid, dice, targets }, say) {
   return { type, name, img, facts: [costs, ...rolls], aside: "" };
 }
 
-/**
- * What each part of the window draws.
- * @param {Options} options
- * @param {Choices} choices
- * @param {string} refusal  Why the last choice cannot be used, in words.
- * @param {(key: string, data?: object) => string} say
- */
-export function optionsView(options, choices, refusal, say) {
-  const { type, budget, targets } = options;
+/** What a skill check asks. */
+const skillBody = (choices, say) => ({
+  isSkill: true,
+  difficulties: Object.values(SKILL_DIFFICULTIES).map((value) => ({
+    ...{ value, face: value < 6 ? `${value}+` : "6", name: say(`${KEY}Difficulty.${value}`) },
+    isChosen: Number(choices.difficulty) === value,
+  })),
+  help: choices.help,
+});
+
+/** What an action asks: a style, or numbers for each target. */
+function actionBody(options, choices, say) {
+  const { budget, targets, styles } = options;
   const free = (field) => {
     const [left, most] = [freeOf(options, choices, field), budget[field]];
     return { sign: COUNTERS[field], left, text: say(`${KEY}Left.${field}`, { most }), isUsedUp: left <= 0 };
   };
   const names = targets.map(({ name }) => name);
-  const body = {
-    isSkill: type === "skill",
-    difficulties: Object.values(SKILL_DIFFICULTIES).map((value) => ({
-      ...{ value, face: value < 6 ? `${value}+` : "6", name: say(`${KEY}Difficulty.${value}`) },
-      isChosen: Number(choices.difficulty) === value,
-    })),
-    help: choices.help,
+  return {
     styles: stylesOf(options, choices, say),
-    aimed: options.styles.length && names.length ? say(`${KEY}Aimed`, { names: listed(names, say) }) : "",
+    aimed: styles.length && names.length ? say(`${KEY}Aimed`, { names: listed(names, say) }) : "",
     free: budget ? [free("strikeDice"), ...(budget.focusDice > 0 ? [free("focusDice")] : [])] : [],
     // A maneuver names its targets in one line, for they matter to some styles only.
-    targets: options.styles.length
+    targets: styles.length
       ? []
       : targets.map((target, i) => ({
           ...{ index: i, name: target.name, image: target.image },
@@ -196,18 +192,18 @@ export function optionsView(options, choices, refusal, say) {
         })),
     added: addedText(options, choices, say),
   };
-  return {
-    head: headOf(options, say),
-    body: type === "skill" ? { isSkill: true, difficulties: body.difficulties, help: body.help } : body,
-    refusal: { text: refusal },
-    foot: footOf(submitLabel(options, choices, say), say),
-  };
 }
 
-/** Cancel, and the one step forward. */
-export const footOf = (label, say, { isDanger = false } = {}) => ({
-  buttons: [
-    { action: "cancel", label: say(`${KEY}Cancel`), name: "cancel" },
-    { isSubmit: true, isMain: !isDanger, isDanger, label, name: "submit" },
-  ],
+/**
+ * What each part of the window draws.
+ * @param {Options} options
+ * @param {Choices} choices
+ * @param {string} refusal  Why the last choice cannot be used, in words.
+ * @param {(key: string, data?: object) => string} say
+ */
+export const optionsView = (options, choices, refusal, say) => ({
+  head: headOf(options, say),
+  body: options.type === "skill" ? skillBody(choices, say) : actionBody(options, choices, say),
+  refusal: { text: refusal },
+  foot: footOf(submitLabel(options, choices, say), say),
 });

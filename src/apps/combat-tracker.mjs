@@ -11,14 +11,13 @@ import { conditionsOf } from "../data/actor-models.mjs";
 import { goalTokensInFight, nameOf, turnUnits, unitOfCombatant } from "../documents/units.mjs";
 import { CONDITIONS } from "../rules/conditions.mjs";
 import { actionsAllowed, cancelTurn, turnsOf } from "../rules/turn-order.mjs";
-import { loadComponents } from "./components.mjs";
+import { loadComponents, say } from "./components.mjs";
 import { DrawsChanges, selectorOf } from "./draw-changes.mjs";
 import { timesOf } from "./lasting.mjs";
 import { bandPart, footerPart, headerPart, lists, nowPart } from "./tracker-parts.mjs";
 
 const { CombatTracker } = foundry.applications.sidebar.tabs;
 
-const say = (key, data) => game.i18n.localize(key, data);
 const template = (name) => templatePath(`combat/${name}.hbs`);
 
 /** The steps of a fight that have a button: methods of the Combat document, which ask the GM's client. */

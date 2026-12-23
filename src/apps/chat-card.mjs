@@ -2,7 +2,7 @@
 import { SYSTEM_ID } from "../config/constants.mjs";
 import { nameOnCard, unitOfCard } from "../documents/units.mjs";
 import { cardActions, cardContext } from "./chat-card-context.mjs";
-import { COMPONENTS, loadComponents } from "./components.mjs";
+import { COMPONENTS, loadComponents, say } from "./components.mjs";
 import { request } from "./request.mjs";
 
 /** What this user opened, by message and part: a card that is drawn again keeps it open. */
@@ -94,7 +94,7 @@ function keepOpened(card, uuid) {
 export async function drawCard(message) {
   const { type, system, uuid } = message;
   await loadComponents();
-  const reader = { say: (key, values) => game.i18n.localize(key, values), isGM: game.user.isGM, nameOf: nameOnCard };
+  const reader = { say, isGM: game.user.isGM, nameOf: nameOnCard };
   const { problem, ...context } = cardContext(type, system, textsOf(system.item), reader, buttonsOf(type, system));
   if (problem) console.error(`${uuid} could not be drawn whole`, problem);
   const html = await foundry.applications.handlebars.renderTemplate(COMPONENTS["ap-chat-frame"], context);

@@ -5,12 +5,11 @@
 import { SYSTEM_ID, templatePath } from "../config/constants.mjs";
 import { distinctUnits, nameOf } from "../documents/units.mjs";
 import { cardCheck } from "./card-check.mjs";
-import { actionCard } from "./components.mjs";
+import { actionCard, say } from "./components.mjs";
 import { DrawsChanges, selectorOf } from "./draw-changes.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
-const say = (key, data) => game.i18n.localize(key, data);
 const warn = (key, data) => ui.notifications.warn(say(key, data), { console: false });
 
 /** What is being asked or rolled, by uuid, so that a second click does not ask twice. */

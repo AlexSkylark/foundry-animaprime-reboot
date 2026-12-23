@@ -10,5 +10,3 @@ export class AllySheet extends UnitSheet {
     ...["strike", "charge", "threat", "chips", "tabs", "own", "basic"],
   ]);
 }
-
-export const prepare = () => AllySheet.prepare();
