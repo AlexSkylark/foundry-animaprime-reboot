@@ -96,3 +96,11 @@ What found defects on 2026-12-22, and what faked results. Basics are in [[drivin
 - **A window that must follow changes:** on the player's page poll its text every 40 ms and store each new state with the time since `updateActor`; then the GM's page runs a list of changes. One minute for 20 states. Try the open dialogs too: the options dialog of an action keeps what it read when it opened, while the roll is computed from the present values.
 - A picture in a row: draw it into a small canvas and read the colour. The film of a red and a blue clip tells which one won; file names do not, for the still is a data URL.
 - `useC` waits for the dialog: never `await` it in a page call, or the call hangs for 45 seconds.
+
+**Round ten (2026-12-23, build ee30b28)**
+
+- **A form with a field named `style`** hides `form.style`: Foundry then neither places the window nor animates its closing. Read `Object.prototype.toString.call(element.style)` of each dialog; the same goes for fields named `action`, `children` or `id`.
+- To test "nothing changes after the hiding", store the whole `outerHTML` every 30 ms and list the times at which it differs. Start the GM's changes by a signal from the player's page: its `targetToken` reaches the GM, as long as both look at the same scene.
+- Foundry holds the old `texture.src` of a token for about a second while it fades to the new picture. What is read at once after `updateToken` is old; the source is right.
+- On another scene the player's tracker turns to the owner's fight and stays there afterwards. Helpers that use `game.combat` then ask about that fight: set the view back first and check the id.
+- Changing the tab: end one message with a wait and a screenshot of the other tab, then send one call in the next.

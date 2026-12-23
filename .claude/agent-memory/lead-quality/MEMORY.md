@@ -6,5 +6,5 @@
 - [Foundry client classes in Node](foundry-client-in-node.md) — run real v14 documents and modifyBatch without opening Foundry; its limits
 - [Gating visual specs](gating-visual-specs.md) — read PDF drawings and woff2 with the standard library; defects are in the words, not the numbers
 - [Gating the action pipeline](gating-the-action-pipeline.md) — sequence model, forged requests, hidden units by comparison, data that hangs on effects
-- [Long round in Foundry](big-foundry-round.md) — what found defects in rounds 1 to 8, and what faked results; read before the next one
+- [Long round in Foundry](big-foundry-round.md) — what found defects in rounds 1 to 10, and what faked results; read before the next one
 - [Gating components](gating-components.md) — extreme contexts through the real partials; contrast, overflow and leak probes with their traps
