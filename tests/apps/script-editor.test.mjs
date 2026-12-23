@@ -17,8 +17,9 @@ const makeRoot = () => {
 let root;
 // The words do not matter here.
 vi.stubGlobal("game", { i18n: { localize: (key) => key } });
+const renderTemplate = vi.fn(async (name) => name);
 vi.stubGlobal("foundry", {
-  applications: { handlebars: { renderTemplate: async (name) => name } },
+  applications: { handlebars: { renderTemplate } },
   utils: { parseHTML: (name) => (name === "ap-script-layout" ? root : { childNodes: [] }) },
 });
 afterAll(() => vi.unstubAllGlobals());
@@ -43,6 +44,12 @@ beforeEach(async () => {
   root.ownerDocument.activeElement = root.field;
 });
 
+/** @param {boolean} [isOff]  As the page says it. */
+const press = (dataset, isOff = false) => {
+  const target = { dataset, getAttribute: () => String(isOff) };
+  root.listeners.click({ target: { closest: () => target }, stopPropagation: () => {} });
+};
+
 it("keeps what is being typed when somebody else stores a script meanwhile, and asks", async () => {
   await editor.receive(theirs);
   expect([editor.hasConflict, editor.script]).toEqual([true, typed]);
@@ -56,6 +63,49 @@ it("leaves alone who is typing when what is stored is not new", async () => {
   expect(editor.isChanged).toBe(false);
   editor.finishTyping();
   expect(editor.script).toEqual(typed);
+});
+
+const soon = () => new Promise((resolve) => setTimeout(resolve));
+
+it("draws only after the click by which a field was left, and that click may undo it", async () => {
+  const view = Object.assign(new EventTarget(), { setTimeout });
+  root.ownerDocument.defaultView = view;
+  renderTemplate.mockClear();
+  root.listeners.pointerdown();
+  root.listeners.change({ target: root.field, stopPropagation: () => {} });
+  await soon();
+  expect([editor.script, renderTemplate.mock.calls]).toEqual([typed, []]);
+  view.dispatchEvent(new Event("pointerup"));
+  root.ownerDocument.activeElement = null;
+  root.querySelectorAll = (selector) => (selector.includes(".script-rows") ? [root.field] : []);
+  // The page still says that there is nothing to undo.
+  press({ action: "undo" }, true);
+  expect(editor.script).toEqual(mine);
+  await soon();
+  expect(renderTemplate).toHaveBeenCalled();
+  expect(root.field.value).toBe("1");
+});
+
+it("goes from problem to problem, also within one block, and to warnings by the same way", async () => {
+  const control = (path) => {
+    const it = { dataset: { path }, focus: () => (root.ownerDocument.activeElement = it) };
+    return it;
+  };
+  const controls = ["a", "b"].map((name) => control(name));
+  const grip = control("grip");
+  const holder = { querySelector: () => grip };
+  const line = (at) => ({ dataset: { at }, closest: () => holder });
+  root.querySelectorAll = (selector) =>
+    ({ "[aria-description]:not(:disabled)": controls, ".script-problems > li": ["a", "b", "none"].map(line) })[
+      selector
+    ] ?? [];
+  const visited = [1, 2, 3, 4].map(() => {
+    // The browser gives the focus to what is pressed.
+    root.ownerDocument.activeElement = null;
+    press({ action: "nextProblem" });
+    return root.ownerDocument.activeElement.dataset.path;
+  });
+  expect(visited).toEqual(["a", "b", "grip", "a"]);
 });
 
 it("takes the other script over when nothing was typed", async () => {

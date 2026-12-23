@@ -1174,6 +1174,9 @@
       "NoProblem": "Nenhum problema na automação.",
       "Problems": "Problemas: {count}. A carta não pode ser usada até você corrigi-los.",
       "NextProblem": "Ir ao próximo problema",
+      "Warning": "Aviso:",
+      "Warnings": "Avisos: {count}. A carta pode ser salva e usada mesmo assim.",
+      "NextWarning": "Ir ao próximo aviso",
       "ProblemAt": "{name}: {reason}",
       "Repair": "Corrigir",
       "Search": "Procurar",
@@ -1278,7 +1281,7 @@
           "note": "Mostra um texto seu no cartão do chat, para o que a mesa resolve na conversa.",
           "choose": "Pergunta a quem usa a carta qual das opções vale, no momento do uso. Dê um nome a cada opção: é o que aparece na pergunta e, depois, na carta do chat. “No mínimo” e “no máximo” dizem quantas podem ser escolhidas. Deve vir antes de “Rolar dados”. Uma carta que dispara sozinha não pode perguntar nada.",
           "chooseNumber": "Pede um número a quem usa a carta, por exemplo quanto foco gastar. Nos blocos seguintes, use-o como quantidade: “Número que o usuário escolheu”. Deve vir antes de “Rolar dados”. Uma carta que dispara sozinha não pode perguntar nada.",
-          "changeTurns": "Dá a alguém turnos a mais nesta rodada, tira os próximos, ou dá uma ação a mais no turno em andamento. Esta última é só para a unidade que está no turno dela."
+          "changeTurns": "Dá turnos a mais, tira turnos ou dá uma ação a mais. O turno a mais é jogado quando for a vez daquele lado, e some quando a rodada acaba. O turno a perder é o próximo, mesmo que seja em outra rodada. A ação a mais só vale para quem está no próprio turno; para os outros, nada acontece."
         },
         "value": {
           "number": "Um número fixo.",

@@ -1,1 +1,1 @@
-<li>{{text}}{{#if repair}} <button type="button" class="ap-bare script-link" data-action="repair" data-path="{{repair}}" data-reason="{{reason}}">{{localize "ANIMAPRIME.ScriptEditor.Repair"}}</button>{{/if}}</li>
+<li data-at="{{at}}"{{#if isWarning}} class="script-warning"{{/if}}>{{#if isWarning}}<strong>{{localize "ANIMAPRIME.ScriptEditor.Warning"}}</strong> {{/if}}{{text}}{{#if repair}} <button type="button" class="ap-bare script-link" data-action="repair" data-path="{{repair}}" data-reason="{{reason}}">{{localize "ANIMAPRIME.ScriptEditor.Repair"}}</button>{{/if}}</li>

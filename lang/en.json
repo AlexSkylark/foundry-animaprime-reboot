@@ -1174,6 +1174,9 @@
       "NoProblem": "No problems in the automation.",
       "Problems": "Problems: {count}. The card cannot be used until you fix them.",
       "NextProblem": "Go to the next problem",
+      "Warning": "Warning:",
+      "Warnings": "Warnings: {count}. The card can be saved and used all the same.",
+      "NextWarning": "Go to the next warning",
       "ProblemAt": "{name}: {reason}",
       "Repair": "Fix",
       "Search": "Search",
@@ -1278,7 +1281,7 @@
           "note": "Shows a text of yours on the chat card, for what the table settles by talking.",
           "choose": "Asks whoever uses the card which of the options counts, at the moment of use. Give each option a name: it is what the question shows and, afterwards, the card in the chat. “At least” and “at most” say how many may be chosen. It must come before “Roll dice”. A card that goes off by itself cannot ask anything.",
           "chooseNumber": "Asks whoever uses the card for a number, for example how much focus to spend. In the blocks after it, use it as an amount: “Number the user chose”. It must come before “Roll dice”. A card that goes off by itself cannot ask anything.",
-          "changeTurns": "Gives somebody more turns in this round, takes the next ones, or gives one more action in the turn in progress. That last one is only for the unit whose turn it is."
+          "changeTurns": "Gives extra turns, takes turns away, or gives one more action. An extra turn is taken when that side goes next, and is gone when the round ends. A lost turn is the next one, even in a later round. One more action counts only for the unit whose turn it is; for others nothing happens."
         },
         "value": {
           "number": "A fixed number.",

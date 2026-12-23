@@ -1,4 +1,4 @@
 <div class="script-list" data-list="{{path}}">
   <ol>{{#each blocks}}{{> ap-script-block}}{{/each}}</ol>
-  {{#if canEdit}}<button type="button" class="ap-bare script-add" data-action="addHere" data-path="{{path}}" data-keyboard-focus aria-label="{{add}}">+ {{localize "ANIMAPRIME.ScriptEditor.AddBlock"}}</button>{{/if}}
+  {{#if canEdit}}<button type="button" class="ap-bare script-add" data-action="addHere" data-path="{{path}}" data-keyboard-focus aria-label="{{add}}"{{#if said}} aria-description="{{said}}"{{/if}}>+ {{localize "ANIMAPRIME.ScriptEditor.AddBlock"}}</button>{{/if}}
 </div>
