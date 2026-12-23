@@ -74,7 +74,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 036e | Room in the windows of a player | interface | done | [WP-036e](packages/WP-036e-room.md); 81.8 of 85 kB; passes in Foundry |
 | 036f | Sheets and tracker after the third Foundry round | interface | done | [WP-036f](packages/WP-036f-round-three.md); built with variant A of the row; passes in Foundry (round 4); the row is redrawn in WP-036h |
 | 036g | Tracker: the stage word always there | interface | done | [WP-036g](packages/WP-036g-stage-word.md); passes in Foundry; the tooltip of a cut name for the mouse goes with WP-036h |
-| 036h | Tracker row: a mix of both variants | interface | in progress | the owner's choice of 2026-12-23: size and opacity as tools, a line between rows, more space; pictures to the owner before the merge |
+| 036h | Tracker row: a mix of both variants | interface | gate | [WP-036h](packages/WP-036h-mixed-row.md); approved by the owner on 2026-12-23: rows tinted by side, line and space between them, two lists with a maximum height, no line of who acts; C29–C41 left |
 | 037 | Roll dialogs | interface | gate | [WP-037](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
 | 038 | Chat cards | interface | gate | [WP-038](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
 | 038b | Dialogs and chat after the second Foundry round | interface | gate | [WP-038b](packages/WP-038b-round-two.md); built; P28–P34 run in Foundry, the findings go with WP-038c; the windows of a player have 0.2 kB of styles left |
