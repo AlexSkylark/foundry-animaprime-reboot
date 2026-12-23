@@ -5,8 +5,8 @@
  * A block is drawn as its own sentence: the `summary` of its entry in the registry, with a control at the place of each
  * field. The blocks inside follow below. So a block added to the registry needs no line here.
  */
-import { BLOCKS, LIMITS, PHRASES, SLOTS, defaultOf, isOffered, matters } from "../scripting/registry.mjs";
-import { summarize } from "../scripting/summarize.mjs";
+import { BLOCKS, LIMITS, SLOTS, defaultOf, isOffered, matters } from "../scripting/registry.mjs";
+import { PHRASES, summarize } from "../scripting/summarize.mjs";
 import { validateScript } from "../scripting/validate.mjs";
 import {
   ENTRIES,
@@ -37,14 +37,22 @@ export const slotsFor = (script, card) =>
 export const isReadable = (script) => isRecord(script) && script.version === 1;
 
 const holdsBlocks = ({ kind }) => kind === "blocks" || kind === "branches";
+/** Whether the branches of a field are options the user of the card chooses from, not cases with a test. */
+const areOptions = ({ fields }) => !fields.some(({ kind }) => kind === "test");
+const optionName = (index, say) => say(`${KEY}Option`, { number: index + 1 });
 const capital = (text) => text.replace(/^\s*\p{L}/u, (letter) => letter.toUpperCase());
 
-/** How the list at a path is called: its slot, or the block around it. */
+/** How the list at a path is called: its slot, or the block around it with the part or the option of it. */
 export function placeName(script, list, say) {
   if (list.length === 1) return say(SLOTS[list[0]].label);
   const block = nearest(script, list.slice(0, -1));
   const name = say(BLOCKS[read(script, block).type].label);
   const { label, optional } = fieldAt(script, list);
+  const around = fieldAt(script, list.slice(0, -1));
+  if (around.kind === "branch" && areOptions(around)) {
+    const own = read(script, list.slice(0, -1))?.name;
+    return `${name} › ${(typeof own === "string" && own.trim()) || optionName(list.at(-2), say)}`;
+  }
   return optional ? `${name} › ${say(label)}` : name;
 }
 
@@ -193,17 +201,24 @@ export function scriptView({ script, card, canEdit }, say) {
         return [...heading, { list: list(at) }];
       }
       const branches = asList(value[field.name]);
+      const isOptions = areOptions(field);
+      const [another, without] = isOptions ? ["AddOption", "DropOption"] : ["AddCase", "DropCase"];
+      const opening = (branch, i) => {
+        if (!isOptions) return sentence(i ? PHRASES.nextBranch : PHRASES.branch, field.fields, branch, [...at, i], "");
+        const option = optionName(i, say);
+        const own = field.fields.filter((each) => !holdsBlocks(each));
+        return [{ text: `${option}: ` }, ...own.flatMap((each) => control(each, branch, [...at, i], option))];
+      };
       const rows = branches.flatMap((branch, i) => {
-        const inside = isRecord(branch) ? branch : {};
-        const words = sentence(i ? PHRASES.nextBranch : PHRASES.branch, field.fields, inside, [...at, i], "");
-        const drop = canEdit && branches.length > 1 ? [{ drop: base([...at, i], say(`${KEY}DropCase`)) }] : [];
+        const words = opening(isRecord(branch) ? branch : {}, i);
+        const drop = canEdit && branches.length > 1 ? [{ drop: base([...at, i], say(KEY + without)) }] : [];
         const lists = field.fields.filter(({ kind }) => kind === "blocks");
         return [
           { parts: starting([...words, ...drop]) },
           ...lists.map(({ name }) => ({ list: list([...at, i, name]) })),
         ];
       });
-      return canEdit ? [...rows, { more: { ...base(at, say(`${KEY}AddCase`)), word: say(`${KEY}AddCase`) } }] : rows;
+      return canEdit ? [...rows, { more: { ...base(at, say(KEY + another)), word: say(KEY + another) } }] : rows;
     });
     return parts.length ? [{ parts: starting(parts) }, ...nested] : nested;
   };
@@ -265,10 +280,10 @@ const starting = ([first, ...rest]) => [first?.text ? { text: capital(first.text
 
 const GROUPS = ["effect", "flow", "ask"];
 
-/** What a block is for, by what it is: asking, deciding and repeating, or doing something. */
-export function groupOf({ slots, fields }) {
+/** What a block is for, by what it is: a requirement, deciding and repeating, or doing something. */
+export function groupOf({ slots, fields, asks }) {
   if (slots?.length === 1 && slots[0] === "requirements") return "ask";
-  return !fields.length || fields.some(holdsBlocks) ? "flow" : "effect";
+  return asks || !fields.length || fields.some(holdsBlocks) ? "flow" : "effect";
 }
 
 const simple = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();

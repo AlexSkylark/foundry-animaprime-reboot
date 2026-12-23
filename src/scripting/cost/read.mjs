@@ -20,6 +20,7 @@ import { CONDITION_PRICES, LIMITATIONS, TARGETS, TYPICAL } from "./prices.mjs";
  * @property {string} key
  * @property {number} [fork]    The `if`, when only one of its ways ever happens.
  * @property {boolean} [isElse]
+ * @property {number} [most]    How many of the ways may happen, when it is not one.
  * @property {Limit[]} limits
  * @property {Set<string>} names  Conditions the test asks for, as "target.marked".
  *
@@ -53,6 +54,8 @@ export const ESTIMATES = {
   rollFaces: ({ face }, total) => TYPICAL.rollDice * Math.min(1, Math.max(0, (7 - (estimate(face, total) ?? 7)) / 6)),
   dice: (_node, total) => total,
   eventWounds: () => TYPICAL.eventWounds,
+  /** Whatever follows `chooseNumber` has the number itself instead: see `Reader.read`. */
+  chosen: () => null,
   math: calculated,
   divide: calculated,
   pick: calculated,
@@ -279,6 +282,15 @@ export const BLOCK_READERS = {
     const isTypical = place.isTypical || !isTyped(times);
     return this.read(blocks, { ...place, isTypical, times: place.times * count });
   },
+  /** What is worth most is what will be chosen. */
+  choose({ branches, most }, place) {
+    const fork = this.forks++;
+    return branches.flatMap(({ blocks }, i) =>
+      this.read(blocks, { ...place, ways: [...place.ways, { ...way(`${fork}:${i}`), fork, most: Math.max(0, most) }] }),
+    );
+  },
+  /** See `Reader.read`. */
+  chooseNumber: () => [],
   /** Nothing after it is read: see `Reader.read`. */
   stop: () => [],
   /** Limits the whole card: see `requirementsOf`. */
@@ -361,6 +373,17 @@ function withRest(block, rest) {
   return { ...block, branches: branches.map(add), else: isElseOpen ? [...otherwise, ...rest] : otherwise };
 }
 
+/** The same blocks with the number itself wherever they look at the one that was chosen, until another one is. */
+function withChosen(node, number) {
+  if (Array.isArray(node)) {
+    const next = node.findIndex((inner) => inner?.type === "chooseNumber");
+    return node.map((inner, i) => (next < 0 || i <= next ? withChosen(inner, number) : inner));
+  }
+  if (!node || typeof node !== "object") return node;
+  if (node.type === "chosen") return { type: "number", number };
+  return Object.fromEntries(Object.entries(node).map(([key, inner]) => [key, withChosen(inner, number)]));
+}
+
 class Reader {
   forks = 0;
   /** The script's last roll: its average and how likely each total is. */
@@ -377,6 +400,12 @@ class Reader {
     for (const [i, block] of blocks.entries()) {
       if (block.type === "stop") break;
       const joined = block.type === "if" && i < blocks.length - 1 ? withRest(block, blocks.slice(i + 1)) : null;
+      if (block.type === "chooseNumber") {
+        // As much as the card allows.
+        const number = Math.max(0, Math.trunc(estimate(block.most, this.average) ?? 0));
+        const isTypical = place.isTypical || !isTyped(block.most);
+        return [...items, ...this.read(withChosen(blocks.slice(i + 1), number), { ...place, isTypical })];
+      }
       const read = BLOCK_READERS[block.type];
       if (read) items.push(...read.call(this, joined ?? block, place));
       if (joined) break;

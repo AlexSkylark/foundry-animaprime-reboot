@@ -41,12 +41,6 @@ export class OptionsDialog extends Question {
   }
 
   /** @inheritDoc */
-  async _preparePartContext(id, context, options) {
-    // Beginning of the ids by which groups find their names.
-    return { ...(await super._preparePartContext(id, context, options)), rootId: this.id };
-  }
-
-  /** @inheritDoc */
   _answer() {
     const chosen = readOptions(this.#options, this.#choices);
     const refused = this.#check(chosen);

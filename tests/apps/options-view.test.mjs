@@ -101,19 +101,31 @@ describe("the lines around them", () => {
   });
 
   it("say what scripts and an armed boost have given, by target only where it differs", () => {
-    const given = (dice, abilityFactor = dice.map(() => 1)) => ({ dice, abilityFactor });
+    const given = (dice, abilityFactor = dice.map(() => 1), modifier = dice.map(() => 0)) => ({
+      ...{ dice, abilityFactor, modifier },
+    });
     const said = (options) => show(options).body.added.replace(/^Entram sozinhos: (a ameaça [^,.]*(, )?)?/, "");
     const at = (amounts) => said(strike([foe("a"), foe("b")], { given: amounts }));
     expect(at(given([2, 2]))).toBe("2 dados de efeitos.");
     expect(at(given([0, 1]))).toBe("1 dado de efeitos contra b.");
     expect(at(given([1, 0], [3, 1]))).toBe("1 dado de efeitos contra a, os dados da própria carta ×3 contra a.");
     expect(at(given([0, 0]))).toBe(".");
+    expect(at(given([1, 1], undefined, [2, 2]))).toBe("1 dado de efeitos, 2 sucessos extras de efeitos.");
+    // Taken are only those that are there.
+    const fewer = strike([foe("a"), foe("b")], { given: given([0, 0], undefined, [0, -2]) });
+    const byHand = (count) => show(fewer, { choices: { ...firstChoices(fewer), "modifier.1": count } }).body.added;
+    expect(byHand(0)).toBe("Entram sozinhos: a ameaça de cada alvo.");
+    expect(byHand(1)).toMatch(/, 1 sucesso a menos por efeitos contra b\.$/);
+    expect(byHand(5)).toMatch(/, 2 sucessos a menos por efeitos contra b\.$/);
     const maneuver = optionsOf({ card: maneuverCard(), owner: hero, targets: [] }, { given: given([3]) });
     expect(said(maneuver)).toBe("3 dados de efeitos.");
     // They do not count where the rules leave them out (Q38).
     const onGoal = (side) =>
-      optionsOf({ card: achievementCard(), owner: hero, targets: [goal("g", { side })] }, { given: given([2]) });
-    expect(said(onGoal("friendly"))).toBe("o progresso do objetivo, 2 dados de efeitos.");
+      optionsOf(
+        { card: achievementCard(), owner: hero, targets: [goal("g", { side })] },
+        { given: given([2], [1], [1]) },
+      );
+    expect(said(onGoal("friendly"))).toBe("o progresso do objetivo, 2 dados de efeitos, 1 sucesso extra de efeitos.");
     expect(said(onGoal("hostile"))).toBe("");
   });
 

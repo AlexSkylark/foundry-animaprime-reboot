@@ -9,6 +9,8 @@ const { TypeDataModel } = foundry.abstract;
 const { ArrayField, NumberField, SchemaField, StringField } = foundry.data.fields;
 
 const count = () => new NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 0 });
+/** Text, for Foundry would take the paths and numbers in it for its own. */
+const json = (initial) => new StringField({ required: true, blank: false, initial });
 const id = () => new StringField({ required: true, blank: false });
 
 export class FightModel extends TypeDataModel {
@@ -30,8 +32,21 @@ export class FightModel extends TypeDataModel {
       entered: new ArrayField(id()),
       /** Each use of a card with a limit, see `CardUse` in rules/use-limits.mjs. */
       uses: new ArrayField(new SchemaField({ item: id(), round: count(), turn: id() })),
+      /** The cards that took the action of a turn in this round: `TurnAction` in rules/turn-actions.mjs. */
+      actions: new ArrayField(new SchemaField({ turn: id(), card: id() })),
       /** One for each unit that has a boost armed: `ArmedBoost` in src/net/turn-gate.mjs. */
       boosts: new ArrayField(new SchemaField({ id: id(), unit: id(), item: id(), charge: count(), round: count() })),
+      /**
+       * What the cards of the turn in progress did, for cancelling it, and the dice that come again: `Entry` in
+       * src/net/turn-log.mjs and `KnownCard` in rules/known-dice.mjs. Nothing in it is a secret: every die was on a card.
+       */
+      log: new ArrayField(new SchemaField({ card: id(), steps: json("[]") })),
+      dice: new ArrayField(
+        new SchemaField({
+          ...{ unit: id(), item: id(), rolls: json("{}") },
+          card: new StringField({ required: true, blank: true, initial: "" }),
+        }),
+      ),
       /**
        * The request that last changed the turn order. A repeat of it is recognised, and one made while looking at an older
        * state is refused.

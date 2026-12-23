@@ -275,8 +275,9 @@ function applyOutcome(ledger, type, system, owner, targets) {
  * Applies the outcome, runs the script after it, and ends the wait of the card, which keeps what it needs from then on: for
  * those who took nothing, why.
  * @param {Aim} aim
- * @returns {{ system: object, notices: Notice[], forGM: Notice[], refused?: Notice }}  Of the card, the fields that change.
- *   `refused` when the script stopped before any die: a card that was rolled goes on without it.
+ * @returns {{ ask: import("./scripted-action.mjs").Ask } | { system: object, notices: Notice[], forGM: Notice[],
+ *   refused?: Notice }}  Of the card, the fields that change. `refused` when the script stopped before any die: a card that was
+ *   rolled goes on without it. `ask` when it needs a choice: then the ledger is of no use any more.
  */
 export function settle(ledger, type, system, owner, { targets, aimed, scripts }) {
   const skipped = applyOutcome(ledger, type, system, owner, targets);
@@ -288,6 +289,7 @@ export function settle(ledger, type, system, owner, { targets, aimed, scripts })
     : owner && scripts
       ? scripts.runAfter(ledger, type, system, owner, aimed)
       : withoutScript(system, owner ? "CardGone" : "OwnerGone");
+  if (after?.ask) return after;
   return {
     system: {
       state: "committed",
@@ -316,14 +318,16 @@ function withoutScript({ name }, why) {
 const canStillReroll = (ledger, owner) => mayReroll({ type: owner.type, reroll: ledger.pools(owner).reroll });
 
 /**
- * The card after its roll: it waits when the owner has a reroll left, else its result is applied at once.
+ * The card after its roll: it waits when the owner has a reroll left, or when a script may ask for something after the roll,
+ * for faces that have fallen must be kept. Else its result is applied at once.
  * @param {object} system  The whole of it.
  * @param {object} update  What of it is new.
  * @param {Aim} aim
  * @returns {Result}
  */
 export function finishRoll(ledger, type, system, update, owner, aim) {
-  if (canStillReroll(ledger, owner)) return { type, system: update, changes: ledger.changes(), notices: [] };
+  if (canStillReroll(ledger, owner) || aim.scripts?.asksAfter())
+    return { type, system: update, changes: ledger.changes(), notices: [] };
   const { notices, forGM: gm, ...settled } = settle(ledger, type, { ...system, ...update }, owner, aim);
   return { type, system: { ...update, ...settled.system }, changes: ledger.changes(), notices, forGM: gm };
 }
@@ -402,6 +406,7 @@ export function prepareAction({ choices, ...action }) {
         const aim = { targets: struckBy(type, system, targets), aimed: targets, scripts };
         if (pools.length) return finishRoll(ledger, type, system, system, owner, aim);
         const settled = settle(ledger, type, system, owner, aim);
+        if (settled.ask) return settled;
         if (settled.refused) return { refused: settled.refused, forGM: settled.forGM };
         const { notices, forGM: gm } = settled;
         return { type, system: { ...system, ...settled.system }, changes: ledger.changes(), notices, forGM: gm };

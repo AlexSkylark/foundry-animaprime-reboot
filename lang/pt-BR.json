@@ -171,6 +171,32 @@
       "Changed": "As ações básicas deste ator mudaram nesse meio-tempo, por isso nada foi substituído. Confira de novo.",
       "Waiting": "Uma destas ações está esperando no chat pela escolha dos dados. Role-a antes de restaurar."
     },
+    "GMOnly": {
+      "Refused": "Nada foi feito. Algo em “{name}” que só um Mestre pode definir não está confirmado. O Mestre foi consultado.",
+      "NotCopied": "“{name}” não foi copiado: antes, decida se o que ele faz está certo.",
+      "Title": "Foi um Mestre que fez isto?",
+      "Doubt": "{name}, no token {unit} (cena {scene}), não está como no ator de que o token foi feito: {fields}. Só um Mestre pode mudar isso, e nada mostra que foi um. Pode ter sido um jogador.",
+      "SavedBy": "Salvo por último por {user}. Pode ter sido também uma mudança em outra coisa.",
+      "Decide": "Abra e dê uma olhada. Até você decidir, não pode ser usado, e nada muda sozinho.",
+      "SceneOpen": "Um jogador é dono desta cena, então sua confirmação não ficaria segura nela. Tire essa permissão primeiro, ou use o que está no ator.",
+      "Button": {
+        "restore": "Como no ator",
+        "keep": "Está certo, manter",
+        "later": "Depois"
+      },
+      "Field": {
+        "enableEdit": "ficha liberada para o dono",
+        "category": "categoria",
+        "basicManeuver": "manobra básica",
+        "fires": "quando dispara sozinho",
+        "raisesFallen": "alcança os nocauteados",
+        "script": "script",
+        "costing": "anotações do custo",
+        "scriptValidations": "script antigo",
+        "scriptBeforeResolve": "script antigo",
+        "scriptAfterResolve": "script antigo"
+      }
+    },
     "NumbersChanged": "{player} alterou {unit}: {changes}",
     "Range": {
       "short": "Curto",
@@ -222,11 +248,13 @@
       "OnlyGM": "Agora só um mestre pode fazer isso.",
       "Looming": "O objetivo {name} é iminente. Rodadas restantes: {count}.",
       "Expired": "O prazo do objetivo iminente {name} se esgotou.",
+      "ActionUsed": "Esta unidade já usou a ação deste turno. Encerre o turno, ou cancele-o para escolher de novo.",
       "FiresAlone": "{name} dispara sozinha quando chega o momento dela, então ninguém a usa."
     },
     "Boost": {
+      "TooLate": "{name} só acompanha cartões que tomam o turno, e esta unidade já usou sua ação. Encerre o turno ou cancele-o.",
       "OnlyOne": "{name} já está armado. Uma unidade tem um reforço por vez: use-o ou retire-o primeiro.",
-      "NotFor": "{name} está armado, e a próxima ação desta unidade precisa ser uma das que ele reforça. Use uma delas ou retire o reforço.",
+      "NotFor": "{name} está armado, e a próxima ação desta unidade precisa ser uma das que ele reforça. Use uma delas ou retire o reforço. Reações são permitidas.",
       "CardGone": "O cartão do reforço armado foi apagado. Retire o reforço no chat ou cancele o turno.",
       "NotArmed": "Este reforço não está mais armado."
     },
@@ -304,7 +332,9 @@
       "ByScript": "{text}",
       "BrokenScript": "Há um erro no script de {name}, então nada foi feito e nada foi gasto. O Mestre foi avisado.",
       "CardChanged": "Esta carta mudou nesse meio-tempo, então nada foi feito. Use-a de novo.",
-      "CardGone": "A carta de onde isto veio não existe mais."
+      "CardGone": "A carta de onde isto veio não existe mais.",
+      "NeedsChoice": "{name} precisa de uma escolha antes de continuar.",
+      "ChoiceAfterDice": "{name} pediria uma escolha depois de {other} já ter rolado dados, e isso não é possível. Use outra ação ou retire o reforço."
     },
     "Action": {
       "Damage": "Tipo de dano",
@@ -322,6 +352,8 @@
       "Blind": "Rolagem às cegas: só o Mestre vê o cartão e decide sobre ele.",
       "DiceCut": "{name}: {count} dados ficaram de fora, porque nenhuma rolagem passa de 200 contra um alvo.",
       "Waits": "O cartão está esperando no chat. O que ele custa e faz antes da rolagem já foi feito; escolha os dados por lá para rolar.",
+      "AwaitsChoice": "A rolagem está esperando no chat com os dados que saíram. Aceite-a por lá para fazer a escolha.",
+      "Decided": "Essa rolagem já foi aceita em outro lugar, então sua escolha não contou.",
       "ScriptLeftOut": "Algo que {name} faz por conta própria ficou de fora. O Mestre sabe por quê.",
       "ScriptStopped": "O script de {name} não foi executado: {reason} (Em: {path})",
       "ScriptSkipped": "O script de {name} tinha algo para {unit} que não se aplica, e isso ficou de fora.",
@@ -418,7 +450,15 @@
           "other": "{count} dados de efeitos"
         },
         "factor": "os dados da própria carta ×{factor}",
-        "at": "{what} contra {target}"
+        "at": "{what} contra {target}",
+        "more": {
+          "one": "{count} sucesso extra de efeitos",
+          "other": "{count} sucessos extras de efeitos"
+        },
+        "fewer": {
+          "one": "{count} sucesso a menos por efeitos",
+          "other": "{count} sucessos a menos por efeitos"
+        }
       },
       "Aimed": "Marcado: {names}",
       "Mark": {
@@ -441,6 +481,21 @@
         "5": "Muito difícil",
         "6": "Quase impossível"
       }
+    },
+    "Choice": {
+      "Title": "Escolha",
+      "Submit": "Escolher",
+      "About": "Sobre {name}",
+      "Option": "Opção {number}",
+      "Exactly": {
+        "one": "Escolha uma opção",
+        "other": "Escolha {count} opções"
+      },
+      "UpTo": "Escolha até {most}, ou nenhuma",
+      "Between": "Escolha de {least} a {most} opções",
+      "Number": "Escolha um número de {least} a {most}",
+      "DoesNotFit": "Essa escolha não vale aqui. Veja quanto a carta pede.",
+      "Changed": "Algo mudou nesse meio-tempo. Escolha de novo."
     },
     "Delete": {
       "Title": {
@@ -801,6 +856,15 @@
         "disarmBoost": {
           "label": "Desarmar um reforço",
           "summary": "o reforço armado do {who} é perdido"
+        },
+        "choose": {
+          "label": "Escolher de uma lista",
+          "summary": "o usuário escolhe{text} (no mínimo {least}, no máximo {most}): {branches}",
+          "text": " \"{text}\""
+        },
+        "chooseNumber": {
+          "label": "Escolher um número",
+          "summary": "o usuário escolhe um número{text} de {least} a {most}"
         }
       },
       "Value": {
@@ -855,6 +919,10 @@
         "eventWounds": {
           "label": "Ferimentos recém-sofridos",
           "summary": "ferimentos recém-sofridos"
+        },
+        "chosen": {
+          "label": "Número que o usuário escolheu",
+          "summary": "número escolhido"
         }
       },
       "Test": {
@@ -927,7 +995,10 @@
         "face": "Face",
         "readout": "Parece no mínimo",
         "length": "Quantas vezes",
-        "lasts": "Termina sozinha depois de"
+        "lasts": "Termina sozinha depois de",
+        "name": "Nome",
+        "least": "No mínimo",
+        "most": "No máximo"
       },
       "Who": {
         "self": "usuário",
@@ -1003,7 +1074,10 @@
         "tooDeep": "Blocos demais uns dentro dos outros.",
         "tooLarge": "O script é grande demais.",
         "wrongUnit": "Isto só pode ser usado dentro de \"Para cada combatente\".",
-        "wrongTrigger": "O que dispara esta carta não tem isso."
+        "wrongTrigger": "O que dispara esta carta não tem isso.",
+        "choiceAfterDice": "Uma escolha não pode vir depois de dados que a mesma parte do script rola. Pergunte primeiro, role depois.",
+        "noName": "Dê um nome a esta opção: é ele que aparece na pergunta.",
+        "nobodyChooses": "Uma carta que dispara sozinha não pode perguntar nada."
       },
       "Result": {
         "requirementNotMet": "Os requisitos desta ação não foram atendidos.",
@@ -1011,7 +1085,8 @@
         "tooManyRepeats": "O script desta ação repete vezes demais, então não foi aplicado.",
         "tooManySteps": "O script desta ação tem passos demais, então não foi aplicado.",
         "tooManyDice": "O script desta ação rola dados demais, então não foi aplicado.",
-        "noCause": "Ninguém disparou esta carta."
+        "noCause": "Ninguém disparou esta carta.",
+        "tooManyChoices": "O script desta ação faz perguntas demais, então não foi aplicado."
       },
       "Phrase": {
         "nothing": "não fazer nada",
@@ -1019,7 +1094,8 @@
         "group": "({blocks})",
         "branch": "se {test}: {blocks}",
         "nextBranch": "senão, se {test}: {blocks}",
-        "withCondition": " (só os que têm {condition})"
+        "withCondition": " (só os que têm {condition})",
+        "option": "[{name}] {blocks}"
       },
       "Group": {
         "enemies": "inimigos",
@@ -1089,6 +1165,9 @@
       "AddTo": "Adicionar bloco em: {place}",
       "AddCase": "Outro caso",
       "DropCase": "Excluir este caso",
+      "Option": "Opção {number}",
+      "AddOption": "Outra opção",
+      "DropOption": "Excluir esta opção",
       "AddTest": "Adicionar teste",
       "TestOf": "Teste {number} de {count}",
       "Without": "Tirar: {name}",
@@ -1172,7 +1251,9 @@
           "rollDice": "Rola dados à parte, que não contam para a rolagem da carta. Depois você usa o total deles num teste ou numa quantidade.",
           "changeCondition": "Dá ou tira uma condição, como Marcado ou Em Chamas. A que é dada pode terminar sozinha depois de algumas rodadas ou turnos.",
           "disarmBoost": "O reforço que a unidade tinha preparado para a próxima ação é perdido.",
-          "note": "Mostra um texto seu no cartão do chat, para o que a mesa resolve na conversa."
+          "note": "Mostra um texto seu no cartão do chat, para o que a mesa resolve na conversa.",
+          "choose": "Pergunta a quem usa a carta qual das opções vale, no momento do uso. Dê um nome a cada opção: é o que aparece na pergunta e, depois, na carta do chat. “No mínimo” e “no máximo” dizem quantas podem ser escolhidas. Deve vir antes de “Rolar dados”. Uma carta que dispara sozinha não pode perguntar nada.",
+          "chooseNumber": "Pede um número a quem usa a carta, por exemplo quanto foco gastar. Nos blocos seguintes, use-o como quantidade: “Número que o usuário escolheu”. Deve vir antes de “Rolar dados”. Uma carta que dispara sozinha não pode perguntar nada."
         },
         "value": {
           "number": "Um número fixo.",
@@ -1187,7 +1268,8 @@
           "math": "Uma conta com dois números: somar, subtrair ou multiplicar.",
           "divide": "Um número dividido por outro, arredondado para baixo: 7 por 2 dá 3.",
           "pick": "O menor ou o maior de dois números. Serve para pôr um limite: o menor entre ferimentos e 3 nunca passa de 3.",
-          "eventWounds": "Quantos ferimentos a unidade acabou de sofrer naquilo que disparou esta carta."
+          "eventWounds": "Quantos ferimentos a unidade acabou de sofrer naquilo que disparou esta carta.",
+          "chosen": "O último número escolhido no bloco “Escolher um número”, nesta mesma parte da carta."
         },
         "test": {
           "compare": "Compara dois números: igual, maior, no mínimo e assim por diante.",
@@ -1218,13 +1300,21 @@
         "lastBreath": "Último Suspiro",
         "chance": "Deixar a sorte decidir",
         "spikes": "Espinhos: quem ataca ganha ameaça",
-        "shortCondition": "Uma condição por pouco tempo"
+        "shortCondition": "Uma condição por pouco tempo",
+        "eitherOr": "Escolher entre dois efeitos",
+        "spendFocus": "Trocar foco por dados de golpe"
       },
       "Refuse": {
         "payFocus": "Você precisa de um dado de foco para usar esta carta.",
         "singleTarget": "Esta carta precisa de um único alvo.",
         "needsCondition": "O alvo precisa estar Marcado.",
         "lastBreath": "Esta carta só pode ser usada no último suspiro."
+      },
+      "Ask": {
+        "eitherOr": "O que a carta faz?",
+        "attack": "Atacar",
+        "defend": "Aliviar",
+        "spendFocus": "Quanto foco quer gastar?"
       }
     },
     "Component": {

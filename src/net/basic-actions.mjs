@@ -4,6 +4,7 @@
  */
 import { SYSTEM_ID } from "../config/constants.mjs";
 import { applyChanges, findDocument, requireOwner } from "./documents.mjs";
+import { requireTrusted } from "./gm-only.mjs";
 import { withDeadline } from "./logic.mjs";
 import { QueryRefusal } from "./queries.mjs";
 
@@ -107,7 +108,9 @@ export async function settleActor(data, { user }) {
 export async function restoreBasics(data, { user }) {
   const cards = await basicCardsFor(findActor(data?.actor, user).type);
   const actor = findActor(data.actor, user);
-  if (!user.isGM && !actor.system.enableEdit) throw new QueryRefusal("ANIMAPRIME.Basics.Locked");
+  // As it is stored: an effect, which a player may make, could change it.
+  if (!user.isGM && !actor._source.system.enableEdit) throw new QueryRefusal("ANIMAPRIME.Basics.Locked");
+  if (!user.isGM) requireTrusted(actor);
   if (!cards.length) throw new QueryRefusal("ANIMAPRIME.Basics.None");
 
   const isWaiting = ({ author, system }) =>

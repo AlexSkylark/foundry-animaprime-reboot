@@ -21,6 +21,7 @@
  * @property {string|null} user  Id of who asked for what set them off.
  * @property {string[]} whisper  As on the card that did.
  * @property {boolean} blind
+ * @property {typeof rollDice} [roll]  Their dice, when they may have to come again (turn-log.mjs).
  *
  * @typedef {object} Aftermath
  * @property {BeingChange[]} changes  All of them, at most one for each being.
@@ -34,6 +35,7 @@ import { woundsBetween } from "../rules/chain.mjs";
 import { isUsedUp } from "../rules/use-limits.mjs";
 import { describeBeing, describeCard } from "./beings.mjs";
 import { fireCards, stateOf } from "./fired-cards.mjs";
+import { isTrusted } from "./gm-only.mjs";
 import { openLedger } from "./ledger.mjs";
 import { rollDice, speakerOf } from "./use-action.mjs";
 
@@ -92,11 +94,12 @@ function hits(records, before, after, cause) {
  * @param {Unit|null} unit   Whose turn starts.
  * @param {BeingChange[]} changes  What the step did to that unit.
  * @param {string} user      Id of who asked for it.
+ * @param {Unit[]} [units]   All those the changes are about.
  * @returns {Aftermath & { uses?: CardUse[] }}  `uses` are those of the fight, when there are more.
  */
-export function afterStep(now, id, unit, changes, user) {
+export function afterStep(now, id, unit, changes, user, units = unit ? [unit] : []) {
   const event = { id, unit: unit?.id ?? null, side: unit?.side, cause: null, wounds: 0 };
-  const { uses, ...rest } = follow([now], unit ? [unit] : [], changes, () => [event], {
+  const { uses, ...rest } = follow([now], units, changes, () => [event], {
     ...{ user, whisper: [], blind: false },
   });
   return { ...rest, uses: uses[0]?.update["system.uses"] };
@@ -125,7 +128,8 @@ function follow(now, units, changes, happened, context) {
   const events = happened(before, states());
   const [{ round }] = now;
   const acting = now.map((one) => one.acting).find(Boolean);
-  const { fired, forGM } = fireCards({ ledger, events, passives, fighters, round, now: acting, roll: rollDice });
+  const { roll = rollDice } = context;
+  const { fired, forGM } = fireCards({ ledger, events, passives, fighters, round, now: acting, roll });
   const { serverTime } = game.time;
   return {
     changes: ledger.changes(),
@@ -164,7 +168,7 @@ function redo(ledger, changes) {
 function passivesOf(unit, now) {
   const own = now.filter(({ fight }) => fight.system.members.includes(unit.id));
   if (own.some(({ joined }) => joined.includes(unit.id))) return [];
-  const cards = unit.actor.items.filter(({ system }) => system.fires).sort((a, b) => a.sort - b.sort);
+  const cards = unit.actor.items.filter((item) => item.system.fires && isTrusted(item)).sort((a, b) => a.sort - b.sort);
   return cards.map((item) => {
     const { fires, useLimit } = item.system;
     const useIn = ({ round, turn }) => ({ item: item.uuid, round, turn });

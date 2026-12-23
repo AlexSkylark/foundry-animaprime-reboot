@@ -2,7 +2,17 @@
  * Reading and changing a script by paths, the same that `validateScript` names: `["after", 0, "amount"]` is the amount of
  * the first block after the roll. Pure; nothing is changed in place. All it knows about blocks comes from the registry.
  */
-import { BLOCKS, SLOTS, TESTS, VALUES, createNode, defaultOf, emptyScript, isOffered } from "../scripting/registry.mjs";
+import {
+  BLOCKS,
+  SLOTS,
+  TESTS,
+  VALUES,
+  createNode,
+  defaultOf,
+  emptyScript,
+  isOffered,
+  triggerProblem,
+} from "../scripting/registry.mjs";
 import { validateScript } from "../scripting/validate.mjs";
 
 /**
@@ -172,7 +182,7 @@ export function whyNot(script, list, blocks, card = {}, from = undefined) {
       const entry = entryOf("block", block);
       if (entry && !isOffered(entry, { slot: list[0] })) return `${KEY}wrongSlot`;
       if (entry && !isOffered(entry, { actionType: card.actionType })) return `${KEY}wrongActionType`;
-      if (entry && !isOffered(entry, { fires: card.fires })) return `${KEY}wrongTrigger`;
+      if (entry && !isOffered(entry, { fires: card.fires })) return KEY + triggerProblem(entry);
     }
   const spot = spotAt(script, list);
   const next = from ? move(script, from, spot) : insert(script, spot, blocks);

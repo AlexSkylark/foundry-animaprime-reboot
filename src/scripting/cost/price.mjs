@@ -210,10 +210,12 @@ export class Pricer {
         const { key } = wayOf(line);
         worth.set(key, (worth.get(key) ?? 0) + this.worth(line, hasElse ? without(line) : line.ways));
       }
-      const [dearest, ...others] = [...worth].filter(([, points]) => points).sort((a, b) => b[1] - a[1]);
-      if (!others.length) continue;
+      const { most = 1 } = lines.flatMap(({ ways }) => ways).find((way) => way.fork === fork);
+      const dearest = [...worth].filter(([, points]) => points).sort((a, b) => b[1] - a[1]);
+      if (dearest.length <= most) continue;
+      const counted = dearest.slice(0, most).map(([key]) => key);
       for (const line of inside) {
-        if (wayOf(line).key !== dearest[0]) line.isCounted = false;
+        if (!counted.includes(wayOf(line).key)) line.isCounted = false;
         else if (hasElse) line.ways = without(line);
       }
     }

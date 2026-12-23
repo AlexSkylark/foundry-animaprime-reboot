@@ -20,7 +20,9 @@ const Base = class {};
 const fields = new Proxy({}, { get: () => Base });
 const readPath = (object, path) => path.split(".").reduce((value, key) => value?.[key], object);
 const json = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
-const en = JSON.parse(fs.readFileSync(new URL("../../lang/en.json", import.meta.url), "utf8"));
+const readFile = (path) => JSON.parse(fs.readFileSync(new URL(`../../${path}`, import.meta.url), "utf8"));
+const en = readFile("lang/en.json");
+const { documentTypes } = readFile("system.json");
 const say = (key, data = {}) => {
   const words = readPath(en, key);
   if (!words) throw new Error(`No text ${key}`);
@@ -70,15 +72,22 @@ function applyTo(document, update) {
     if (path === "_id") continue;
     const keys = path.split(".");
     const last = keys.pop();
-    (keys.length ? readPath(document, keys.join(".")) : document)[last] =
-      typeof value === "object" ? json(value) : value;
+    const parent = keys.length ? readPath(document, keys.join(".")) : document;
+    parent[last] = parent[last] instanceof Set ? new Set(value) : typeof value === "object" ? json(value) : value;
   }
 }
 
 const POOLS = { strikeDice: 5, chargeDice: 6, threatDice: 0, edgeDice: 0, guardDice: 0, reroll: 0 };
-function addActor(id, type, { uuid = `Actor.${id}`, owners = [], system, ...more } = {}) {
+/** Of an actor that copies were made from, `originals` are their cards as they were on it. */
+function cardsOf() {
+  const cards = [];
+  const originals = new Map();
+  const get = (id) => cards.find((card) => card.id === id) ?? originals.get(id);
+  return Object.assign(cards, { originals, get });
+}
+export function addActor(id, type, { uuid = `Actor.${id}`, owners = [], system, ...more } = {}) {
   const actor = asDocument("Actor", uuid, {
-    ...{ name: id, type, owners, isToken: false, items: [], effects: [] },
+    ...{ name: id, type, owners, isToken: false, items: cardsOf(), effects: [] },
     prototypeToken: { disposition: type === "character" ? 1 : -1, actorLink: true },
     system: {
       ...{ ...POOLS, health: { value: 0, max: 3 }, counter: { value: 0 }, defense: 1, powerScale: 0 },
@@ -101,7 +110,9 @@ function addActor(id, type, { uuid = `Actor.${id}`, owners = [], system, ...more
   return actor;
 }
 
-export const scene = { id: "s", active: true, tokens: [], testUserPermission: () => true };
+/** Players see it, but it is not theirs. */
+const seen = (user, level) => user.isGM || level !== "OWNER";
+export const scene = { id: "s", name: "Scene", active: true, tokens: [], flags: {}, testUserPermission: seen };
 export function addToken(id, actor) {
   const token = asDocument("Token", `Scene.s.Token.${id}`, {
     ...{ name: `${actor.name} ${id}`, hidden: false, disposition: actor.prototypeToken.disposition },
@@ -139,13 +150,20 @@ export function addItem(actor, name, type, { slots, actionTypes = [], ...system 
     },
   });
   actor.items.push(item);
+  if (actor.isToken)
+    actor.token.baseActor.items.originals.set(item.id, { type, _source: { system: json(item.system) } });
   return item;
 }
 
-export function addEffect(actor, id, strength) {
-  const effect = asDocument("ActiveEffect", `${actor.uuid}.ActiveEffect.${newId()}`, {
-    ...{ parent: actor, active: true, statuses: new Set([id]) },
-    flags: strength ? { "animaprime-reboot": { strength } } : {},
+export function addEffect(actor, id, strength, _id = newId()) {
+  const flags = strength ? { "animaprime-reboot": { strength } } : {};
+  return addEffectFrom(actor, { _id, name: id, statuses: [id], flags });
+}
+/** @param {object} source  As the server keeps it. */
+export function addEffectFrom(actor, source) {
+  const effect = asDocument("ActiveEffect", `${actor.uuid}.ActiveEffect.${source._id}`, {
+    ...{ ...source, parent: actor, active: !source.disabled, statuses: new Set(source.statuses) },
+    toObject: () => ({ ...json(source), statuses: [...effect.statuses], flags: json(effect.flags), _stats: {} }),
   });
   actor.effects.push(effect);
   return effect;
@@ -159,7 +177,18 @@ export function addFight(id, tokens) {
   const fight = asDocument("Combat", `Combat.${id}`, Object.assign(new COMBAT.AnimaPrimeCombat(), { combatants }));
   Object.assign(fight, {
     system: {
-      ...{ round: 0, uses: [], boosts: [], step: "", members: [], tokens: [], entered: [] },
+      ...{
+        round: 0,
+        uses: [],
+        actions: [],
+        boosts: [],
+        log: [],
+        dice: [],
+        step: "",
+        members: [],
+        tokens: [],
+        entered: [],
+      },
       turn: { side: "friendly", acting: null, acted: [], started: [], joined: [] },
       get hasBegun() {
         return this.round > 0;
@@ -175,11 +204,14 @@ export function addFight(id, tokens) {
 /** Writes all, as the server does. */
 async function modifyBatch(operations) {
   written.push(operations);
-  return operations.map(({ action, documentName, parent, updates, data, ids }) => {
+  return operations.map(({ action, documentName, parent, updates, data, ids, keepId }) => {
     if (action === "create")
       return data.map((source) => {
-        if (documentName === "ActiveEffect")
-          return addEffect(parent, source.statuses[0], source.flags?.["animaprime-reboot"].strength);
+        if (documentName === "ActiveEffect") {
+          // Without `keepId` the server gives ids of its own.
+          const _id = (keepId && source._id) || newId();
+          return addEffectFrom(parent, { flags: {}, ...json(source), _id });
+        }
         const { _id, author, ...message } = source;
         // What the model of a strike has from the start.
         const system = { rerolls: 0, ...(message.type === "strike" && { targets: [] }), ...json(message.system) };
@@ -191,10 +223,12 @@ async function modifyBatch(operations) {
     if (action === "delete") {
       if (documentName === "Combat")
         globalThis.game.combats.contents = globalThis.game.combats.contents.filter(({ id }) => !ids.includes(id));
+      else if (!ids.every((id) => parent.effects.some((effect) => effect.id === id))) throw new Error("No such effect");
       else parent.effects = parent.effects.filter(({ id }) => !ids.includes(id));
       return ids;
     }
     return updates.map((update) => {
+      if (Object.keys(update).length < 2) throw new Error("An update of nothing");
       const isMeant = (one) => one.documentName === documentName && (one.parent ?? null) === parent;
       const found = [...documents.values()].find((one) => isMeant(one) && one.id === update._id);
       applyTo(found, update);
@@ -211,14 +245,14 @@ export async function loadGM() {
   const { actionQueries } = await import("../../src/net/use-action.mjs");
   const { fightQueries } = await import("../../src/net/fight.mjs");
   const { checkQueries } = await import("../../src/net/checks.mjs");
-  const gate = await import("../../src/net/turn-gate.mjs");
+  const { mayActNow } = await import("../../src/net/turn-gate.mjs");
   vi.stubGlobal("CONFIG", {
     ...{ queries: {}, sounds: {}, specialStatusEffects: { DEFEATED: "dead" } },
     statusEffects: Object.fromEntries(
       CONDITIONS.map(({ id }) => [id, { name: `ANIMAPRIME.Condition.${id}`, img: "" }]),
     ),
   });
-  channel.registerQueries({ ...actionQueries(gate), ...fightQueries, ...checkQueries });
+  channel.registerQueries({ ...actionQueries({ mayActNow }), ...fightQueries, ...checkQueries });
   await channel.startAnswering();
 }
 
@@ -241,6 +275,7 @@ export let slash;
 export let power;
 
 export async function setUp() {
+  table.hasOneAction = false;
   documents = new Map();
   scene.tokens = [];
   written.length = 0;
@@ -249,6 +284,7 @@ export async function setUp() {
   const query = (user) => async (name, data) =>
     json((await globalThis.CONFIG.queries[name](json(data), { user: user() })) ?? null);
   vi.stubGlobal("game", {
+    system: { documentTypes },
     user: { ...GM, isActiveGM: true, hasPermission: () => true, query: query(() => GM) },
     users: Object.assign([GM, PLAYER, OTHER], { activeGM: { query: query(() => asker) } }),
     i18n: { localize: say, format: say },
@@ -270,6 +306,7 @@ export async function setUp() {
       randomID: newId,
       fromUuidSync: (uuid) => documents.get(uuid) ?? null,
       getProperty: readPath,
+      setProperty: (object, path, value) => applyTo(object, { [path]: value }),
       hasProperty: (object, path) => path in object,
       isEmpty: (object) => !Object.keys(object).length,
       deepClone: json,
@@ -303,8 +340,11 @@ export async function setUp() {
 export const take = (token, of = fight) =>
   ask("takeTurn", { combatant: of.combatants.find((one) => one.token === token).uuid }, { as: GM });
 export const step = (name, of = fight, as = GM) => ask(name, { combat: of.uuid, step: of.system.step }, { as });
-export const use = (item, { unit = tokens.h1, targets = [], as = PLAYER, id, ...more } = {}) =>
-  ask(
+/** Whether a turn has one action only (Q65). Most tests are about something else and use several cards in one. */
+export const table = { hasOneAction: false };
+export const use = (item, { unit = tokens.h1, targets = [], as = PLAYER, id, ...more } = {}) => {
+  if (!table.hasOneAction) for (const { system } of globalThis.game.combats.contents) system.actions = [];
+  return ask(
     "useAction",
     {
       ...{ unit: unit.uuid, item: item.uuid, ...more },
@@ -312,6 +352,7 @@ export const use = (item, { unit = tokens.h1, targets = [], as = PLAYER, id, ...
     },
     { as, id },
   );
+};
 export const cardOf = ({ message }) => documents.get(message);
 /** Uses a card as the player's page does: opened first when a script has something to do before the roll. */
 export async function play(item, { targets = [], ...more } = {}) {

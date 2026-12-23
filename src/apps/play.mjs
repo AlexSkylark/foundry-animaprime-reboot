@@ -11,6 +11,7 @@ import { describeBeing, describeCard } from "../net/beings.mjs";
 import { armedBoostOf, mayActNow } from "../net/turn-gate.mjs";
 import { isToAsk, optionsOf, skillOptions } from "./action-options.mjs";
 import { readerOf } from "./target-reader.mjs";
+import { goOnWith, requestWithChoices } from "./asking.mjs";
 import { request } from "./request.mjs";
 
 /** @typedef {import("../net/use-action.mjs").ActionAnswer} ActionAnswer */
@@ -91,7 +92,7 @@ export function createPlay(chooseOptions, rollOpened) {
     if (item.system.hasScripts || armedBoostOf(unit)) {
       // Only the GM's client runs scripts, the armed boost's too: whether the card may be used, and what they do before the
       // roll.
-      const opened = await request("useAction", {
+      const opened = await requestWithChoices("useAction", {
         ...{ open: true, unit: uuidOfUnit(unit), item: item.uuid, mode: chatMode() },
         targets: units.map((target) => ({ unit: uuidOfUnit(target) })),
       });
@@ -110,7 +111,7 @@ export function createPlay(chooseOptions, rollOpened) {
     const options = optionsOf(action, readerOf(units));
     const chosen = choices ?? (isToAsk(options) ? await chooseOptions(options, checkNow) : {});
     if (!chosen) return null;
-    const answer = await request("useAction", {
+    const answer = await requestWithChoices("useAction", {
       unit: uuidOfUnit(unit),
       item: item.uuid,
       style: chosen.style,
@@ -118,7 +119,7 @@ export function createPlay(chooseOptions, rollOpened) {
       mode: chatMode(),
     });
     if (answer && !aimed) releaseTargets();
-    return answer;
+    return goOnWith(answer);
   }
 
   /**

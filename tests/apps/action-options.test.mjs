@@ -131,7 +131,7 @@ describe("dice that are added without being chosen", () => {
 it("tells as many dice as are rolled, with those of scripts and an armed boost", () => {
   const conditions = { empowered: 1, quickened: 2, supported: 3 };
   const owner = unit("hero", { conditions, pools: { edgeDice: 2 } });
-  const given = { dice: [2, 5], modifier: [], ignoredResistance: [], extraWounds: [], abilityFactor: [3, 1] };
+  const given = { dice: [2, 5], modifier: [0, 0], ignoredResistance: [], extraWounds: [], abilityFactor: [3, 1] };
   const plain = unit("a", { type: "adversity" });
   const cases = [
     [strikeCard({ maxTargets: 2 }), [plain, unit("b", { type: "adversity" })]],

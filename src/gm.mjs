@@ -8,7 +8,7 @@
  */
 import { SYSTEM_ID } from "./config/constants.mjs";
 import { onDemand } from "./net/on-demand.mjs";
-import { mayActNow, recordUse } from "./net/turn-gate.mjs";
+import { mayActNow } from "./net/turn-gate.mjs";
 import { actionQueries } from "./net/use-action.mjs";
 
 /** A file next to this one, here as in the build. Another address after a failure, which some browsers remember. */
@@ -35,7 +35,7 @@ export const watchActors = () => start("watchActors", loadActors);
 export const watchTurns = () => start("watchTurns", loadFights);
 
 export const gmQueries = () => ({
-  ...actionQueries({ mayActNow, recordUse }),
+  ...actionQueries({ mayActNow }),
   ...onFights.handlers,
   ...onActors.handlers,
 });
