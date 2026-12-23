@@ -6,7 +6,7 @@
  * Rows are no parts of Foundry's, which are fixed: they are drawn one by one here, and a row that stays the same is not
  * touched.
  */
-import { assetPath, templatePath } from "../config/constants.mjs";
+import { assetPath, SYSTEM_ID, templatePath } from "../config/constants.mjs";
 import { conditionsOf } from "../data/actor-models.mjs";
 import { goalTokensInFight, nameOf, turnUnits, unitOfCombatant } from "../documents/units.mjs";
 import { CONDITIONS } from "../rules/conditions.mjs";
@@ -159,6 +159,8 @@ function watch(redraw) {
   };
   const fields = ["name", "disposition", "hidden", "texture", "actorId", "actorLink"];
   Hooks.on("updateToken", (_token, changed) => fields.some((field) => field in changed) && redrawSoon());
+  // A GM has said that the turns of a token are right (src/documents/trust.mjs).
+  Hooks.on("updateScene", (_scene, changed) => changed.flags?.[SYSTEM_ID] && redrawSoon());
   for (const event of ["createToken", "deleteToken", "deleteActor"]) Hooks.on(event, redrawSoon);
   Hooks.on("createCombatant", (combatant) => {
     arriving.add(combatant);

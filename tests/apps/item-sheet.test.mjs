@@ -443,7 +443,8 @@ describe("the cost", () => {
   });
 
   it("is that of an adversity of its category", async () => {
-    const parent = { type: "adversity", system: { category: "majorBoss" }, apps: {} };
+    const system = { category: "majorBoss" };
+    const parent = { type: "adversity", system, _source: { system }, apps: {} };
     const costing = { added: [{ effect: "threat", amount: 8 }] };
     await makeSheet("strike", { parent, system: { costing } });
     await vi.waitFor(() => expect(sheet.render).toHaveBeenCalled());

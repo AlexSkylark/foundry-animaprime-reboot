@@ -196,7 +196,8 @@
         "scriptBeforeResolve": "script antigo",
         "scriptAfterResolve": "script antigo",
         "turns": "turnos por rodada"
-      }
+      },
+      "DecideActor": "Abra e dê uma olhada. Até você decidir, vale o que está no ator, e nada muda sozinho."
     },
     "NumbersChanged": "{player} alterou {unit}: {changes}",
     "Range": {
@@ -251,10 +252,10 @@
       "Expired": "O prazo do objetivo iminente {name} se esgotou.",
       "ActionUsed": "Esta unidade já usou a ação deste turno. Encerre o turno, ou cancele-o para escolher de novo.",
       "FiresAlone": "{name} dispara sozinha quando chega o momento dela, então ninguém a usa.",
-      "CardsWait": "Cartas no chat que ainda esperam e serão canceladas: {count}."
+      "CardsWait": "Cartões no chat que ainda esperam e serão cancelados: {count}."
     },
     "Boost": {
-      "TooLate": "{name} só acompanha cartões que tomam o turno, e esta unidade já usou sua ação. Encerre o turno ou cancele-o.",
+      "TooLate": "{name} só acompanha cartas que tomam o turno, e esta unidade já usou sua ação. Encerre o turno ou cancele-o.",
       "OnlyOne": "{name} já está armado. Uma unidade tem um reforço por vez: use-o ou retire-o primeiro.",
       "NotFor": "{name} está armado, e a próxima ação desta unidade precisa ser uma das que ele reforça. Use uma delas ou retire o reforço. Reações são permitidas.",
       "CardGone": "O cartão do reforço armado foi apagado. Retire o reforço no chat ou cancele o turno.",
@@ -1297,7 +1298,7 @@
           "changeCondition": "Dá ou tira uma condição, como Marcado ou Em Chamas. A que é dada pode terminar sozinha depois de algumas rodadas ou turnos.",
           "disarmBoost": "O reforço que a unidade tinha preparado para a próxima ação é perdido.",
           "note": "Mostra um texto seu no cartão do chat, para o que a mesa resolve na conversa.",
-          "choose": "Pergunta a quem usa a carta qual das opções vale, no momento do uso. Dê um nome a cada opção: é o que aparece na pergunta e, depois, na carta do chat. “No mínimo” e “no máximo” dizem quantas podem ser escolhidas. Deve vir antes de “Rolar dados”. Uma carta que dispara sozinha não pode perguntar nada.",
+          "choose": "Pergunta a quem usa a carta qual das opções vale, no momento do uso. Dê um nome a cada opção: é o que aparece na pergunta e, depois, no cartão do chat. “No mínimo” e “no máximo” dizem quantas podem ser escolhidas. Deve vir antes de “Rolar dados”. Uma carta que dispara sozinha não pode perguntar nada.",
           "chooseNumber": "Pede um número a quem usa a carta, por exemplo quanto foco gastar. Nos blocos seguintes, use-o como quantidade: “Número que o usuário escolheu”. Deve vir antes de “Rolar dados”. Uma carta que dispara sozinha não pode perguntar nada.",
           "changeTurns": "Dá turnos a mais, tira turnos ou dá uma ação a mais. O turno a mais é jogado quando for a vez daquele lado, e some quando a rodada acaba. O turno a perder é o próximo, mesmo que seja em outra rodada. A ação a mais só vale para quem está no próprio turno; para os outros, nada acontece."
         },

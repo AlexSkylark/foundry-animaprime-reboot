@@ -76,6 +76,8 @@ describe("at the start", () => {
     await watch(bad, good);
     expect(given(good)).toEqual([["b"]]);
     expect(warn).toHaveBeenCalledOnce();
+    await happen("userConnected");
+    expect(given(bad)).toEqual([["a"], ["a"]]);
   });
 
   it("sends every request before this page can write anything else", () => {
@@ -102,6 +104,33 @@ describe("later", () => {
     scene.tokens.push(token);
     await happen("createToken", token);
     expect(given(scene)).toEqual([["a"]]);
+  });
+
+  it("asks once for a batch, with the first hook, and again only for what comes meanwhile", async () => {
+    const batch = ["a", "b", "c"].map((id) => makeToken(id, { actorLink: true }));
+    const scene = makeScene("s", [...batch]);
+    await watch(scene);
+    // The server takes its time.
+    const store = scene.updateEmbeddedDocuments.getMockImplementation();
+    let answer;
+    const answered = new Promise((resolve) => (answer = resolve));
+    scene.updateEmbeddedDocuments.mockImplementation(async (...args) => {
+      await answered;
+      return store(...args);
+    });
+    // Foundry changes them all before it calls a hook.
+    for (const token of batch) token._source.actorLink = false;
+    hooks.updateToken[0](batch[0], { actorLink: false });
+    expect(given(scene)).toEqual([["a", "b", "c"]]);
+    for (const token of batch.slice(1)) hooks.updateToken[0](token, { actorLink: false });
+    const late = Object.assign(makeToken("d"), { parent: scene });
+    scene.tokens.push(late);
+    await happen("createToken", late);
+    expect(given(scene)).toEqual([["a", "b", "c"], ["d"]]);
+    answer();
+    await settled();
+    await happen("userConnected");
+    expect(given(scene)).toHaveLength(2);
   });
 
   it("does it when a token is unlinked or gets an actor, and not when it moves", async () => {

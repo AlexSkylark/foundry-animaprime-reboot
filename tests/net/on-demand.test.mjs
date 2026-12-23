@@ -84,6 +84,23 @@ describe("the files beside gm.mjs", () => {
     expect(code).not.toMatch(/from "\.\/(gm-|net\/(fight|turn-watch|actor-|basic-|check-|waiting-))/);
   });
 
+  it("are fetched as the page is loaded, and with them the server's time for the chat", async () => {
+    const watchActors = vi.fn();
+    const fetchBefore = globalThis.fetch;
+    const ask = vi.fn(async () => new Response());
+    vi.stubGlobal("fetch", ask);
+    vi.doMock("../../src/gm-actors.mjs", () => ({ watchActors }));
+    try {
+      const gm = await import("../../src/gm.mjs");
+      await gm.watchActors();
+      expect(watchActors).toHaveBeenCalledOnce();
+      expect(ask).toHaveBeenCalledExactlyOnceWith(expect.anything(), { method: "HEAD", cache: "no-store" });
+    } finally {
+      vi.doUnmock("../../src/gm-actors.mjs");
+      vi.stubGlobal("fetch", fetchBefore);
+    }
+  });
+
   it("leave the page as it is when they do not come", async () => {
     vi.doMock("../../src/gm-fights.mjs", () => {
       throw new Error("No connection");

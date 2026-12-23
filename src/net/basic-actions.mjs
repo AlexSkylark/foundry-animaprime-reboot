@@ -22,6 +22,7 @@ const isNew = (actor) => actor.flags[SYSTEM_ID]?.isNew === true;
  * @param {{ type: string, system?: object }} item  Or its stored data.
  */
 export const mayLackMark = ({ type, system }) =>
+  // eslint-disable-next-line no-restricted-syntax -- only whether there may be a mark to add
   type === "maneuver" && system?.basic === true && system.basicManeuver !== true;
 
 /** Is there anything for `settleActor` to do? It may still find that there is not. */
@@ -79,6 +80,7 @@ export async function settleActor(data, { user }) {
   // It may have been deleted, or have got cards, while the compendium was read.
   const actor = findActor(data.actor, user);
 
+  // eslint-disable-next-line no-restricted-syntax -- cards of the compendium
   const marked = cards.filter((card) => card.system.basicManeuver);
   const changes = actor.items
     .filter((item) => mayLackMark(item) && marked.some((card) => isCopyOf(item, card)))
@@ -108,9 +110,9 @@ export async function settleActor(data, { user }) {
 export async function restoreBasics(data, { user }) {
   const cards = await basicCardsFor(findActor(data?.actor, user).type);
   const actor = findActor(data.actor, user);
-  // As it is stored: an effect, which a player may make, could change it.
+  // eslint-disable-next-line no-restricted-syntax -- a player who may not is refused; who may is asked about below
   if (!user.isGM && !actor._source.system.enableEdit) throw new QueryRefusal("ANIMAPRIME.Basics.Locked");
-  if (!user.isGM) requireTrusted(actor);
+  if (!user.isGM) requireTrusted(actor, "enableEdit");
   if (!cards.length) throw new QueryRefusal("ANIMAPRIME.Basics.None");
 
   const isWaiting = ({ author, system }) =>

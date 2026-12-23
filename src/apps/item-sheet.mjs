@@ -12,6 +12,7 @@
  * keeps its page, its way back and what to do when the script is changed elsewhere; the draft here gets each of its scripts.
  */
 import { ACTION_TYPES, templatePath } from "../config/constants.mjs";
+import { trustedValue } from "../documents/trust.mjs";
 import { actionCard, loadComponents } from "./components.mjs";
 import { DrawsChanges } from "./draw-changes.mjs";
 import { Draft, read, textOf } from "./item-draft.mjs";
@@ -144,7 +145,10 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
   #describeForGM(type, system, canEdit) {
     const { actor } = this.document;
     const old = ["scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"];
-    const owner = actor?.type === "adversity" ? { category: actor.system.category, turns: actor.system.turns } : null;
+    const owner =
+      actor?.type === "adversity"
+        ? { category: trustedValue(actor, "category"), turns: trustedValue(actor, "turns") }
+        : null;
     const view = { canEdit, canKeep: Boolean(this.#fieldAt(COSTING)), open: this.#open, wrong: this.#wrong };
     const missing = { isMissing: true, hasFailed: this.#hasNoCost };
     return {

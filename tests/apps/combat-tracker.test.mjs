@@ -184,7 +184,12 @@ function addActor(name, type, { disposition = -1, isOwned = false, statuses = []
   const data = { ...(type === "goal" ? goal : fighter), ...system };
   const actor = {
     ...{ name, type, uuid: `Actor.${name}`, isToken: false, prototypeToken: { disposition } },
-    ...{ system: { ...data, _source: data }, statuses: new Set(statuses), toggleStatusEffect: vi.fn() },
+    ...{
+      system: { ...data, _source: data },
+      _source: { system: data },
+      statuses: new Set(statuses),
+      toggleStatusEffect: vi.fn(),
+    },
     appliedEffects: statuses.map((status) => ({ statuses: new Set([status]), flags: {} })),
     getDependentTokens: () => scene.tokens.filter((one) => one.actor === actor),
     get isOwner() {
@@ -438,7 +443,7 @@ describe("the rows", () => {
 
   it("tell of who has more than one turn", async () => {
     const id = hero.actor.uuid;
-    hero.actor.system.turns = 2;
+    hero.actor._source.system.turns = 2;
     begin(fight, { acted: [id], acting: id });
     await open();
     expect(rows("friendly")[0].states).toEqual(["acting", "turns after this one: 1"]);
@@ -592,8 +597,13 @@ describe("drawing again", () => {
     const render = vi.spyOn(tracker, "render").mockResolvedValue(tracker);
     run("updateToken", foe, { x: 100, y: 200 });
     run("updateActor", hero.actor, {});
+    run("updateScene", {}, { name: "New" });
     await Promise.resolve();
     expect(render).not.toHaveBeenCalled();
+    run("updateScene", {}, { flags: { "animaprime-reboot": { approved: {} } } });
+    await Promise.resolve();
+    expect(render).toHaveBeenCalledOnce();
+    render.mockClear();
     run("updateToken", foe, { hidden: true });
     run("updateToken", hero, { name: "New" });
     run("updateActor", addActor("Gate", "goal"), {});

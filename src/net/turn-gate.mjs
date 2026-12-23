@@ -62,26 +62,28 @@ export const armedBoostOf = ({ id }) =>
 const isFor = ({ system: { actionTypes } }, type) => !actionTypes.size || actionTypes.has(type);
 
 /**
- * The boost that using this card would use up. A reaction it is not for leaves it armed (Q62).
+ * The boost that using this card would use up. A reaction it is not for leaves it armed (Q62), also when its card is gone.
  * @param {import("../documents/units.mjs").Unit} unit
  * @param {Item|null} item
  * @returns {ArmedBoost|null}
  */
 export function armedBoostFor(unit, item) {
   const armed = armedBoostOf(unit);
-  const boost = item?.type === "reaction" && armed && unit.actor.items.find(({ uuid }) => uuid === armed.item);
-  return boost && !isFor(boost, item.type) ? null : armed;
+  if (!armed || item?.type !== "reaction") return armed;
+  const boost = unit.actor.items.find(({ uuid }) => uuid === armed.item);
+  return boost && isFor(boost, "reaction") ? armed : null;
 }
 
 /** Until its next action a unit may use only what its armed boost is for, and reactions, but no second boost. */
 function boostRefusal(unit, { type }) {
   const armed = armedBoostOf(unit);
-  if (!armed) return null;
+  // Reactions are the GM's affair, whatever became of the boost (Q63).
+  if (!armed || type === "reaction") return null;
   const boost = unit.actor.items.find(({ uuid }) => uuid === armed.item);
   if (!boost) return { key: `${BOOST}CardGone` };
   const { name } = boost;
   if (type === "boost") return { key: `${BOOST}OnlyOne`, data: { name } };
-  return isFor(boost, type) || type === "reaction" ? null : { key: `${BOOST}NotFor`, data: { name } };
+  return isFor(boost, type) ? null : { key: `${BOOST}NotFor`, data: { name } };
 }
 
 /**
@@ -93,6 +95,7 @@ function boostRefusal(unit, { type }) {
  */
 export function mayActNow(unit, item) {
   // Otherwise one without a cost could be used without end between two events.
+  // eslint-disable-next-line no-restricted-syntax -- a player who empties it is refused with the card, see `requireTrustedCards`
   if (item.system.fires) return { key: `${TURN}FiresAlone`, data: { name: item.name } };
   const fights = fightsOf(unit);
   if (!fights.length) {

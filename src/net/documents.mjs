@@ -1,6 +1,7 @@
 /**
  * What a query handler needs to act on documents: find them, check the asker's rights, write the result.
  */
+import { dateCards } from "./chat-time.mjs";
 import { distrustPage } from "./connection.mjs";
 import { groupUpdates, withDeadline } from "./logic.mjs";
 import { QueryRefusal } from "./queries.mjs";
@@ -56,6 +57,7 @@ export function requireOwner(user, document) {
  */
 export async function applyChanges(changes, others = []) {
   const operations = [...groupUpdates(changes), ...others];
+  dateCards(others);
   // Count first: modifyBatch takes out of the operations whatever it will not write, and says nothing.
   const changed = changes.filter(({ document, update }) => changesDocument(document, update));
   const expected = new Set(changed.map(({ document }) => document.uuid)).size + others.reduce(countValid, 0);

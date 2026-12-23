@@ -112,6 +112,18 @@ describe("what still waits when a fight ends (Q66)", () => {
     await expect(commit).rejects.toMatchObject({ code: "refused" });
   });
 
+  it("is cancelled too when its unit was taken out of the fight before", async () => {
+    const rolled = await pendingStrike();
+    fight.combatants.splice(0, Infinity, ...fight.combatants.filter(({ token }) => token.actor !== hero));
+    await ask("settleFight", { combat: fight.uuid, touched: [hero.uuid] }, { as: GM });
+    expect(fight.system.members).not.toContain(hero.uuid);
+    expect([stateOf(rolled), waitingIn(fight).length]).toEqual(["pending", 1]);
+    await step("endFight");
+    expect(stateOf(rolled)).toBe("cancelled");
+    const commit = ask("commitCard", { message: rolled.message, rerolls: 0, answers: [] });
+    await expect(commit).rejects.toMatchObject({ code: "refused" });
+  });
+
   it("goes on waiting when its unit is in another running fight", async () => {
     const rolled = await pendingStrike();
     const other = addFight("g", [tokens.h1]);
