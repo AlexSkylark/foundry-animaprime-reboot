@@ -107,7 +107,11 @@ function findCard(data, user) {
   const { type } = message;
   const system = message.system.toObject();
   const unit = unitOfCard(system);
-  if (!(unit ? mayActFor(user, unit.actor) : user.isGM)) throw new QueryRefusal("ANIMAPRIME.Query.NotOwner");
+  if (!(unit ? mayActFor(user, unit.actor) : user.isGM)) {
+    // Nobody owns a unit that is gone. Who used the card may know why they cannot go on; the others learn nothing.
+    const why = !unit && system.user === user.id ? "Refusal.OwnerGone" : "Query.NotOwner";
+    throw new QueryRefusal(`ANIMAPRIME.${why}`);
+  }
 
   const targets = targetsOf(type, system).map(unitOfCard);
   const aimed = (system.aimed ?? []).map(unitOfCard);

@@ -710,6 +710,8 @@ describe("a card that waits", () => {
     asker = PLAYER;
     documents.delete(heroToken.uuid);
     documents.delete(hero.uuid);
+    await expectRefusal(commit(0), TEXTS.Refusal.OwnerGone);
+    asker = OTHER;
     await expectRefusal(commit(0), TEXTS.Query.NotOwner);
     asker = GM;
     await expectRefusal(reroll(0), TEXTS.Refusal.OwnerGone);

@@ -3,11 +3,14 @@ import { waitingIn } from "../../src/documents/units.mjs";
 import * as t from "../scripting/helpers.mjs";
 import {
   GM,
+  OTHER,
+  PLAYER,
   addFight,
   addItem,
   ask,
   cardOf,
   documents,
+  expectRefusal,
   faces,
   fight,
   foe,
@@ -96,6 +99,28 @@ describe("a card that waits for its player's choice", () => {
     const answer = await roll(opened);
     expect(answer).toMatchObject({ state: "cancelled", notices: [{ key: "ANIMAPRIME.Action.UnitGone" }] });
     expect([hero.system.chargeDice, written.length]).toEqual([6, 1]);
+  });
+
+  it("tells who used it that its unit is gone, and the others only that it is not theirs", async () => {
+    const asked = (as) => ask("useAction", { message: opened.message, targets: [{}] }, { as });
+    const ended = (as) => ask("commitCard", { message: opened.message, rerolls: 0 }, { as });
+    await expectRefusal(asked(OTHER), "Query.NotOwner");
+    documents.delete(tokens.h1.uuid);
+    documents.delete(hero.uuid);
+    for (const request of [asked, ended]) {
+      await expectRefusal(request(PLAYER), "Refusal.OwnerGone");
+      await expectRefusal(request(OTHER), "Query.NotOwner");
+      cardOf(opened).whisper = ["gm"];
+      await expectRefusal(request(PLAYER), "Refusal.OwnerGone");
+      await expectRefusal(request(OTHER), "Query.NotFound");
+      cardOf(opened).whisper = [];
+    }
+    expect([stateOf(opened), written]).toEqual(["choosing", []]);
+  });
+
+  it("tells who used it nothing of the kind while its unit is there and no longer theirs", async () => {
+    hero.owners = [];
+    await expectRefusal(roll(opened), "Query.NotOwner");
   });
 });
 

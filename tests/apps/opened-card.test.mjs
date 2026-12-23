@@ -185,6 +185,12 @@ describe("rollOpened", () => {
     },
   );
 
+  // It is said before a roll, after one and in place of one, of cards and of checks.
+  it("says of a unit that is gone only that", () => {
+    for (const { ANIMAPRIME } of Object.values(languages))
+      expect(ANIMAPRIME.Refusal.OwnerGone).not.toMatch(/again|de novo|roll|rola|card|carta/i);
+  });
+
   it("says that a blind card is with the GM, and nothing when it was rolled after all", async () => {
     request.mockResolvedValue(null);
     message.visible = false;
