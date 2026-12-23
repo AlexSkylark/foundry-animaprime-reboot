@@ -1,4 +1,5 @@
 /** The sheet of a character (docs/visual-identity.md, page 1 of the proofs). */
+import { tell } from "./request.mjs";
 import { isBackground } from "./unit-parts.mjs";
 import { UnitSheet, partsOf } from "./unit-sheet.mjs";
 
@@ -18,7 +19,7 @@ export class CharacterSheet extends UnitSheet {
     const { target } = event;
     if (target.name === "system.background" && !isBackground(target.value)) {
       target.value = this.actor.system._source.background;
-      ui.notifications.warn("ANIMAPRIME.Sheet.BackgroundHint", { localize: true, console: false });
+      tell("warn", { key: "ANIMAPRIME.Sheet.BackgroundHint" });
       return;
     }
     super._onChangeForm(formConfig, event);

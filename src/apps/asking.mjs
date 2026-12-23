@@ -2,12 +2,11 @@
 import { unitOfCard } from "../documents/units.mjs";
 import { mayReroll } from "../rules/rerolls.mjs";
 import { chooseFor } from "./choice-dialog.mjs";
-import { request } from "./request.mjs";
+import { request, tell } from "./request.mjs";
 
 /** @typedef {import("./request.mjs").ActionAnswer} ActionAnswer */
 
 const find = (uuid) => foundry.utils.fromUuidSync(uuid);
-const tell = (key) => ui.notifications.info(game.i18n.localize(`ANIMAPRIME.Action.${key}`), { console: false });
 
 /**
  * Asks the GM's client until no script asks back. Until then nothing was written or paid, so closing the dialog costs
@@ -26,10 +25,7 @@ export async function requestWithChoices(name, data, isDecided = () => false) {
     const chosen = await chooseFor(answer.ask);
     if (chosen === null) return null;
     // The GM's client would answer that all is done, and nobody would know that this choice did not count.
-    if (isDecided()) {
-      tell("Decided");
-      return null;
-    }
+    if (isDecided()) return tell("info", { key: "ANIMAPRIME.Action.Decided" });
     // Of numbers that have changed, a later answer may be to another question.
     answers.splice(index, Infinity, { id, chosen });
   }
@@ -59,7 +55,7 @@ export async function goOnWith(answer) {
   if (done) return done;
   // It may be decided or deleted by now.
   const { state } = find(answer.message)?.system ?? {};
-  if (state === "pending") tell("AwaitsChoice");
+  if (state === "pending") tell("info", { key: "ANIMAPRIME.Action.AwaitsChoice" });
   return state ? { ...answer, state } : null;
 }
 

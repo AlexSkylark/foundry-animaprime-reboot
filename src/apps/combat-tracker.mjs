@@ -12,7 +12,7 @@ import { goalTokensInFight, nameOf, turnUnits, unitOfCombatant } from "../docume
 import { CONDITIONS } from "../rules/conditions.mjs";
 import { actionsAllowed, turnsOf } from "../rules/turn-order.mjs";
 import { loadComponents, say } from "./components.mjs";
-import { DrawsChanges, focusIn, selectorOf } from "./draw-changes.mjs";
+import { DrawsChanges, changesOf, focusIn, isShown, selectorOf } from "./draw-changes.mjs";
 import { timesOf } from "./lasting.mjs";
 import { bandPart, footerPart, headerPart, lists, nowPart, queuePart } from "./tracker-parts.mjs";
 
@@ -161,10 +161,9 @@ function watch(redraw) {
       redraw();
     });
   };
-  const fields = ["name", "disposition", "hidden", "texture", "actorId", "actorLink"];
   Hooks.on("updateToken", (token, changed) => {
     if (changed.texture) renewPictures((one) => one.token === token);
-    if (fields.some((field) => field in changed)) redrawSoon();
+    if (isShown(changed)) redrawSoon();
   });
   // A GM has said that the turns of a token are right (src/documents/trust.mjs).
   Hooks.on("updateScene", (_scene, changed) => changed.flags?.[SYSTEM_ID] && redrawSoon());
@@ -184,8 +183,7 @@ function watch(redraw) {
     if (changed.img) renewPictures((one) => one.actor === actor);
     if (isAlone(actor)) redrawSoon();
   });
-  for (const event of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"])
-    Hooks.on(event, ({ target }) => isAlone(target) && redrawSoon());
+  for (const event of changesOf("ActiveEffect")) Hooks.on(event, ({ target }) => isAlone(target) && redrawSoon());
 }
 
 /** Fields that mean nothing here: initiative, and what Foundry's own rows and turns would do. */

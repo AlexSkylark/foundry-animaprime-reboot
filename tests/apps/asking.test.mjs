@@ -9,7 +9,10 @@ import { addItem, ask, cardOf, documents, faces, hero, setUp, tokens, written } 
 
 const chooseFor = vi.hoisted(() => vi.fn());
 vi.mock("../../src/apps/choice-dialog.mjs", () => ({ chooseFor }));
-vi.mock("../../src/apps/request.mjs", () => ({ request: vi.fn((name, data) => ask(name, data)) }));
+vi.mock("../../src/apps/request.mjs", async (original) => ({
+  ...(await original()),
+  request: vi.fn((name, data) => ask(name, data)),
+}));
 const { request } = await import("../../src/apps/request.mjs");
 const { commitCard, goOnWith, requestWithChoices, rerollCard } = await import("../../src/apps/asking.mjs");
 

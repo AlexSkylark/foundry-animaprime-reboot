@@ -6,11 +6,12 @@ import { SYSTEM_ID, templatePath } from "../config/constants.mjs";
 import { distinctUnits, nameOf } from "../documents/units.mjs";
 import { cardCheck } from "./card-check.mjs";
 import { actionCard, say } from "./components.mjs";
-import { DrawsChanges, focusIn, selectorOf } from "./draw-changes.mjs";
+import { DrawsChanges, changesOf, focusIn, selectorOf } from "./draw-changes.mjs";
+import { tell } from "./request.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
-const warn = (key, data) => ui.notifications.warn(say(key, data), { console: false });
+const warn = (key, data) => tell("warn", { key, data });
 
 /** What is being asked or rolled, by uuid, so that a second click does not ask twice. */
 const asking = new Set();
@@ -114,7 +115,7 @@ function rowOf(unit) {
 
 /** Besides the changes of the acting unit itself, which tell it by `actor.apps`. */
 const EVENTS = [
-  ...["createCombat", "updateCombat", "deleteCombat", "createCombatant", "updateCombatant", "deleteCombatant"],
+  ...changesOf("Combat", "Combatant"),
   // Another fight is looked at.
   "renderCombatTracker",
   // A player comes or goes, and the GM plays the unit instead.

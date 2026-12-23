@@ -22,7 +22,8 @@ import {
 
 const request = vi.hoisted(() => vi.fn());
 const openWindow = vi.hoisted(() => vi.fn());
-vi.mock("../../src/apps/request.mjs", () => ({ request }));
+const tell = vi.hoisted(() => vi.fn(() => null));
+vi.mock("../../src/apps/request.mjs", () => ({ request, tell }));
 vi.mock("../../src/apps/windows.mjs", () => ({ openWindow }));
 stubFoundry();
 const { mayReadNumbers, viewOf } = await import("../../src/apps/actor-view.mjs");
@@ -41,7 +42,7 @@ const DISPOSITION = { friendly: 1, hostile: -1 };
 
 beforeEach(() => {
   documents.clear();
-  for (const fake of [request, openWindow, create, browse, warn, ...Object.values(hooks)]) fake.mockClear();
+  for (const fake of [request, tell, openWindow, create, browse, warn, ...Object.values(hooks)]) fake.mockClear();
   request.mockResolvedValue(null);
   openWindow.mockImplementation(async (name, _styles, id) =>
     name === "small-sheets" && id === "BriefSheet" ? { BriefSheet } : null,
@@ -118,12 +119,12 @@ describe("handing over", () => {
     const full = await actor.sheet.render({ force: true });
     expect(full).toBeInstanceOf(SHEETS.ally);
     actor.tokens[0].disposition = -1;
-    await full._redraw();
+    await full.render();
     expect(full.rendered).toBe(false);
     const brief = actor.sheet;
     expect(brief).toBeInstanceOf(BriefSheet);
     actor.tokens[0].disposition = 1;
-    await brief._redraw();
+    await brief.render();
     expect([brief.rendered, actor.sheet]).toEqual([false, expect.any(SHEETS.ally)]);
   });
 
@@ -136,7 +137,7 @@ describe("handing over", () => {
     full.window = at;
     const render = vi.spyOn(BriefSheet.prototype, "render");
     actor.tokens[0].disposition = -1;
-    await full._redraw();
+    await full.render();
     expect(render).toHaveBeenCalledWith(expected);
     render.mockRestore();
   });
@@ -145,7 +146,7 @@ describe("handing over", () => {
     const actor = open({ type: "ally" });
     const sheet = await actor.sheet.render({ force: true });
     actor.level = LEVEL.none;
-    await sheet._redraw();
+    await sheet.render();
     expect([sheet.rendered, actor.sheet]).toEqual([false, sheet]);
   });
 
@@ -353,7 +354,7 @@ describe("offered is accepted", () => {
     const toObject = () => ({ type: "resistance", system: {} });
     expect(await sheet._onDropItem({}, { id: "x", type: "skill", system: {}, toObject })).toBeNull();
     expect(create).not.toHaveBeenCalled();
-    expect(warn).toHaveBeenCalledWith("ANIMAPRIME.Sheet.NoTraits", expect.anything());
+    expect(tell).toHaveBeenCalledWith("warn", { key: "ANIMAPRIME.Sheet.NoTraits" });
     await sheet._onDropItem({}, { id: "y", type: "resistance", system: {}, toObject });
     expect(create).toHaveBeenCalledOnce();
   });
@@ -371,10 +372,10 @@ describe("the side", () => {
     request.mockResolvedValue({ side: "hostile" });
     await change(actor, "hostile");
     expect(request).toHaveBeenCalledWith("changeSide", { actor: actor.uuid, side: "hostile" });
-    expect(warn).not.toHaveBeenCalled();
+    expect(tell).not.toHaveBeenCalled();
     request.mockResolvedValue({ side: null });
     await change(actor, "hostile");
-    expect(warn).toHaveBeenCalledWith("ANIMAPRIME.Sheet.Side.Held", expect.anything());
+    expect(tell).toHaveBeenCalledWith("warn", { key: "ANIMAPRIME.Sheet.Side.Held" });
   });
 
   it("is left alone when it is that side already, but not while tokens disagree", async () => {
@@ -524,13 +525,19 @@ describe("every window", () => {
     const actor = makeActor({ type: "ally" });
     const sheet = new SHEETS.ally({ document: actor });
     sheet.render = vi.fn();
+    vi.useFakeTimers();
     await sheet._onFirstRender({}, {});
     const on = new Map(hooks.on.mock.calls);
     on.get("updateToken")({}, { x: 5 });
+    vi.advanceTimersByTime(1000);
     expect(sheet.render).not.toHaveBeenCalled();
+    // Two changes at once are drawn once.
     on.get("updateToken")({}, { disposition: 1 });
+    on.get("updateCombat")({}, {});
+    vi.advanceTimersByTime(1000);
     expect(sheet.render).toHaveBeenCalledOnce();
     sheet._onClose({});
+    vi.useRealTimers();
     expect(hooks.off.mock.calls).toEqual(hooks.on.mock.calls);
   });
 

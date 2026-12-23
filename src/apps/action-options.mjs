@@ -191,24 +191,22 @@ export const skillOptions = (name, { img = "", rating = null } = {}) => ({
   ...{ styles: [], budget: null, added: {}, gifts: [], targets: [] },
 });
 
+const DICE_FIELDS = ["strikeDice", "focusDice", "bonusDice", "modifier"];
+
 /**
  * What the player chose, from the fields of the dialog (named `strikeDice.0` for the first target, see options-view.mjs).
  * @param {Options} options
- * @param {Record<string, any>} form
+ * @param {Record<string, any>} form  All fields of `firstChoices`, with what the player made of them.
  * @returns {{ style?: string, targets?: object[], difficulty?: number, help?: boolean }}
  */
 export function readOptions(options, form) {
   if (options.type === "skill") return { difficulty: Number(form.difficulty), help: Boolean(form.help) };
   if (options.styles.length) return { style: form.style };
   if (!options.budget) return {};
-  const number = (name, i, otherwise = 0) => form[`${name}.${i}`] ?? otherwise;
+  const fields = ({ damage }) => [...DICE_FIELDS, ...(damage === null ? [] : ["weakness", "damage"])];
   return {
-    targets: options.targets.map(({ damage, modifier }, i) => ({
-      strikeDice: number("strikeDice", i),
-      focusDice: number("focusDice", i),
-      bonusDice: number("bonusDice", i),
-      modifier: number("modifier", i, modifier),
-      ...(damage !== null && { weakness: Boolean(form[`weakness.${i}`]), damage: form[`damage.${i}`] ?? damage }),
-    })),
+    targets: options.targets.map((target, i) =>
+      Object.fromEntries(fields(target).map((field) => [field, form[`${field}.${i}`]])),
+    ),
   };
 }

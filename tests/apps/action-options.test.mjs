@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { firstChoices } from "../../src/apps/options-view.mjs";
 import { isToAsk, optionsOf, readOptions, skillOptions } from "../../src/apps/action-options.mjs";
 import { PREPARE, prepareAction } from "../../src/net/action-logic.mjs";
 import { achievementCard, goal, maneuverCard, otherCard, strikeCard, unit } from "../net/action-helpers.mjs";
@@ -193,11 +194,13 @@ describe("readOptions", () => {
   it("gives what the GM's client takes, target by target", () => {
     const targets = [foe, unit("b", { type: "adversity" })];
     const card = strikeCard({ maxTargets: 2 });
+    const options = optionsOf({ card, owner: hero, targets });
     const form = {
-      ...{ "strikeDice.0": 2, "focusDice.0": 1, "bonusDice.0": null, "modifier.0": 3, "damage.0": "ice" },
-      ...{ "weakness.0": true, "strikeDice.1": 1, "damage.1": "", "weakness.1": false },
+      ...firstChoices(options),
+      ...{ "strikeDice.0": 2, "focusDice.0": 1, "modifier.0": 3, "damage.0": "ice", "weakness.0": true },
+      ...{ "strikeDice.1": 1, "damage.1": "" },
     };
-    const choices = readOptions(optionsOf({ card, owner: hero, targets }), form);
+    const choices = readOptions(options, form);
     expect(choices.targets).toEqual([
       { strikeDice: 2, focusDice: 1, bonusDice: 0, modifier: 3, damage: "ice", weakness: true },
       { strikeDice: 1, focusDice: 0, bonusDice: 0, modifier: 0, damage: "", weakness: false },
@@ -207,7 +210,9 @@ describe("readOptions", () => {
 
   it("of an achievement has neither weakness nor damage", () => {
     const options = optionsOf({ card: achievementCard(), owner: hero, targets: [goal("ritual")] });
-    expect(readOptions(options, {}).targets).toEqual([{ strikeDice: 0, focusDice: 0, bonusDice: 0, modifier: 0 }]);
+    expect(readOptions(options, firstChoices(options)).targets).toEqual([
+      { strikeDice: 0, focusDice: 0, bonusDice: 0, modifier: 0 },
+    ]);
   });
 
   it("gives the style, or nothing when there is nothing to choose", () => {

@@ -229,3 +229,38 @@ Branch `wp/036s-round-eight`. Small faults seen in Foundry on 2026-12-23, all in
 A token whose video cannot be read (a file that is gone) kept the whole tracker from being drawn. It gets the usual picture of a token now.
 
 **Not checked:** nothing of this in Foundry, C17, C25, C63, C67 and C77. Not tried: popped out, Firefox, a screen reader.
+
+## WP-036t · The open dialog follows what changes
+
+Branch `wp/036t-open-dialog`. Finding of the ninth round, older than this package: with the dialog of a strike open, the GM changed wounds and power scale of the enemy, and the dialog went on telling the old ones.
+
+**Cause:** `chooseOptions` was given the options once, as values, and the dialog drew from them until it closed. Nothing told it of a change. Only the roll and the check at the gold button looked again.
+
+- **It is given a function now**, and asks it for the options at every drawing: the same `optionsOf` with the same reader (`readerOf`) that made the first ones. So what a player may not know stays out in the same place, and a unit that has changed sides is read as what it is now. A test changes defense, threat, maximum and side of a target and searches what a player gets.
+- **Which changes:** of actors, tokens, items, effects, fights, combatants and scenes. The listening is in `DrawsChanges` (`static EVENTS`), where the windows of actors had their own; changes within 20 ms are drawn once, and only parts that say something else. A token that only moves is nobody's business, as before. The hooks go in `_onClose`, by whatever way it closes; Foundry calls it when its closing animation is done, and draws nothing in between.
+- **What the player has touched is kept apart** from what the card proposes. So modifier, damage and style follow the card until the player touches them. The caret of a text and the one of several radio buttons that had the focus are put back, which Foundry does not do.
+- **More dice chosen than are free by now** stay as they are and are refused in words at the button, as before. That was the simpler way, and no choice disappears by itself. "0 of 1" are free then, and − brings the number down to what is possible at once. The reason goes by itself when the dice are free again.
+- **Hidden meanwhile:** for a player no numbers, no picture, and the last name it was seen by, not a new one. **Deleted**, alone, with its scene or its actor: it keeps its place, but its numbers are secret for everybody, as nobody can tell its side any more; an actor whose token is gone would be judged by its prototype, and that may be a friend. The GM reads the short words of an enemy then. The roll is refused as before.
+
+**The other questions**
+
+| Question | Found |
+| --- | --- |
+| Styles of a maneuver, skill check, goals, a card that waits in the chat | The same dialog, mended with it |
+| Choice of a script (`ChoiceDialog`) | Its numbers can be old too. They come from the GM's client, which has run the script up to there; to renew them it would have to run again at every change. Not cheap, so left. The GM's client checks the answer and asks again, with "changed" above it |
+| Before deleting (`DeleteDialog`) | Holds two names from when it was opened. Left: a rename in those seconds changes nothing about the question |
+
+**Room for it.** The dialog cost about 700 B at first. Given back without a change in behaviour: one place that listens instead of two, one list of what matters of a token, one function that tells the user something (`tell` in `request.mjs`) instead of four, and the reading of the fields without defaults they always have. The windows of actors now draw up to 20 ms later after a change of a token or a fight, and several at once only once.
+
+| `npm run build:prod`        | Before | WP-036t | Limit  | Left  |
+| --------------------------- | ------ | ------- | ------ | ----- |
+| Windows of a player, code   | 86,809 | 86,984  | 87,000 | 16    |
+| Windows of a player, styles | 32,986 | 32,986  | 33,000 | 14    |
+| Entry, code                 | 56,680 | 56,709  | 60,000 | 3,291 |
+| Entry, styles               | 39,891 | 39,891  | 40,000 | 109   |
+
+**Checked** in headless Edge on Foundry's own `ApplicationV2`, with a stand-in for units and server: a strike at two enemies, scrolled, with dice, a tick and a selection in the text; wounds, stage, scale, name, cost and free dice change and all of the rest stays; one target hidden; a style chosen by the keyboard; closed by the gold button, _Cancel_, Escape and from outside, each time without a listener left. Nine faults put in by hand each make a test fail.
+
+**Known limit:** a − or + that is held down in the very moment the middle is drawn again does not count, as its button is a new one; the gold button is not concerned.
+
+**Not checked:** nothing of this in Foundry, P37. Not tried: popped out, Firefox, a screen reader.

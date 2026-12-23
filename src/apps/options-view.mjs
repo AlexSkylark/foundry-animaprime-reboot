@@ -24,11 +24,12 @@ export function firstChoices({ type, styles, budget, targets }) {
   if (type === "skill") return { difficulty: SKILL_DIFFICULTIES.regular, help: false };
   if (styles.length) return { style: styles.find(({ refusal }) => !refusal)?.id };
   if (!budget) return {};
-  const ofTarget = ({ modifier, damage }, i) => ({
-    ...{ [`strikeDice.${i}`]: 0, [`focusDice.${i}`]: 0, [`bonusDice.${i}`]: 0, [`modifier.${i}`]: modifier },
-    ...(damage !== null && { [`damage.${i}`]: damage, [`weakness.${i}`]: false }),
+  const ofTarget = ({ modifier, damage }) => ({
+    ...{ strikeDice: 0, focusDice: 0, bonusDice: 0, modifier },
+    ...(damage !== null && { damage, weakness: false }),
   });
-  return Object.assign({}, ...targets.map(ofTarget));
+  const named = (target, i) => Object.entries(ofTarget(target)).map(([field, value]) => [`${field}.${i}`, value]);
+  return Object.fromEntries(targets.flatMap(named));
 }
 
 /** Dice of a kind that are still free: all targets share them. */
@@ -44,13 +45,13 @@ function mostOf(options, choices, field, i) {
 /**
  * After a − or +.
  * @param {string} name  Of the button: `step.strikeDice.0.1`.
- * @returns {Choices} a copy
+ * @returns {Choices} what changes
  */
 export function stepChoice(options, choices, name) {
   const [, field, i, by] = name.split(".");
   const id = `${field}.${i}`;
-  const value = Math.min(mostOf(options, choices, field, i), Math.max(0, choices[id] + Number(by)));
-  return { ...choices, [id]: value };
+  // With fewer dice free than are chosen, the most is below 0.
+  return { [id]: Math.max(0, Math.min(mostOf(options, choices, field, i), choices[id] + Number(by))) };
 }
 
 function counters(options, choices, target, i, say) {
@@ -175,7 +176,12 @@ function actionBody(options, choices, say) {
   const { budget, targets, styles } = options;
   const free = (field) => {
     const [left, most] = [freeOf(options, choices, field), budget[field]];
-    return { sign: COUNTERS[field], left, text: say(`${KEY}Left.${field}`, { most }), isUsedUp: left <= 0 };
+    return {
+      sign: COUNTERS[field],
+      left: Math.max(0, left),
+      text: say(`${KEY}Left.${field}`, { most }),
+      isUsedUp: left <= 0,
+    };
   };
   const names = targets.map(({ name }) => name);
   return {

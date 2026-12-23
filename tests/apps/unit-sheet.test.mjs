@@ -166,7 +166,7 @@ describe("an open sheet", () => {
     sheet = new CharacterSheet({ document: actor });
     // It is there only once the sheet has been drawn without the deleted one.
     let isDrawn = false;
-    sheet._redraw = async () => (isDrawn = true);
+    sheet.render = async () => (isDrawn = true);
     const focused = [];
     const querySelector = (selector) => ({ focus: () => focused.push([selector, isDrawn]) });
     sheet.element = { ownerDocument: { activeElement: null, body: null }, querySelector };

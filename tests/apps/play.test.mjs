@@ -58,22 +58,26 @@ const itemOf = (actor, type, system = {}) => ({
   },
 });
 
+/** By what name `fromUuidSync` finds a document. */
+const documents = new Map();
 let hero;
 let foe;
 beforeEach(() => {
+  documents.clear();
   told = [];
   isAgain = false;
   setTargets = vi.fn();
   hero = actorOf("hero", "character");
   foe = tokenOf(actorOf("foe", "adversity"));
   foe.actor.getDependentTokens = () => [foe];
+  for (const document of [hero, foe]) documents.set(document.uuid, document);
   const tell = (text) => told.push(text);
   let ids = 0;
   vi.stubGlobal("foundry", {
     applications: { api: { DialogV2: { confirm: async () => isAgain } } },
     utils: {
       randomID: () => `id${(ids += 1)}`,
-      fromUuidSync: (uuid) => (uuid === hero.uuid ? hero : null),
+      fromUuidSync: (uuid) => documents.get(uuid) ?? null,
       getProperty: (object, path) => path.split(".").reduce((value, key) => value?.[key], object),
     },
   });
@@ -103,7 +107,7 @@ describe("useItem", () => {
     const strike = itemOf(hero, "strike");
     expect(await play.useItem(strike)).toBe(ANSWER);
     expect(chooseOptions).toHaveBeenCalledOnce();
-    expect(JSON.stringify(chooseOptions.mock.calls)).not.toContain("99");
+    expect(JSON.stringify(chooseOptions.mock.calls[0][0]())).not.toContain("99");
     const targets = [{ unit: foe.uuid, strikeDice: 1 }];
     const data = {
       unit: hero.uuid,
@@ -159,9 +163,10 @@ describe("useItem", () => {
     foe.texture = { src: "foe.webm" };
     foe.actor.img = "secret-portrait.webp";
     const targets = [foe, friend];
+    for (const token of targets) documents.set(token.uuid, token);
     const seen = async (type) => {
       for (const target of targets) await play.useItem(itemOf(hero, type), { targets: [target] });
-      return chooseOptions.mock.calls.splice(0).map(([options]) => options.targets[0]);
+      return chooseOptions.mock.calls.splice(0).map(([look]) => look().targets[0]);
     };
     const [enemy, ally] = await seen("power");
     expect([enemy.seen.defense, enemy.image, ally.seen.defense, ally.image]).toEqual([
@@ -169,6 +174,47 @@ describe("useItem", () => {
     ]);
     globalThis.game.user.isGM = true;
     expect((await seen("power")).map((target) => target.seen.defense)).toEqual([99, 99]);
+  });
+
+  it("reads the options of an open dialog again with the same reader, so that the secrets stay out", async () => {
+    foe.texture = { src: "foe.webp" };
+    await play.useItem(itemOf(hero, "strike"));
+    const [look] = chooseOptions.mock.lastCall;
+    const { system } = foe.actor;
+    const target = () => look().targets[0];
+    expect(target().seen).toEqual({ kind: "unit", wounds: 0, threat: expect.any(String), factor: 1 });
+    Object.assign(system, {
+      defense: 4321,
+      threatDice: 77,
+      strikeDice: 88,
+      health: { value: 1, max: 9191 },
+      powerScale: 1,
+    });
+    expect(target().seen).toMatchObject({ wounds: 1, factor: 0.5 });
+    expect(JSON.stringify(look())).not.toMatch(/4321|9191|77|88/);
+    // It goes to the side of the players, and back.
+    foe.disposition = 1;
+    expect(target().seen).toMatchObject({ defense: 4321, maxWounds: 9191 });
+    foe.disposition = -1;
+    expect(JSON.stringify(look())).not.toMatch(/4321|9191|77|88/);
+    // It is gone. By its prototype it would be a friend.
+    documents.delete(foe.uuid);
+    foe.actor.getDependentTokens = () => [];
+    expect(target()).toMatchObject({ name: "foe", seen: { wounds: 1 } });
+    expect(JSON.stringify(look())).not.toMatch(/4321|9191|77|88/);
+    foe.hidden = true;
+    expect(target()).toMatchObject({ image: "", seen: null });
+  });
+
+  it("follows the trait of a skill check", async () => {
+    chooseOptions.mockResolvedValue(null);
+    const trait = itemOf(hero, "skill", { rating: 2 });
+    await play.useItem(trait);
+    const [look] = chooseOptions.mock.lastCall;
+    expect(look().dice).toBe(2);
+    trait.system.rating = 4;
+    trait.name = "Stealth";
+    expect(look()).toMatchObject({ dice: 4, name: "Stealth" });
   });
 
   it("rolls a maneuver without styles at once", async () => {

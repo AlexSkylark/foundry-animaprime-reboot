@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { FakeWindow, fakeFoundry, settled } from "./fake-window.mjs";
+import { FakeHooks, FakeWindow, fakeFoundry, settled } from "./fake-window.mjs";
 import { sayIn } from "./language.mjs";
 
 vi.stubGlobal("foundry", fakeFoundry());
+vi.stubGlobal("Hooks", FakeHooks);
 const { optionsOf, skillOptions } = await import("../../src/apps/action-options.mjs");
 const { chooseOptions } = await import("../../src/apps/options-dialog.mjs");
 const { DeleteDialog, confirmDelete } = await import("../../src/apps/confirm-delete.mjs");
@@ -16,7 +17,7 @@ const more = (id) => ({ name: `step.${id}.1` });
 beforeEach(() => vi.stubGlobal("game", { i18n: { localize: sayIn("pt-BR") } }));
 
 async function opened(options, check) {
-  const answer = chooseOptions(options, check);
+  const answer = chooseOptions(typeof options === "function" ? options : () => structuredClone(options), check);
   await settled();
   return { answer, dialog: FakeWindow.last };
 }
@@ -88,6 +89,147 @@ describe("the dialog before an action", () => {
   });
 });
 
+describe("the open dialog, when something changes", () => {
+  const hero = unit("hero", { pools: { strikeDice: 4, actionDice: 2 } });
+  const foe = unit("foe", { type: "adversity", maxWounds: 9, pools: { wounds: 3, threatDice: 0 }, powerScale: 1 });
+  let action;
+  let reader;
+  let look;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    action = { card: strikeCard({ damage: "fire" }), owner: hero, targets: [foe] };
+    reader = { images: ["foe.webp"] };
+    look = vi.fn(() => optionsOf(action, reader));
+    return () => vi.useRealTimers();
+  });
+  const wait = async (act) => {
+    const done = act();
+    await vi.advanceTimersByTimeAsync(100);
+    return done;
+  };
+  const open = async (check) => {
+    const answer = chooseOptions(look, check);
+    await wait(() => {});
+    return { answer, dialog: FakeWindow.last };
+  };
+  const change = (target, event = "updateActor") => {
+    action = { ...action, targets: [{ ...action.targets[0], ...target }] };
+    return wait(() => FakeHooks.callAll(event, {}, {}));
+  };
+  const target = ({ drawn }) => drawn.body.targets[0];
+
+  it("says at once what is so by now, and keeps what was put in", async () => {
+    const { answer, dialog } = await open();
+    expect(target(dialog)).toMatchObject({ facts: ["3 ferimentos", "Resguardado"], image: "foe.webp" });
+    const { need } = target(dialog);
+    await wait(() => dialog.click("step", more("strikeDice.0")));
+    await wait(() => dialog.input({ name: "damage.0", type: "text", value: "gelo" }));
+    await wait(() => dialog.input({ name: "weakness.0", type: "checkbox", checked: true, value: "on" }));
+    reader = { images: ["other.webp"] };
+    await change({ name: "Raposa", pools: { wounds: 5, threatDice: 9 }, powerScale: -1 });
+    expect(target(dialog)).toMatchObject({ name: "Raposa", facts: ["5 ferimentos", "À mercê"], image: "other.webp" });
+    expect(target(dialog).need).not.toBe(need);
+    expect(target(dialog)).toMatchObject({ damage: "gelo", weakness: true });
+    expect(target(dialog).counters[0].value).toBe(1);
+    await wait(() => dialog.submit());
+    expect((await answer).targets[0]).toMatchObject({ strikeDice: 1, damage: "gelo", weakness: true });
+  });
+
+  it("follows the card where the player has touched nothing, and the dice and conditions of the owner", async () => {
+    const { answer, dialog } = await open();
+    const card = strikeCard({ damage: "ice", roll: { dice: 5, modifier: 2 }, cost: 3 });
+    action = {
+      ...action,
+      card,
+      owner: { ...hero, conditions: { empowered: 1 }, pools: { ...hero.pools, strikeDice: 1 } },
+    };
+    const before = dialog.drawn;
+    const [facts, added] = [before.head.facts, before.body.added];
+    await wait(() => FakeHooks.callAll("updateItem", {}, {}));
+    expect(dialog.drawn.head.facts).not.toEqual(facts);
+    expect(dialog.drawn.body.added).not.toBe(added);
+    expect(dialog.drawn.body.free[0].left).toBe(1);
+    await wait(() => dialog.submit());
+    expect((await answer).targets[0]).toMatchObject({ damage: "ice", modifier: 2 });
+  });
+
+  it("draws many changes once, and nothing for one that does not matter to it", async () => {
+    const { dialog } = await open();
+    look.mockClear();
+    await wait(() => {
+      for (const event of ["updateActor", "createActiveEffect", "deleteToken", "updateCombatant"])
+        FakeHooks.callAll(event, {}, {});
+    });
+    expect(look).toHaveBeenCalledOnce();
+    expect(dialog.lastParts).toEqual([]);
+    // It only moves.
+    await wait(() => FakeHooks.callAll("updateToken", {}, { x: 5 }));
+    expect(look).toHaveBeenCalledOnce();
+    await wait(() => FakeHooks.callAll("updateToken", {}, { hidden: true }));
+    expect(look).toHaveBeenCalledTimes(2);
+  });
+
+  it("refuses in words more dice than are free by now, until they are", async () => {
+    const check = ({ targets }) => (targets[0].strikeDice > action.owner.pools.strikeDice ? TOO_MANY : null);
+    const { answer, dialog } = await open(check);
+    for (let i = 0; i < 3; i += 1) await wait(() => dialog.click("step", more("strikeDice.0")));
+    const withDice = (strikeDice) => {
+      action = { ...action, owner: { ...hero, pools: { ...hero.pools, strikeDice } } };
+      return wait(() => FakeHooks.callAll("updateActor", {}, {}));
+    };
+    await withDice(1);
+    expect([target(dialog).counters[0].value, dialog.drawn.refusal.text]).toEqual([3, ""]);
+    await wait(() => dialog.submit());
+    expect([dialog.isOpen, dialog.drawn.refusal.text]).toEqual([true, sayIn("pt-BR")(TOO_MANY.key, TOO_MANY.data)]);
+    await withDice(3);
+    expect(dialog.drawn.refusal.text).toBe("");
+    await wait(() => dialog.submit());
+    expect((await answer).targets[0].strikeDice).toBe(3);
+  });
+
+  it("says nothing more of who is hidden by now, not even a new name", async () => {
+    const { dialog } = await open();
+    await change({ name: "The Betrayer", isHidden: true, pools: { wounds: 6 } }, "deleteToken");
+    expect(target(dialog)).toMatchObject({ name: "foe", facts: [], need: "", image: "" });
+    expect(JSON.stringify(dialog.drawn)).not.toContain("Betrayer");
+    await change({ name: "The Betrayer", isHidden: false });
+    expect(target(dialog)).toMatchObject({ name: "The Betrayer", facts: ["6 ferimentos", "Resguardado"] });
+  });
+
+  it.each([
+    ["Cancel", (dialog) => dialog.click("cancel")],
+    ["Escape", (dialog) => dialog.press("Escape")],
+    ["its cross", (dialog) => dialog.close()],
+    ["the gold button", (dialog) => dialog.submit()],
+  ])("listens no longer once it is closed by %s", async (_way, leave) => {
+    const others = FakeHooks.count;
+    const { dialog } = await open();
+    expect(FakeHooks.count).toBeGreaterThan(others);
+    // One that comes right before.
+    FakeHooks.callAll("updateActor", {}, {});
+    await wait(() => leave(dialog));
+    expect(FakeHooks.count).toBe(others);
+    look.mockClear();
+    FakeHooks.callAll("updateActor", {}, {});
+    await wait(() => {});
+    expect(look).not.toHaveBeenCalled();
+  });
+
+  it("gives the focus back to the same radio button, and the caret to a text", async () => {
+    const { dialog } = await open();
+    const page = { ownerDocument: {}, contains: () => true };
+    const partWith = (fields) => ({ ...page, querySelectorAll: () => fields });
+    const field = (type) => ({ type, focus: vi.fn(), setSelectionRange: vi.fn(), selectionStart: 1, selectionEnd: 3 });
+    for (const type of ["radio", "text"]) {
+      const [before, now] = [0, 1].map(() => [field("radio"), field(type), field("checkbox")]);
+      const [, focused] = before;
+      dialog._syncPartState("body", partWith(now), partWith(before), { focused });
+      expect(now.map(({ focus }) => focus.mock.calls.length)).toEqual([0, 1, 0]);
+      expect(now[1].setSelectionRange.mock.calls).toEqual(type === "text" ? [[1, 3]] : []);
+    }
+  });
+});
+
 describe("a window that asks", () => {
   it("answers null to Cancel, to Escape and when it is closed", async () => {
     const ways = [(dialog) => dialog.click("cancel"), (dialog) => dialog.press("Escape"), (dialog) => dialog.close()];
@@ -138,6 +280,7 @@ describe("a window that asks", () => {
   it("follows the page for as long as it is open", async () => {
     const { dialog } = await opened(strike);
     const resize = dialog.listeners["page resize"];
+    dialog.setPosition.mockClear();
     for (const listener of resize) listener();
     expect(dialog.setPosition).toHaveBeenCalledOnce();
     await dialog.close();

@@ -4,7 +4,16 @@ import { QueryError, askGM } from "../net/queries.mjs";
 
 /** @typedef {import("../net/use-action.mjs").ActionAnswer} ActionAnswer */
 
-const say = ({ key, data }) => game.i18n.localize(key, data);
+/**
+ * Tells the user something in a corner of the page.
+ * @param {"info"|"warn"} type
+ * @param {import("../net/action-checks.mjs").Notice} notice
+ * @returns {null}
+ */
+export function tell(type, { key, data }) {
+  ui.notifications[type](game.i18n.localize(key, data), { console: false });
+  return null;
+}
 
 /**
  * Asks the GM's client and shows why not, if not. Without an answer the request may have gone through, so asking again is
@@ -18,7 +27,7 @@ export async function request(name, data) {
   for (;;) {
     try {
       const answer = await askGM(name, data, { id });
-      for (const notice of answer?.notices ?? []) ui.notifications.info(say(notice), { console: false });
+      for (const notice of answer?.notices ?? []) tell("info", notice);
       return answer;
     } catch (error) {
       if (!(error instanceof QueryError)) throw error;

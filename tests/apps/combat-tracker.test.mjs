@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { debounce } from "./debounce.mjs";
 import { lateDialog } from "../late-dialog.mjs";
 import { sayIn } from "./language.mjs";
 
@@ -199,6 +200,7 @@ vi.stubGlobal("foundry", {
     },
   },
   utils: {
+    debounce,
     fromUuidSync: (uuid) => documents.get(uuid) ?? null,
     parseHTML(html) {
       pageText += html;

@@ -1,3 +1,12 @@
+/** What of a token the windows go by. It also moves, and that is none of their business. */
+const TOKEN_FIELDS = ["disposition", "actorId", "actorLink", "hidden", "name", "texture"];
+/** @param {object} changed  Of a token, as the hook gives it. */
+export const isShown = (changed) => TOKEN_FIELDS.some((field) => field in changed);
+
+/** The hooks of all changes to documents of these kinds. @param {...string} names */
+export const changesOf = (...names) =>
+  names.flatMap((name) => ["create", "update", "delete"].map((event) => event + name));
+
 /**
  * Draws again only the parts of a window whose content changed. What a part's template gets is compared with what it got
  * when it was last drawn, so a window may ask to be drawn after any event and nothing happens when it does not matter to it.
@@ -7,8 +16,36 @@
  */
 export const DrawsChanges = (Base) =>
   class extends Base {
+    /** Hooks after which it looks whether something has changed, for as long as it is open. */
+    static EVENTS = [];
+
     /** What each part was last drawn from, as text. */
     #drawn = new Map();
+
+    /** Many changes at once are drawn once. A window that is closed by then stays so. */
+    #look = foundry.utils.debounce(() => this.render(), 20);
+
+    #lookAtToken = (_token, changed) => {
+      if (isShown(changed)) this.#look();
+    };
+
+    /** @param {"on"|"off"} way */
+    #listen(way) {
+      for (const event of this.constructor.EVENTS)
+        Hooks[way](event, event === "updateToken" ? this.#lookAtToken : this.#look);
+    }
+
+    /** @inheritDoc */
+    async _onFirstRender(context, options) {
+      await super._onFirstRender(context, options);
+      this.#listen("on");
+    }
+
+    /** @inheritDoc */
+    _onClose(options) {
+      super._onClose(options);
+      this.#listen("off");
+    }
 
     /**
      * What the template of each part gets, by its name in PARTS.
