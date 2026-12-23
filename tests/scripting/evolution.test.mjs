@@ -23,6 +23,7 @@ const situations = {
       { hit: false, successes: 1, wounds: 0 },
     ],
   },
+  "an event": { cause: unit("a", {}, { side: "hostile" }), eventWounds: 0 },
   "a fight": {
     ...{ round: 2, faces: Array(9).fill([5, 2]) },
     self: unit("self", {}, { side: "friendly" }),
@@ -37,9 +38,11 @@ const situations = {
 
 /** Everything the saved scripts do, slot by slot, in every situation. */
 const outcomes = () =>
-  saved.flatMap(({ actionType, script: value }) =>
+  saved.flatMap(({ actionType, fires, script: value }) =>
     Object.values(situations).flatMap((situation) =>
-      ["requirements", "before", "after"].map((slot) => runScript(value, slot, context({ actionType, ...situation }))),
+      ["requirements", "before", "after"].map((slot) =>
+        runScript(value, slot, context({ actionType, fires, ...situation })),
+      ),
     ),
   );
 

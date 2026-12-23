@@ -77,7 +77,8 @@ export class Pricer {
     const pool = kind === "pool" ? PRICES.POOLS[name] : {};
     if (pool.isGainEitherWay) return true;
     if (pool.isSpentWhenLowered) return amount >= 0;
-    const side = { self: "own", target: this.targetSide, unit: SIDE_OF_GROUP[group] }[who];
+    // Who sets off a card is seldom a friend.
+    const side = { self: "own", target: this.targetSide, unit: SIDE_OF_GROUP[group], cause: "enemy" }[who];
     return side ? (side === "own") === helps(line) : true;
   }
 

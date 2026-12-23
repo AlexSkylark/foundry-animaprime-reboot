@@ -37,15 +37,15 @@ function unmark(unit, writes) {
 }
 
 /**
- * An effect as Foundry makes it for a click in its menu (`ActiveEffect.fromStatusEffect`, which has to be waited for). It
- * lasts until something ends it.
+ * An effect as Foundry makes it for a click in its menu (`ActiveEffect.fromStatusEffect`, which has to be waited for). It has
+ * no duration that Foundry knows of, whose turns are not ours: `lasts` is counted by durations.mjs.
  */
-function effectOf({ id, strength }) {
+function effectOf({ id, ...given }) {
   const { name, img } = CONFIG.statusEffects[id];
   return {
     ...{ name: game.i18n.localize(name), img, statuses: [id] },
     showIcon: CONST.ACTIVE_EFFECT_SHOW_ICON.ALWAYS,
-    ...(strength && { flags: { [SYSTEM_ID]: { strength } } }),
+    ...(Object.keys(given).length && { flags: { [SYSTEM_ID]: given } }),
   };
 }
 

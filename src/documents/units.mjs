@@ -150,6 +150,13 @@ export function distinctUnits(units) {
 export const fightsOf = ({ id }) =>
   game.combats.contents.filter(({ system }) => system.hasBegun && system.members.includes(id));
 
+/** Whether anybody in a running fight has a card that fires by itself (rules-spec §7). */
+export const hasFiringCards = () =>
+  game.combats.contents.some(
+    ({ system: { hasBegun }, combatants }) =>
+      hasBegun && combatants.some((one) => unitOfCombatant(one)?.actor.items.some(({ system }) => system.fires)),
+  );
+
 /**
  * Whether a unit is knocked out (rules-spec §8): by its wounds, or by the GM's mark on it or on its combatant.
  * @param {Unit} unit

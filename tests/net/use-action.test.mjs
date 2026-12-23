@@ -13,6 +13,7 @@ class TypeDataModel {}
 const fields = new Proxy({}, { get: () => AnyField });
 vi.stubGlobal("foundry", { abstract: { TypeDataModel }, data: { fields } });
 const { actionQueries } = await import("../../src/net/use-action.mjs");
+const { checkQueries } = await import("../../src/net/checks.mjs");
 
 const en = JSON.parse(fs.readFileSync(new URL("../../lang/en.json", import.meta.url), "utf8"));
 const TEXTS = en.ANIMAPRIME;
@@ -173,7 +174,9 @@ function addFight(tokens, { round = 1 } = {}) {
     return new FakeDocument("Combatant", `${fight.uuid}.Combatant.${token.id}`, data);
   });
   const members = [...new Set(tokens.map(({ actor }) => actor.uuid))];
-  fight.system = { hasBegun: true, members, round };
+  fight.system = { hasBegun: true, members, round, uses: [], turn: { acting: null, joined: [] } };
+  // As AnimaPrimeCombat has it.
+  fight.turnOf = () => fight.system.turn.acting && { unit: fight.system.turn.acting, mark: "this turn" };
   globalThis.game.combats.contents.push(fight);
   return fight;
 }
@@ -224,7 +227,7 @@ const config = () => ({
 /** Loads this client's channel anew, as a reload does: it forgets every request it has seen. */
 async function restartGM(gates) {
   vi.stubGlobal("CONFIG", config());
-  registerQueries(actionQueries(gates));
+  registerQueries({ ...actionQueries(gates), ...checkQueries });
   await startAnswering();
 }
 
@@ -269,6 +272,7 @@ beforeEach(async () => {
     i18n: { localize, format: localize },
     messages: { get: (id) => documents.get(`ChatMessage.${id}`) },
     combats: { contents: [] },
+    time: { serverTime: 1000 },
   });
   vi.stubGlobal("ui", { notifications: { warn: (text) => warnings.push(text) } });
   vi.stubGlobal("CONST", { ACTIVE_EFFECT_SHOW_ICON: { ALWAYS: 2 } });
@@ -1096,6 +1100,177 @@ describe("a card with a script", () => {
   });
 });
 
+describe("a condition for a time", () => {
+  const { condition } = t;
+  const brand = (who, change, lasts, length) =>
+    addScript(addItem(hero, `${lasts}${length}`, "power"), {
+      after: [{ ...condition(who, change, "hexed"), lasts, length: t.n(length) }],
+    });
+  const use = (item) => ask("useAction", { unit: heroToken.uuid, item: item.uuid, targets: [{ unit: foeToken.uuid }] });
+  const flagsOf = (actor) => actor.effects.map(({ flags }) => flags["animaprime-reboot"]);
+
+  it("is written with it, and does not count the turn it is given in", async () => {
+    addFight([heroToken, foeToken]).system.turn.acting = hero.uuid;
+    await use(brand("target", "add", "turns", 1));
+    await use(brand("self", "add", "turns", 2));
+    expect(flagsOf(foe)).toEqual([{ lasts: { turns: 1 } }]);
+    expect(flagsOf(hero)).toEqual([{ lasts: { turns: 2, last: "this turn" } }]);
+  });
+
+  it("is replaced by a longer one, and stays with a shorter", async () => {
+    await use(brand("target", "add", "rounds", 2));
+    const [effect] = foe.effects;
+    await use(brand("target", "add", "rounds", 1));
+    expect(foe.effects).toEqual([effect]);
+    await use(brand("target", "add", "rounds", 4));
+    expect(flagsOf(foe)).toEqual([{ lasts: { rounds: 4 } }]);
+    // Without an end from another card.
+    await use(addScript(addItem(hero, "endless", "power"), { after: [condition("target", "add", "hexed")] }));
+    expect(flagsOf(foe)).toEqual([undefined]);
+    await use(brand("target", "add", "rounds", 9));
+    expect(flagsOf(foe)).toEqual([undefined]);
+  });
+});
+
+describe("a card that fires by itself", () => {
+  const { pool, need, compare, eventWounds, n } = t;
+  let slash;
+  let fight;
+  let hide;
+  /** A reaction of the foe that gives who strikes it threat. */
+  const addPassive = (actor, fires, slots, system = {}) =>
+    addScript(addItem(actor, fires, "reaction", { fires, useLimit: { times: null, per: "fight" }, ...system }), slots);
+  const threat = (actor) => actor.system.threatDice;
+  const fired = () => messages().filter(({ system }) => system.fired);
+
+  beforeEach(() => {
+    foe.system.defense = 9;
+    slash = addStrike(hero);
+    fight = addFight([heroToken, foeToken]);
+    hide = addPassive(foe, "struck", {
+      requirements: [need(compare(eventWounds, "equal", n(0)))],
+      after: [pool("cause", "add", 1, "threat")],
+    });
+  });
+
+  it("does so in the write of the card that set it off, after it in the chat, and once for each request", async () => {
+    faces = [1, 1, 1];
+    const id = newId();
+    const { message: uuid } = await ask("useAction", strikeAt(slash, foeToken), id);
+    expect(writes).toHaveLength(1);
+    expect(threat(hero)).toBe(1);
+    const [card] = fired();
+    expect(card).toMatchObject({ type: "action", author: { id: "gm" }, whisper: [], blind: false });
+    expect(card.system).toMatchObject({
+      ...{ fired: "struck", state: "committed", actionType: "reaction", user: "player", unit: foeToken.uuid },
+      ...{ item: hide.uuid, charge: 0, targets: [{ unit: heroToken.uuid }] },
+    });
+    expect(card.timestamp).toBeGreaterThan(documents.get(uuid).timestamp);
+    // Again, and once more after the GM's page was loaded anew.
+    await ask("useAction", strikeAt(slash, foeToken), id);
+    const askAnew = await reloadGM();
+    await askAnew("useAction", strikeAt(slash, foeToken), id);
+    expect([threat(hero), fired().length, writes.length]).toEqual([1, 1, 1]);
+  });
+
+  it("waits for the commit of a roll that may be rolled again, also with a new page", async () => {
+    hero.system.reroll = 1;
+    faces = [1, 1, 1];
+    const { message: uuid } = await ask("useAction", strikeAt(slash, foeToken));
+    expect(fired()).toEqual([]);
+    const askAnew = await reloadGM();
+    await askAnew("commitCard", { message: uuid, rerolls: 0 });
+    await askAnew("commitCard", { message: uuid, rerolls: 0 });
+    expect([threat(hero), fired().length, writes.length]).toEqual([1, 1, 2]);
+  });
+
+  it("does so after the wounds, on what they have left", async () => {
+    foe.system.defense = 1;
+    foe.system.strikeDice = 5;
+    addEffect(foe, "burn", ["burning"]);
+    addPassive(foe, "wounded", {
+      after: [
+        pool("self", "add", 2, "strike"),
+        pool("cause", "add", eventWounds, "threat"),
+        t.condition("self", "add", "marked"),
+      ],
+    });
+    await ask("useAction", strikeAt(slash, foeToken));
+    expect(foe.system.strikeDice).toBe(2);
+    expect(threat(hero)).toBe(foe.system.health.value);
+    expect(foe.effects.map(({ statuses }) => [...statuses])).toEqual([["marked"]]);
+    expect(fired().map(({ system }) => system.fired)).toEqual(["wounded"]);
+    expect(writes).toHaveLength(1);
+  });
+
+  it("is seen by who sees what set it off, but of a unit that players do not see by the GMs alone", async () => {
+    faces = [1, 1, 1];
+    await ask("useAction", { ...strikeAt(slash, foeToken), mode: "gm" });
+    expect(fired()[0].whisper).toEqual(["gm", "gm2", "player"]);
+    asker = GM;
+    foeToken.hidden = true;
+    faces = [1, 1, 1];
+    await ask("useAction", strikeAt(slash, foeToken));
+    expect(fired()[1]).toMatchObject({ whisper: ["gm", "gm2"], speaker: { alias: "" } });
+  });
+
+  it("counts its uses in the same write, next to those of the card itself", async () => {
+    hide.system.useLimit = { times: 1, per: "round" };
+    const use = { item: slash.uuid, round: 1, turn: hero.uuid };
+    await restartGM({ recordUse: () => [{ document: fight, update: { "system.uses": [use] } }] });
+    faces = [1, 1, 1];
+    await ask("useAction", strikeAt(slash, foeToken));
+    expect(fight.system.uses).toEqual([use, { item: hide.uuid, round: 1, turn: "none" }]);
+    await restartGM();
+    faces = [1, 1, 1];
+    await ask("useAction", strikeAt(slash, foeToken));
+    expect([threat(hero), writes.length]).toEqual([1, 2]);
+    fight.system.round = 2;
+    faces = [1, 1, 1];
+    await ask("useAction", strikeAt(slash, foeToken));
+    expect(threat(hero)).toBe(2);
+  });
+
+  it.each([
+    ["is gone", () => fight.combatants.pop()],
+    ["is in no fight", () => (fight.system.members = [hero.uuid])],
+    ["was knocked out", () => foe.effects.push({ active: true, flags: {}, statuses: new Set(["dead"]) })],
+    ["joined in this round", () => fight.system.turn.joined.push(foe.uuid)],
+    ["is in a fight that has not begun", () => (fight.system.hasBegun = false)],
+  ])("does nothing when its unit %s", async (_why, change) => {
+    change();
+    slash.system.raisesFallen = true;
+    faces = [1, 1, 1];
+    await ask("useAction", strikeAt(slash, foeToken));
+    expect([threat(hero), fired()]).toEqual([0, []]);
+  });
+
+  it("is not set off by what does no harm", async () => {
+    addPassive(hero, "struck", { after: [pool("self", "add", 1, "threat")] });
+    await ask("useAction", { unit: heroToken.uuid, item: addManeuver(hero).uuid });
+    await ask("checkSkill", { unit: heroToken.uuid, item: null, difficulty: 3, help: false });
+    expect(fired()).toEqual([]);
+  });
+
+  it("stops everything when it cannot be loaded, and nothing is spent", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.doMock("../../src/net/aftermath.mjs", () => {
+      throw new Error("No connection");
+    });
+    try {
+      const askThem = await reloadGM();
+      await expectRefusal(askThem("useAction", strikeAt(slash, foeToken)), TEXTS.Query.NotLoaded);
+    } finally {
+      vi.doUnmock("../../src/net/aftermath.mjs");
+    }
+    faces = [1, 1, 1];
+    await (
+      await reloadGM()
+    )("useAction", strikeAt(slash, foeToken));
+    expect(threat(hero)).toBe(1);
+  });
+});
+
 describe("a skill check", () => {
   it("posts a card and changes nobody", async () => {
     const stealth = addItem(hero, "stealth", "skill", { rating: 3 });
@@ -1206,7 +1381,7 @@ describe("describeBeing", () => {
     expect(describeBeing(unit)).toEqual({
       ...{ actor: "Actor.foe", isHidden: false, isFallen: false },
       ...{ id: "Actor.foe", unit: "Token.foe", name: "The foe", type: "adversity", side: "hostile", role: "adversity" },
-      ...{ pools: { strikeDice: 1, wounds: 1, counter: 3 }, conditions: {} },
+      ...{ pools: { strikeDice: 1, wounds: 1, counter: 3 }, conditions: {}, sources: [] },
       ...{ defense: 8, powerScale: 1, maxWounds: 5, resistances: [{ name: "Fire", rating: 2 }] },
     });
   });

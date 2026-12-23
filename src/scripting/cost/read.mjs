@@ -24,7 +24,7 @@ import { CONDITION_PRICES, LIMITATIONS, TARGETS, TYPICAL } from "./prices.mjs";
  * @property {Set<string>} names  Conditions the test asks for, as "target.marked".
  *
  * @typedef {object} Item
- * @property {"self"|"target"|"unit"|"roll"} who
+ * @property {"self"|"target"|"unit"|"cause"|"roll"} who
  * @property {"pool"|"condition"|"cleanse"|"boost"|"roll"|"hand"} kind
  * @property {string} name      Id of the pool, condition, or change of the roll.
  * @property {number} amount    With a sign: below 0 is a loss. The strength of a condition; how many are removed.
@@ -52,6 +52,7 @@ export const ESTIMATES = {
   roll: ({ result }) => TYPICAL.roll[result],
   rollFaces: ({ face }, total) => TYPICAL.rollDice * Math.min(1, Math.max(0, (7 - (estimate(face, total) ?? 7)) / 6)),
   dice: (_node, total) => total,
+  eventWounds: () => TYPICAL.eventWounds,
   math: calculated,
   divide: calculated,
   pick: calculated,
@@ -300,7 +301,7 @@ export const BLOCK_READERS = {
     this.totals = distribution(count, faces);
     return [];
   },
-  changeCondition({ who, change, condition, strength }, place) {
+  changeCondition({ who, change, condition, strength, lasts, length }, place) {
     if (change === "remove") {
       // A free flag the card itself asks for is spent, which is neither good nor bad for anybody.
       if (CONDITION_PRICES[condition]?.isFlag && who === "self" && this.required.has(`self.${condition}`)) return [];
@@ -311,7 +312,10 @@ export const BLOCK_READERS = {
     const amount = strength ? (estimate(strength, this.average) ?? 0) : (conditionStrength(condition, true) ?? 1);
     if (amount < 1) return [];
     const isTypical = Boolean(strength) && !isTyped(strength);
-    return [this.item(place, { who, kind: "condition", name: condition, amount, isTypical })];
+    const time = lasts ? (estimate(length, this.average) ?? 0) : Infinity;
+    if (time < 1) return [];
+    const ways = time < 2 ? [...place.ways, way("one turn", [{ id: "oneTurn" }])] : place.ways;
+    return [this.item({ ...place, ways }, { who, kind: "condition", name: condition, amount, isTypical })];
   },
   disarmBoost({ who }, place) {
     return [this.item(place, { who, kind: "boost", name: "boost", amount: 1 })];

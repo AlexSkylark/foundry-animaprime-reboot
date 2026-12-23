@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as t from "../scripting/helpers.mjs";
 
 // Who may move a fight, what each step writes, and that it is one write. The order itself is in rules/turn-order.test.mjs.
 // Foundry's documents are plain objects here; its real classes were run by hand, see the Result of WP-016.
@@ -59,7 +60,10 @@ vi.stubGlobal("foundry", {
     },
   },
   documents: { Combat: BaseCombat, Combatant: BaseCombatant, ActiveEffect, ChatMessage: { getSpeaker: () => ({}) } },
-  utils: { fromUuidSync: (uuid) => documents.get(uuid) ?? null, getProperty: readPath },
+  utils: {
+    ...{ fromUuidSync: (uuid) => documents.get(uuid) ?? null, getProperty: readPath },
+    randomID: () => `card${(lastId += 1)}`,
+  },
 });
 const { fightQueries, needsSettling } = await import("../../src/net/fight.mjs");
 const { mayActNow, recordUse } = await import("../../src/net/turn-gate.mjs");
@@ -186,6 +190,7 @@ beforeEach(() => {
   vi.stubGlobal("game", {
     ...{ user: GM, users, combats: { contents: [] } },
     i18n: { localize: (key, data) => [key, data?.name, data?.count].join(" ") },
+    time: { serverTime: 1000 },
   });
   vi.stubGlobal("ui", { notifications: { warn: (text) => warnings.push(text) } });
   vi.stubGlobal("CONFIG", { sounds: { dice: "dice.wav" }, specialStatusEffects: { DEFEATED: "dead" } });
@@ -767,6 +772,248 @@ describe("the turn events of Foundry", () => {
     };
     await ask("endTurn");
     expect([fight.actingUnit, refreshed]).toEqual([null, []]);
+  });
+});
+
+describe("cards that fire by themselves", () => {
+  const { n, pool, script } = t;
+  /** `slots` is what its script does. */
+  function addPassive(actor, fires, slots, useLimit = { times: null, per: "fight" }) {
+    const uuid = `${actor.uuid}.Item.${fires}`;
+    const system = { fires, useLimit, cost: 0, script: script(slots) };
+    const item = { ...{ uuid, name: fires, img: "i.webp", type: "extra", sort: 0, system }, _source: { system } };
+    actor.items.push(item);
+    return item;
+  }
+  const chat = ({ others }) =>
+    others.filter(({ documentName }) => documentName === "ChatMessage").flatMap(({ data }) => data);
+  const moreStrike = { after: [pool("self", "add", 1, "strike")] };
+  beforeEach(async () => {
+    await ask("startFight");
+    written.length = 0;
+  });
+
+  it("do so as the turn starts, after what conditions do, in one write", async () => {
+    hero.effects = [{ id: "doomed", active: true, statuses: new Set(["doomed"]), flags: {} }];
+    addPassive(hero, "turnStart", { after: [pool("self", "remove", 1, "threat")] });
+    await take(heroIn, PLAYER, "the-turn");
+    expect(written).toHaveLength(1);
+    expect(threat(hero)).toBe(1);
+    const cards = chat(written[0]);
+    expect(cards.map(({ type, system }) => [type, system.fired])).toEqual([
+      ["condition", undefined],
+      ["action", "turnStart"],
+    ]);
+    expect(cards[0]._id).toBe("the-turn");
+    expect(cards[1].timestamp).toBeGreaterThan(cards[0].timestamp);
+  });
+
+  it("do so once a round, however often the turn is taken, and keep their use when it is cancelled", async () => {
+    const item = addPassive(hero, "turnStart", moreStrike, { times: 1, per: "fight" });
+    await take(heroIn);
+    await ask("cancelTurn");
+    await take(heroIn);
+    expect(hero.system.strikeDice).toBe(1);
+    expect(fight.system.uses).toEqual([{ item: item.uuid, round: 1, turn: `start ${hero.uuid}` }]);
+    await ask("nextRound");
+    await take(heroIn);
+    expect(hero.system.strikeDice).toBe(1);
+  });
+
+  it("do so at the end of the round, whoever ends it, for all who still stand", async () => {
+    for (const actor of [hero, mate, foe]) addPassive(actor, "roundEnd", moreStrike);
+    mate.system.health.value = 3;
+    mate.system.isDefeated = true;
+    await ask("nextRound", GM, seen(), "the-round");
+    expect(written).toHaveLength(1);
+    expect([hero, mate, foe].map(({ system }) => system.strikeDice)).toEqual([1, 0, 1]);
+    expect(fight.system.round).toBe(2);
+    // By the end of the last turn.
+    foeIn.defeated = true;
+    await take(heroIn);
+    await ask("endTurn", PLAYER);
+    expect([hero, mate, foe].map(({ system }) => system.strikeDice)).toEqual([2, 0, 1]);
+    expect(fight.system.round).toBe(3);
+  });
+
+  it("leave a step without them as it was, and one that is asked again does nothing", async () => {
+    const item = addPassive(hero, "roundEnd", moreStrike);
+    const before = seen();
+    await ask("nextRound", GM, before, "once");
+    await ask("nextRound", GM, before, "once");
+    expect([hero.system.strikeDice, written.length]).toEqual([1, 1]);
+    hero.items.splice(hero.items.indexOf(item), 1);
+    await ask("nextRound");
+    expect(chat(written[1])).toEqual([]);
+  });
+
+  it("tell the GM of a script that does not work, and the turn goes on", async () => {
+    addPassive(hero, "turnStart", { after: [pool("cause", "add", 1, "threat")] });
+    await take(heroIn);
+    expect(fight.actingUnit.id).toBe(hero.uuid);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain("ScriptStopped turnStart");
+  });
+
+  it("can knock out who starts its turn, whose turn can still be ended", async () => {
+    addPassive(hero, "turnStart", { after: [pool("self", "add", n(3), "wounds")] });
+    await take(heroIn);
+    expect(hero.system.health.value).toBe(3);
+    hero.system.isDefeated = true;
+    await ask("endTurn");
+    expect(fight.choosingSide).toBe("hostile");
+  });
+
+  it("are used by nobody", () => {
+    const item = addPassive(hero, "turnStart", moreStrike);
+    expect(mayActNow(unitOfCombatant(heroIn), item)).toMatchObject(refusal("FiresAlone"));
+  });
+});
+
+describe("a condition that lasts for a time", () => {
+  const effect = (id, lasts) => ({
+    ...{ id, active: true, statuses: new Set([id]), apply: applyTo },
+    flags: { "animaprime-reboot": { ...(lasts && { lasts }) } },
+  });
+  const left = (actor) =>
+    Object.fromEntries(actor.effects.map(({ id, flags }) => [id, flags["animaprime-reboot"].lasts ?? null]));
+  const markOf = (actor, round = 1) => `f ${round} ${actor.uuid}`;
+  const settle = () => ask("settleFight", GM, { combat: fight.uuid });
+  beforeEach(async () => {
+    await ask("startFight");
+    written.length = 0;
+  });
+
+  it("ends with the turns of its bearer, not with those of others, in the write that ends the turn", async () => {
+    hero.effects = [effect("dazed", { turns: 1 }), effect("hexed", { turns: 2 }), effect("marked")];
+    foe.effects = [effect("dazed", { turns: 1 })];
+    await take(heroIn);
+    expect(Object.keys(left(hero))).toEqual(["dazed", "hexed", "marked"]);
+    written.length = 0;
+    await ask("endTurn", PLAYER);
+    expect(written).toHaveLength(1);
+    expect(left(hero)).toEqual({ hexed: { turns: 1, last: markOf(hero) }, marked: null });
+    expect(left(foe)).toEqual({ dazed: { turns: 1 } });
+  });
+
+  it("counts a turn once, also when it is cancelled after its end and ends again", async () => {
+    hero.effects = [effect("hexed", { turns: 2 })];
+    await take(heroIn);
+    await ask("endTurn");
+    await ask("cancelTurn");
+    await ask("endTurn");
+    expect(left(hero)).toEqual({ hexed: { turns: 1, last: markOf(hero) } });
+    await ask("nextRound");
+    await take(heroIn);
+    // A turn that is taken back has not ended.
+    await ask("cancelTurn");
+    expect(Object.keys(left(hero))).toEqual(["hexed"]);
+    await take(heroIn);
+    await ask("endTurn");
+    expect(left(hero)).toEqual({});
+  });
+
+  it("does not count the turn it was given in", async () => {
+    await take(heroIn);
+    hero.effects = [effect("dazed", { turns: 1, last: fight.turnOf().mark })];
+    await ask("endTurn");
+    expect(Object.keys(left(hero))).toEqual(["dazed"]);
+    await ask("nextRound");
+    await take(heroIn);
+    await ask("endTurn");
+    expect(left(hero)).toEqual({});
+  });
+
+  it("ends with the round, for all who take part, whoever closes it", async () => {
+    for (const actor of [hero, foe]) actor.effects = [effect("dazed", { rounds: 1 }), effect("hexed", { rounds: 2 })];
+    mate.effects = [effect("marked", { turns: 1 })];
+    // Its player has taken it out, which takes it out of nothing.
+    fight.combatants.splice(fight.combatants.indexOf(foeIn), 1);
+    await ask("nextRound");
+    for (const actor of [hero, foe]) expect(left(actor)).toEqual({ hexed: { rounds: 1 } });
+    expect(left(mate)).toEqual({ marked: { turns: 1 } });
+    await ask("nextRound");
+    for (const actor of [hero, foe]) expect(left(actor)).toEqual({});
+  });
+
+  it("counts the turn that a closed round cuts short", async () => {
+    hero.effects = [effect("dazed", { turns: 1 }), effect("hexed", { rounds: 1 })];
+    await take(heroIn);
+    await ask("nextRound");
+    expect(left(hero)).toEqual({});
+  });
+
+  it("counts a turn that ends because its unit was hidden or taken out, once", async () => {
+    hero.effects = [effect("hexed", { turns: 2 })];
+    await take(heroIn);
+    heroIn.hidden = true;
+    await settle();
+    expect(left(hero)).toEqual({ hexed: { turns: 1, last: markOf(hero) } });
+    await settle();
+    await ask("nextRound");
+    expect(left(hero)).toEqual({ hexed: { turns: 1, last: markOf(hero) } });
+    heroIn.hidden = false;
+    await take(heroIn);
+    fight.combatants.splice(fight.combatants.indexOf(heroIn), 1);
+    await settle();
+    expect(left(hero)).toEqual({});
+  });
+
+  it("goes on without a unit that is gone", async () => {
+    await take(heroIn);
+    documents.delete(hero.uuid);
+    fight.combatants.splice(fight.combatants.indexOf(heroIn), 1);
+    heroIn.token.actor = heroIn.actor = heroIn.token.baseActor = null;
+    await settle();
+    expect(fight.choosingSide).toBe("hostile");
+    await ask("nextRound");
+    expect(fight.system.round).toBe(2);
+  });
+
+  it("is left alone when it is switched off, comes from elsewhere or is damaged", async () => {
+    const off = { ...effect("dazed", { rounds: 1 }), active: false };
+    hero.effects = [off, effect("hexed", { rounds: "1" }), effect("marked", { rounds: 0 })];
+    await ask("nextRound");
+    expect(hero.effects).toHaveLength(3);
+  });
+
+  it("does not stop a GM from starting again with nothing but what is stored", async () => {
+    hero.effects = [effect("hexed", { turns: 2 })];
+    await take(heroIn);
+    await ask("endTurn");
+    vi.resetModules();
+    const fresh = await import("../../src/net/fight.mjs");
+    const onNewPage = (query, data) =>
+      fresh.fightQueries[query](data ?? seen(), { user: { id: "gm2", isGM: true }, requestId: nextId() });
+    await onNewPage("cancelTurn");
+    await onNewPage("endTurn");
+    expect(left(hero)).toEqual({ hexed: { turns: 1, last: markOf(hero) } });
+    await onNewPage("nextRound");
+    await onNewPage("takeTurn", { combatant: heroIn.uuid });
+    await onNewPage("endTurn");
+    expect(left(hero)).toEqual({});
+  });
+
+  it("that a card gives as the round ends lasts through the next one", async () => {
+    const { n, script, condition } = t;
+    const again = { ...condition("self", "add", "dazed"), lasts: "rounds", length: n(1) };
+    const system = {
+      ...{ fires: "roundEnd", useLimit: { times: null, per: "fight" }, cost: 0 },
+      script: script({ after: [again] }),
+    };
+    hero.items.push({ uuid: "Item.x", name: "x", img: "", type: "extra", sort: 0, system, _source: { system } });
+    vi.stubGlobal("CONST", { ACTIVE_EFFECT_SHOW_ICON: { ALWAYS: 2 } });
+    globalThis.CONFIG.statusEffects = { dazed: { name: "Dazed", img: "" } };
+    hero.effects = [effect("dazed", { rounds: 1 })];
+    await ask("nextRound");
+    // The old one went, once, and the new one was not counted.
+    const { others } = written.at(-1);
+    const effects = others.filter(({ documentName }) => documentName === "ActiveEffect");
+    expect(effects.map(({ action, ids }) => [action, ids])).toEqual([
+      ["delete", ["dazed"]],
+      ["create", undefined],
+    ]);
+    expect(effects[1].data[0].flags).toEqual({ "animaprime-reboot": { lasts: { rounds: 1 } } });
   });
 });
 

@@ -14,6 +14,7 @@ import { MAX_LISTED_DICE, MAX_POOL_DICE } from "../rules/dice.mjs";
 import { LUCK_OUTCOMES } from "../rules/luck.mjs";
 import { GAIN, MANEUVER_DICE, MANEUVER_STYLES } from "../rules/maneuver.mjs";
 import { SKILL_DIFFICULTIES } from "../rules/skill.mjs";
+import { TRIGGER_IDS } from "../rules/triggers.mjs";
 import {
   ACHIEVEMENT_DICE,
   GIVEN,
@@ -277,6 +278,8 @@ export class ActionCardWithoutRollModel extends ActionCardModel {
     return {
       ...super.defineSchema(),
       actionType: choice(ACTION_TYPES, "power"),
+      /** What set it off, of a card that fired by itself. Missing when somebody used it. */
+      fired: new StringField({ required: false, choices: TRIGGER_IDS, initial: undefined }),
       targets: listOf(new SchemaField(being()), MOST_TARGETS),
     };
   }

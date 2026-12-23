@@ -119,8 +119,10 @@ describe("every block, value and test", () => {
   };
   const idOf = (name) => name.replace(/ .*/, "");
 
+  // What only a card that fires by itself has is in fired-cards.test.mjs.
   it("has a case here", () => {
-    const known = [BLOCKS, VALUES, TESTS].flatMap((entries) => Object.keys(entries));
+    const all = [BLOCKS, VALUES, TESTS].flatMap(Object.values);
+    const known = all.filter(({ events }) => !events).map(({ id }) => id);
     expect(Object.keys(cases).map(idOf).sort()).toEqual(known.sort());
   });
   it.each(Object.entries(cases))("runs in an action: %s", (name, [slots, guard]) => {

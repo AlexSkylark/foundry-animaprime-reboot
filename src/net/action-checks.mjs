@@ -17,6 +17,7 @@
  * @property {Record<string, any>} pools  Every number an action may change, by field name, as stored: `strikeDice`,
  *   `chargeDice`, `actionDice`, `wounds`, `counter`, `progressDice`, `completed`… Only those the being has.
  * @property {Record<string, true|number>} conditions  From `conditionsOf`.
+ * @property {{ statuses: Set<string>, lasts?: unknown }[]} [sources]  What gives it conditions, for `lastingOf`.
  * @property {number} [maxWounds]
  * @property {number} [maxFocus]
  * @property {number} [defense]     Its own, without conditions.

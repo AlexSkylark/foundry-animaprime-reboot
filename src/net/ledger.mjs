@@ -7,7 +7,8 @@
  * @property {string} id
  * @property {Record<string, any>} pools  The numbers that changed, and only those.
  * @property {string[]} ended             Conditions to take away.
- * @property {{ id: string, strength?: number }[]} [given]  Conditions to give, once those are taken away. Missing when none.
+ * @property {{ id: string, strength?: number, lasts?: import("../rules/durations.mjs").Lasts }[]} [given]  Conditions to give,
+ *   once those are taken away. Missing when none.
  * @property {true} [raised]              It is knocked out no longer: Foundry's defeat mark goes.
  * @property {true} [disarmed]            Its armed boost is lost. Nothing is armed yet, so nobody writes it (WP-019).
  *
@@ -15,6 +16,8 @@
  * @property {Being} being                As it was.
  * @property {Record<string, any>} pools  As they are now.
  * @property {Record<string, true|number>} held  Its conditions, as they are now.
+ * @property {Record<string, import("../rules/durations.mjs").Lasts|null>} [renewed]  Conditions that a script gave for another
+ *   time than they had, by id; null is without end.
  * @property {true} [raised]
  * @property {true} [disarmed]
  */
@@ -48,13 +51,17 @@ export function openLedger(beings) {
 
     /** @returns {BeingChange[]}  At most one for each being. */
     changes() {
-      return [...entries.values()].flatMap(({ being, pools, held, ...marks }) => {
+      return [...entries.values()].flatMap(({ being, pools, held, renewed = {}, ...marks }) => {
         const changed = Object.entries(pools).filter(([pool, value]) => value !== being.pools[pool]);
-        // Another strength is another effect.
-        const ended = Object.keys(being.conditions).filter((id) => held[id] !== being.conditions[id]);
-        const given = Object.entries(held)
-          .filter(([id, strength]) => strength !== being.conditions[id])
-          .map(([id, strength]) => (strength === true ? { id } : { id, strength }));
+        // Another strength or time is another effect.
+        const isOther = (id) => held[id] !== being.conditions[id] || id in renewed;
+        const ended = Object.keys(being.conditions).filter(isOther);
+        const given = Object.keys(held)
+          .filter(isOther)
+          .map((id) => ({
+            ...{ id, ...(held[id] !== true && { strength: held[id] }) },
+            ...(renewed[id] && { lasts: renewed[id] }),
+          }));
         if (!changed.length && !ended.length && !given.length && !Object.keys(marks).length) return [];
         return [{ id: being.id, pools: Object.fromEntries(changed), ended, ...(given.length && { given }), ...marks }];
       });

@@ -35,6 +35,15 @@ const strikeRoll = (hits, ...dice) => [
 ];
 
 describe("small effects of the catalogue", () => {
+  it("C1 Flash: dazed and weakened until the end of the target's next turn", () => {
+    const blocks = ["dazed", "weakened"].map((id) => ({ ...condition("target", "add", id), lasts: "turns" }));
+    const { conditions } = play("power", "after", blocks);
+    expect(conditions).toEqual([
+      { unit: "a", condition: "dazed", active: true, lasts: { turns: 1 } },
+      { unit: "a", condition: "weakened", active: true, lasts: { turns: 1 } },
+    ]);
+  });
+
   it("A6 Second Gear: a boosted maneuver rolls 2 more dice, with or without targets", () => {
     for (const targets of [[], [enemy("a"), enemy("b")]]) {
       expect(play("boost", "before", [changeRoll("dice", 2)], { boosted: "maneuver", targets }).dice).toEqual([2]);

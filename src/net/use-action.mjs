@@ -1,6 +1,6 @@
 /**
- * The queries that use a card, check a skill, roll for luck, roll again and commit (rules-spec §4 and §9). A handler fetches, asks
- * src/net/action-logic.mjs what happens, and writes it in one go; nothing is decided here.
+ * The queries that use a card, roll again and commit (rules-spec §4 and §9). A handler fetches, asks src/net/action-logic.mjs what
+ * happens, and writes it in one go; nothing is decided here. Skill checks and luck rolls are in checks.mjs.
  *
  * All are safe to repeat, also when this client has forgotten the request: a new card has the id of the request, and
  * a waiting card says itself how far it has come.
@@ -20,20 +20,12 @@ import {
   fightsOf,
   findActingUnit,
   findUnit,
+  hasFiringCards,
   nameOf,
   unitOfCard,
   unitOfCombatant,
 } from "../documents/units.mjs";
-import {
-  checkUse,
-  commitCard,
-  mustOpen,
-  prepareAction,
-  prepareLuckRoll,
-  prepareReroll,
-  prepareSkillCheck,
-  targetsOf,
-} from "./action-logic.mjs";
+import { checkUse, commitCard, mustOpen, prepareAction, prepareReroll, targetsOf } from "./action-logic.mjs";
 import { describeBeing, describeCard } from "./beings.mjs";
 import { applyChanges, findDocument, mayActFor, requireOwner } from "./documents.mjs";
 import { withDeadline } from "./logic.mjs";
@@ -72,6 +64,7 @@ export function actionQueries({ mayActNow = () => null, recordUse = () => [], ar
       if (known) return known;
       if (data?.message !== undefined) return rollOpened(data, context);
       if (findPlayed(data, context.user).item?.system.hasScripts) await loadScripting();
+      if (hasFiringCards()) await loadAftermath();
       // From here on without waiting: what is read now is still true when it is written.
       const { unit, item } = findPlayed(data, context.user);
       if (!item?.isAction) throw new QueryRefusal("ANIMAPRIME.Query.NotFound");
@@ -97,34 +90,6 @@ export function actionQueries({ mayActNow = () => null, recordUse = () => [], ar
     },
 
     /**
-     * @param {{ unit: string, item: string|null, difficulty: number, help: boolean, mode?: string }} data  `item` null
-     *   without a trait. For `mode` see `audienceOf`.
-     * @returns {Promise<ActionAnswer>}
-     */
-    async checkSkill(data, context) {
-      const known = answerIfKnown(context);
-      if (known) return known;
-      const { unit, item } = findPlayed(data, context.user);
-      if (item && item.type !== "skill") throw new QueryRefusal("ANIMAPRIME.Query.NotFound");
-      const skill = item && { uuid: item.uuid, name: item.name, img: item.img, rating: item.system.rating };
-      const { difficulty, help } = data;
-      const prepared = prepareSkillCheck({ owner: describeBeing(unit), skill, difficulty, help });
-      return post(roll(prepared, nameOf(unit)), [unit], context, data.mode);
-    },
-
-    /**
-     * @param {{ unit: string, mode?: string }} data  For `mode` see `audienceOf`.
-     * @returns {Promise<ActionAnswer>}
-     */
-    async rollLuck(data, context) {
-      const known = answerIfKnown(context);
-      if (known) return known;
-      const { unit } = findPlayed({ unit: data?.unit, item: null }, context.user);
-      const rolled = roll(prepareLuckRoll({ owner: describeBeing(unit) }), nameOf(unit));
-      return post(rolled, [unit], context, data.mode);
-    },
-
-    /**
      * @param {{ message: string, rerolls: number }} data  How often the card had been rerolled when the player asked.
      * @returns {Promise<ActionAnswer>}
      */
@@ -133,7 +98,7 @@ export function actionQueries({ mayActNow = () => null, recordUse = () => [], ar
       // Asked for before, by this request or by somebody else who saw the same roll.
       if (waiting.system.rerolls > data.rerolls) return answerFor(message);
       requirePending(waiting, data.rerolls);
-      return update(message, roll(prepareReroll(waiting), waiting.system.name), units);
+      return update(message, roll(prepareReroll(waiting), waiting.system.name), units, waiting);
     },
 
     /**
@@ -144,7 +109,7 @@ export function actionQueries({ mayActNow = () => null, recordUse = () => [], ar
       const { message, waiting, units } = await readCard(data, user);
       if (waiting.system.state === "committed") return answerFor(message);
       requirePending(waiting, data.rerolls);
-      return update(message, commitCard(waiting), units);
+      return update(message, commitCard(waiting), units, waiting);
     },
   };
 }
@@ -160,7 +125,7 @@ async function rollOpened(data, { user }) {
   if (!item) throw new QueryRefusal("ANIMAPRIME.Refusal.CardGone");
   const targets = Array.isArray(data.targets) ? data.targets : [];
   const chosen = { card: describeCard(item), choices: { style: data.style, targets } };
-  return update(message, roll(scripting.prepareChosen(waiting, chosen), waiting.system.name), units);
+  return update(message, roll(scripting.prepareChosen(waiting, chosen), waiting.system.name), units, waiting);
 }
 
 /* -------------------------------------------- */
@@ -177,7 +142,7 @@ function refuseIf(no) {
 }
 
 /** On this client only. Names and reasons in it may be secret, so none of it goes into an answer or a card. */
-function tellGM(notices = []) {
+export function tellGM(notices = []) {
   const say = (key, data) => game.i18n.localize(key, data);
   for (const { key, data } of notices) {
     const words = data.reason ? { ...data, reason: say(data.reason) } : data;
@@ -186,7 +151,7 @@ function tellGM(notices = []) {
 }
 
 /** The unit that acts and the item it uses, which must be its own: a card is paid by whoever has it. */
-function findPlayed(data, user) {
+export function findPlayed(data, user) {
   const unit = findActingUnit(data?.unit);
   if (!unit) throw new QueryRefusal("ANIMAPRIME.Query.NotFound");
   requireOwner(user, unit.actor);
@@ -234,13 +199,22 @@ function findTargets(asked = [], user) {
 
 /** scripted-action.mjs, once it is there. A second copy of this file loads the same one again, which costs nothing. */
 let scripting = null;
+/** aftermath.mjs, likewise. */
+let aftermath = null;
 
 /** What runs scripts is a file of its own, which only the GM's client loads, and only when a script is to run. */
 async function loadScripting() {
-  if (scripting) return;
+  scripting ??= await loaded(import("./scripted-action.mjs"));
+}
+
+/** So are the cards that fire by themselves. Only needed while `hasFiringCards`. */
+export async function loadAftermath() {
+  return (aftermath ??= await loaded(import("./aftermath.mjs")));
+}
+
+async function loaded(loading) {
   try {
-    const loading = import("./scripted-action.mjs");
-    scripting = await withDeadline(loading, LOAD_TIMEOUT_MS, new Error("Loading took too long"));
+    return await withDeadline(loading, LOAD_TIMEOUT_MS, new Error("Loading took too long"));
   } catch (error) {
     console.error(`${SYSTEM_ID} | Could not load what runs scripts.`, error);
     throw new QueryRefusal("ANIMAPRIME.Query.NotLoaded");
@@ -263,7 +237,8 @@ function scriptsOf(item, unit) {
   const combatants = fights.flatMap((fight) => Array.from(fight.combatants));
   const fighters = distinctUnits(combatants.map(unitOfCombatant)).filter(({ role }) => role !== "goal");
   const [round] = fights.map(({ system: { round: now } }) => now);
-  const scripts = scripting.scriptsOf({ parts, roll: rollDice, fighters: fighters.map(describeBeing), round });
+  const turn = fights.map((fight) => fight.turnOf()).find(Boolean);
+  const scripts = scripting.scriptsOf({ parts, roll: rollDice, fighters: fighters.map(describeBeing), round, turn });
   return { scripts, fighters };
 }
 
@@ -314,8 +289,9 @@ function findCard(data, user) {
 /** `findCard`, with what runs scripts loaded when the card has a script. What was read before the wait is read again. */
 async function readCard(data, user) {
   const found = findCard(data, user);
-  if (!found.isScripted || scripting) return found;
-  await loadScripting();
+  const needs = [found.isScripted && !scripting && loadScripting, hasFiringCards() && !aftermath && loadAftermath];
+  if (!needs.some(Boolean)) return found;
+  for (const load of needs) if (load) await load();
   return findCard(data, user);
 }
 
@@ -343,7 +319,7 @@ export const rollDice = (count, sides = 6) => {
 };
 
 /** Rolls what was prepared, here on the GM's client, and says so when the technical limit left dice out. */
-function roll(prepared, name) {
+export function roll(prepared, name) {
   refuseIf(prepared);
   const { dice, cut, finish } = prepared.roll;
   const result = finish(dice.map((count) => rollDice(count)));
@@ -356,7 +332,7 @@ function roll(prepared, name) {
 const answerFor = (message, notices = []) => ({ message: message.uuid, state: message.system.state, notices });
 
 /** The answer to a request whose card is already there. */
-function answerIfKnown({ user, requestId }) {
+export function answerIfKnown({ user, requestId }) {
   const message = game.messages.get(requestId);
   if (!message) return null;
   if (!isCard(message) || message.system.user !== user.id) throw new Error(`${message.uuid} is not of this request`);
@@ -383,34 +359,61 @@ export function speakerOf(unit) {
   return unit.token ? foundry.documents.ChatMessage.getSpeaker({ token: unit.token }) : { alias: nameOf(unit) };
 }
 
+/**
+ * A card's result with that of the cards it sets off. Only wounds and a committed strike set any off.
+ * @returns {ReturnType<typeof import("./aftermath.mjs").afterCard>}
+ */
+function withAftermath(result, units, alongside, context) {
+  const { type, system, changes } = result;
+  const isStrike = type === "strike" && system.state === "committed";
+  if (!(isStrike || changes.some(({ pools }) => "wounds" in pools)) || !hasFiringCards())
+    return { changes, units, alongside, cards: [], forGM: [] };
+  // Somebody made such a card while a request without one was read.
+  if (!aftermath) throw new QueryRefusal("ANIMAPRIME.Query.NotLoaded");
+  return aftermath.afterCard(result, units, alongside, context);
+}
+
 /** Writes a new card together with all it changes, and with `alongside`, changes to other documents. */
-async function post(result, units, { user, requestId }, mode, extra, alongside = []) {
+export async function post(result, units, { user, requestId }, mode, extra, alongside = []) {
   refuseIf(result);
   const [unit] = units;
-  const { type, system, changes, notices, forGM, isRolled } = result;
+  const { type, system, notices, forGM = [], isRolled } = result;
+  const audience = audienceOf(user, mode);
+  const after = withAftermath(result, units, alongside, { ...audience, user: user.id, cause: unit.id });
   const data = {
     _id: requestId,
     type,
     author: game.user.id,
     speaker: speakerOf(unit),
-    ...audienceOf(user, mode),
+    ...audience,
+    // The cards it sets off come after it.
+    ...(after.cards.length && { timestamp: after.cards[0].timestamp - 1 }),
     sound: isRolled ? CONFIG.sounds.dice : null,
     system: { ...system, ...extra, user: user.id },
   };
-  const create = { action: "create", documentName: "ChatMessage", parent: null, data: [data], keepId: true };
-  const writes = writesFor(changes, units);
-  await applyChanges([...writes.changes, ...alongside], [...writes.others, create]);
-  tellGM(forGM);
+  const writes = writesFor(after.changes, after.units);
+  await applyChanges([...writes.changes, ...after.alongside], [...writes.others, createCards([data, ...after.cards])]);
+  tellGM([...forGM, ...after.forGM]);
   // The asker's page shows nothing at all of a blind card.
   if (data.blind && !user.isGM) notices.push({ key: "ANIMAPRIME.Action.Blind" });
   return { message: `ChatMessage.${requestId}`, state: system.state, notices };
 }
 
+/** What creates chat cards that have an `_id`, for `applyChanges`. */
+export const createCards = (data) => ({
+  ...{ action: "create", documentName: "ChatMessage", parent: null, data, keepId: true },
+});
+
 /** Writes what changes in a card together with all it changes elsewhere. */
-async function update(message, { system, changes, notices, forGM }, units) {
+async function update(message, result, units, { owner: acting }) {
+  const { system, notices, forGM = [] } = result;
+  const { type, whisper, blind } = message;
+  const context = { whisper, blind, user: message.system.user, cause: acting?.id ?? null };
+  const after = withAftermath({ ...result, type }, units, [], context);
   const fields = Object.fromEntries(Object.entries(system).map(([field, value]) => [`system.${field}`, value]));
-  const writes = writesFor(changes, units);
-  await applyChanges([...writes.changes, { document: message, update: fields }], writes.others);
-  tellGM(forGM);
+  const writes = writesFor(after.changes, after.units);
+  const others = after.cards.length ? [...writes.others, createCards(after.cards)] : writes.others;
+  await applyChanges([...writes.changes, ...after.alongside, { document: message, update: fields }], others);
+  tellGM([...forGM, ...after.forGM]);
   return answerFor(message, notices);
 }

@@ -173,7 +173,8 @@
       "HasBegun": "O combate já começou.",
       "OnlyGM": "Agora só um mestre pode fazer isso.",
       "Looming": "O objetivo {name} é iminente. Rodadas restantes: {count}.",
-      "Expired": "O prazo do objetivo iminente {name} se esgotou."
+      "Expired": "O prazo do objetivo iminente {name} se esgotou.",
+      "FiresAlone": "{name} dispara sozinha quando chega o momento dela, então ninguém a usa."
     },
     "Refusal": {
       "Charge": "Faltam dados de carga: custa {cost}, e a unidade tem {held}.",
@@ -220,7 +221,8 @@
       "ScriptLeftOut": "O que {name} faz depois da rolagem ficou de fora. O Mestre sabe por quê.",
       "ScriptStopped": "O script de {name} não foi executado: {reason} (Em: {path})",
       "ScriptSkipped": "O script de {name} tinha algo para {unit} que não se aplica, e isso ficou de fora.",
-      "NotesCut": "{count} notas de um script ficaram de fora, porque o cartão no chat está cheio."
+      "NotesCut": "{count} notas de um script ficaram de fora, porque o cartão no chat está cheio.",
+      "ChainCut": "{name} ia disparar, mas {count} cartas já tinham disparado umas às outras, então a cadeia termina aqui."
     },
     "Card": {
       "NotByGM": "Não exibido: só um Mestre pode criar um cartão destes.",
@@ -486,8 +488,10 @@
         },
         "changeCondition": {
           "label": "Alterar uma condição",
-          "summary": "condições do {who}: {change} {condition}{strength}",
-          "strength": " (força: {strength})"
+          "summary": "condições do {who}: {change} {condition}{strength}{lasts}{length}",
+          "strength": " (força: {strength})",
+          "length": ": {length})",
+          "lasts": " (termina depois de {lasts}"
         },
         "note": {
           "label": "Mostrar uma nota no cartão",
@@ -555,6 +559,10 @@
         "pick": {
           "label": "Menor ou maior de dois",
           "summary": "o {operator} entre ({left}, {right})"
+        },
+        "eventWounds": {
+          "label": "Ferimentos recém-sofridos",
+          "summary": "ferimentos recém-sofridos"
         }
       },
       "Test": {
@@ -625,12 +633,15 @@
         "dice": "Quantos",
         "sides": "Lados",
         "face": "Face",
-        "readout": "Parece no mínimo"
+        "readout": "Parece no mínimo",
+        "length": "Quantas vezes",
+        "lasts": "Termina sozinha depois de"
       },
       "Who": {
         "self": "usuário",
         "target": "alvo",
-        "unit": "combatente em questão"
+        "unit": "combatente em questão",
+        "cause": "causador"
       },
       "PoolChange": {
         "add": "ganhar",
@@ -699,14 +710,16 @@
         "wrongActionType": "Isto não se aplica a este tipo de ação.",
         "tooDeep": "Blocos demais uns dentro dos outros.",
         "tooLarge": "O script é grande demais.",
-        "wrongUnit": "Isto só pode ser usado dentro de \"Para cada combatente\"."
+        "wrongUnit": "Isto só pode ser usado dentro de \"Para cada combatente\".",
+        "wrongTrigger": "O que dispara esta carta não tem isso."
       },
       "Result": {
         "requirementNotMet": "Os requisitos desta ação não foram atendidos.",
         "noTarget": "Esta ação precisa de um alvo.",
         "tooManyRepeats": "O script desta ação repete vezes demais, então não foi aplicado.",
         "tooManySteps": "O script desta ação tem passos demais, então não foi aplicado.",
-        "tooManyDice": "O script desta ação rola dados demais, então não foi aplicado."
+        "tooManyDice": "O script desta ação rola dados demais, então não foi aplicado.",
+        "noCause": "Ninguém disparou esta carta."
       },
       "Phrase": {
         "nothing": "não fazer nada",
@@ -747,6 +760,10 @@
       "Pick": {
         "smaller": "menor",
         "larger": "maior"
+      },
+      "Lasts": {
+        "rounds": "rodadas, contando esta",
+        "turns": "turnos próprios, sem contar o atual"
       }
     },
     "Component": {
@@ -868,6 +885,15 @@
       "Reactions": "Reações",
       "Notes": "Anotações",
       "LongTab": "Ações compartilhadas pelo grupo inteiro"
+    },
+    "Fires": {
+      "turnStart": "Começa o turno da unidade",
+      "roundEnd": "A rodada termina",
+      "struck": "A unidade é atacada",
+      "wounded": "A unidade é ferida",
+      "defeated": "A unidade é nocauteada por ferimentos",
+      "allyWounded": "Um aliado é ferido",
+      "allyDefeated": "Um aliado é nocauteado por ferimentos"
     }
   }
 }

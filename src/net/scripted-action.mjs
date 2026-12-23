@@ -14,6 +14,7 @@
  * @property {string} actionType  Type of the card.
  * @property {boolean} [raisesFallen]  Of the card.
  * @property {string} [boosted]   Of a boost: the type of the card it boosts.
+ * @property {string} [fires]     What set it off, of a card that fires by itself (fired-cards.mjs).
  *
  * @typedef {Record<typeof GIVEN[number], number[]>} Given  What scripts give the roll, a number for each target; a maneuver
  *   has one.
@@ -37,6 +38,7 @@ import {
   readStrike,
 } from "../data/roll-record.mjs";
 import { CONDITIONS, chargeCost } from "../rules/conditions.mjs";
+import { lastingOf } from "../rules/durations.mjs";
 import { runScript } from "../scripting/interpret.mjs";
 import { refusal } from "./action-checks.mjs";
 import {
@@ -60,9 +62,10 @@ import { POOL_PATHS } from "./pools.mjs";
  * @param {(dice: number, sides: number) => number[]} what.roll
  * @param {Being[]} what.fighters  Everybody in the fight, no goals.
  * @param {number} [what.round]
+ * @param {{ unit: string, mark: string }|null} [what.turn]  `turnOf` the fight.
  */
-export function scriptsOf({ parts, roll, fighters, round }) {
-  const run = (ledger, slot, action) => runSlot(ledger, { parts, roll, fighters, round }, slot, action);
+export function scriptsOf({ parts, roll, fighters, round, turn }) {
+  const run = (ledger, slot, action) => runSlot(ledger, { parts, roll, fighters, round, turn }, slot, action);
   return {
     fighters,
 
@@ -118,7 +121,7 @@ const POOL_AT = Object.fromEntries(Object.entries(POOL_PATHS).map(([pool, path])
  * @param {import("./ledger.mjs").Entry} entry
  * @returns {import("../scripting/interpret.mjs").Unit}
  */
-function unitOf({ being, pools, held, raised }) {
+function unitOf({ being, pools, held, renewed, raised }) {
   const { id, type, side, isFallen, defense, difficulty, maxFocus, maxWounds } = being;
   const system = { defense, difficulty, actionDiceMax: maxFocus, health: { max: maxWounds }, counter: {} };
   for (const [pool, value] of Object.entries(pools)) {
@@ -127,16 +130,22 @@ function unitOf({ being, pools, held, raised }) {
     else system[key] = value;
   }
   const conditions = CONDITIONS.map((condition) => condition.id).filter((condition) => held[condition]);
-  return { id, type, side, system, conditions, strengths: held, isFallen: Boolean(isFallen) && !raised };
+  const lasting = { ...lastingOf(being.sources ?? []), ...renewed };
+  return { id, type, side, system, conditions, strengths: held, lasting, isFallen: Boolean(isFallen) && !raised };
 }
 
 /** Takes over what a script did. @param {import("../scripting/interpret.mjs").RunResult} result */
 function apply(ledger, { changes, conditions, raised, disarmed }) {
   for (const { unit, path, value } of changes) ledger.entry(unit).pools[POOL_AT[path]] = value;
-  for (const { unit, condition, active, strength } of conditions) {
-    const { held } = ledger.entry(unit);
-    if (active) held[condition] = strength ?? true;
-    else delete held[condition];
+  for (const { unit, condition, active, strength, lasts = null } of conditions) {
+    const entry = ledger.entry(unit);
+    if (!active) {
+      delete entry.held[condition];
+      continue;
+    }
+    entry.held[condition] = strength ?? true;
+    const { [condition]: before = null } = { ...lastingOf(entry.being.sources ?? []), ...entry.renewed };
+    if (lasts !== before) entry.renewed = { ...entry.renewed, [condition]: lasts };
   }
   for (const id of raised) ledger.entry(id).raised = true;
   for (const id of disarmed) ledger.entry(id).disarmed = true;
@@ -144,18 +153,23 @@ function apply(ledger, { changes, conditions, raised, disarmed }) {
 
 /**
  * Runs one slot of every part. One that stops does nothing, and the others go on; whoever asks decides what it means.
+ * @param {{ parts: Part[], roll: Function, fighters: Being[], round?: number, turn?: object|null,
+ *   event?: import("../rules/chain.mjs").Event }} what  `event` is what set the card off.
  * @param {{ self: Being, targets: Being[], rolls?: object[] }} action  `rolls` as the interpreter wants them.
  * @returns {Told}
  */
-function runSlot(ledger, { parts, roll, fighters, round }, slot, { self, targets, rolls }) {
+export function runSlot(ledger, { parts, roll, fighters, round, turn, event }, slot, { self, targets, rolls }) {
   const told = { given: null, notes: [], scriptDice: [], forGM: [] };
   const units = (beings) => beings.map(({ id }) => unitOf(ledger.entry(id)));
-  for (const { name, script, actionType, raisesFallen, boosted } of parts) {
+  const causeEntry = event?.cause && ledger.entry(event.cause);
+  for (const { name, script, actionType, raisesFallen, boosted, fires = "" } of parts) {
     const faces = [];
     const dice = [];
+    const cause = causeEntry ? unitOf(causeEntry) : null;
     const context = {
-      ...{ actionType, boosted, raisesFallen, round, rolls, faces },
+      ...{ actionType, boosted, raisesFallen, round, turn, rolls, faces },
       ...{ self: units([self])[0], targets: units(targets), units: units(fighters) },
+      ...{ fires, cause, eventWounds: event?.wounds },
     };
     let result;
     while ((result = runScript(script, slot, context)).status === "needsRoll") {
@@ -200,7 +214,7 @@ const stoppedNotice = (name, { message, path }) => ({
 });
 
 /** Notes and dice of scripts added to those on the card, as many as it holds. */
-function addToCard({ notes = [], scriptDice = [] }, told) {
+export function addToCard({ notes = [], scriptDice = [] }, told) {
   const all = [...notes, ...told.notes];
   let length = 0;
   const kept = all.filter(({ text }, i) => i < MOST_NOTES && (length += text.length) <= LONGEST_NOTES);
