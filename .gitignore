@@ -2,6 +2,7 @@ node_modules/
 dist/
 *.zip
 *.log
+.vitest/
 
 # local, machine-specific
 foundry.config.json
