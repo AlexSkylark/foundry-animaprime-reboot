@@ -10,18 +10,19 @@ import { assetPath, SYSTEM_ID, templatePath } from "../config/constants.mjs";
 import { conditionsOf } from "../data/actor-models.mjs";
 import { goalTokensInFight, nameOf, turnUnits, unitOfCombatant } from "../documents/units.mjs";
 import { CONDITIONS } from "../rules/conditions.mjs";
-import { actionsAllowed, cancelTurn, turnsOf } from "../rules/turn-order.mjs";
+import { actionsAllowed, turnsOf } from "../rules/turn-order.mjs";
 import { loadComponents, say } from "./components.mjs";
 import { DrawsChanges, focusIn, selectorOf } from "./draw-changes.mjs";
 import { timesOf } from "./lasting.mjs";
-import { bandPart, footerPart, headerPart, lists, nowPart } from "./tracker-parts.mjs";
+import { bandPart, footerPart, headerPart, lists, nowPart, queuePart } from "./tracker-parts.mjs";
 
 const { CombatTracker } = foundry.applications.sidebar.tabs;
 
 const template = (name) => templatePath(`combat/${name}.hbs`);
 
 /** The steps of a fight that have a button: methods of the Combat document, which ask the GM's client. */
-const STEPS = ["startCombat", "nextTurn", "previousTurn", "nextRound", "endCombat"];
+const WAYS = ["goBack", "goForward"];
+const STEPS = ["startCombat", "nextTurn", "previousTurn", "nextRound", "endCombat", ...WAYS];
 
 /** What Foundry's menus have for initiative. */
 const INITIATIVE_ENTRIES = ["COMBATANT.ACTIONS.Clear", "COMBATANT.ACTIONS.Reroll", "COMBAT.InitiativeReset"];
@@ -41,9 +42,8 @@ const ARRIVAL_MS = 3_000;
 /**
  * Where the units stand in the round. Nothing else in the tracker asks the record of the fight about a unit.
  * @param {Combat} fight
- * @returns {(id: string, combatants: Combatant[]) => { states: string[], turns: import("./tracker-parts.mjs").Turns|null, places: number[], blockers?: (string|null)[] }}  For a
- *   unit, keys of `ANIMAPRIME.Tracker.State`, its turns if it has any, the places in the round of those it took, and for a GM
- *   why there is no way back to them.
+ * @returns {(id: string, combatants: Combatant[]) => { states: string[], turns: import("./tracker-parts.mjs").Turns|null, places: number[] }}  For a
+ *   unit, keys of `ANIMAPRIME.Tracker.State`, its turns if it has any, and the places in the round of those it took.
  */
 function standingsIn(fight) {
   const { hasBegun, turn } = fight.system;
@@ -63,8 +63,7 @@ function standingsIn(fight) {
     else if (places.length) states.push(left ? "again" : "acted");
     // Rules-spec Q51.
     else if (turn.joined.includes(id)) states.push("joined");
-    const blockers = game.user.isGM ? places.map((place) => fight.rewindBlocker(place)) : [];
-    return { states, places, blockers, turns: { left, extra, lost, more: isActing ? actionsAllowed(turn) - 1 : 0 } };
+    return { states, places, turns: { left, extra, lost, more: isActing ? actionsAllowed(turn) - 1 : 0 } };
   };
 }
 
@@ -134,9 +133,8 @@ function goalsOf(fight) {
 
 /** @returns {import("./tracker-parts.mjs").FightView} */
 function viewOf(fight) {
-  const { round, turn } = fight.system;
-  const canResume = round > 0 && !cancelTurn(turn, turnUnits(fight)).rejected;
-  return { name: fight.name, round, canResume };
+  const { name, system, canGoBack, canGoForward, canRedo } = fight;
+  return { name, round: system.round, canGoBack, canGoForward, canRedo };
 }
 
 /* -------------------------------------------- */
@@ -223,17 +221,18 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
     actions: {
       ...Object.fromEntries(STEPS.map((step) => [step, AnimaPrimeCombatTracker.#takeStep])),
       takeTurn: AnimaPrimeCombatTracker.#takeTurn,
-      rewindTo: AnimaPrimeCombatTracker.#rewindTo,
     },
   };
 
-  /** `tracker` holds the places of the bands, so it comes before them. It never changes. */
+  /** `tracker` holds the places of the headings, so it comes before them. It never changes. */
   static PARTS = {
     header: { template: template("header") },
     now: { template: template("now") },
     tracker: { template: template("tracker") },
+    queue: { template: template("band") },
     friendly: { template: template("band") },
     hostile: { template: template("band") },
+    below: { template: template("now") },
     footer: { template: template("footer") },
   };
 
@@ -283,14 +282,18 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
     const reader = { isGM: game.user.isGM, canPing: game.user.hasPermission("PING_CANVAS") };
     const units = fight ? unitsIn(fight) : [];
     const view = fight && viewOf(fight);
+    const now = nowPart(view, units, reader, say);
     const fights = combats.map(({ id, name }, i) => ({ id, name, label: i + 1, isActive: id === fight?.id }));
     return {
       header: headerPart(view, fights, reader, say),
-      now: nowPart(view, units, reader, say),
+      now: now.isBelow ? {} : now,
+      below: now.isBelow ? now : {},
+      queue: queuePart(view, reader, say),
       friendly: bandPart("friendly", units, reader, say),
       hostile: bandPart("hostile", units, reader, say),
       footer: footerPart(view, units, reader, say),
       // No parts of their own: see `_onRender` and `_renderHTML`.
+      spoken: now.spoken,
       turn: fight?.turnOf()?.mark,
       lists: lists(units, fight ? goalsOf(fight) : [], reader, say),
     };
@@ -332,20 +335,23 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
   }
 
   /**
-   * The step may be done and its button gone. Whoever uses the keyboard goes on from what happens now: the buttons on top, or
-   * else the side that chooses or the unit that acts.
+   * The step may be done and its button gone. Whoever uses the keyboard goes on from what happens now: the buttons for the turn,
+   * or else the side that chooses or the unit that acts, or the empty place of those buttons, right before the next round. Where
+   * there is no further way back, the way forward is beside it.
    */
   #focusAgain(control) {
-    focusIn(this.element, selectorOf(control), ".ap-now:not([hidden]), [data-choosing], .ap-unit.active button");
+    const other = WAYS.includes(control.name) && ".ap-band button:enabled";
+    const next = "[data-choosing], .ap-unit.active button";
+    focusIn(this.element, selectorOf(control), other, ".ap-now:has(*)", next, "[data-empty]");
   }
 
   /** @inheritDoc */
   async _onRender(context, options) {
     await super._onRender(context, options);
-    const { now, turn } = context.described;
+    const { spoken, turn } = context.described;
     // Always the same element, or a change in it would not be spoken.
     const status = this.element.querySelector('[role="status"]');
-    if (status.textContent !== now.spoken) status.textContent = now.spoken;
+    if (status.textContent !== spoken) status.textContent = spoken;
     // Once for each turn: from then on the list is where its reader has scrolled it to.
     if (turn !== this.#turn) this.#showActing();
     this.#turn = turn;
@@ -358,7 +364,7 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
   }
 
   /**
-   * Scrolls the list of the unit that acts, and nothing around it, just so far that its row is in sight below the band. In a
+   * Scrolls the list of the unit that acts, and nothing around it, just so far that its row is in sight below the heading. In a
    * tab that is not open this does nothing.
    */
   #showActing() {
@@ -422,23 +428,15 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
     }
   }
 
-  static #takeStep(_event, target) {
+  /** The second click of a double click is not meant for what the first one has brought. Only the arrows, in a heading, are pressed fast. */
+  static #takeStep({ detail }, target) {
+    if (detail > 1 && !target.closest(".ap-band")) return;
     return this.#ask(target, () => this.viewed?.[target.dataset.action]());
   }
 
   static #takeTurn(_event, target) {
     const combatant = this.#combatantOf(target);
     return this.#ask(target, () => combatant?.parent.constructor.ask("takeTurn", { combatant: combatant.uuid }));
-  }
-
-  /** The fight asks the GM and tells why it cannot be. It knows a turn by its place, which may be another's by now. */
-  static #rewindTo(_event, target) {
-    const combatant = this.#combatantOf(target);
-    const { viewed: fight } = this;
-    const place = Number(target.dataset.place);
-    if (!combatant || fight.system.turn.acted[place] !== unitOfCombatant(combatant)?.id)
-      return void ui.notifications.warn("ANIMAPRIME.Turn.MovedOn", { localize: true, console: false });
-    return this.#ask(target, () => fight.rewindTo(place));
   }
 
   /* -------------------------------------------- */

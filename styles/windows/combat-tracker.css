@@ -4,6 +4,11 @@
  */
 @layer system.animaprime.apps {
   .animaprime.combat-sidebar {
+    /* The buttons of both strips, 30 px high. Less in a low window, where each list needs the room for a whole unit. */
+    --step: clamp(26px, 15vh - 49px, 30px);
+    /* 8 px above and below, 4 in a low window. */
+    --pad: calc(var(--step) - 22px);
+
     &:not(.sidebar-popout),
     > .window-content {
       gap: 0;
@@ -30,10 +35,10 @@
 
     .ap-button {
       --cut: var(--ap-cut-step);
-      --inset: 2px;
+      --between: 1px;
 
       min-inline-size: 0;
-      min-block-size: var(--ap-box-step);
+      min-block-size: var(--step);
     }
 
     .ap-button__face {
@@ -44,31 +49,50 @@
   .ap-now,
   .ap-tracker__steps {
     flex: none;
-    padding: var(--ap-space-1) var(--ap-space-2);
-    border-block-start: var(--ap-line-width) solid var(--ap-line);
+    padding: var(--pad) var(--ap-space-2);
+    background: var(--ap-selection);
+    /* The line above takes no room. */
+    box-shadow: inset 0 1px var(--ap-line);
+  }
+
+  /* One zone for the turn and the fight, with as much between the buttons as around them. Without a turn it begins here. */
+  .ap-now + .ap-tracker__steps {
+    margin-block-start: calc(-1 * var(--pad));
   }
 
   .ap-now {
-    border-block-end: var(--ap-line-width) solid var(--ap-line);
-    background: var(--ap-selection);
+    /* Over the line of the fight. */
+    z-index: 1;
+    /* As high without buttons as with them. */
+    min-block-size: calc(3 * var(--step) - 44px);
+    align-content: center;
     text-align: center;
 
     > strong + .ap-buttons {
       margin-block-start: var(--ap-space-1);
     }
 
-    &:focus-visible {
-      outline: var(--ap-line-width-glyph) solid var(--ap-ring);
+    /* Then it is only the ground of the panel, below the zone. */
+    &[data-empty] {
+      z-index: auto;
+      background: var(--ap-surface-base);
+      box-shadow: none;
     }
   }
 
-  /* Inside, or the next row or the edge would cover it. */
-  :is(.ap-now:focus-visible, .ap-tracker .ap-bare:focus-visible, .ap-unit.active) {
-    outline-offset: calc(-1 * var(--ap-line-width-glyph));
+  :is(.ap-now, .ap-tracker .ap-label):focus-visible {
+    outline: var(--ap-line-width-glyph) solid var(--ap-ring);
   }
 
-  :is(.ap-band, .ap-unit__number, .ap-unit__threat) {
+  /* Inside, or the next row or the edge would cover it. */
+  :is(.ap-now, .ap-tracker :is(.ap-label, .ap-bare)):focus-visible,
+  .ap-unit.active {
+    outline-offset: -2px;
+  }
+
+  :is(.ap-unit__number, .ap-unit__threat) {
     display: flex;
+    flex: none;
     align-items: baseline;
   }
 
@@ -78,31 +102,51 @@
     text-overflow: ellipsis;
   }
 
-  /* The goals have the height they need first, up to 30%. The turns taken and the two sides share the rest: what one leaves is
+  /* The goals have the height they need first, up to 31%. The turns taken and the two sides share the rest: what one leaves is
      for the others, and none is higher than its rows. Each scrolls by itself. */
   .ap-tracker {
+    /* What stands at the right ends 14 px before the edge of the panel, with a scroll bar in its block or without: the 100% of
+       a heading or a row is less by the width of the bar, whatever that is. */
+    --end: calc(14px + 100% - 100cqi);
+    /* The goals have the ground of the panel, all others that of their side. */
+    --rest: var(--ap-surface-panel);
+    --edge: var(--ap-line);
+    /* Above and below the word of a heading. Less in a low window, where each list needs the room for a whole unit. */
+    --head: min(14px, 2.4vh);
+
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
+    /* Seen below the blocks. */
+    background: var(--ap-surface-base);
 
     section {
       overflow: hidden auto;
       scrollbar-color: var(--ap-scroll-thumb) var(--ap-scroll-track);
-      /* What gets the focus is not hidden by the band. */
-      scroll-padding-block-start: var(--ap-box-chip);
+      /* What gets the focus is not hidden by the heading. */
+      scroll-padding: 32px 0 0;
 
-      &:not(:has(li)) {
+      &:not(:has(li, button)) {
         display: none;
+      }
+
+      /* The upper border of a block is that of its heading. Where two touch it is enough for both; only the last has a lower one,
+         in its place while the list scrolls. */
+      &:not(:has(~ section li), :has(+ section li) > *)::after {
+        content: "";
+        position: sticky;
+        inset-block-end: 0;
+        display: block;
+        margin-block-start: -1px;
+        border-block-end: var(--ap-line-width) solid var(--rule, var(--edge));
       }
     }
 
     > section {
-      flex: none;
-      max-block-size: 30%;
-    }
+      --rule: var(--ap-line-on-dark);
 
-    .ap-label {
-      padding: var(--ap-space-1) var(--ap-box-mark) 0;
-      background: var(--ap-surface-panel);
+      flex: none;
+      max-block-size: 31%;
     }
   }
 
@@ -111,19 +155,17 @@
     grid-template-rows: repeat(3, minmax(0, max-content));
     min-block-size: 0;
 
-    /* The turns taken are no team: all rows on one grey under a grey band. Below, a gold line in a dark break. */
+    /* The turns taken are no team: heading and rows are grey. */
     > :first-child {
-      --band: var(--ap-card-extra);
+      --rule: var(--ap-side-none-line);
 
-      margin-block-end: 8px;
-      box-shadow:
-        0 3px 0 var(--ap-surface-base),
-        0 5px 0 var(--ap-line);
-
-      .ap-unit {
+      :is(.ap-band, .ap-unit) {
         --rest: var(--ap-side-none-rest);
+      }
 
-        border-color: var(--ap-side-none-line);
+      .ap-band {
+        --lit: var(--ap-muted);
+        --edge: color-mix(in srgb, var(--ap-muted) 60%, transparent);
       }
     }
   }
@@ -149,76 +191,121 @@
     --band: var(--ap-card-strike);
   }
 
-  :is(.ap-band, .ap-unit__divider) {
-    margin: 0;
-    padding: 0 var(--ap-box-mark);
-    background: var(--band) border-box;
-    color: var(--ap-text-on-dark);
-    font-weight: 700;
-  }
+  /* The heading of a block is that of the goals, in the colour and on the ground of its units. It stays in sight while its
+     list is scrolled. */
+  .ap-tracker .ap-label {
+    --gap: var(--ap-space-gap);
+    --ap-label: var(--lit, var(--ap-accent));
+    --ap-rule: var(--edge);
 
-  :is(.ap-band__note, .ap-unit__divider) {
-    font-size: var(--ap-size-note);
-  }
-
-  /* They stay in sight while their list is scrolled. */
-  :is(.ap-band, .ap-tracker .ap-label) {
     position: sticky;
-    z-index: 1;
+    z-index: 2;
     inset-block-start: 0;
-  }
+    padding: calc(var(--head) - 5px) var(--end) 5px var(--ap-space-2);
+    border-block-start: var(--ap-line-width) solid var(--rule, var(--edge));
+    background: var(--rest);
 
-  .ap-band {
-    gap: var(--ap-space-2);
-    border: var(--ap-line-width-glyph) solid transparent;
-    font-family: var(--ap-font-display);
-    font-size: var(--ap-size-window);
-    line-height: 1.1;
+    &::after {
+      margin-inline-start: var(--ap-space-inset);
+    }
 
-    /* It gets the focus when a button on top is gone. A ring of the browser would hide this one. */
-    &[data-choosing] {
-      border-color: var(--ap-accent);
-      outline: 0;
+    &::before {
+      background: var(--ap-rule);
     }
 
     > i {
+      font-size: var(--ap-size-body);
+    }
+
+    /* They do not make it higher. */
+    > button {
+      order: 2;
+      margin: -4px -4px -4px 4px;
+      color: var(--ap-text-on-dark);
       font-size: var(--ap-size-value);
+    }
+
+    /* A lower heading within the friendly side: a piece of its line instead of the sign, and no diamond. The word is as far
+       from both lines: it ends with the space of 1 px between two letters. */
+    &[data-tint="allies"] {
+      li& {
+        --rule: transparent;
+
+        padding-block-start: 4px;
+      }
+
+      &::before {
+        order: 0;
+        inline-size: 16px;
+        block-size: 1px;
+        margin: 0;
+        clip-path: none;
+      }
+
+      &::after {
+        margin-inline-start: -1px;
+      }
+    }
+
+    /* It lights up, and the words have the place of the line. */
+    &[data-choosing] {
+      --ap-label: var(--ap-text-on-dark);
+      --ap-rule: var(--ap-text-on-dark);
+
+      background: var(--band);
+
+      /* On its own ground the word is in the middle. */
+      h3& {
+        padding-block: calc(var(--head) / 2);
+      }
+
+      &::after,
+      &:not([data-tint="allies"])::before {
+        display: none;
+      }
     }
   }
 
   .ap-band__note {
     margin-inline-start: auto;
-    font-family: var(--ap-font-body);
+    letter-spacing: 0;
+    text-transform: none;
   }
 
-  /* Two lines of 24 px, as high as a button, and a line between two rows: 53 px, a goal 29. Three levels: the white
-     name, the numbers, and the rest, small. The second line has the colour of the threat, which is never faded: told apart by size and
-     weight alone. */
+  /* Two lines of 24 px, as high as a button, 2 px between them and 5 around, and a line between two rows: 61 px, a goal 31.
+     Three levels: the white name, the bold numbers, and the rest, small. The second line has the colour of the threat, which is
+     never faded: told apart by size and weight alone. */
   .ap-unit {
     display: flex;
     align-items: center;
     gap: var(--ap-space-2);
     margin: 0;
-    padding: var(--ap-line-width-glyph) var(--ap-box-mark);
+    padding: 5px var(--end) 5px var(--ap-space-2);
     border: 0;
     border-radius: 0;
     color: var(--ap-muted);
     font-size: var(--ap-size-note);
     cursor: var(--cursor-pointer);
 
-    /* In the colour of the side; below the last row too, where the next block begins. */
-    border-block-end: var(--ap-line-width) solid var(--edge, var(--ap-line-on-dark));
+    /* In the colour of the side, between two rows, darker than the borders of the block. */
+    border-block-end: var(--ap-line-width) solid color-mix(in srgb, var(--rule, var(--edge)) 60%, transparent);
 
-    &[data-token]:last-child {
+    &:is(:last-child, :has(+ .ap-unit__divider)) {
       border: 0;
     }
 
-    /* A light tint of the side. A goal has none. */
+    /* A light tint of the side. */
     background: var(--rest);
 
+    &[data-short],
+    &[data-token] {
+      padding-block: 3px;
+    }
+
     &.active {
-      /* The lit border alone, on the ground of the others. It takes no room, and covers the line below the row. */
-      outline: var(--ap-line-width-glyph) solid var(--lit);
+      /* The lit border alone, on the ground of the others. It takes no room, and covers the line below the row or its block. */
+      z-index: 1;
+      outline: 2px solid var(--lit);
 
       &::before {
         content: none;
@@ -226,32 +313,32 @@
     }
 
     &:is(:hover, .hover) {
-      background: color-mix(in srgb, var(--ap-text-on-dark) 6%, var(--rest, var(--ap-surface-panel)));
+      background: color-mix(in srgb, var(--ap-text-on-dark) 6%, var(--rest));
     }
 
-    &[data-fallen] .ap-unit__picture > img {
+    &[data-fallen] img {
       filter: grayscale(1);
     }
 
     .ap-chip__icon {
-      inline-size: var(--ap-space-4);
-      block-size: var(--ap-space-4);
-      opacity: 0.9;
+      inline-size: 16px;
+      block-size: 16px;
     }
+  }
 
-    > i {
-      color: var(--ap-text-on-dark);
-    }
+  :is(.ap-unit > i, .ap-unit__scale, .ap-unit__name, .ap-unit__wounds) {
+    color: var(--ap-text-on-dark);
   }
 
   .ap-unit__picture {
     --cut: var(--ap-cut-step);
 
     /* Its line has the colour of the side. */
+    position: relative;
     inline-size: 40px;
     aspect-ratio: 1;
     margin-inline: -2px -4px;
-    padding: var(--ap-line-width-glyph);
+    padding: 2px;
     background: var(--edge);
 
     [data-short] & {
@@ -263,6 +350,20 @@
 
       object-position: top;
     }
+  }
+
+  /* The power scale, on a plate in the corner of the frame: its line is that of the frame, its ground that of the row. */
+  .ap-unit__scale {
+    position: absolute;
+    inset: auto 0 0 auto;
+    /* The number is clear of the cut at its right. */
+    padding: 0 3px 0 2px;
+    border: 2px solid var(--edge);
+    border-radius: 5px 0;
+    corner-shape: bevel;
+    background: var(--rest);
+    font-size: var(--ap-size-plate);
+    line-height: 1;
   }
 
   .ap-unit__body {
@@ -280,6 +381,7 @@
     /* All of it in the colour of the threat, unless the unit is out of the fight. */
     + .ap-unit__line {
       gap: 3px;
+      margin-block-start: 2px;
       color: var(--level);
     }
   }
@@ -289,15 +391,8 @@
     flex: 1 1e4 auto;
     justify-content: flex-start;
     min-inline-size: 3.2em;
-    color: var(--ap-text-on-dark);
-    font-family: var(--ap-font-display);
-    font-size: var(--ap-size-speaker);
-    font-weight: 700;
-
-    /* Room for what hangs below the line. */
-    > span {
-      line-height: var(--ap-box-chip);
-    }
+    /* As high as the line, with room for what hangs below. */
+    font: 700 var(--ap-size-window) / var(--ap-box-chip) var(--ap-font-display);
 
     :is([data-done], [data-fallen]) & {
       color: var(--ap-muted);
@@ -310,17 +405,16 @@
 
   /* Drop and triangle. */
   :is(.ap-unit__wounds, .ap-unit__number) > i {
-    margin-inline-end: var(--ap-line-width-glyph);
+    margin-inline-end: 2px;
     font-size: var(--ap-box-sign);
   }
 
   /* As on the sheet. Where the room is short, the circles move over each other. */
   .ap-unit__wounds {
     display: flex;
-    /* One width, however many circles there are, so that threat and word stand in a column. */
-    flex: 0 1e8 72px;
+    /* Up to three circles have one width, so that the threat stands in a column. More of them push it on. */
+    flex: 0 1e8 max(55px, 17px + var(--count) * 12px);
     align-items: center;
-    color: var(--ap-text-on-dark);
 
     > i {
       flex: none;
@@ -346,11 +440,6 @@
       }
     }
 
-    /* Seven to nine, only for a player, who sees none that are not taken. */
-    &:has(> .ap-wound:nth-of-type(8)) {
-      flex-basis: 124px;
-    }
-
     /* What the unit can take, or a 0. */
     > span {
       color: var(--ap-muted);
@@ -359,7 +448,6 @@
 
   /* Sign and number, each kind in a column of its own. */
   .ap-unit__number {
-    flex: none;
     block-size: var(--ap-leading-body);
     font-variant-numeric: tabular-nums;
 
@@ -368,26 +456,17 @@
     }
 
     > b {
-      font-size: var(--ap-size-value);
-    }
-
-    /* A column, but where the line is full. */
-    .ap-unit__threat > &:has(> :nth-child(3)) {
-      flex-shrink: 1;
-      inline-size: 4.1em;
-      min-inline-size: min-content;
+      font-size: var(--ap-size-body);
     }
   }
 
   .ap-unit__threat {
-    flex: 0 1e8 auto;
-    gap: 3px;
+    gap: var(--ap-space-1);
   }
 
-  /* Always there and whole (rules-spec Q69): with the longest numbers and the sign of the button the longest word fills the
-     line. */
+  /* Always there and whole (rules-spec Q69): it has room beside the longest numbers and the sign of the button. */
   .ap-unit__stage {
-    font-weight: 700;
+    font-weight: 500;
   }
 
   /* It gives way before the word for the threat. Of its own words none is cut: what has no room becomes an ellipsis. */
@@ -407,44 +486,46 @@
     color: var(--ap-outcome-failure-text);
   }
 
-  /* The last sign, not the place to click, ends where the words above it end. */
-  :is(.ap-unit__controls, .ap-unit__back) {
-    margin-inline-end: calc(-1 * var(--ap-space-1));
-  }
-
   .ap-unit__controls {
     display: none;
+    /* The last sign, not the place to click, ends where the words above it end. */
+    margin-inline-end: -4px;
   }
 
-  /* The way back to a turn is always there, as a touch screen has no pointer that rests on a row. */
-  :is(.ap-unit__controls > .ap-bare, .ap-unit__back) {
+  :is(.ap-unit__controls, .ap-band) > .ap-bare {
     flex: none;
-    inline-size: var(--ap-box-chip);
     block-size: var(--ap-box-chip);
+    aspect-ratio: 1;
 
-    &:is(:hover:not([aria-disabled]), [aria-pressed]) {
+    &:is(:hover:enabled, [aria-pressed]) {
       color: var(--ap-accent);
+    }
+
+    &:disabled > i {
+      opacity: 0.35;
     }
   }
 
-  /* Not the button, whose focus is always seen in full. */
-  .ap-unit__back:not(:hover, :focus-visible) > i {
-    opacity: 0.7;
-  }
+  /* The word of a player: 2 px higher and lower than its line, with 8 px beside it. */
+  .ap-unit__line > .ap-button[name] {
+    --step: 28px;
 
-  .ap-unit__back[aria-disabled] > i {
-    opacity: 0.35;
-  }
-
-  .ap-unit__line > .ap-button.ap-cut {
-    flex: none;
-    min-block-size: var(--ap-box-chip);
-    margin-inline: auto calc(-1 * var(--ap-space-1));
+    margin: -2px 0 -2px auto;
     font-size: var(--ap-size-note);
+
+    > * {
+      padding: 0 var(--ap-space-2);
+    }
 
     /* The sign of the GM: a square. */
     &:has(i) {
-      inline-size: var(--ap-box-chip);
+      --step: var(--ap-box-chip);
+
+      inline-size: var(--step);
+
+      > * {
+        padding: 0;
+      }
     }
   }
 

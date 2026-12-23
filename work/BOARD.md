@@ -57,10 +57,10 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 027c | Burning, bleeding and poisoned have no time | engine | done | [WP-027c](packages/WP-027c-no-time-for-rolls.md); built after Q68; passes in Foundry |
 | 028 | Recommended cost | engine | done | [WP-028](packages/WP-028-recommended-cost.md); shown by WP-035 and 042; three open points in [the design](../docs/recommended-cost.md) §6 |
 | 029 | A cancelled turn is undone | engine | gate | [WP-029](packages/WP-029-undo-a-turn.md); passed the reading gate; small points go with 027b; N19–N25 left |
-| 029b | The GM goes back to an earlier turn | engine | done | [WP-029b](packages/WP-029b-rewind.md); merged 2026-12-23 after two reading gates; its button is WP-036l; passes in Foundry (round 7); not run: N43 with two GMs, N46 |
-| 029c | A strength the GM changed by hand stays when going back | engine | done | merged 2026-12-23; passes in Foundry (round 7) |
+| 029b | The GM goes back to an earlier turn | engine | done | [WP-029b](packages/WP-029b-rewind.md); merged 2026-12-23 after two reading gates; its button is WP-036l; passes in Foundry (round 7); not run: N43 with two GMs, N46; replaced by WP-029e |
+| 029c | A strength the GM changed by hand stays when going back | engine | done | merged 2026-12-23; passes in Foundry (round 7); replaced by WP-029e |
 | 029d | A chat message when the GM goes back to a turn | engine | dropped | built, never merged (branch wp/029d-chat-notice): on 2026-12-23 the owner wanted going back much simpler |
-| 029e | Turns back and forward: a plain undo and redo within the round, in place of 029b and 029c | engine | in progress | decided by the owner on 2026-12-23: nothing is blocked, no dice are kept, the round in progress is the only limit |
+| 029e | Turns back and forward: a plain undo and redo within the round, in place of 029b and 029c | engine | gate | [WP-029e](packages/WP-029e-undo-redo.md); passed the reading gate, its five findings are fixed; merged 2026-12-23; not run in Foundry |
 
 ## Phase 3 — Interface
 
@@ -82,10 +82,12 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 036i | Tracker: no line while a side chooses | interface | done | [WP-036i](packages/WP-036i-no-choosing-line.md); asked by the owner on 2026-12-23; passes in Foundry (round 6) |
 | 036j | Tracker: a queue of the turns taken | interface | done | [WP-036j](packages/WP-036j-turn-queue.md); approved by the owner on 2026-12-23, with a lit border for the current turn, white names and the circles of the sheet; passes in Foundry (round 6) but for two findings in the lower line, which go with WP-036k |
 | 036k | Tracker: portraits, the queue in grey, a line beside the sidebar | interface | done | wishes of the owner of 2026-12-23; portraits of 40 px with a border in the colour of the side; approved by the owner and merged 2026-12-23; passes in Foundry (round 7) but for the title in the light scheme, which goes with WP-036m |
-| 036l | Tracker: the GM's button to go back to a turn, in the queue | interface | done | uses `rewindBlocker` and `rewindTo` of WP-029b; approved by the owner and merged 2026-12-23; passes in Foundry (round 7) but for the focus after "Yes" (WP-036m); not run: touch, two GMs |
+| 036l | Tracker: the GM's button to go back to a turn, in the queue | interface | done | uses `rewindBlocker` and `rewindTo` of WP-029b; approved by the owner and merged 2026-12-23; passes in Foundry (round 7) but for the focus after "Yes" (WP-036m); not run: touch, two GMs; replaced by WP-036o |
 | 036m | Tracker: findings of the seventh Foundry round | interface | gate | title in Foundry's light scheme, focus after a question, a token's new picture, words of the question; merged 2026-12-23; left: C61 to C64 and N41 in Foundry |
-| 036n | Tracker: a calmer cell: threat and stage as one label further left, more air, smaller type | interface | in progress | wishes of the owner of 2026-12-23; built, pictures sent; waits for the yes of the owner |
-| 036o | Tracker: two buttons for it, in place of the clocks and the question | interface | in progress | on top of WP-036n; pictures to the owner before the merge |
+| 036n | Tracker: a calmer cell: threat and stage as one label further left, more air, smaller type | interface | gate | [WP-036n](packages/WP-036n-calmer-cell.md); approved by the owner and merged 2026-12-23; not run in Foundry |
+| 036o | Tracker: two buttons for it, in place of the clocks and the question | interface | gate | [WP-036o](packages/WP-036o-undo-buttons.md); on top of WP-036n; approved by the owner and merged 2026-12-23; not run in Foundry |
+| 036p | Tracker: groups with headings in their own colour, the turn buttons at the bottom | interface | gate | in the file of WP-036o; approved by the owner and merged 2026-12-23; not run in Foundry |
+| 036q | Tracker: no gap between groups, padding in tight buttons, the power scale as a plate on the portrait, for players too (Q46) | interface | gate | in the file of WP-036o; approved by the owner and merged 2026-12-23; not run in Foundry; open for the owner: the scale of an enemy in the reduced window and the strike dialog |
 | 037 | Roll dialogs | interface | gate | [WP-037](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
 | 038 | Chat cards | interface | gate | [WP-038](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
 | 038b | Dialogs and chat after the second Foundry round | interface | done | [WP-038b](packages/WP-038b-round-two.md); built; P28–P34 pass in Foundry; the windows of a player have 0.2 kB of styles left |

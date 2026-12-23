@@ -3,7 +3,6 @@ import {
   MOST_TURNS,
   actingId,
   actionsAllowed,
-  cancelTurn,
   choosingSide,
   endTurn,
   giveTurns,
@@ -47,9 +46,6 @@ class Fight {
   }
   end() {
     return this.after(endTurn(this.turn, this.units));
-  }
-  cancel() {
-    return this.after(cancelTurn(this.turn, this.units));
   }
   /** Each named unit takes its turn and ends it. */
   play(...ids) {
@@ -97,7 +93,7 @@ describe("a round", () => {
   it("opens with the friendly side choosing", () => {
     const units = [pc("a"), pc("b"), foe("x")];
     expect(start(units)).toEqual({
-      turn: { side: "friendly", acting: null, acted: [], started: [], joined: [], extra: [], lost: [], more: [] },
+      turn: { side: "friendly", acting: null, acted: [], joined: [], extra: [], lost: [], more: [] },
       effects: [],
       rejected: null,
     });
@@ -162,53 +158,6 @@ describe("a round", () => {
   });
 });
 
-describe("cancelTurn", () => {
-  it("during a turn, gives the choice back to the unit's side", () => {
-    const opening = begin(pc("a"), pc("b"), ally("z"), foe("x"), foe("y"));
-    const fight = opening.take("a").cancel();
-    expect(fight.effects).toEqual([]);
-    expect(fight.turn).toEqual({ ...opening.turn, started: ["a"] });
-    expect(fight.available).toEqual(["a", "b"]);
-  });
-
-  it("keeps the side of a unit that fell in it, for whoever cancels brings it back in the same write", () => {
-    const fight = begin(pc("a"), foe("x")).take("a").set("a", DOWN).cancel();
-    expect(fight.turn).toMatchObject({ side: "friendly", acting: null, acted: [] });
-    expect([fight.choosing, fight.available]).toEqual(["hostile", ["x"]]);
-    expect(fight.set("a", { defeated: false }).choosing).toBe("friendly");
-  });
-
-  it("while a side is choosing, resumes the turn that ended last without starting it again", () => {
-    const during = begin(pc("a"), foe("x"), foe("y")).play("a").take("x");
-    const fight = during.end().cancel();
-    expect(fight.turn).toEqual(during.turn);
-    expect(fight.effects).toEqual([]);
-    expect(fight.acting).toBe("x");
-  });
-
-  it("walks back step by step to the opening of the round, and no further", () => {
-    const history = [begin(pc("a"), pc("b"), foe("x"))];
-    for (const id of ["a", "x"]) {
-      history.push(history.at(-1).take(id));
-      history.push(history.at(-1).end());
-    }
-    let fight = history.pop();
-    const { started } = fight.turn;
-    while (history.length) {
-      fight = fight.cancel();
-      expect(fight.turn).toEqual({ ...history.pop().turn, started });
-    }
-    expect(cancelTurn(fight.turn, fight.units)).toEqual({ turn: fight.turn, effects: [], rejected: "noTurnToCancel" });
-  });
-
-  it("passes over a hidden unit, and keeps the order in which turns ended", () => {
-    let fight = begin(pc("a"), foe("x"), foe("y")).play("a", "x").set("x", HIDDEN).cancel();
-    expect(fight.acting).toBe("a");
-    fight = fight.end().set("x", { hidden: false }).cancel();
-    expect(fight.acting).toBe("a");
-  });
-});
-
 describe("joining (Q51)", () => {
   it("gives a turn from the next round on, whichever side is choosing", () => {
     for (const comes of [pc("n"), foe("n")]) {
@@ -248,15 +197,6 @@ describe("joining (Q51)", () => {
     const late = fight.play("a").remove("a").add(pc("a"));
     expect(late.available).toEqual(["x"]);
     expect(late.play("x", "b").available).toEqual(["b", "a"]);
-  });
-
-  it("cancelling does not resume the turn that somebody had before leaving", () => {
-    const fight = begin(pc("a"), foe("x"), foe("y")).play("a", "x");
-    const back = fight.remove("x").add(foe("x"));
-    expect(back.cancel().acting).toBe("a");
-    expect(back.remove("a").add(pc("a")).turn).toMatchObject({ acted: ["a", "x"], joined: ["x", "a"] });
-    const { turn, units } = back.remove("a").add(pc("a"));
-    expect(cancelTurn(turn, units).rejected).toBe("noTurnToCancel");
   });
 
   it("is recorded once, and gives back the very state when there is nothing new", () => {
@@ -312,10 +252,6 @@ describe("fallen units (Q18)", () => {
     expect(fight.choosing).toBeNull();
     expect(fight.acting).toBeNull();
     expect(fight.end().effects).toEqual(ROUND_ENDED);
-  });
-
-  it("cancelling the turn of a unit that fell during it lets the fight go on", () => {
-    expect(begin(pc("a"), foe("x")).take("a").set("a", DOWN).cancel().available).toEqual(["x"]);
   });
 
   it("a character revived while its side chooses goes at once, before the allies", () => {
@@ -382,11 +318,6 @@ describe("changing side (Q20)", () => {
     expect(fight.available).toEqual(["x"]);
   });
 
-  it("cancelling never offers the turn to both sides", () => {
-    const fight = begin(pc("a"), pc("b"), pc("v"), foe("x")).play("a", "x").take("b").set("v", toHostile).cancel();
-    expect(fight.available).toEqual(["b"]);
-  });
-
   // legacy behaviour: the turn counts for the side the unit is on when it ends
   it("during its own turn, the side opposite its new one goes next", () => {
     const fight = begin(pc("a"), pc("b"), foe("v"), foe("x")).play("a").take("v").set("v", toFriendly);
@@ -433,7 +364,6 @@ describe("hiding and removing (Q21)", () => {
     const fight = begin(pc("a"), foe("x")).take("a").set("a", HIDDEN).set("a", show);
     expect(fight.acting).toBeNull();
     expect(fight.available).toEqual(["x"]);
-    expect(fight.cancel().acting).toBe("a");
   });
 
   it.each([
@@ -475,16 +405,10 @@ describe("hiding and removing (Q21)", () => {
 });
 
 describe("start of turn (Q22)", () => {
-  it("is announced once per round, however often the turn is taken and cancelled", () => {
-    let fight = begin(pc("a"), pc("b"), foe("x")).take("a").cancel().take("a");
-    expect(fight.acting).toBe("a");
-    expect(fight.effects).toEqual([]);
-    fight = fight.cancel().take("b");
-    expect(fight.effects).toEqual([{ type: "startOfTurn", id: "b" }]);
-  });
-
-  it("is announced again in the next round", () => {
-    const fight = begin(pc("a")).take("a").cancel().take("a").end();
+  it("is announced with each turn, in the next round too", () => {
+    let fight = begin(pc("a")).take("a");
+    expect(fight.effects).toEqual([{ type: "startOfTurn", id: "a" }]);
+    fight = fight.end();
     expect(fight.take("a").effects).toEqual([{ type: "startOfTurn", id: "a" }]);
   });
 });
@@ -518,24 +442,6 @@ describe("several turns in a round", () => {
     const fight = begin(pc("a", TWO), ally("z"), foe("x", TWO)).play("a", "x");
     expect(fight.available).toEqual(["a"]);
     expect(fight.play("a", "x").available).toEqual(["z"]);
-  });
-
-  it("are cancelled one by one, the last first, without another start", () => {
-    let fight = begin(pc("a", TWO), foe("x")).play("a", "x").take("a").cancel();
-    expect(fight.turn.acted).toEqual(["a", "x"]);
-    fight = fight.take("a");
-    expect([fight.key, fight.effects]).toEqual(["a#2", []]);
-    fight = fight.cancel().cancel().cancel().cancel();
-    expect([fight.acting, fight.key, fight.turn.acted]).toEqual(["a", "a", ["a"]]);
-    expect(fight.cancel().turn.acted).toEqual([]);
-  });
-
-  it("resume the last of them when a side is choosing", () => {
-    const fight = begin(pc("a", TWO), foe("x")).play("a", "x").take("a").end();
-    // The round went on to the next, which cannot be taken back.
-    expect(cancelTurn(fight.turn, fight.units).rejected).toBe("noTurnToCancel");
-    const open = begin(pc("a", TWO), pc("b"), foe("x")).play("a", "x", "a").cancel();
-    expect([open.key, open.turn.acted]).toEqual(["a#2", ["a", "x", "a"]]);
   });
 
   it("change with the unit in the middle of a round", () => {
@@ -597,12 +503,11 @@ describe("one more action (Q65)", () => {
     new Fight(giveTurns(fight.turn, [{ id, turns: { more: count } }]), fight.units);
   const allowed = ({ turn }) => actionsAllowed(turn);
 
-  it("is for the turn in progress alone, also when that is cancelled and taken again", () => {
+  it("is for the turn in progress alone", () => {
     let fight = begin(pc("a", { turns: 2 }), foe("x")).take("a");
     expect(allowed(fight)).toBe(1);
     fight = more(fight, "a", 2);
     expect(allowed(fight)).toBe(3);
-    expect(allowed(fight.cancel().take("a"))).toBe(3);
     fight = fight.end().take("x");
     expect(allowed(fight)).toBe(1);
     fight = fight.end().take("a");
@@ -684,7 +589,7 @@ describe("a turn that is lost", () => {
 
 it("a record of before there were such turns goes on", () => {
   const units = [pc("a"), foe("x")];
-  const old = { side: "friendly", acting: "a", acted: ["a"], started: ["a"], joined: [] };
+  const old = { side: "friendly", acting: "a", acted: ["a"], joined: [] };
   const next = endTurn(old, units).turn;
   expect([actingId(old, units), choosingSide(next, units)]).toEqual(["a", "hostile"]);
   expect(endTurn(takeTurn(next, units, "x").turn, units)).toMatchObject({ effects: ROUND_ENDED, turn: { lost: [] } });
@@ -757,12 +662,6 @@ class LegacyCombat {
     const others = this.outOfQueue.filter((c) => c.faction !== faction);
     this.reset(others.length ? others : this.outOfQueue, true);
   }
-  cancelTurn() {
-    const last = this.onQueue.at(-1);
-    if (!last) return;
-    if (this.waitingTurn.length) return this.reset(this.outOfQueue, false);
-    this.reset([last, ...this.outOfQueue.filter((c) => c.faction === last.faction)], true);
-  }
   join(newcomer) {
     const joined = { ...newcomer, initiative: null };
     const waiting = this.waitingTurn;
@@ -786,7 +685,7 @@ describe("ordinary rounds, compared with the legacy initiative arithmetic", () =
       const legacy = new LegacyCombat(units);
 
       for (let step = 0; step < 60; step++) {
-        const name = random.pick("take take take take end end end end cancel nextRound join".split(" "));
+        const name = random.pick("take take take take end end end end nextRound join".split(" "));
         let result = { turn };
         if (name === "take") {
           const { id } = random.pick(units);
@@ -795,9 +694,6 @@ describe("ordinary rounds, compared with the legacy initiative arithmetic", () =
         } else if (name === "end") {
           result = endTurn(turn, units);
           legacy.endTurn();
-        } else if (name === "cancel") {
-          result = cancelTurn(turn, units);
-          legacy.cancelTurn();
         } else if (name === "nextRound" && random.chance(0.2)) {
           result = nextRound(start(units).turn, units);
           legacy.nextRound();
@@ -816,7 +712,7 @@ describe("ordinary rounds, compared with the legacy initiative arithmetic", () =
         expect(turn.acted).toEqual(legacy.onQueue.map((c) => c.id));
       }
     }
-    for (const name of ["take", "end", "cancel", "nextRound", "join"]) {
+    for (const name of ["take", "end", "nextRound", "join"]) {
       expect(counts[name], name).toBeGreaterThan(200);
     }
   });
@@ -844,7 +740,7 @@ describe("whatever the GM does", () => {
   }
 
   /*
-   * Every operation at any moment, on any unit, with no situation left out. The ledger (`taken`, `announced`) is kept
+   * Every operation at any moment, on any unit, with no situation left out. The ledger `taken` is kept
    * from what the transitions report, not from the state. Half of the changes by the GM are not followed by `settle`.
    */
   it("the fight never locks, and each unit able to act does so exactly once per round", () => {
@@ -853,7 +749,7 @@ describe("whatever the GM does", () => {
     const kinds = [pc, pc, ally, foe, foe];
     const newcomer = (id) => random.pick(kinds)(id, { defeated: random.chance(0.15), hidden: random.chance(0.15) });
     const operations = [
-      ..."play play play play play play play play cancel cancel".split(" "),
+      ..."play play play play play play play play".split(" "),
       ..."join rejoin remove defeat hide side removeActing hideActing sideActing".split(" "),
       "nextRound",
     ];
@@ -861,7 +757,6 @@ describe("whatever the GM does", () => {
     for (let game = 0; game < 400; game++) {
       let fight = begin(...Array.from({ length: game % 7 }, (_, i) => newcomer(`u${i}`)));
       let taken = new Set();
-      let announced = new Set();
       let removed = [];
 
       for (let step = 0; step < 60; step++) {
@@ -881,7 +776,7 @@ describe("whatever the GM does", () => {
           if (random.chance(0.8)) continue;
           fight = fight.after(nextRound(fight.turn, fight.units));
           expect(fight.turn.joined).toEqual([]);
-          [taken, announced] = [new Set(), new Set()];
+          taken = new Set();
         } else if (name === "play" && available.length) {
           const id = random.pick(available);
           const { isAlly, faction } = fight.units.find((u) => u.id === id);
@@ -889,9 +784,8 @@ describe("whatever the GM does", () => {
           fight = fight.take(id);
           expect(fight.acting).toBe(id);
           expect(taken.has(id)).toBe(false);
-          expect(fight.effects).toEqual(announced.has(id) ? [] : [{ type: "startOfTurn", id }]);
+          expect(fight.effects).toEqual([{ type: "startOfTurn", id }]);
           taken.add(id);
-          announced.add(id);
         } else if (name === "play") {
           fight = fight.end();
           if (fight.effects.length) {
@@ -899,23 +793,11 @@ describe("whatever the GM does", () => {
             expect(fight.effects).toEqual(ROUND_ENDED);
             expect(able(before, taken)).toEqual([]);
             expect(fight.turn.joined).toEqual([]);
-            [taken, announced] = [new Set(), new Set()];
+            taken = new Set();
           } else {
             const ended = before.units.find((u) => u.id === acting);
             const othersLeft = able(before, taken).some((u) => u.faction !== ended.faction);
             expect(fight.choosing === ended.faction).toBe(!othersLeft);
-          }
-        } else if (name === "cancel") {
-          const { turn, rejected } = cancelTurn(fight.turn, fight.units);
-          fight = new Fight(turn, fight.units);
-          if (rejected) {
-            expect(fight.units.some((u) => taken.has(u.id) && !u.hidden && !isNew(fight, u))).toBe(false);
-          } else if (acting !== null) {
-            expect(fight.acting).toBeNull();
-            taken.delete(acting);
-          } else {
-            expect(taken.has(fight.acting)).toBe(true);
-            expect(fight.turn.joined).not.toContain(fight.acting);
           }
         } else {
           const id = name.endsWith("Acting") ? acting : random.pick(fight.units)?.id;
@@ -954,14 +836,14 @@ describe("whatever the GM does", () => {
 
 describe("whatever cards do to turns", () => {
   /*
-   * Units with one to three turns, given more and robbed of some at any moment, knocked out and hidden, turns cancelled. The
+   * Units with one to three turns, given more and robbed of some at any moment, knocked out and hidden. The
    * ledger is kept from what the transitions report. In every round of everybody present all along: turns taken and lost are
    * those it had, and what is not lost yet is what was taken from it.
    */
   it("each round ends, and every turn is taken, lost or neither, once", () => {
     const random = generator(27);
     const counts = {};
-    const zero = () => ({ taken: 0, starts: 0, extra: 0, isAway: false });
+    const zero = () => ({ taken: 0, extra: 0, isAway: false });
     for (let game = 0; game < 400; game++) {
       const sides = [pc, pc, ally, foe, foe];
       let fight = begin(...sides.map((side, i) => side(`u${i}`, { turns: 1 + (random.chance(0.3) ? 1 : 0) })));
@@ -989,26 +871,19 @@ describe("whatever cards do to turns", () => {
 
       let isClosed = false;
       for (let step = 0; step < 80; step++) {
-        const name = random.pick("play play play play play play play cancel extra lost fall close".split(" "));
+        const name = random.pick("play play play play play play play extra lost fall close".split(" "));
         counts[name] = (counts[name] ?? 0) + 1;
         isClosed = false;
-        const { acting, available } = fight;
+        const { available } = fight;
         const { id } = random.pick(fight.units);
         if (name === "play" && available.length) {
           const taker = random.pick(available);
           fight = fight.take(taker);
           round[taker].taken += 1;
-          round[taker].starts += fight.effects.length;
-          expect(round[taker].starts).toBeGreaterThanOrEqual(round[taker].taken);
           expect(fight.key).toBe(round[taker].taken > 1 ? `${taker}#${round[taker].taken}` : taker);
         } else if (name === "play") {
           fight = fight.end();
           if (fight.effects.length) close();
-        } else if (name === "cancel") {
-          const { turn, rejected } = cancelTurn(fight.turn, fight.units);
-          if (rejected) continue;
-          fight = new Fight(turn, fight.units);
-          if (acting) round[acting].taken -= 1;
         } else if (name === "extra") {
           fight = fight.give(id, { extra: 1 });
           round[id].extra += 1;
@@ -1045,8 +920,6 @@ describe("what the caller stores", () => {
     const units = [pc("a", HIDDEN), pc("b"), foe("x")];
     expect(endTurn(turn, units)).toEqual({ turn, effects: [], rejected: "sideStillChoosing" });
     expect(endTurn(turn, units).turn).toBe(turn);
-    expect(cancelTurn(turn, units).rejected).toBe("noTurnToCancel");
-    expect(cancelTurn(turn, units).turn).toBe(turn);
   });
 
   it("keeps the side that was to choose when nobody can act", () => {
@@ -1060,7 +933,7 @@ describe("what the caller stores", () => {
 });
 
 describe("what there is to tell of a unit's turns", () => {
-  const empty = { side: "friendly", acting: null, acted: [], started: [], joined: [], extra: [], lost: [], more: [] };
+  const empty = { side: "friendly", acting: null, acted: [], joined: [], extra: [], lost: [], more: [] };
   const of = (turn, more) => turnsOf({ ...empty, ...turn }, pc("a", more));
 
   it("is one left, then none, for who has one in a round", () => {

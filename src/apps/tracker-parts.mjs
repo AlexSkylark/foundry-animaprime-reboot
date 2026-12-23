@@ -3,7 +3,8 @@
  * here; words come through `say(key, data)`.
  *
  * What a player must not know ends here at the latest. Hidden units and goals are not among the entries at all, and the row
- * of an enemy holds words instead of its numbers, but for the wounds it has suffered (rules-spec §8, Q69).
+ * of an enemy holds words instead of its numbers, but for the wounds it has suffered and its power scale (rules-spec §8, Q69
+ * and Q46).
  *
  * @typedef {(key: string, data?: object) => string} Say
  *
@@ -23,7 +24,6 @@
  * @property {Turns|null} [turns]  Null before the fight and for who takes no part.
  * @property {number[]} places    Of each turn it took in this round, the one in progress included: how many came before it. Not for
  *   the page of a player, as a number left out would tell of a hidden unit.
- * @property {(string|null)[]} [blockers]  For a GM, of each of these: why there is no way back to it, as the key of a text.
  * @property {boolean} isHidden   It takes no turn. Only the GM and its owner know.
  * @property {boolean} isMarked   A GM has marked it as knocked out, whatever its wounds.
  * @property {number} wounds      Taken.
@@ -46,12 +46,14 @@
  * @typedef {object} FightView
  * @property {string} name
  * @property {number} round       0 until it begins.
- * @property {boolean} canResume  The turn that ended last can be taken up again.
+ * @property {boolean} canGoBack     There is a turn of this round to undo.
+ * @property {boolean} canGoForward  There is one that was undone.
+ * @property {boolean} canRedo       It is one of the reader's, who is a player.
  */
 import { hasAllWounds } from "../rules/fallen.mjs";
 import { threatReadout } from "../rules/readouts.mjs";
 import { hasSecretDefense } from "../rules/sides.mjs";
-import { counted, timeText } from "./components.mjs";
+import { counted, signedScale, timeText } from "./components.mjs";
 
 const KEY = "ANIMAPRIME.Tracker.";
 
@@ -75,8 +77,10 @@ const stepButton = (say, action, { isMain = false, label = action } = {}) => ({
   label: say(`${KEY}Step.${label}`),
 });
 
-/** The side of which the reader sees somebody who may go. */
-const sideToGo = (units) => units.find(({ states }) => states.includes("free"))?.side ?? null;
+const isFree = ({ states }) => states.includes("free");
+
+/** Marks the heading of units one of which may go, in words. */
+const choice = (units, say) => (units.some(isFree) ? say(`${KEY}Chooses`) : "");
 
 /** Who stands in the list of a side, as far as the reader sees it: a key of `Now.Choosing`. */
 function teamOf(side, units, reader) {
@@ -97,15 +101,21 @@ export function headerPart(fight, fights, { isGM }, say) {
 }
 
 /**
- * What has to be done for the fight to go on. While a unit acts, or a side chooses, there are only the buttons for it, if the
- * reader has any: the row and the band show who it is, and `spoken` says it to who does not see the page.
+ * What has to be done for the turn to go on. While a unit acts, or a side chooses, there are only the buttons for it, if the
+ * reader has any: the row and the heading show who it is, and `spoken` says it to who does not see the page.
  *
  * A player reads the same words when a unit acts that they do not see, when only such units may go, and when nobody can act
  * any more: which of these it is would tell that there is somebody.
+ *
+ * During a fight it is below the lists (`isBelow`), for the GM above the buttons of the fight. There it keeps its place when it is
+ * empty (`isKept`), or what is above it would move under the pointer. A player without a unit never has a button in it. A second
+ * click on a button of it must meet none of the fight, so those have no place in here.
  */
 export function nowPart(fight, units, reader, say) {
   const { isGM } = reader;
-  const now = (text, buttons = [], spoken = "") => ({ text, buttons, spoken });
+  const isBelow = fight?.round > 0;
+  const isKept = isBelow && (isGM || units.some(({ isOwner }) => isOwner));
+  const now = (text, buttons = [], spoken = "") => ({ text, buttons, spoken, isBelow, isKept });
   if (!fight) return now(say(`${KEY}Now.NoFight`));
   if (!fight.round)
     return now(say(`${KEY}Now.NotBegun`), isGM ? [stepButton(say, "startCombat", { isMain: true })] : []);
@@ -117,38 +127,44 @@ export function nowPart(fight, units, reader, say) {
       : [];
     return now("", buttons, say(`${KEY}Now.Acting`, { name: acting.name }));
   }
-  const resume = isGM && fight.canResume ? [stepButton(say, "previousTurn", { label: "Resume" })] : [];
-  const side = sideToGo(units);
-  if (side) return now("", resume, say(`${KEY}Now.Choosing.${teamOf(side, units, reader)}`));
-  if (!isGM) return now(say(`${KEY}Now.Waiting`));
-  return now(say(`${KEY}Now.Over`), [stepButton(say, "nextRound", { isMain: true }), ...resume]);
+  const redo = !isGM && fight.canRedo ? [stepButton(say, "goForward", { label: "Redo" })] : [];
+  const side = units.find(isFree)?.side;
+  if (side) return now("", redo, say(`${KEY}Now.Choosing.${teamOf(side, units, reader)}`));
+  return isGM ? now("", [], say(`${KEY}Now.Over`)) : now(say(`${KEY}Now.Waiting`), redo);
 }
 
 /** Whose colour a unit has. An ally of the adversaries is one of them. */
 const tintOf = ({ side, isAlly }) => (side === "friendly" && isAlly ? "allies" : side);
 
-/** The band above the units of a side. Allies have a heading of their own, unless they are all there is. */
+/** The heading of the units of a side. When allies are all there is, it is their own lower heading, without a sign. */
 export function bandPart(side, units, reader, say) {
-  const isChoosing = sideToGo(units) === side;
   const tint = teamOf(side, units, reader) === "allies" ? "allies" : side;
-  return { tint, sign: SIGNS[side], name: say(`${KEY}Team.${tint}`), note: isChoosing ? say(`${KEY}Chooses`) : "" };
+  const own = units.filter((unit) => unit.side === side && (tint !== "friendly" || !unit.isAlly));
+  const sign = tint === "allies" ? "" : SIGNS[side];
+  return { tint, sign, name: say(`${KEY}Team.${tint}`), note: choice(own, say) };
 }
 
-/** The GM's steps that are not about one turn. */
+/** The heading of the turns taken. For the GM, who can go back and forward by a turn, it stays when there are none. */
+export function queuePart(fight, { isGM }, say) {
+  const step = (action, arrow, isOpen) => ({ ...stepButton(say, action), arrow, isDisabled: !isOpen });
+  const steps = () => [step("goBack", "left", fight.canGoBack), step("goForward", "right", fight.canGoForward)];
+  return { name: say(`${KEY}Queue`), steps: isGM && fight?.round ? steps() : [] };
+}
+
+/** The GM's steps that are not about one turn. When everybody has acted, the next round is what comes. */
 export function footerPart(fight, units, { isGM }, say) {
   if (!isGM || !fight?.round) return { buttons: [] };
-  // When everybody has acted, the button for it stands at the top.
-  const isOver = !units.some(({ states }) => states.includes("free") || states.includes("acting"));
-  return { buttons: [stepButton(say, "endCombat"), ...(isOver ? [] : [stepButton(say, "nextRound")])] };
+  const isMain = !units.some(({ states }) => states.includes("free") || states.includes("acting"));
+  return { buttons: [stepButton(say, "endCombat"), stepButton(say, "nextRound", { isMain })] };
 }
 
 /**
- * Up to so many wounds are circles: as many as the sheet draws, of the GM, who sees those not taken too, what has room. Full is a
- * line with the button and, for the GM, the longest word.
+ * Up to so many wounds are circles: as many as the sheet draws, and what has room in a line that is full: that of the GM, who sees
+ * those not taken too, and of a player that with the button and a word.
  */
-const MOST_WOUNDS = { player: 9, gm: 6, full: 4 };
+const MOST_WOUNDS = { player: 9, full: 6 };
 
-/** Beside more there is no room for scale and turns. */
+/** Beside more there is no room for the turns. */
 const FEW_WOUNDS = 3;
 
 /** Whose circles are drawn. For a player nothing may depend on how many wounds the unit can take. */
@@ -158,7 +174,7 @@ const woundsFor = ({ isGM }, { wounds, maxWounds }) => (isGM ? maxWounds : wound
 function circlesOf(unit, { isGM, isFull }) {
   const { wounds, maxWounds } = unit;
   const all = woundsFor({ isGM }, unit);
-  const isMany = all > MOST_WOUNDS[isFull ? "full" : isGM ? "gm" : "player"];
+  const isMany = all > MOST_WOUNDS[isGM || isFull ? "full" : "player"];
   return {
     circles: Array.from({ length: isMany ? 0 : all }, (_, i) => ({ isTaken: i < wounds })),
     total: isMany ? String(wounds) : "",
@@ -177,10 +193,9 @@ function numbersOf(unit, { word, band }, { isGM, isSecret, canTake }, say) {
   const suffered = isSecret
     ? say(`${KEY}Wounds`, { count: wounds })
     : say("ANIMAPRIME.Component.Wounds.Count", { wounds, max: maxWounds });
-  const isFull = canTake && (isSecret || (isGM && band === "fatalOpening"));
   const dice = isGM ? say(`${KEY}ThreatOf`, { threat, defense }) : say(`${KEY}Threat`, { count: threat });
   return {
-    wounds: { label: suffered, ...circlesOf(unit, { isGM, isFull }) },
+    wounds: { label: suffered, ...circlesOf(unit, { isGM, isFull: canTake && isSecret }) },
     threat: isSecret
       ? { label: say(`${KEY}Exposure`, { word }), value: "", of: "", word }
       : {
@@ -204,16 +219,6 @@ function controlsOf({ id, isHidden, isMarked, isOnScene }, { isGM, canPing }, sa
     // The GM gets there by a click on the row, which does nothing for who may not control the token.
     isOnScene && !isGM && control("panToCombatant", "arrows-to-eye", "PanTo"),
   ].filter(Boolean);
-}
-
-/**
- * For a GM: the way back to a turn (rules-spec Q70), also to the beginning of the one in progress, which _Cancel_ would give
- * back to the side. A reason why there is none is told with it.
- */
-function backTo({ name, blockers }, i, { place, isActing }, say) {
-  const reason = blockers[i];
-  const label = say(`${KEY}${isActing ? "Restart" : "Back"}`, { name });
-  return { place, isBlocked: Boolean(reason), label: reason ? `${label}. ${say(reason)}` : label };
 }
 
 /** What there is room for, and all of it for the tooltip and the spoken name. */
@@ -244,12 +249,6 @@ function turnNotes({ states, turns }, isSecret) {
 
 const SIGN_OF = { extra: "+", more: "+", lost: "−" };
 
-/** Scale and turns in the room of a few letters: the scale, and the first of what is told of the turns with its icon. */
-const shortened = (scaled, [first]) => ({
-  value: [scaled?.value, first?.sign].filter(Boolean).join(" · "),
-  icon: first?.icon,
-});
-
 /** So many icons stand beside a name. Of more, the last place says how many. */
 const MOST_ICONS = 3;
 
@@ -259,18 +258,23 @@ function conditionView({ id, icon, time }, say) {
   return { icon, name: time ? `${name}. ${timeText(time, say)}` : name };
 }
 
-/** Who it is, and how much threat it has, unless it is out of the fight. */
-function headOf(unit) {
+/** Who it is, its power scale unless that is the ordinary one, and how much threat it has, unless it is out of the fight. */
+function headOf(unit, say) {
   const { id, name, img, states, threat, defense } = unit;
   const isFallen = states.includes("fallen");
-  return { id, name, img, isFallen, band: isFallen ? "" : threatReadout(threat, defense).key, tint: tintOf(unit) };
+  const signed = signedScale(unit.scale);
+  return {
+    ...{ id, name, img, isFallen, tint: tintOf(unit) },
+    band: isFallen ? "" : threatReadout(threat, defense).key,
+    scale: signed && brief(signed, say(`${KEY}Scale`, { scale: signed })),
+  };
 }
 
 /** One line for a turn of a unit whose own row stands elsewhere: one that it took, or as its 0th those ahead of it. */
 function turnRow(unit, nth, say) {
   const word = (kind, state) => say(`${KEY}${kind}.${state}`);
   return {
-    ...{ key: `${unit.id}#${nth}`, isShort: true, ...headOf(unit) },
+    ...{ key: `${unit.id}#${nth}`, isShort: true, ...headOf(unit, say) },
     ...(nth ? { spare: word("State", "acted") } : { standing: brief(word("Short", "again"), word("State", "again")) }),
   };
 }
@@ -281,44 +285,35 @@ function turnRow(unit, nth, say) {
  * @param {Say} say
  */
 export function unitRow(unit, reader, say) {
-  const { name, isOwner, scale, conditions } = unit;
+  const { name, isOwner, conditions } = unit;
   const isSecret = isSecretTo(reader, unit);
   const states = unit.states.map((state) => (isSecret && state === "again" ? "acted" : state));
-  const head = headOf(unit);
+  const head = headOf(unit, say);
   const { isFallen, band } = head;
   const canTake = isOwner && states.includes("free");
-  const signed = scale > 0 ? `+${scale}` : `−${-scale}`;
-  const scaled =
-    scale && !isSecret
-      ? brief(say(`${KEY}Short.scale`, { scale: signed }), say("ANIMAPRIME.Sheet.Scale", { scale: signed }))
-      : null;
   const turns = turnNotes(unit, isSecret).map(([key, count]) => ({
     ...brief(counted(`${KEY}Short.${key}`, count, say), say(`${KEY}Turns.${key}`, { count })),
     // Where the words have no room.
     sign: (SIGN_OF[key] ?? "") + count,
     icon: key === "more" ? "bolt" : "rotate-right",
   }));
-  const context = [...(scaled ? [scaled] : []), ...turns];
-  // In the second line scale and turns have the room that the button, the circles, and numbers or word leave.
+  // In the second line the turns have the room that the button, the circles, and numbers or word leave.
   const isAbove =
     canTake ||
     woundsFor(reader, unit) > FEW_WOUNDS ||
-    (context.length > 1 && (reader.isGM || isSecret)) ||
+    (turns.length > 1 && (reader.isGM || isSecret)) ||
     (reader.isGM && band === "fatalOpening");
-  // Beside the scale there is no room for a word then: the place of the unit says that it acts again.
-  const isFull = Boolean(isAbove && scaled);
   // The button says that the unit may act.
   const told = states.filter((state) => state !== "free" || !canTake);
   // The ground of the row tells who acts, and its place who has acted, so the name has the room of the word.
-  const isSpare = (state) => ["acting", "acted"].includes(state) || (state === "again" && isFull);
+  const isSpare = (state) => ["acting", "acted"].includes(state);
   const words = told.map((state) => ({ state, label: say(`${KEY}State.${state}`) }));
   const spare = words.filter(({ state }) => isSpare(state));
   const standing = words
     .filter(({ state }) => !isSpare(state))
     .map(({ state, label }) => brief(say(`${KEY}Short.${state}`), label));
   const icons = conditions.map((one) => conditionView(one, say));
-  const most = isFull && turns.length ? 2 : MOST_ICONS;
-  const rest = icons.length > most ? icons.splice(most - 1) : [];
+  const rest = icons.length > MOST_ICONS ? icons.splice(MOST_ICONS - 1) : [];
   return {
     ...head,
     isActing: states.includes("acting"),
@@ -332,15 +327,12 @@ export function unitRow(unit, reader, say) {
             { isGM: reader.isGM, isSecret, canTake },
             say,
           ),
-    // With what has no room beside it, for the tooltip.
-    above:
-      isAbove && context.length
-        ? { ...joined([...context, ...(isFull ? spare : [])]), ...shortened(scaled, turns) }
-        : null,
-    below: !isAbove && context.length ? { ...joined(context), notes: context } : null,
+    // The first of them with its icon, and all in the tooltip.
+    above: isAbove && turns.length ? { ...joined(turns), value: turns[0].sign, icon: turns[0].icon } : null,
+    below: !isAbove && turns.length ? { ...joined(turns), notes: turns } : null,
     standing: joined(standing),
     // Only spoken.
-    spare: (!isFull && joined(spare)?.label) || "",
+    spare: joined(spare)?.label ?? "",
     conditions: icons,
     more: rest.length ? brief(`+${rest.length}`, rest.map((one) => one.name).join(" · ")) : null,
     controls: controlsOf(unit, reader, say),
@@ -384,9 +376,7 @@ function queueOf(units, reader, rowOf, say) {
     const isElsewhere = isWaiting(reader, unit) && !unit.states.includes("acting");
     return unit.places.map((place, i, { length }) => {
       const isOwnRow = i === length - 1 && !isElsewhere;
-      const row = isOwnRow ? rowOf(unit) : turnRow(unit, i + 1, say);
-      if (reader.isGM) row.back = backTo(unit, i, { place, isActing: row.isActing }, say);
-      return { place, row };
+      return { place, row: isOwnRow ? rowOf(unit) : turnRow(unit, i + 1, say) };
     });
   });
   return turns.sort((a, b) => a.place - b.place).map(({ row }) => row);
@@ -408,7 +398,10 @@ export function lists(units, goals, reader, say) {
   const friends = waiting.filter(({ side }) => side === "friendly");
   const allies = friends.filter(({ isAlly }) => isAlly);
   const main = friends.filter(({ isAlly }) => !isAlly);
-  const heading = { key: "allies", divider: say(`${KEY}Team.allies`), order: say(`${KEY}AfterPlayers`) };
+  const heading = {
+    ...{ key: "allies", divider: say(`${KEY}Team.allies`), order: say(`${KEY}AfterPlayers`) },
+    note: choice(allies, say),
+  };
   return {
     turns: queueOf(units, reader, rowOf, say),
     friendly: [...rowsOf(main), ...(main.length && allies.length ? [heading] : []), ...rowsOf(allies)],

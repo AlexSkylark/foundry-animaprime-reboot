@@ -39,23 +39,25 @@
         linear-gradient(currentColor, currentColor) center / var(--ap-line-width-glyph) 100% no-repeat;
     }
 
+    /* Its lines are borders, not cut layers: a border keeps to the pixels of the screen, wherever the button stands, and is as
+       wide on every side. Where a browser has no `corner-shape`, the corners are round. */
     .ap-button {
       --cut: var(--ap-cut-button);
       --line: var(--ap-surface-base);
       --inner: var(--ap-line);
       --fill: var(--ap-fill-button);
-      /* The second line is 3 px in. */
-      --inset: 3px;
+      /* Between its two lines. */
+      --between: 2px;
 
       min-inline-size: 124px;
       min-block-size: var(--ap-box-button);
-      padding: var(--inset);
       align-items: stretch;
+      border: var(--ap-line-width) solid var(--line);
+      border-radius: var(--cut);
+      corner-shape: bevel;
+      background: var(--fill);
       color: var(--ap-text-on-dark);
-      font-family: var(--ap-font-body);
-      font-size: var(--ap-size-body);
-      font-weight: 700;
-      line-height: var(--ap-leading-body);
+      font: 700 var(--ap-size-body) / var(--ap-leading-body) var(--ap-font-body);
 
       &:hover:not(:disabled) {
         --fill: var(--ap-fill-button-hover);
@@ -93,17 +95,23 @@
     }
 
     .ap-button__face {
-      --cut: calc(var(--ap-cut-button) - 0.586 * var(--inset));
-      --line: var(--ap-inner-off, var(--inner));
-
+      position: relative;
       flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-inline-size: 0;
+      display: grid;
+      place-content: center;
       padding: var(--ap-space-1) var(--ap-space-2);
+      border: var(--between) solid transparent;
       overflow-wrap: anywhere;
       text-align: center;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border: var(--ap-line-width) solid var(--ap-inner-off, var(--inner));
+        border-radius: calc(var(--cut) - 0.586 * var(--between) - 0.6px);
+        corner-shape: bevel;
+      }
     }
 
     /* A pair shares the width, and both grow with the longer label. */

@@ -291,8 +291,8 @@ export function withAftermath(result, units, alongside, context) {
 }
 
 /**
- * Writes a new card together with all it changes, and with what `alongside` answers, changes to other documents. What is
- * `followed` is written down for the turn, see turn-log.mjs.
+ * Writes a new card together with all it changes, and with what `alongside` answers, changes to other documents. For
+ * `followed` see turn-log.mjs.
  */
 export async function post(result, units, { user, requestId }, mode, extra, alongside = () => [], followed = null) {
   refuseIf(result);
@@ -317,7 +317,7 @@ export async function post(result, units, { user, requestId }, mode, extra, alon
     // The cards it sets off come after it.
     [...writes.others, createCards([data, ...after.cards])],
   ];
-  await applyChanges([...all, ...(followed?.log(all, others) ?? [])], others);
+  await applyChanges([...all, ...(followed?.log(others) ?? [])], others);
   tellGM([...forGM, ...after.forGM]);
   // The asker's page shows nothing at all of a blind card.
   if (data.blind && !user.isGM) notices.push({ key: "ANIMAPRIME.Action.Blind" });

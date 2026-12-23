@@ -1,4 +1,4 @@
-<div class="ap-now ap-on-dark" tabindex="-1" data-keyboard-focus{{#unless text}}{{#unless buttons}} hidden{{/unless}}{{/unless}}>
+<div class="ap-now ap-on-dark" tabindex="-1" data-keyboard-focus{{#unless text}}{{#unless buttons}}{{#if isKept}} data-empty{{else}} hidden{{/if}}{{/unless}}{{/unless}}>
   {{#if text}}<strong>{{text}}</strong>{{/if}}
   {{#if buttons}}
   <div class="ap-buttons">{{#each buttons}}{{> ap-button}}{{/each}}</div>

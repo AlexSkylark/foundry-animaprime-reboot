@@ -28,7 +28,7 @@
  * @property {boolean} [isSecret]       The reader may not know its numbers. Only in the reduced window.
  */
 import { ADVERSITY_CATEGORIES, PASSIONS } from "../config/constants.mjs";
-import { conditionChip, countChip, actionCard, poolCounter, woundTrack } from "./components.mjs";
+import { conditionChip, countChip, actionCard, poolCounter, signedScale, woundTrack } from "./components.mjs";
 
 const KEY = "ANIMAPRIME.Sheet.";
 
@@ -73,8 +73,8 @@ export function portraitPart({ name, img, system, stored, defense, isFallen, may
 
 /** "Scale +1", and nothing for the ordinary one. */
 export function scaleText({ powerScale }, say) {
-  const scale = powerScale > 0 ? `+${powerScale}` : `−${-powerScale}`;
-  return powerScale ? say(`${KEY}Scale`, { scale }) : "";
+  const scale = signedScale(powerScale);
+  return scale && say(`${KEY}Scale`, { scale });
 }
 
 /**

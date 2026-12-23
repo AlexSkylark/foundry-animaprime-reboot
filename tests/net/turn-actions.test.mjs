@@ -156,19 +156,12 @@ describe("the action of a turn", () => {
     expect(fight.system.actions).toHaveLength(1);
   });
 
-  it("is free again after the turn was cancelled, but not in one that ended and is taken up again", async () => {
+  it("is free again after the turn was cancelled", async () => {
     await again();
     await step("cancelTurn");
     expect(fight.system.actions).toEqual([]);
     await take(tokens.h1);
     await again();
-    await step("endTurn");
-    await step("cancelTurn");
-    expect(fight.actingUnit.id).toBe(hero.uuid);
-    await expectRefusal(again(), USED);
-    // What it did was not taken back, so it still counts.
-    await step("cancelTurn");
-    await take(tokens.h1);
     await expectRefusal(again(), USED);
   });
 

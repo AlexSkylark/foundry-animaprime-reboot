@@ -1,0 +1,163 @@
+# WP-036o · Back and forward by a turn, and calmer headings
+
+|                 |                                                    |
+| --------------- | -------------------------------------------------- |
+| **Lead**        | lead-interface                                     |
+| **State**       | built, checked without Foundry                     |
+| **Base commit** | 21a4275                                            |
+| **Branch**      | `wp/036o-undo-buttons`, in `.local/wt/036b`        |
+| **Depends on**  | WP-036n; WP-029e for the engine behind the buttons |
+
+## Goal
+
+The owner, 2026-12-23: the way back to a turn became too complex; "just a control to go back and redo turns, without blocking things", for the player too. Then, on the groups of the sidebar: further apart, "Aliados" as a lower heading, and all headings in the visual theme of the goals, in the colour of the group.
+
+## Result
+
+| Wish | Now |
+| --- | --- |
+| Back and forward | Two arrows at the right end of the heading "Turnos", for the GM: "Retroceder um turno", "Refazer um turno". No question, no reason, no notification; pale and disabled when there is nothing in that direction. The clocks in the rows are gone with all that belonged to them |
+| For the player | "Cancelar turno" while a unit of theirs acts, as before; afterwards "Refazer turno" in its place, for as long as it can be done |
+| "Retomar último turno" | Gone, for the GM too |
+| Headings | Like that of the goals: sign, capitals, line, diamond; grey, blue, green, red, golden, on the ground of the rows. 27 px instead of 24 |
+| "Aliados" | A lower heading: line, word, line; no sign, no diamond, no gap above it |
+| Groups apart | 18 px of dark ground everywhere, no golden line. It was 8 and 10 |
+| Who chooses | No golden frame: the heading lights up with the ground of the old band, and says "escolhendo quem age" |
+
+**Whole units in a sidebar 900 px high**, with two goals: the usual fight of nine units is seen whole, as before. Of a crowd of 20, seven of whom have acted, 9, as before. At 500 px each list shows one whole unit, and three goals are whole.
+
+## What it needs of the engine
+
+`canGoBack`, `canGoForward`, `canRedo` (true or false) and `goBack()`, `goForward()` of the fight. The names are settled with WP-029e; built here against a stand-in. Not used any more: `canResume`, `cancelTurn` of `src/rules/turn-order.mjs`, `rewindBlocker`, `rewindTo` and the texts `ANIMAPRIME.Turn.Rewind.*`; they are the engine's to delete.
+
+## Decisions
+
+- **The strip on top keeps its height for the GM when it has no button,** as an empty gap in the colour of those between the groups. Without "Retomar último turno" it would come and go, and the arrows with it: a second quick click could meet "Cancelar turno". Measured in every state of a round, the arrows stand still. Only when the queue gets a scroll bar do they move, 10 px to the left; they stand 10 px apart, so none comes to lie where the other was.
+- **"Ninguém mais pode agir nesta rodada" is only spoken now.** Above the golden button "Próxima rodada" it made the strip higher, and moved the arrows.
+- **"Principal" and "Aliados" light up each for itself,** by the units below them that may act. By the rules allies may act only when no character can, so today it is one or the other.
+- **A lit heading has the words in the place of its line,** so it is as high as the others and nothing moves; the longest one fits beside a scroll bar.
+- **In a window less than 760 px high the gap shrinks,** to 5 px at 500, or the lists would lose their one whole unit.
+- **The keyboard focus** stays on the arrow that was pressed and goes to the other one when it has become disabled.
+
+## Sizes
+
+| `npm run build:prod`        | WP-036n | WP-036o | Limit  | Left  |
+| --------------------------- | ------- | ------- | ------ | ----- |
+| Windows of a player, code   | 86,604  | 86,540  | 87,000 | 460   |
+| Windows of a player, styles | 32,291  | 32,692  | 33,000 | 308   |
+| Entry, code                 | 58,534  | 58,534  | 60,000 | 1,466 |
+| Entry, styles               | 39,789  | 39,789  | 40,000 | 211   |
+
+## Checked
+
+- `npm run check` in its six parts and `npm run build:prod`.
+- **On the real `CombatTracker` of Foundry in headless Edge,** with a stand-in for fight and server: going back to the start of the round and forward again with the keyboard; the place of the arrows in every state at 560 and 900 px; no arrows, no empty heading and no empty strip for a player.
+- **The lines of the rows** at 300 px with a scroll bar, in both languages, 48,720 lower and 9,600 first lines each: nothing cut, covered or too wide. Only two words told together end in an ellipsis, less often than before, as the clock is gone.
+- **Contrast,** computed in `tests/apps/level-colours.test.mjs`: names of the headings 8.67:1 or more when quiet, 5.29:1 or more when lit.
+- **By eye,** at 1x and 2x: GM and player, the main side, the allies alone and the adversaries choosing, start of the round, 500 px high, both colour schemes of Foundry, English, the frame of the focus on heading, arrow and button.
+
+## Not checked
+
+Nothing of this was run in Foundry, nor against the engine of WP-029e: C51, C52 and C55 to C60. Not tried: popped out, another browser than Edge, a touch screen, an interface scale other than 100%, a screen reader. A player who clicks "Cancelar turno" twice quickly may meet "Refazer turno" with the second click; the turn is then as it was before.
+
+## WP-036p · The player's buttons at the bottom, one right edge, borders
+
+Branch `wp/036p-player-strip-below`, on top of 7ad5145, with the engine of WP-029e. Five wishes of the owner on the pictures, 2026-12-23.
+
+| Wish | Now |
+| --- | --- |
+| The player's turn buttons at the bottom, with more padding | Below the goals, where the GM has the buttons of the fight. 8 px above and below instead of 4, the buttons 30 px high instead of 26. Nothing on top any more. The GM as before |
+| One right edge, with a scroll bar or without | All that stands at the right ends 14 px before the edge of the panel, in rows, headings and goals; nothing moves when a bar comes. It was 8 px, the buttons 4, and 10 more beside a bar |
+| The same space at both sides of "Aliados" | 10 px from the letters to both lines, in both languages. The word has not moved |
+| Darker lines between the rows, their colour as a border of the block | The lines at 60%; the full colour above and below each block |
+| A proof without gaps | Only pictures, see below; nothing of it is built |
+
+**Decisions**
+
+- **The player's strip keeps its 48 px free when it has no button,** as plain dark ground, for whoever has a unit in the fight. Else the lists of a full panel would shrink and grow with it, and "Assumir" would move under the pointer. In a fight that fits nothing of this is seen.
+- **"Aguardando o Mestre" went to the bottom too,** or it would push the lists down as it comes.
+- **The right edge follows the real scroll bar:** the inset of a row is worked out from its own width against that of the panel, so the edge is the same whatever width a browser gives the bar, up to 14 px.
+- **The friendly block begins in blue and ends in green** when allies stand last, without a border between "Principal" and "Aliados".
+- **The goals have borders in the colour of their own lines,** a grey-blue. Beside the golden heading it looks right: gold there would compete with the frame of the focus and the strip.
+- **The lit border of who acts covers the lower border** when it is the last row: one edge.
+- The heights are the same as before, as the borders take no room of their own.
+
+**The proof without gaps:** `prova-sem-espaco-mestre.png` and `prova-sem-espaco-escolhendo.png`. The four headings have 5 px more above. Where two blocks touch, only the upper border of the lower one is drawn: two colours on each other look like a mistake. A lit heading has its padding even, 7 px above and below, so its word stands 2 px higher than when quiet. It wins 34 px in a fight that fits, but no whole unit more: of 20 units 9 are whole at 900 px with gaps and without; each full list shows about a quarter of a row more.
+
+| `npm run build:prod`        | WP-036o joined | WP-036p | Limit  | Left  |
+| --------------------------- | -------------- | ------- | ------ | ----- |
+| Windows of a player, code   | 86,670         | 86,795  | 87,000 | 205   |
+| Windows of a player, styles | 32,692         | 32,967  | 33,000 | 33    |
+| Entry, code                 | 56,625         | 56,625  | 60,000 | 3,375 |
+| Entry, styles               | 39,789         | 39,789  | 40,000 | 211   |
+
+**Checked** in headless Edge on Foundry's own `CombatTracker`, with a stand-in for fight and server: the right edge at 900, 760 and 560 px, GM and player, with and without bars, to a tenth of a pixel; the places of the lists with the strip empty, with one and two buttons and with its words, the same in all four at 900 and 500 px; one whole unit in each list and three goals at 500 px; the arrows at one place in every state; all lines of the rows again, in both languages, with nothing cut or covered; the letters of "Aliados" and "Allies" to the lines beside them, in the picture.
+
+**Not checked:** nothing of this in Foundry, C25, C42, C52, C54, C56, C59, C60, C66, C69 and C70. Not tried: popped out, Firefox, touch, another interface scale, a screen reader.
+
+## WP-036q · No gaps, and buttons that are symmetrical
+
+Branch `wp/036q-no-gaps-buttons`, on top of 9cb4b9a. The owner chose the proof without gaps, and wrote about the buttons (2026-12-23): "the border is bevelled but does not follow the alignment of the vertical and horizontal sections of the button, this makes them asymmetrical. If that cannot be solved, use round borders."
+
+**No gaps.** The four blocks touch, with one border between two, that of the lower block; only the last has one below. The headings are 32 high instead of 27, with the 5 px more above the word; "Aliados" within its block is as before. A lit heading has 7 px on both sides. The gap, its shrinking in low windows and the rule for the colour of the friendly block's end are out. In a window below 583 px the room above the headings shrinks, and the goals may take 31% instead of 30%: else the third goal would be cut at 500 px. There is no whole unit more: of 20 units 9 are whole at 900 px, as with gaps.
+
+**The buttons.** There were two causes:
+
+1. In the tracker the button had a cut of 5 px, but its inner line worked out its own from the 7 px of the large button: 5.8 instead of 3.8. The band between the lines was wide at the corners and thin along the sides. Now the inner cut follows from the cut of its own button.
+2. The lines were layers cut with `clip-path`, which a browser does not put on whole pixels. The blocks of the tracker stand at fractions of one, and "Assumir" is 60.8 wide, so a line was soft on one side and sharp on the other. Now the lines are borders with `corner-shape: bevel`, which a browser puts on whole pixels and makes equally wide on every side.
+
+The cut corners stay. Mirrored left to right and top to bottom, the new buttons are the same to the pixel at 1x and 2x, in every size and kind; at 1.25x and 1.5x top and bottom are the same, and left and right differ only in the smoothing of the corners. The ring of the focus now has cut corners too.
+
+**Round in a browser that does not know `corner-shape`.** It is in Chromium since 139, so in the app of Foundry 14.371, Chrome and Edge. Elsewhere the buttons have round corners in the same sizes, which the owner allowed for them.
+
+**Other cut frames, looked at and not changed**
+
+- The first cause is in none: portrait, wound box, card, icon, chat card and field each have the right inner cut. Two are off by less than half a pixel: the bar of a goal in the small sheet (0.4) and the portrait in the tracker (0.2).
+- The second is in all of them, wherever they stand at a fraction of a pixel. It is little seen, as few have two lines close together. The same mend would make them round in a browser without `corner-shape`, which changes the drawn identity; to keep the cut there it takes about 190 B of styles in the entry, where 39 are left. That is for the owner.
+
+**More room in the tight buttons** (owner, on the pictures, the same day: "just more vertical padding", then "not in all, only in those without padding"). Only these have changed:
+
+- **"Assumir"**: 28 high instead of 24, and 8 px beside its word instead of 4. Type and inner line stay as they are: the button uses the 2 px between the two lines and 2 of the 5 below, so the row keeps its 61 px. With the shorter word for the last stage it has them in every line.
+- **The GM's four buttons**: 30 high with 8 px around them, as those of a player, by one rule for all.
+- The sign ▶ of the GM stays 24 x 24: it has room, and in a full line none is left for more.
+- No other button of the picture is as tight as "Assumir" was.
+- In a window below 527 px both strips shrink, to 26 and 4 px at 500, that of a player too, where it had 30 and 8. For the GM it is needed for one whole unit in each list and three goals.
+- Whole units seen at 900 px: 9 of 9, and 9 of 20, for GM and player, as before.
+
+**All buttons at the bottom** (owner, the same day, who took our proposal). The GM's buttons of the turn stand above "Encerrar combate" and "Próxima rodada"; the kept empty strip on top is gone.
+
+- The place stays free when it has no button, plain ground, so that nothing moves: the arrows, the lists and the row of the fight stand at the same height in every state, at 900 and 560 px.
+- The two rows were told apart by their ground; the owner then asked for one zone, see below.
+- **"Próxima rodada" has one place.** With nobody left it came to the strip, in the place of "Encerrar turno"; now it becomes golden where it is.
+- **A double click does one step** (ours): its second click does nothing on the buttons of the turn and of the fight. It could begin a second round, which cannot be taken back. The arrows are as before.
+- "Não há nenhum combate" and "O combate ainda não começou" with its button stay on top: at the bottom the second click on "Começar combate" would meet the buttons of the fight.
+
+**"À mercê"** instead of "Totalmente aberto" (owner, the same day), in both places and in the help of the script editor; English is the same. The word was the reason why a unit at that stage had only 4 circles beside its button; now it has 6 like the others, and so has an enemy whose turn a player may take. What stays is that the turns stand in the first line at that stage: "Fatal Opening" with one of them has no room. The accents are whole; nothing between the word and its list cuts.
+
+**The power scale on the portrait** (owner, the same day: "take the power scale out of the cell, put only a +X in the corner of the picture, in a way that goes well with the layout").
+
+- A plate in the lower right corner, built from the frame of the portrait: its line, its cut, the ground of the row. It reads on any picture, also a grey one. "+10" has room.
+- **A little smaller** (owner, on the pictures, the same day: "just make the label of the power scale a tiny bit smaller, and it can go into the project"): 15 high instead of 17, "+1" 21 wide instead of 23, type of 11 px instead of 12 (`--ap-size-plate`, for this plate alone). Line and cut are as before. With 12 px in 15 the number all but touched the line on a usual screen. On the 20 px rows of the queue the plate is the same now, no longer as high as the picture: more of the face is seen.
+- Tooltip of the portrait and spoken after the name: "Escala de poder +2". Nothing at 0; "−1" with a real minus sign.
+- The lines are free of it: the name has its room, "age de novo" is told in words again beside a scale, and three conditions stand there where there were two.
+
+**Players see an enemy's scale** (owner, the same day, who changed Q46). In the tracker the plate is the same for all. Defense, total needed, maximum of wounds, threat as a number and the strength of conditions stay secret, and a hidden unit is not in the page at all. Where the scale is still withheld from players, for the owner to decide:
+
+- the reduced window (`brief-parts.mjs`, `headerPart`): the condition `isSecret` goes, and its test; the label is there already;
+- the strike dialog (`action-options.mjs`): an enemy's factor is not given, and `options-view.mjs` tells it only behind the total needed, which stays secret; it needs a line of its own and probably a string;
+- chat cards: nothing to do, they tell everyone that scale changed a strike.
+
+**One zone at the bottom** (owner, the same day): the lit ground is behind both rows, one line above, 8 px above, between and below the buttons, 4 in a low window. Without a turn we let the zone be only behind the lower row, its line coming down to it: a lit empty field would look as if something were missing there. No button moves: they stand at the same height in every state, at 900 and 560 px. The lists have 10 px more.
+
+| `npm run build:prod`        | WP-036p | WP-036q | Limit  | Left  |
+| --------------------------- | ------- | ------- | ------ | ----- |
+| Windows of a player, code   | 86,795  | 86,595  | 87,000 | 405   |
+| Windows of a player, styles | 32,967  | 32,976  | 33,000 | 24    |
+| Entry, code                 | 56,680  | 56,680  | 60,000 | 3,320 |
+| Entry, styles               | 39,789  | 39,983  | 40,000 | 17    |
+
+The code of the entry is that of the branch with the engine's fixes. Step 1 gave some styles back, but the heights in low windows and the borders of the buttons took them. The plate and the zone were paid for in the styles of the tracker itself; seen of that is only that the triangle stands 2 px before its number instead of 3 and the icons of conditions are no longer 10% transparent.
+
+**Checked** in headless Edge on Foundry's own `CombatTracker`, with a stand-in for fight and server: the blocks at 900 and 500 px, GM and player, at rest, choosing and acting; one whole unit in each list and three goals at 500; the arrows at one place in every state; the right edge at 900, 760 and 560; the lower lines of 48,720 rows in each language; the keyboard on the arrows. The buttons on a page of their own, before and after, in all kinds and sizes, at 1x, 1.25x, 1.5x and 2x in browsers started at that scale; pressed with the mouse at 1x and 1.5x; and once with round corners, as a browser without `corner-shape` would draw them.
+
+**Not checked:** nothing of this in Foundry, C51, C52, C60, C66 and C71 to C76. The buttons of dialogs, sheets and card windows were seen only on that page, not in their windows. Not tried: popped out, a real Firefox, touch, another interface scale, a screen reader.

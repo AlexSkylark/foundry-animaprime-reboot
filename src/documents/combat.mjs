@@ -1,7 +1,6 @@
 import { actingId, choosingSide, takeTurnBlocker, turnKey } from "../rules/turn-order.mjs";
-import { rewindBlocker, turnsUndone } from "../rules/turn-record.mjs";
 import { isSure } from "./sure.mjs";
-import { nameOf, turnUnits, unitById, unitOfCombatant, waitingIn } from "./units.mjs";
+import { turnUnits, unitById, unitOfCombatant, waitingIn } from "./units.mjs";
 
 /** Where a combatant that has not acted stands: characters and vehicles of the friendly side, allies, the others, goals. */
 function groupOf(unit) {
@@ -147,37 +146,33 @@ export class AnimaPrimeCombat extends foundry.documents.Combat {
     return this;
   }
 
-  /**
-   * Why the GM cannot go back to a turn of this round (Q70), as the key of a text, or null when they can. Cheap enough to
-   * ask for each place whenever the tracker is drawn.
-   * @param {number} place  Of the turn in `system.turn.acted`.
-   */
-  rewindBlocker(place) {
-    if (!this.system.hasBegun) return "ANIMAPRIME.Turn.NotBegun";
-    const reason = rewindBlocker(this.system, turnUnits(this), place);
-    return reason && `ANIMAPRIME.Turn.Rewind.${reason}`;
+  /** Whether there is a turn of this round for a GM to go back over (Q70), or forward to again. */
+  get canGoBack() {
+    return this.system.turn.acted.length - 1 in this.system.states;
+  }
+  get canGoForward() {
+    return this.system.turn.acted.length + 1 in this.system.states;
   }
 
-  /**
-   * Back to a turn of this round, for a GM, who is asked first and told whose turns are undone.
-   * @param {number} place  Of the turn in `system.turn.acted`.
-   */
-  async rewindTo(place) {
-    const blocker = this.rewindBlocker(place);
-    if (blocker) return void ui.notifications.warn(blocker, { localize: true, console: false });
-    // Before the question: the fight may move on while it is open, and is refused then.
-    const { step, turn } = this.system;
-    const { acted } = turn;
-    const ids = [acted[place], ...turnsUndone(this.system, place)];
-    const isRestart = place === acted.length - 1 && this.actingUnit?.id === acted[place];
-    const nameById = (id) => {
-      const unit = this.findUnit(id) ?? unitById(id);
-      return unit && nameOf(unit);
-    };
-    const question = await import("./going-back.mjs").catch(() => null);
-    if (!question) return void ui.notifications.error("ANIMAPRIME.Window.NotLoaded", { localize: true });
-    if (await isSure(question.questionOf(ids, isRestart, nameById)))
-      await this.constructor.ask("rewindTurn", { combat: this.uuid, step, place });
+  /** The unit whose turn comes again with one step forward; null when it is gone, or there is none. */
+  get nextUnit() {
+    const next = this.system.states[this.system.turn.acted.length + 1];
+    return next ? unitById(next.unit) : null;
+  }
+
+  /** Whether this user may go forward: a GM, or who owns the unit of that turn. */
+  get canRedo() {
+    return this.canGoForward && (game.user.isGM || Boolean(this.nextUnit?.actor.isOwner));
+  }
+
+  /** One turn back, for a GM. */
+  goBack() {
+    return this.#ask("goBack");
+  }
+
+  /** The turn that was gone back over, or cancelled, is there again: for whom `canRedo` is true. */
+  goForward() {
+    return this.#ask("goForward");
   }
 
   /** @override */

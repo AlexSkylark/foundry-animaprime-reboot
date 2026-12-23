@@ -17,9 +17,9 @@ The one channel through which a client asks the GM's client to act (ADR-0004, AD
 | `checks.mjs`, `check-logic.mjs` | The queries `checkSkill` and `rollLuck`, and their logic. GM's client only |
 | `ledger.mjs` | The numbers and conditions of everybody in an action while it is worked out. No Foundry |
 | `action-checks.mjs` | What speaks against an action before anything is chosen; asked on both clients. No Foundry |
-| `fight.mjs` | The queries `startFight`, `takeTurn`, `endTurn`, `cancelTurn`, `rewindTurn`, `nextRound`, `endFight`, `settleFight`: one step of the turn order each, with all that follows from it. And `retractBoost`, which moves nothing. GM's client only |
-| `turn-log.mjs` | That a card was used, for its use limit and as the action of the turn. What happened in the round, written down with each card and each step of the fight, and the dice that come again once it is undone. Loaded by `use-action.mjs` with the first card, and with `waiting-cards.mjs` and `fight.mjs`. GM's client only |
-| `turn-undo.mjs` | What is written when a turn is cancelled or the GM goes back to one. Loaded with `fight.mjs`. GM's client only |
+| `fight.mjs` | The queries `startFight`, `takeTurn`, `endTurn`, `cancelTurn`, `goBack`, `goForward`, `nextRound`, `endFight`, `settleFight`: one step of the turn order each, with all that follows from it. And `retractBoost`, which moves nothing. GM's client only |
+| `turn-log.mjs` | That a card was used: for its use limit, as the action of the turn, and with its dice, which come again after its turn was cancelled. Loaded by `use-action.mjs` with the first card, and with `waiting-cards.mjs` and `fight.mjs`. GM's client only |
+| `turn-states.mjs` | What everything in a fight was like after each turn of the round, and the step from one of these states to the next. Loaded with `turn-log.mjs`. GM's client only |
 | `turn-gate.mjs` | Whether a unit may use a card now: in a fight, standing, by turn, use limit, action of the turn and armed boost; asked on both clients |
 | `turn-watch.mjs` | Asks for `settleFight` after a change that touches the turn order: a unit that joins, is hidden, deleted, on another side. GM's client only |
 | `beings.mjs`, `pools.mjs` | Units and cards as plain values; where each number is stored |
@@ -136,23 +136,20 @@ A card of the type `boost` is used like any other, and its answer has the state 
 
 ## Moving a fight
 
-A request names the fight and the `step` it was asked at (`combat.system.step`, the id of the request that moved it last). So a repeat is recognised after a reload too, and a click on an older state is refused (`ANIMAPRIME.Turn.MovedOn`) instead of ending the turn of somebody else. `takeTurn` names a combatant only: a unit that may not go is refused anyway. The interface asks through the methods of the Combat document (`startCombat`, `nextTurn`, `previousTurn` to cancel, `rewindTo`, `nextRound`, `endCombat`) and never writes `round`, `turn` or `system`.
+A request names the fight and the `step` it was asked at (`combat.system.step`, the id of the request that moved it last). So a repeat is recognised after a reload too, and a click on an older state is refused (`ANIMAPRIME.Turn.MovedOn`) instead of ending the turn of somebody else. `takeTurn` names a combatant only: a unit that may not go is refused anyway. The interface asks through the methods of the Combat document (`startCombat`, `nextTurn`, `previousTurn` to cancel, `goBack`, `goForward`, `nextRound`, `endCombat`) and never writes `round`, `turn` or `system`.
 
 A new query for the GM's client goes into `gmQueries()` of `src/gm.mjs`, and its name into the list in `src/animaprime.mjs`; a test compares the two.
 
-## What is undone
+## Back and forward
 
-`cancelTurn` during a turn undoes its cards, `rewindTurn` all that happened since a turn began (rules-spec §8). Whoever writes for a card must let `followCard(…)` see it: take the dice from its `dice(purpose)`, not from `rollDice`, and add what its `log(changes, others)` answers to the write. `post` in `use-action.mjs` and `update` in `waiting-cards.mjs` do both. What is written past them stays when the turn is undone. Of the fight itself only `uses`, `actions` and `boosts` are looked at, and of the turn order `extra`, `lost`, `more` and `started`: the rest of it goes back by its own rules, so a card that changes more of it needs a line there. `takeBack` and `takeBackTo` do not write the turn order of the fight but answer it, for the queries go on from it.
+`goBack`, `goForward` and `cancelTurn` put everything in a fight into the state it was in after another number of turns (rules-spec §8; how it is stored: architecture §3). Whoever writes for a card must let `followCard(…)` see it: take the dice from its `dice(purpose)`, not from `rollDice`, and add what its `log(others)` answers to the write. It notes the cards that are made and drops what is ahead. `post` in `use-action.mjs` and `update` in `waiting-cards.mjs` do both. What is written past them goes back all the same, but leaves the way forward open.
 
-A step that moves the turn within a round must be on record too: `writes.record(…)` in `fight.mjs`, or `followStart` for a start, whose dice come again. `turnsTaken` in `rules/turn-record.mjs` replays these marks; where it does not arrive at the turn order there is, it knows no turn and going back is refused.
+What a state holds of each document is told by `valuesOf` in `turn-states.mjs`: a new field that play can change needs its path there.
 
-An effect may have ended and come back with its old id before a turn is undone. It is then updated, not deleted and created: the server refuses both in one batch. `asItWas` in `turn-undo.mjs` tells what somebody changed in it by hand meanwhile: a value that the undone steps never gave it stays. When another fight of the unit has on record that an effect ended whose card is now undone, `forgetLosses` takes that out there.
+**For the buttons:**
 
-**For the button "back to this turn"**, on the GM's page:
-
-- `fight.rewindBlocker(place)` answers `null` when the turn can be chosen, else the key of a text that says why not. `place` is the index in `fight.system.turn.acted`. It only reads what is stored, takes well below a millisecond for all places of a long round, and answers with a reason for a fight without a record.
-- `fight.rewindTo(place)` asks the GM first, with the number of turns that are undone and the names of their units, and sends the request.
-- The query itself is `rewindTurn` with `{ combat, step, place }`. A click on an older state is refused like that of any other step, so the index means the same turn on both pages.
+- `fight.canGoBack` and `fight.canGoForward`: whether there is a turn to go to, for a GM. `fight.canRedo`: whether this user may go forward, a GM or the owner of the unit whose turn comes again. All only read the fight and change with it; `canRedo` also with who owns that unit and whether it is still there.
+- `fight.goBack()` and `fight.goForward()` send the query and are done when it is answered. A click on an older state is refused like that of any other step.
 
 ## Restoring the basic actions
 

@@ -1,8 +1,8 @@
 /**
- * The dice of a turn that is undone come again (rules-spec Q55 and Q70), so that cancelling is no way to better ones. Pure.
+ * The dice of a turn that is cancelled come again (rules-spec Q55), so that cancelling is no way to better ones. Pure.
  *
  * Only dice that were rolled are in here, and so were on a card for all to see: a repeat that needs more of them gets new
- * ones for the rest. All are kept until the round is over, for the GM may go back to any turn of it.
+ * ones for the rest. They are kept until the round is over, or the GM goes back a turn.
  *
  * @typedef {object} KnownCard  The dice of one use of a card, or of one start of a turn.
  * @property {string} unit
@@ -10,35 +10,37 @@
  * @property {string} card   Id of its card in the chat. "" once its use was undone: they wait for the same card.
  * @property {Rolls} rolls
  *
- * @typedef {Record<string, KnownCard>} KnownDice  By running number, in the order in which the cards were first used.
+ * @typedef {Record<string, KnownCard>} KnownDice  By the id of the first card they were of, in the order of use.
  *
  * @typedef {Record<string, { faces: number[], used: number }>} Rolls  By what the dice are for, each in the order they were
  *   rolled in. `used` tells how many this use of the card has had so far.
  */
-import { nextNumber } from "./turn-record.mjs";
 
-/** Where the dice of this use are: its own, or if it had none yet the first that wait for the same card. */
-function placeOf(dice, { unit, item, card, isOfRound }) {
-  const all = Object.keys(dice);
-  const isWaiting = (one) => !one.card && one.unit === unit && one.item === item;
-  return (
-    all.find((key) => dice[key].card === card) ?? (isOfRound ? all.find((key) => isWaiting(dice[key])) : undefined)
-  );
-}
+/** They are stored with the rolls as JSON, for Foundry would read the dots and numbers in it as its own. */
+const mapRolls = (dice, change) =>
+  Object.fromEntries(Object.entries(dice).map(([key, one]) => [key, { ...one, rolls: change(one.rolls) }]));
+/** @returns {KnownDice} */
+export const readDice = (stored) => mapRolls(stored, JSON.parse);
+/** @param {KnownDice} dice */
+export const packDice = (dice) => mapRolls(dice, (rolls) => JSON.stringify(rolls));
+
+/** Where the dice of this use are: its own, or for a new one the first that wait for the same card. */
+const placeOf = (dice, { unit, item, card, isNew }) =>
+  Object.keys(dice).find((key) => dice[key].card === card) ??
+  Object.keys(dice).find((key) => isNew && !dice[key].card && dice[key].unit === unit && dice[key].item === item) ??
+  card;
 
 /**
  * @param {KnownDice} dice
- * @param {{ unit: string, item: string, card: string, isOfRound?: boolean }} use  `isOfRound`: it began in this round. What
- *   follows on a card of an earlier one is not the same card again.
+ * @param {{ unit: string, item: string, card: string, isNew: boolean }} use  `isNew`: the card is being used now.
  * @returns {Rolls}  What is known for it.
  */
 export const rollsFor = (dice, use) => dice[placeOf(dice, use)]?.rolls ?? {};
 
 /** What changes when the dice of this use are as they are now. @returns {KnownDice} */
-export function withRolls(dice, use, rolls) {
-  const { unit, item, card } = use;
-  return { [placeOf(dice, use) ?? nextNumber(dice)]: { unit, item, card, rolls } };
-}
+export const withRolls = (dice, use, rolls) => ({
+  [placeOf(dice, use)]: { unit: use.unit, item: use.item, card: use.card, rolls },
+});
 
 /**
  * The next dice for one purpose: the known ones first, then new ones.
@@ -56,34 +58,26 @@ export function draw(rolls, purpose, count, roll) {
   return { faces: faces.slice(used, end), rolls: { ...rolls, [purpose]: { faces, used: end } } };
 }
 
-/** How many dice were drawn for each purpose between two states. @returns {Record<string, number>} */
-export const drawnBetween = (before, after) =>
-  Object.fromEntries(
-    Object.entries(after)
-      .map(([purpose, { used }]) => [purpose, used - (before[purpose]?.used ?? 0)])
-      .filter(([, count]) => count > 0),
-  );
+/** Whose they are and how many of them were drawn: what `asUsed` needs to go back to this. */
+export const useOf = ({ card, rolls }) => ({
+  card,
+  used: Object.fromEntries(Object.entries(rolls).map(([purpose, { used }]) => [purpose, used])),
+});
 
 /**
- * What changes when uses of cards are undone.
+ * All dice there are, used as they were at another moment. Those of a card that was not there wait for the same card.
  * @param {KnownDice} dice
- * @param {string[]} cards  Used no more: their dice wait for the same cards.
- * @param {{ card: string, drawn: Record<string, number> }[]} [later]  What was only drawn for cards that stay: it comes again
- *   for them.
+ * @param {(key: string) => ReturnType<typeof useOf>|null|undefined} then
  * @returns {KnownDice}
  */
-export function afterUndoing(dice, cards, later = []) {
-  const changed = {};
-  for (const [key, one] of Object.entries(dice)) {
-    const isUndone = one.card !== "" && cards.includes(one.card);
-    const own = later.filter(({ card }) => card === one.card);
-    if (!isUndone && !own.length) continue;
-    const left = (purpose, used) => own.reduce((rest, { drawn }) => rest - (drawn[purpose] ?? 0), used);
-    const rolls = Object.entries(one.rolls).map(([purpose, { faces, used }]) => [
-      purpose,
-      { faces, used: isUndone ? 0 : Math.max(0, left(purpose, used)) },
-    ]);
-    changed[key] = { ...one, card: isUndone ? "" : one.card, rolls: Object.fromEntries(rolls) };
-  }
-  return changed;
-}
+export const asUsed = (dice, then) =>
+  Object.fromEntries(
+    Object.entries(dice).map(([key, one]) => {
+      const { card, used } = then(key) ?? { card: "", used: {} };
+      const rolls = Object.entries(one.rolls).map(([purpose, { faces }]) => [
+        purpose,
+        { faces, used: used[purpose] ?? 0 },
+      ]);
+      return [key, { ...one, card, rolls: Object.fromEntries(rolls) }];
+    }),
+  );

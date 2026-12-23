@@ -8,7 +8,7 @@
  * `join`, for it waits for the next round.
  *
  * A unit has as many turns in a round as its `turns` says. Cards give it more, for the round in progress, or take its next
- * ones, in this round or a later one (`giveTurns`). So `acted`, `started`, `extra` and `lost` hold an id once for each turn.
+ * ones, in this round or a later one (`giveTurns`). So `acted`, `extra` and `lost` hold an id once for each turn.
  * In a turn a unit has one action, and more if a card gives them (`actionsAllowed`, Q65).
  *
  * No transition mutates its input or throws. One that is not allowed now returns the state it was given and a
@@ -28,7 +28,6 @@
  * @property {Faction} side        Whose go it is: the side of the acting unit, or the side that is choosing.
  * @property {string|null} acting  The unit whose turn it is. Read it through `actingId`.
  * @property {string[]} acted      Units that took a turn this round, in order, the acting one included.
- * @property {string[]} started    Units whose start of turn was announced this round, for each turn.
  * @property {string[]} joined     Units that joined the fight this round.
  * @property {string[]} extra      Units that may take one turn more this round.
  * @property {string[]} lost       Units that will not get the next turn they would have, however late that is.
@@ -116,7 +115,7 @@ function sideToGo(turn, units, preferred) {
 const withGoTo = (turn, units, side) => ({ ...turn, acting: null, side: sideToGo(turn, units, side) ?? side });
 
 const openRound = (units, lost = []) =>
-  withGoTo({ acted: [], started: [], joined: [], extra: [], lost, more: [] }, units, "friendly");
+  withGoTo({ acted: [], joined: [], extra: [], lost, more: [] }, units, "friendly");
 
 /** The state with the turn of a unit that was hidden or left the fight ended, and `side` following the acting unit. */
 function settled(turn, units) {
@@ -220,7 +219,6 @@ export function join(turn, ids) {
 }
 
 /**
- * The start of a unit's turn is announced once, however often the turn is taken and cancelled.
  * @param {TurnState} turn
  * @param {TurnUnit[]} units
  * @param {string} id
@@ -231,9 +229,7 @@ export function takeTurn(turn, units, id) {
   if (blocker) return reject(turn, blocker);
 
   const { faction } = units.find((u) => u.id === id);
-  const taken = { ...turn, side: faction, acting: id, acted: [...turn.acted, id] };
-  if (countOf(turn.started, id) >= countOf(taken.acted, id)) return accept(taken);
-  return accept({ ...taken, started: [...turn.started, id] }, { type: "startOfTurn", id });
+  return accept({ ...turn, side: faction, acting: id, acted: [...turn.acted, id] }, { type: "startOfTurn", id });
 }
 
 /**
@@ -248,28 +244,4 @@ export function endTurn(turn, units) {
   if (sideToGo(now, units, now.side) === null) return nextRound(now, units);
   if (now.acting === null) return reject(turn, "sideStillChoosing");
   return accept(withGoTo(now, units, opposite(now.side)));
-}
-
-/**
- * Takes back one step of the round. During a turn, the unit has not acted after all and its side chooses again. While
- * a side is choosing, the turn that ended last is resumed, aside from units that are hidden or have joined since. A new
- * round cannot be taken back. What the cards of the turn did is taken back by the caller (src/net/turn-log.mjs), turns that
- * they gave or took included.
- * @param {TurnState} turn
- * @param {TurnUnit[]} units
- * @returns {TurnResult} rejected with "noTurnToCancel"
- */
-export function cancelTurn(turn, units) {
-  const now = settled(turn, units);
-  if (now.acting !== null) {
-    // The side is not looked for among the units: they may be about to be as they were before the turn.
-    return accept({ ...now, acting: null, acted: withoutLast(now.acted, now.acting) });
-  }
-
-  const inFight = (id) => units.find((unit) => unit.id === id && !unit.hidden && !now.joined.includes(id));
-  const acting = now.acted.findLast(inFight);
-  if (!acting) return reject(turn, "noTurnToCancel");
-  // Moved to the end, past those left out, so that `acted` stays in the order in which turns ended.
-  const acted = [...withoutLast(now.acted, acting), acting];
-  return accept({ ...now, side: inFight(acting).faction, acting, acted });
 }

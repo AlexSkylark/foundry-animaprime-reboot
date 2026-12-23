@@ -56,7 +56,10 @@ export function requireOwner(user, document) {
  * @param {object[]} [others]  Creations and deletions to write with them, as `foundry.documents.modifyBatch` takes them
  */
 export async function applyChanges(changes, others = []) {
-  const operations = [...groupUpdates(changes), ...others];
+  // What a token's copy inherits goes and comes with its actor: after that, the server cannot do the same to the copy.
+  const isOfCopy = ({ parent }) => Boolean(parent?.isToken);
+  const copiesFirst = others.toSorted((a, b) => isOfCopy(b) - isOfCopy(a));
+  const operations = [...groupUpdates(changes), ...copiesFirst];
   dateCards(others);
   // Count first: modifyBatch takes out of the operations whatever it will not write, and says nothing.
   const changed = changes.filter(({ document, update }) => changesDocument(document, update));

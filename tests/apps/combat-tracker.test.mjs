@@ -158,6 +158,7 @@ const look = () => {
 const hooks = {};
 const run = (event, ...data) => (hooks[event] ?? []).map((fn) => fn(...data));
 vi.stubGlobal("Hooks", { on: (event, fn) => (hooks[event] ??= []).push(fn) });
+vi.stubGlobal("CSS", { escape: (text) => text });
 vi.stubGlobal("CONST", { DEFAULT_TOKEN: "token.svg" });
 vi.stubGlobal("CONFIG", { specialStatusEffects: { DEFEATED: "dead" }, ui: {} });
 class Combat {
@@ -258,9 +259,9 @@ function addFight(id, tokens = []) {
   const combatants = [];
   Object.defineProperty(combatants, "contents", { get: () => [...combatants] });
   combatants.get = (one) => combatants.find((combatant) => combatant.id === one);
-  const turn = { side: "friendly", acting: null, acted: [], started: [], joined: [] };
+  const turn = { side: "friendly", acting: null, acted: [], joined: [] };
   const system = {
-    ...{ round: 0, turn, members: [], step: "now", timeline: {} },
+    ...{ round: 0, turn, members: [], step: "now", states: {} },
     get hasBegun() {
       return this.round > 0;
     },
@@ -298,8 +299,7 @@ const rows = (list) =>
   page.querySelector(`[data-list="${list}"]`).children.map(({ html }) => {
     const row = JSON.parse(html);
     const told = [row.spare && { label: row.spare }, row.standing, row.above ?? row.below].filter(Boolean);
-    const words = told.flatMap(({ label }) => label.split(" · "));
-    return { ...row, states: words.filter((word) => !word.startsWith("Scale")) };
+    return { ...row, states: told.flatMap(({ label }) => label.split(" · ")) };
   });
 const names = (list) => rows(list).map(({ name, divider }) => name ?? divider);
 const press = (action, combatant, data, ownerDocument = {}) => {
@@ -328,14 +328,15 @@ afterAll(() => {
 });
 
 describe("what a player's page gets", () => {
-  it("has no number of an enemy and not its power scale", async () => {
+  it("has of the numbers of an enemy only its power scale (Q46)", async () => {
     begin(fight);
     await open();
     expect(names("hostile")).toEqual(["Foe"]);
-    expect(JSON.stringify(rows("hostile"))).not.toMatch(/77|88|99/);
+    expect(JSON.stringify(rows("hostile"))).not.toMatch(/77|99/);
+    expect(rows("hostile")[0].scale).toEqual({ value: "+88", label: "Power scale +88" });
     expect(JSON.stringify(rows("friendly"))).toMatch(/77/);
     await open(fight, GM);
-    expect(JSON.stringify(rows("hostile"))).toMatch(/77.*88/);
+    expect(JSON.stringify(rows("hostile"))).toMatch(/88.*77/);
   });
 
   it("has nothing of a hidden unit: by its combatant or its token, before the fight, waiting, acting and acted", async () => {
@@ -665,7 +666,7 @@ describe("drawing again", () => {
     await tracker.render();
     expect(names("friendly")).toEqual(["Hero"]);
     // The side that chooses is called by who is in it.
-    expect(look()).toEqual({ drawn: ["now"], moves: 0 });
+    expect(look()).toEqual({ drawn: ["below"], moves: 0 });
     fight.combatants.push(combatant);
     await tracker.render();
     expect(names("friendly")).toEqual(["Hero", "Allies", "Third"]);
@@ -786,119 +787,92 @@ describe("the buttons", () => {
     }
   });
 
-  describe("go back to a turn", () => {
-    const warn = vi.fn();
-    let ids;
-    let rewindTo;
-    /** The hero, the foe and the hero again, all of it in the record but for `lost` turns at its beginning. */
-    const play = (lost = 0) => {
-      begin(fight, { acted: [ids[0], ids[1], ids[0]], acting: ids[0] });
-      const marks = fight.system.turn.acted.map((turn, i) => [i + 1, { mark: "start", turn }]);
-      fight.system.timeline = Object.fromEntries(marks.slice(lost));
-    };
-    const back = () => rows("turns").map((row) => row.back);
-    beforeEach(() => {
-      warn.mockClear();
-      globalThis.ui.notifications = { warn };
-      ids = [hero, foe].map(({ actor }) => actor.uuid);
-      rewindTo = vi.spyOn(fight, "rewindTo").mockResolvedValue();
-      play();
-    });
-
-    it("each to its own place, also of a unit with several turns", async () => {
-      await open(fight, GM);
-      expect(names("turns")).toEqual(["Hero", "Foe", "Hero"]);
-      expect(back().map(({ place, isBlocked }) => [place, isBlocked])).toEqual([
-        [0, false],
-        [1, false],
-        [2, false],
-      ]);
-      const [one, other] = fight.combatants;
-      for (const [place, combatant] of [one, other, one].entries()) {
-        await press("rewindTo", combatant, { place: String(place) });
-        expect(rewindTo).toHaveBeenLastCalledWith(place);
-      }
-      expect(warn).not.toHaveBeenCalled();
-    });
-
-    it("not when the place is another's by now, or nobody's", async () => {
-      await open(fight, GM);
-      const [one, other] = fight.combatants;
-      fight.system.turn.acted = [ids[1]];
-      for (const [combatant, place] of [
-        [one, "0"],
-        [other, "1"],
-        [undefined, "0"],
-      ])
-        await press("rewindTo", combatant, { place });
-      expect(rewindTo).not.toHaveBeenCalled();
-      expect(warn.mock.calls.map(([key]) => key)).toEqual(Array(3).fill("ANIMAPRIME.Turn.MovedOn"));
-    });
-
-    it("not where the fight says why, which a click tells too", async () => {
-      play(1);
-      const [, other] = fight.combatants;
-      other.hidden = true;
-      await open(fight, GM);
-      expect(back().map(({ isBlocked }) => isBlocked)).toEqual([true, true, false]);
-      expect(back()[1].label).toMatch(/^Go back to this turn: Foe\. The unit of that turn is hidden/);
-      rewindTo.mockRestore();
-      await press("rewindTo", other, { place: "1" });
-      expect(warn.mock.calls[0][0]).toBe("ANIMAPRIME.Turn.Rewind.hidden");
-      expect(ask).not.toHaveBeenCalled();
-    });
-
-    it("and have the keyboard focus again after the question, unless it is elsewhere by now", async () => {
-      await open(fight, GM);
-      const focus = vi.fn();
-      const seek = vi.fn(() => ({ focus }));
+  describe("to go back and forward by a turn", () => {
+    /** The page as the keyboard finds it: the first of these selectors that is there gets the focus. */
+    const pressWith = async (action, usable) => {
       const body = {};
-      const closing = async (then, before) => {
-        const page = { body, activeElement: before };
-        tracker.element = { ownerDocument: page, querySelector: seek };
-        rewindTo.mockImplementationOnce(async () => void (page.activeElement = then));
-        await press("rewindTo", fight.combatants[0], { place: "0" }, page);
-        return focus.mock.calls.length;
-      };
-      expect(await closing(body)).toBe(1);
-      expect(seek).toHaveBeenLastCalledWith('[data-action="rewindTo"]');
-      expect(await closing({})).toBe(1);
-      // By the mouse: a button does not take the focus from the map.
-      expect(await closing(body, body)).toBe(1);
-    });
+      const button = { name: action, ownerDocument: { body }, dataset: { action }, closest: () => null };
+      const page = button.ownerDocument;
+      page.activeElement = button;
+      const focused = [];
+      const found = (selector) => usable[selector] && { ...usable[selector], focus: () => focused.push(selector) };
+      tracker.element = { ownerDocument: page, querySelector: found };
+      const step = vi.fn(async () => void (page.activeElement = body));
+      fight[action] = step;
+      await AnimaPrimeCombatTracker.DEFAULT_OPTIONS.actions[action].call(tracker, {}, button);
+      expect(step).toHaveBeenCalledOnce();
+      return focused;
+    };
+    const steps = () => JSON.parse(pageText.match(/\{"name":"Turns","steps":\[.*?\]\}/)[0]).steps;
+    beforeEach(() => begin(fight, { acted: [hero.actor.uuid], acting: hero.actor.uuid }));
 
-    it.each([
-      ["going back", "rewindTo", { place: "0" }],
-      ["ending the fight", "endCombat", {}],
-    ])("and have it only once the window of the question is gone: %s", async (_what, action, data) => {
-      const { i18n } = globalThis.game;
-      i18n.getListFormatter = () => new Intl.ListFormat("en");
-      fight.system.entered = [];
-      Object.assign(globalThis.game, { messages: { contents: [], filter: () => [] } });
-      globalThis.foundry.utils.escapeHTML = (text) => text;
-      play(1);
+    it("are the GM's, as the fight allows, and stay when no turn is taken", async () => {
+      Object.assign(fight.system.turn, { acted: [], acting: null });
+      for (const [name, value] of Object.entries({ canGoBack: false, canGoForward: true }))
+        Object.defineProperty(fight, name, { value });
       await open(fight, GM);
-      rewindTo.mockRestore();
-      vi.spyOn(fight, "rewindBlocker").mockReturnValue(null);
-      for (const answer of [true, false]) {
-        const { DialogV2, page, button } = lateDialog(answer);
-        globalThis.foundry.applications.api = { DialogV2 };
-        tracker.element = { ownerDocument: page, querySelector: () => button };
-        // The button that is pressed has it.
-        page.activeElement = null;
-        ask.mockClear();
-        await press(action, fight.combatants[0], data, page);
-        expect([ask.mock.calls.length, page.activeElement === button]).toEqual([answer ? 1 : 0, true]);
-      }
+      expect(names("turns")).toEqual([]);
+      expect(steps().map(({ action, isDisabled }) => [action, isDisabled])).toEqual([
+        ["goBack", true],
+        ["goForward", false],
+      ]);
+      await open();
+      expect(steps()).toEqual([]);
+      expect(pageText).not.toMatch(/goBack|goForward/);
+      expect(read("templates/combat/band.hbs")).toContain("{{#if isDisabled}} disabled{{/if}}");
+      expect(read(STYLES)).toMatch(/&:not\(:has\(li, button\)\) \{\s+display: none;/);
     });
 
-    it("without a trace of it on the page of a player", async () => {
-      const asked = vi.spyOn(fight, "rewindBlocker");
-      await open();
-      expect(names("turns")).toEqual(["Hero", "Foe", "Hero"]);
-      expect(pageText).not.toMatch(/"back"|"place"|"blockers"|Go back|Start this turn/);
-      expect(asked).not.toHaveBeenCalled();
+    it("keep the keyboard focus, or give it to the other when there is no further way", async () => {
+      await open(fight, GM);
+      const other = ".ap-band button:enabled";
+      expect(await pressWith("goBack", { '[name="goBack"]': {}, [other]: {} })).toEqual(['[name="goBack"]']);
+      const last = { '[name="goBack"]': { disabled: true }, [other]: {} };
+      expect(await pressWith("goBack", last)).toEqual([other]);
     });
+
+    it("of the turn stand below the lists and before those of the fight, and have the focus before the side that chooses", async () => {
+      expect(Object.keys(AnimaPrimeCombatTracker.PARTS).slice(-2)).toEqual(["below", "footer"]);
+      const [strip, choice, empty] = [".ap-now:has(*)", "[data-choosing], .ap-unit.active button", "[data-empty]"];
+      await open();
+      expect(await pressWith("previousTurn", { [strip]: {}, [choice]: {} })).toEqual([strip]);
+      expect(await pressWith("nextTurn", { [choice]: {}, [empty]: {} })).toEqual([choice]);
+      // Nobody is left: the keyboard waits before the next round, not on it.
+      expect(await pressWith("nextTurn", { [empty]: {} })).toEqual([empty]);
+    });
+
+    it("do nothing at the second click of a double click, but for the arrows", async () => {
+      await open(fight, GM);
+      const { actions } = AnimaPrimeCombatTracker.DEFAULT_OPTIONS;
+      const clicked = async (name, detail, heading = null) => {
+        const done = vi.fn();
+        tracker.viewed = { [name]: done };
+        const button = { name, dataset: { action: name }, ownerDocument: {}, closest: () => heading };
+        await actions[name].call(tracker, { detail }, button);
+        return done.mock.calls.length;
+      };
+      for (const detail of [0, 1]) expect(await clicked("nextRound", detail)).toBe(1);
+      // The last is "Redo turn" of a player, which comes to the place of "Cancel turn".
+      for (const step of ["nextRound", "endCombat", "goForward"]) expect(await clicked(step, 2)).toBe(0);
+      for (const arrow of ["goBack", "goForward"]) expect(await clicked(arrow, 5, {})).toBe(1);
+    });
+  });
+
+  it("have the keyboard focus again only once the window of a question is gone", async () => {
+    begin(fight, { acted: [hero.actor.uuid] });
+    fight.system.entered = [];
+    globalThis.game.messages = { contents: [], filter: () => [] };
+    await open(fight, GM);
+    for (const answer of [true, false]) {
+      const { DialogV2, page, button } = lateDialog(answer);
+      globalThis.foundry.applications.api = { DialogV2 };
+      tracker.element = { ownerDocument: page, querySelector: () => button };
+      // The button that is pressed has it.
+      page.activeElement = null;
+      ask.mockClear();
+      await press("endCombat", fight.combatants[0], {}, page);
+      expect([ask.mock.calls.length, page.activeElement === button]).toEqual([answer ? 1 : 0, true]);
+    }
   });
 
   it("ask once for a double click, and again after a failure", async () => {
@@ -1058,10 +1032,10 @@ describe("the unit that acts", () => {
     expect(status.said).toEqual(["", choice, "Foe 8 is acting", choice]);
   });
 
-  it("is not in the strip on top, which only has the buttons of the turn, and is not there without them", () => {
+  it("is not in the strip with the buttons of the turn, which is plain ground or not there without them", () => {
     const strip = read("templates/combat/now.hbs");
     expect(strip).toMatch(
-      /^<div [^>]*\{\{#unless text\}\}\{\{#unless buttons\}\} hidden\{\{\/unless\}\}\{\{\/unless\}\}>/,
+      /^<div [^>]*\{\{#unless text\}\}\{\{#unless buttons\}\}\{\{#if isKept\}\} data-empty\{\{else\}\} hidden\{\{\/if\}\}/,
     );
     expect(strip).not.toContain("spoken");
     // What speaks is in the part that is never drawn again.
@@ -1069,15 +1043,39 @@ describe("the unit that acts", () => {
   });
 });
 
+it("ends all at the right at one edge, with a scroll bar or without", () => {
+  const styles = read(STYLES);
+  // The width of the panel less that of the row is the scroll bar, whatever its width is.
+  expect(styles).toMatch(/\.ap-tracker \{[^}]*--end: calc\(14px \+ 100% - 100cqi\);[^}]*container-type: inline-size;/);
+  for (const what of ["\\.ap-tracker \\.ap-label", "\\.ap-unit"])
+    expect(styles).toMatch(
+      new RegExp(`\\n {2}${what} \\{[^}]*padding: [^;]+ var\\(--end\\) 5px var\\(--ap-space-2\\);`),
+    );
+});
+
 it("scrolls the queue and each side by itself, and leaves the goals their place", () => {
   const styles = read(STYLES);
   const [, tracker] = styles.match(/\n {2}\.ap-tracker \{(.*?)\n {2}\}/s);
   expect(tracker).toMatch(/\n {4}section \{\s+overflow: hidden auto;/);
-  expect(tracker).toMatch(/> section \{\s+flex: none;\s+max-block-size: 30%;/);
+  expect(tracker).toMatch(/> section \{[^}]*flex: none;\s+max-block-size: 31%;/);
   const [, units] = styles.match(/\n {2}\.ap-tracker__units \{([^}]*)/);
   expect(units).toMatch(/grid-template-rows: repeat\(3, minmax\(0, max-content\)\);\s+min-block-size: 0;/);
   // The lists and what scrolls them are in a part without anything that changes: how far they are scrolled is not lost.
   expect(read("templates/combat/tracker.hbs")).not.toMatch(/\{\{(?!localize)/);
+});
+
+it("cuts the inner line of a button from the corner of that button, whatever its size is", () => {
+  // The lines are borders, which keep to the pixels of the screen. The layers of `ap-cut` do not, so no button has it.
+  const [, button] = read("styles/components/controls.css").match(/\n {4}\.ap-button \{(.*?)\n {4}\}/s);
+  expect(button).toMatch(/border-radius: var\(--cut\);\s+corner-shape: bevel;/);
+  const [, face] = read("styles/components/controls.css").match(/\n {4}\.ap-button__face \{(.*?)\n {4}\}/s);
+  expect(face).toMatch(
+    /border-radius: calc\(var\(--cut\) - 0\.586 \* var\(--between\) - 0\.6px\);\s+corner-shape: bevel;/,
+  );
+  // A cut or a distance set here again would not follow that of the tracker.
+  expect(face).not.toMatch(/--cut:|--between:/);
+  for (const file of ["components/button", "combat/row", "items/cost", "items/foot"])
+    expect(read(`templates/${file}.hbs`)).not.toMatch(/class="ap-button[^"]*\bap-cut\b/);
 });
 
 it("never takes the word of the threat away", () => {

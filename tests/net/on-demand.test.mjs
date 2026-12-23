@@ -77,7 +77,7 @@ describe("the files beside gm.mjs", () => {
     const { gmQueries } = await import("../../src/gm.mjs");
     const beside = { ...(await import("../../src/gm-fights.mjs")), ...(await import("../../src/gm-actors.mjs")) };
     const names = Object.keys(gmQueries()).filter((name) => name in beside);
-    expect(names).toHaveLength(14);
+    expect(names).toHaveLength(15);
     for (const name of [...names, "watchTurns", "watchActors"]) expect(beside[name]).toBeTypeOf("function");
     // Imported from gm.mjs, their code would count for it.
     const code = readFileSync(new URL("../../src/gm.mjs", import.meta.url), "utf8");
