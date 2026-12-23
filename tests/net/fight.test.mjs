@@ -1004,6 +1004,18 @@ describe("a condition that lasts for a time", () => {
     for (const actor of [hero, foe]) expect(left(actor)).toEqual({});
   });
 
+  it("does not end one that ends by its roll, whatever time it holds", async () => {
+    const mixed = { ...effect("marked", { rounds: 1 }), statuses: new Set(["marked", "poisoned"]) };
+    hero.effects = [effect("burning", { turns: 1 }), effect("bleeding", { rounds: 1 }), mixed];
+    foe.effects = [effect("poisoned", { rounds: 1 }), effect("dazed", { rounds: 1 })];
+    const all = left(hero);
+    await take(heroIn);
+    await ask("endTurn");
+    await ask("nextRound");
+    expect(left(hero)).toEqual(all);
+    expect(Object.keys(left(foe))).toEqual(["poisoned"]);
+  });
+
   it("counts the turn that a closed round cuts short", async () => {
     hero.effects = [effect("dazed", { turns: 1 }), effect("hexed", { rounds: 1 })];
     await take(heroIn);

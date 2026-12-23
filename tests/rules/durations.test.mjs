@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DOT_CLEANSE_FACE } from "../../src/rules/conditions.mjs";
 import { afterRound, afterTurn, lastingOf, readLasts, renew } from "../../src/rules/durations.mjs";
 
 const turns = (number, last) => ({ turns: number, ...(last && { last }) });
@@ -48,8 +49,17 @@ describe("a condition given again", () => {
 describe("what is stored", () => {
   it("counts only as a whole number above 0", () => {
     for (const bad of [undefined, null, 3, "x", {}, turns(0), turns(-1), turns(1.5), turns("2"), rounds(null)])
-      expect(readLasts(bad)).toBeNull();
-    expect(readLasts(rounds(2))).toEqual(rounds(2));
+      expect(readLasts({ statuses: ["dazed"], lasts: bad })).toBeNull();
+    expect(readLasts({ statuses: ["dazed"], lasts: rounds(2) })).toEqual(rounds(2));
+  });
+
+  it("is no time for a condition that ends by a roll, nor for another one in the same effect", () => {
+    const sources = Object.keys(DOT_CLEANSE_FACE).map((id) => ({ statuses: new Set([id]), lasts: turns(1) }));
+    expect(sources).toHaveLength(3);
+    for (const source of sources) expect(readLasts(source)).toBeNull();
+    const mixed = { statuses: ["marked", "burning"], lasts: rounds(1) };
+    expect(readLasts(mixed)).toBeNull();
+    expect(lastingOf([...sources, mixed, { statuses: ["dazed"], lasts: turns(1) }])).toEqual({ dazed: turns(1) });
   });
 
   it("has no end when one of several sources gives the condition without", () => {

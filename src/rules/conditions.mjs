@@ -77,6 +77,9 @@ export function heldConditions(sources) {
 /** Damage-over-time conditions: the d6 face that ends each one. */
 export const DOT_CLEANSE_FACE = /** @type {const} */ ({ poisoned: 1, bleeding: 2, burning: 6 });
 
+/** Whether a condition ends by the roll at the start of a turn, so never by a time (rules-spec §6). @param {string} id */
+export const endsByRoll = (id) => Object.hasOwn(DOT_CLEANSE_FACE, id);
+
 /**
  * Resolves the start-of-turn roll of a damage-over-time condition.
  * @param {keyof typeof DOT_CLEANSE_FACE} conditionId

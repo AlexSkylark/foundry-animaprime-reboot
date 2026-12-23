@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ACTOR_TYPES } from "../../src/config/constants.mjs";
-import { CONDITIONS } from "../../src/rules/conditions.mjs";
+import { CONDITIONS, DOT_CLEANSE_FACE } from "../../src/rules/conditions.mjs";
 import { advance, runScript } from "../../src/scripting/interpret.mjs";
 import { LIMITS, STATS } from "../../src/scripting/registry.mjs";
 import * as t from "./helpers.mjs";
@@ -295,6 +295,12 @@ describe("how long a condition lasts", () => {
     expect(given([condition("self", "add", "dazed")], bearing({ dazed: { turns: 2 } }))).toEqual([
       { lasts: undefined },
     ]);
+  });
+
+  it("is not asked of one that ends by its roll", () => {
+    for (const id of Object.keys(DOT_CLEANSE_FACE))
+      for (const length of [undefined, 2, 0, stat("self", "progress")])
+        expect(given([forTime("turns", length, id, n(4))])).toEqual([{ lasts: undefined, strength: 4 }]);
   });
 
   it("starts anew once the condition was gone", () => {
