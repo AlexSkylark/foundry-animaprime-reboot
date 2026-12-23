@@ -90,3 +90,9 @@ What found defects on 2026-12-22, and what faked results. Basics are in [[drivin
 - To look for a secret in the HTML give the enemy odd numbers (283 of 639, 4177 wounds) and search the whole page for them. Choose numbers that are not in it already: 371 is the build of Foundry.
 - Once a player's page kept the old picture of a token for three changes; four repetitions, two after a reload, were right. If it is seen again, look at `combatant.img` and at whether `combatant.token` is the updated token before touching anything.
 - A new tab of the pair must be shown first and used only in the next message, or the call is refused.
+
+**Round nine (2026-12-23, build 2132511)**
+
+- **A window that must follow changes:** on the player's page poll its text every 40 ms and store each new state with the time since `updateActor`; then the GM's page runs a list of changes. One minute for 20 states. Try the open dialogs too: the options dialog of an action keeps what it read when it opened, while the roll is computed from the present values.
+- A picture in a row: draw it into a small canvas and read the colour. The film of a red and a blue clip tells which one won; file names do not, for the still is a data URL.
+- `useC` waits for the dialog: never `await` it in a page call, or the call hangs for 45 seconds.
