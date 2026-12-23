@@ -220,7 +220,7 @@
     }
 
     .unit-sheet__column > .unit-sheet__traits {
-      --row: 35px;
+      --row: 37px;
 
       flex: 1 1 0;
       display: flex;
@@ -285,7 +285,7 @@
       overflow-wrap: break-word;
     }
 
-    /* A diamond of 25 px that does not make a row higher. */
+    /* A diamond of 29 px that does not make a row higher. */
     .unit-trait__rating {
       --size: var(--ap-box-rating);
 
