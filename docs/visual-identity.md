@@ -383,7 +383,7 @@ Asked by the owner on 2026-12-23: "there is no division between the sidebar and 
 
 ### Trait row and rating diamond
 
-- Row at least 31 high; **each extra line adds 17** (guide p3). Text 37 px from the edge of the column, at most 185 wide (proposed; the breaks drawn agree). Line `--ap-line-on-paper` between rows, 236 wide.
+- Row at least 35 high (31 drawn; 4 more for air around the diamond: owner, 2026-12-23); **each extra line adds 17** (guide p3). Text 37 px from the edge of the column, at most 185 wide (proposed; the breaks drawn agree). Line `--ap-line-on-paper` between rows, 236 wide.
 - **Rating:** 25 px diamond at the right, `--ap-surface-rating` with `--ap-line`, bold `--ap-size-body`, **centred on the height of the name**.
 - **Selected:** `--ap-fill-selection`, 264 wide (254 beside a scroll bar), over the whole item with all its lines; bold text on dark; a 6 px accent diamond before it; rating diamond in accent. It hides the lines above and below it.
 - Default, selected and long drawn. Clicking a row rolls it. Hover: `--ap-surface-rating` behind the row (proposed). Editing G19, empty list G20.

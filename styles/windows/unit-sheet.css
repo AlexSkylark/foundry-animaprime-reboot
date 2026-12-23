@@ -220,7 +220,7 @@
     }
 
     .unit-sheet__column > .unit-sheet__traits {
-      --row: 31px;
+      --row: 35px;
 
       flex: 1 1 0;
       display: flex;
