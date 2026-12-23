@@ -53,6 +53,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 025 | Tokens, actors and sides | engine | done | [WP-025](packages/WP-025-tokens-actors-and-sides.md); I1–I3 observed |
 | 026 | Recovering from a lost connection | engine | done | [WP-026](packages/WP-026-connection-recovery.md); third gate passed; not tried on The Forge |
 | 027 | Cards that fire by themselves, last, ask, or change turns | engine | gate | [WP-027](packages/WP-027-triggers-durations-choices-turns.md); all four steps built; not run in Foundry (N26–N33); 17 readings for the owner; its interface is WP-036c and 042d |
+| 027b | A player cannot give their token more turns | engine | in progress | found in the second Foundry round: `system.turns` of an unlinked token was not checked; the other GM-only fields are gone through with it |
 | 028 | Recommended cost | engine | done | [WP-028](packages/WP-028-recommended-cost.md); shown by WP-035 and 042; three open points in [the design](../docs/recommended-cost.md) §6 |
 | 029 | A cancelled turn is undone | engine | gate | [WP-029](packages/WP-029-undo-a-turn.md); built (Q55, Q62, Q63, Q65); not run in Foundry (N19–N25) |
 
