@@ -114,7 +114,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 050 | Smoke suite and playtest script | quality | blocked: G2 |  |
 | 051 | Budget and API-hygiene audit | quality | blocked: G3 |  |
 | 052 | CI and release pipeline | quality | blocked: O8 | Draft workflows exist, never run |
-| 053 | World converter | engine | gate | [WP-053](packages/WP-053-world-converter.md); built, ADR-0010; the rehearsal in Foundry and the packaging for GMs are left |
+| 053 | World converter | engine | gate | [WP-053](packages/WP-053-world-converter.md); built, ADR-0010; a converted world opens in Foundry; the rest of the rehearsal and the packaging for GMs are left |
 | 054 | User documentation | interface | blocked: G3 |  |
 
 ## Gates

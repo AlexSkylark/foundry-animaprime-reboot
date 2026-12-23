@@ -118,7 +118,16 @@ const CONVERTERS = {
   messages: convertMessage,
   macros: checkMacro,
   settings: convertSetting,
+  folders: convertFolder,
 };
+
+/**
+ * The colour of a folder, without the two digits for how transparent it is that some worlds have. Foundry 14 takes only
+ * "#rrggbb": of others it makes another colour or none, and one such folder in a compendium keeps every page from loading.
+ */
+function convertFolder(doc) {
+  if (typeof doc.color === "string") doc.color = /^#[0-9a-f]{6}(?=([0-9a-f]{2})?$)/i.exec(doc.color)?.[0] ?? null;
+}
 
 /* -------------------------------------------- */
 /*  Flags                                       */
