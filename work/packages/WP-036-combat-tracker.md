@@ -147,6 +147,12 @@ The tests use a small fake of Foundry's tracker and page. They do not show that 
 - `tools/build.mjs`: add `"combat-tracker"` to `code` and `styles` of `main`'s `play`, where `playing` has replaced `options-dialog` in `code`.
 - Everything else joins by itself. Afterwards `turn.joined?.` can lose its question mark, and the sizes in `docs/architecture.md` §6 need the new numbers.
 
+**After the first look (036b)**
+
+- Ending a fight could leave "Combat id […] does not exist". The pools that go back are written together with the deletion and draw the tracker. Foundry's `Combat#_onDelete` then asks it to look at another fight and goes on with `viewed` at once, but a request waits while a drawing is in progress. The tracker now looks at the other fight when it is asked to, and only the drawing waits; the stand-in does the same. Foundry still chooses the fight.
+- The countdown of a goal no longer goes to the console.
+- Both have tests that failed before. Not seen in Foundry again yet.
+
 **For the next packages**
 
 - `goalsInFight` returns the first token of a goal only, so the tracker looks for the others itself (`goalsOf`). A list of all tokens would be better in `units.mjs`.
