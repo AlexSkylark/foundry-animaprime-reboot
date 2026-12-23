@@ -198,7 +198,9 @@ A wound removes every condition of the unit, good and bad (Q3, Q37); one that co
 - What a GM changes by hand is no event.
 - The card of a hidden unit is told to the GM alone.
 
-**Cards that ask.** A script may let the user of the card choose: some of a list, or a number. The user always chooses, also when the card says that the opponent does: they ask at the table. The GM's client refuses what the card does not offer. While the question is open nothing is spent, before the roll; after it, the roll stands and waits. A card that fires cannot ask. A choice cannot follow dice the script itself rolled in the same part, for those are rolled again with the answer.
+**Cards that ask.** A script may let the user of the card choose: some of a list, or a number. The user always chooses, also when the card says that the opponent does: they ask at the table. The GM's client refuses what the card does not offer. While the question is open nothing is spent, before the roll; after it, the roll stands and waits. When the question has changed meanwhile, it is asked again: an answer counts only for the question it was given to. A card that fires cannot ask. A choice cannot follow dice the script itself rolled in the same part, for those are rolled again with the answer.
+
+When a fight ends, every card that still waits, for a choice, a reroll or to be accepted, is cancelled with it (Q57, Q66), and the GM is told before how many there are. A unit that is also in another running fight keeps its cards. ✅ `waitingIn`
 
 ## 8. Turn structure ✅ `turn-order.mjs`, `roster.mjs` and readouts ✅ `readouts.mjs`
 

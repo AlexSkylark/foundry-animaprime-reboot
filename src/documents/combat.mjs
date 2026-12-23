@@ -1,5 +1,5 @@
 import { actingId, choosingSide, takeTurnBlocker, turnKey } from "../rules/turn-order.mjs";
-import { turnUnits, unitOfCombatant } from "./units.mjs";
+import { turnUnits, unitOfCombatant, waitingIn } from "./units.mjs";
 
 /** Where a combatant that has not acted stands: characters and vehicles of the friendly side, allies, the others, goals. */
 function groupOf(unit) {
@@ -159,9 +159,11 @@ export class AnimaPrimeCombat extends foundry.documents.Combat {
 
   /** @override */
   async endCombat() {
+    const count = waitingIn(this).length;
+    const waiting = count ? `<p>${game.i18n.localize("ANIMAPRIME.Turn.CardsWait", { count })}</p>` : "";
     const isSure = await foundry.applications.api.DialogV2.confirm({
       window: { icon: "fa-solid fa-xmark", title: "COMBAT.EndTitle" },
-      content: `<p>${game.i18n.localize("COMBAT.EndConfirmation")}</p>`,
+      content: `<p>${game.i18n.localize("COMBAT.EndConfirmation")}</p>${waiting}`,
       modal: true,
     });
     if (isSure) await this.#ask("endFight");

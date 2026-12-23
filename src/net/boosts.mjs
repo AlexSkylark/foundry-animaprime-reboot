@@ -68,8 +68,8 @@ function refund({ unit, charge }) {
  */
 export function partsOf({ scriptsOf, item, unit, boost, roll, describe, answers }) {
   const boostItem = boost && unit.actor.items.find(({ uuid }) => uuid === boost.item);
-  const partOf = ({ name, type: actionType, _source, system: { raisesFallen } }) => ({
-    ...{ name, actionType, script: _source.system.script, raisesFallen },
+  const partOf = ({ uuid: id, name, type: actionType, _source, system: { raisesFallen } }) => ({
+    ...{ id, name, actionType, script: _source.system.script, raisesFallen },
     ...(actionType === "boost" && boostItem && { boosted: item.type }),
   });
   const parts = [boostItem, item].filter((one) => one?.system.hasScripts).map(partOf);

@@ -18,10 +18,10 @@
  */
 import { SYSTEM_ID } from "../config/constants.mjs";
 import { MOST_TARGETS } from "../data/roll-record.mjs";
-import { distinctUnits, findActingUnit, findUnit, hasFiringCards, nameOf } from "../documents/units.mjs";
+import { distinctUnits, findActingUnit, findUnit, hasFiringCards, nameOf, unitById } from "../documents/units.mjs";
 import { checkUse, mustOpen, prepareAction } from "./action-logic.mjs";
 import { describeBeing, describeCard } from "./beings.mjs";
-import { applyChanges, findDocument, requireOwner } from "./documents.mjs";
+import { applyChanges, findDocument, mayActFor, requireOwner } from "./documents.mjs";
 import { withDeadline } from "./logic.mjs";
 import { QueryRefusal } from "./queries.mjs";
 import { armedBoostOf } from "./turn-gate.mjs";
@@ -83,11 +83,11 @@ export function actionQueries({ mayActNow = () => null, recordUse = () => [] } =
         refuseIf(checkUse(action));
         if (!mustOpen(action)) return { message: null, state: null, notices: [] };
         const opened = waiting.openCard(action);
-        if (opened.ask) return askBack(opened.ask, data);
+        if (opened.ask) return askBack(opened.ask, data, context);
         return post(opened, units, context, data.mode, extra, alongside);
       }
       const rolled = roll(prepareAction({ ...action, choices: { style: data.style, targets: choices } }), nameOf(unit));
-      if (rolled.ask) return askBack(rolled.ask, data);
+      if (rolled.ask) return askBack(rolled.ask, data, context);
       return post(rolled, units, context, data.mode, extra, alongside);
     },
 
@@ -229,10 +229,15 @@ export function roll(prepared, name) {
 /** @returns {ActionAnswer} */
 export const answerFor = (message, notices = []) => ({ message: message.uuid, state: message.system.state, notices });
 
-/** The answer when a script wants a choice. Nothing is written, and whoever cannot choose is refused. */
-export function askBack(ask, { answers }, message = null) {
+/**
+ * The answer when a script wants a choice. Nothing is written, and whoever cannot choose is refused. A unit that players do
+ * not see has its name for who may act for it, like on a card, and "" for others.
+ */
+export function askBack({ about: being, ...ask }, { answers }, { user }, message = null) {
   if (answers === undefined) throw new QueryRefusal("ANIMAPRIME.Refusal.NeedsChoice", { name: ask.name });
-  return { message: message?.uuid ?? null, state: message?.system.state ?? null, notices: [], ask };
+  const mayRead = being && (!being.isHidden || mayActFor(user, unitById(being.id).actor));
+  const about = being && (mayRead ? being.name : "");
+  return { message: message?.uuid ?? null, state: message?.system.state ?? null, notices: [], ask: { ...ask, about } };
 }
 
 /** The answer to a request whose card is already there. */

@@ -221,7 +221,8 @@
       "OnlyGM": "Agora só um mestre pode fazer isso.",
       "Looming": "O objetivo {name} é iminente. Rodadas restantes: {count}.",
       "Expired": "O prazo do objetivo iminente {name} se esgotou.",
-      "FiresAlone": "{name} dispara sozinha quando chega o momento dela, então ninguém a usa."
+      "FiresAlone": "{name} dispara sozinha quando chega o momento dela, então ninguém a usa.",
+      "CardsWait": "Cartas no chat que ainda esperam e serão canceladas: {count}."
     },
     "Boost": {
       "OnlyOne": "{name} já está armado. Uma unidade tem um reforço por vez: use-o ou retire-o primeiro.",
@@ -907,6 +908,9 @@
         "extra": "a mais nesta rodada",
         "lost": "a perder",
         "more": "ação a mais no turno em andamento"
+      },
+      "Warning": {
+        "tellsSecret": "A pergunta mostra este número ao jogador que usa a carta. De um inimigo, ele é secreto."
       }
     },
     "Component": {

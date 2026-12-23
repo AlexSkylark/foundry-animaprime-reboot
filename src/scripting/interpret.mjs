@@ -6,6 +6,7 @@ import { threatReadout } from "../rules/readouts.mjs";
 import { effectiveDefense } from "../rules/strike.mjs";
 import { poolsAfterWound } from "../rules/wounds.mjs";
 import { calculate, compare } from "./operators.mjs";
+import { questionId } from "./questions.mjs";
 import {
   LIMITS,
   READOUTS,
@@ -45,8 +46,9 @@ import { validateScript } from "./validate.mjs";
  * @property {string} [fires]           What sets the card off, "" when it is used by hand. Missing: not checked.
  * @property {Unit|null} [cause]        Of a card that fired: who did what set it off, if anybody.
  * @property {number} [eventWounds]     And how many wounds that was.
- * @property {{ path: (string|number)[], chosen: number|number[] }[]} [answers]  What `needsChoice` asked for so far, in order.
- *   Anything may be given: what does not fit is asked for again.
+ * @property {string} [card]            Tells the card from others, for the `id` of a choice.
+ * @property {{ id: string, chosen: number|number[] }[]} [answers]  To what `needsChoice` asked for so far, in order. Anything
+ *   may be given: what does not fit is asked for again.
  * @property {number[][]} [faces]       What `needsRoll` asked for so far, in order. Kept with the action, a repeat gives the
  *   same result.
  *
@@ -61,7 +63,7 @@ import { validateScript } from "./validate.mjs";
  * @property {{ unit: string, path: string, value: number }[]} changes  Final values, one per unit and path.
  * @property {{ index: number, dice: number, sides: number }|null} roll  For `needsRoll`.
  * @property {Choice|null} choice  For `needsChoice`.
- * @property {number} asked            How many answers it has used.
+ * @property {number} asked            How many answers it has used, also when it was refused or failed.
  * @property {{ unit: string, condition: string, active: boolean, strength?: number,
  *   lasts?: import("../rules/durations.mjs").Lasts }[]} conditions  With a strength when the script gave one; otherwise it is
  *   the rules' own. Without `lasts` it has no end.
@@ -82,7 +84,9 @@ import { validateScript } from "./validate.mjs";
  *
  * @typedef {object} Choice
  * @property {number} index             Its place in `answers`.
- * @property {(string|number)[]} path   Of the block. The answer repeats it, so that it is not taken for that to another one.
+ * @property {string} id                The answer repeats it, so that it is not taken for that to another question. It differs
+ *   when the card, its script, the user, the unit or target it is about, or what may be chosen is another.
+ * @property {(string|number)[]} path   Of the block.
  * @property {"options"|"number"} kind  `chosen` is a list of places in `options`, or a number.
  * @property {string} text              What the GM wrote about it; may be empty, as may each of the options.
  * @property {string[]} options
@@ -139,14 +143,15 @@ export function runScript(script, slot, context) {
 
   const blocksOf = (name) =>
     Object.hasOwn(script, name) ? completeBlocks(script[name], { slot: name, actionType: context.actionType }) : [];
-  const run = new Run(slot, context);
+  const run = new Run(script, slot, context);
   try {
     run.blocks(blocksOf(slot), [slot]);
   } catch (end) {
     if (!(end instanceof End)) throw end;
     if (end.roll) return { ...ended("needsRoll", null, end.path), roll: end.roll };
     if (end.choice) return { ...ended("needsChoice", null, end.path), choice: end.choice };
-    if (end.status !== "done") return ended(end.status, end.text || KEY + end.reason, end.path);
+    if (end.status !== "done")
+      return { ...ended(end.status, end.text || KEY + end.reason, end.path), asked: run.asked };
   }
   // A card that will need a target is refused before anything is spent. A boost's blocks run with the action it boosts,
   // which has targets of its own.
@@ -214,11 +219,11 @@ const conditionsOf = ({ conditions, strengths, lasting }) =>
 
 /** Executes valid, completed blocks against working copies of the units' numbers. */
 class Run {
-  constructor(slot, context) {
+  constructor(script, slot, context) {
     const { actionType, boosted, raisesFallen = false, self, targets, units, round = null, rolls, faces } = context;
-    const { cause = null, eventWounds = null, turn = null, answers = [] } = context;
+    const { cause = null, eventWounds = null, turn = null, answers = [], card = null } = context;
     Object.assign(this, { slot, raisesFallen, self, targets, fighters: units ?? [], round, rolls: rolls ?? [], faces });
-    Object.assign(this, { cause, eventWounds, turn, answers });
+    Object.assign(this, { script, card, cause, eventWounds, turn, answers });
     /** How many answers were used, and the number chosen last. */
     this.asked = 0;
     this.chosen = null;
@@ -346,13 +351,16 @@ class Run {
 
   /** The answer to a question, if there is one and it fits. */
   ask(question, path) {
+    if (this.asked === LIMITS.choices) throw new End("failed", "tooManyChoices", path);
     const index = this.asked++;
-    if (index === LIMITS.choices) throw new End("failed", "tooManyChoices", path);
     const answer = this.answers[index];
-    if (answer && JSON.stringify(answer.path) === JSON.stringify(path) && fits(answer.chosen, question))
-      return answer.chosen;
-    const about = { target: this.current, unit: this.member?.id ?? null, isWrong: Boolean(answer) };
-    const choice = { index, path, ...question, text: question.text.trim(), ...about };
+    const unit = this.member?.id ?? null;
+    // The whole script: what a choice brings may be in blocks that come after it.
+    const about = [this.card, this.self.id, this.targets[this.current]?.id, unit];
+    const id = questionId([...about, path, question, this.script]);
+    if (answer?.id === id && fits(answer.chosen, question)) return answer.chosen;
+    const more = { target: this.current, unit, isWrong: Boolean(answer) };
+    const choice = { index, id, path, ...question, text: question.text.trim(), ...more };
     throw new End("needsChoice", "needsChoice", path, { choice });
   }
 

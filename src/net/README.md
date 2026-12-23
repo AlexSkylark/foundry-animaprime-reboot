@@ -98,13 +98,14 @@ async function requestWithChoices(name, data, choose) {
     if (!answer?.ask) return answer;
     const chosen = await choose(answer.ask);
     if (chosen === null) return null;
-    answers.splice(answer.ask.index, Infinity, { path: answer.ask.path, chosen });
+    answers.splice(answer.ask.index, Infinity, { id: answer.ask.id, chosen });
   }
 }
 ```
 
 - While there is an `ask`, nothing was written, paid or told. Closing the dialog costs nothing.
-- `ask`: `name` of the card or boost that asks, `text` of the GM (may be empty), `about` the unit it asks about (null for none, "" for one that players do not see), `kind`, `least`, `most`. With `kind: "options"` pick `least` to `most` of `options`, each once; a name may be empty: call it by its number. With `kind: "number"` a whole number. `isWrong`: the last answer was none that the card offers, or the numbers have changed since.
+- `ask.id` goes back with the answer, untouched. It is another one when the question is: another card, script, user, unit or target, options or bounds. So an answer never counts for something else that has come into its place while the dialog was open; it is asked again, with `isWrong`.
+- `ask`: `name` of the card or boost that asks, `text` of the GM (may be empty), `about` the unit it asks about (null for none, "" for one that is hidden from who asked; a GM and its owners get the name), `kind`, `least`, `most`. With `kind: "options"` pick `least` to `most` of `options`, each once; a name may be empty: call it by its number. With `kind: "number"` a whole number. `isWrong`: the last answer was none that the card offers, or the numbers have changed since.
 - A card whose script may ask after the roll waits in the state `pending` even when its unit has no reroll left, because the dice that fell must be kept. Send `commitCard` with `answers: []` at once then, so that nobody has to press a button; if the outcome leaves nothing to ask, it is done.
 - Without `answers`, or from a page that does not know them, a card that asks is refused (`Refusal.NeedsChoice`).
 

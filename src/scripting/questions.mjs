@@ -6,8 +6,23 @@ import { BLOCKS } from "./registry.mjs";
 
 /** @typedef {import("./registry.mjs").Node} Node */
 
+/**
+ * What tells a question from every other one, in a few characters that give nothing of it away: an answer counts only for
+ * the question it was given to.
+ * @param {unknown[]} parts  Plain data.
+ */
+export function questionId(parts) {
+  let [sum, mix] = [7, 2166136261];
+  for (const character of JSON.stringify(parts)) {
+    const code = character.codePointAt(0);
+    sum = (Math.imul(sum, 31) + code) >>> 0;
+    mix = Math.imul(mix ^ code, 16777619) >>> 0;
+  }
+  return `${sum.toString(36)}-${mix.toString(36)}`;
+}
+
 /** The lists of blocks inside a block, each with its place in it. */
-const innerOf = (block) =>
+export const innerOf = (block) =>
   BLOCKS[block.type].fields.flatMap(({ name, kind }) => {
     if (kind === "blocks") return [{ at: [name], blocks: block[name] ?? [] }];
     if (kind !== "branches") return [];

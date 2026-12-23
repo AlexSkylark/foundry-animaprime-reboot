@@ -57,7 +57,7 @@ export async function commitCard(data, { user }) {
   if (waiting.system.state === "committed") return answerFor(message);
   requirePending(waiting, data.rerolls);
   const result = applyWaiting(waiting);
-  if (result.ask) return askBack(result.ask, data, message);
+  if (result.ask) return askBack(result.ask, data, { user }, message);
   return update(message, result, units, waiting);
 }
 

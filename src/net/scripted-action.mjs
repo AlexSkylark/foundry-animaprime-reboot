@@ -10,6 +10,7 @@
  * @typedef {import("./action-logic.mjs").Refused} Refused
  *
  * @typedef {object} Part         One script that takes part in an action.
+ * @property {string} [id]        Of the card: a choice for one is none for another. Not needed where nobody can choose.
  * @property {string} name        Of the card.
  * @property {unknown} script     As it is stored.
  * @property {string} actionType  Type of the card.
@@ -29,8 +30,8 @@
  * @property {Ask} [ask]          A script waits for a choice. Nothing of the action may be written then.
  * @property {Notice[]} forGM
  *
- * @typedef {import("../scripting/interpret.mjs").Choice & { name: string, about: string|null }} Ask  `name` of the card whose
- *   script asks, `about` the unit it asks about; "" when players do not see that one.
+ * @typedef {import("../scripting/interpret.mjs").Choice & { name: string, about: Being|null }} Ask  `name` of the card whose
+ *   script asks, `about` the unit it asks about. `askBack` in use-action.mjs makes a name of it, for who asked.
  *
  * @typedef {ReturnType<typeof scriptsOf>} Scripts
  */
@@ -49,7 +50,7 @@ import { runScript } from "../scripting/interpret.mjs";
 import { holds } from "../scripting/questions.mjs";
 import { validateScript } from "../scripting/validate.mjs";
 import { refusal } from "./action-checks.mjs";
-import { ACTION, PREPARE, named, openFor, reasonToSkip } from "./action-logic.mjs";
+import { ACTION, PREPARE, openFor, reasonToSkip } from "./action-logic.mjs";
 import { partsOf } from "./boosts.mjs";
 import { POOL_PATHS } from "./pools.mjs";
 
@@ -220,7 +221,7 @@ export function runSlot(ledger, { parts, roll, fighters, round, turn, event, tal
   const told = { given: null, notes: [], scriptDice: [], forGM: [] };
   const units = (beings) => beings.map(({ id }) => unitOf(ledger.entry(id)));
   const cause = event?.cause ? withinReach(self, [ledger.entry(event.cause)?.being].filter(Boolean)) : [];
-  for (const { name, script, actionType, raisesFallen, boosted, fires = "" } of parts) {
+  for (const { id: card, name, script, actionType, raisesFallen, boosted, fires = "" } of parts) {
     const faces = [];
     const dice = [];
     const [causing = null] = units(cause);
@@ -228,7 +229,7 @@ export function runSlot(ledger, { parts, roll, fighters, round, turn, event, tal
       ...{ actionType, boosted, raisesFallen, round, turn, rolls, faces },
       ...{ self: units([self])[0], targets: units(targets), units: units(withinReach(self, fighters)) },
       ...{ fires, cause: causing, eventWounds: event?.wounds },
-      answers: talk?.answers.slice(talk.used),
+      ...{ card, answers: talk?.answers.slice(talk.used) },
     };
     let result;
     while ((result = runScript(script, slot, context)).status === "needsRoll") {
@@ -238,19 +239,17 @@ export function runSlot(ledger, { parts, roll, fighters, round, turn, event, tal
     }
     if (result.status === "needsChoice") {
       const { choice } = result;
-      const about = choice.unit ? ledger.entry(choice.unit).being : targets[choice.target];
-      return {
-        ...told,
-        ask: { ...choice, index: talk.used + choice.index, name, about: about ? named(about).name : null },
-      };
+      const about = (choice.unit ? ledger.entry(choice.unit).being : targets[choice.target]) ?? null;
+      return { ...told, ask: { ...choice, index: talk.used + choice.index, name, about } };
     }
+    // Also of one that stops, or its answers would be taken for those to the next.
+    if (talk) talk.used += result.asked;
     if (result.status !== "done") {
       if (!told.refused) Object.assign(told, { refused: refusalOf(name, result), leftOut: name });
       // The GM is told of what is wrong with a script, and of one that did not do its part after the roll.
       if (result.status === "failed" || slot === "after") told.forGM.push(stoppedNotice(name, result));
       continue;
     }
-    if (talk) talk.used += result.asked;
     apply(ledger, result);
     told.given = addUp(told.given, result);
     told.notes.push(...result.notes);

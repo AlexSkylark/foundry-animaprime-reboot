@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitingIn } from "../../src/documents/units.mjs";
 import * as t from "../scripting/helpers.mjs";
 import {
   GM,
+  addFight,
   addItem,
   ask,
   cardOf,
@@ -84,6 +86,59 @@ describe("a card that waits for its player's choice", () => {
     const answer = await roll(opened);
     expect(answer).toMatchObject({ state: "cancelled", notices: [{ key: "ANIMAPRIME.Action.UnitGone" }] });
     expect([hero.system.chargeDice, written.length]).toEqual([6, 1]);
+  });
+});
+
+describe("what still waits when a fight ends (Q66)", () => {
+  const pendingStrike = async () => {
+    hero.system.reroll = 1;
+    ones();
+    const answer = await use(slash, { targets: [tokens.a1] });
+    expect(stateOf(answer)).toBe("pending");
+    return answer;
+  };
+
+  it("is cancelled in the same write, rolled or not, and counted before", async () => {
+    const aim = addItem(hero, "Aim", "strike", { slots: { before: [forEach(changeRoll("dice", 1))] } });
+    const [opened, rolled] = [await use(aim, { targets: [tokens.a1], open: true }), await pendingStrike()];
+    const check = await ask("checkSkill", { unit: tokens.h1.uuid, item: null, difficulty: 3 });
+    expect(stateOf(check)).toBe("pending");
+    expect(waitingIn(fight)).toHaveLength(2);
+    written.length = 0;
+    await step("endFight");
+    expect([stateOf(opened), stateOf(rolled), written.length]).toEqual(["cancelled", "cancelled", 1]);
+    expect(stateOf(check)).toBe("pending");
+    const commit = ask("commitCard", { message: rolled.message, rerolls: 0, answers: [] });
+    await expect(commit).rejects.toMatchObject({ code: "refused" });
+  });
+
+  it("goes on waiting when its unit is in another running fight", async () => {
+    const rolled = await pendingStrike();
+    const other = addFight("g", [tokens.h1]);
+    Object.assign(other.system, { round: 1, members: [hero.uuid] });
+    expect(waitingIn(fight)).toEqual([]);
+    await step("endFight");
+    expect(stateOf(rolled)).toBe("pending");
+  });
+
+  it("ends too when its unit is gone but a target took part", async () => {
+    const rolled = await pendingStrike();
+    for (const { uuid } of [hero, tokens.h1, tokens.h2]) documents.delete(uuid);
+    fight.combatants.splice(0, 2);
+    await step("endFight");
+    expect(stateOf(rolled)).toBe("cancelled");
+  });
+
+  it("is told to the GM who is about to end it", async () => {
+    let content;
+    globalThis.game.i18n.localize = (key, { count = "" } = {}) => `${key}${count}`;
+    const confirm = async (options) => ((content = options.content), false);
+    globalThis.foundry.applications = { api: { DialogV2: { confirm } } };
+    await fight.endCombat();
+    expect(content).toBe("<p>COMBAT.EndConfirmation</p>");
+    await pendingStrike();
+    await fight.endCombat();
+    expect(content).toContain("ANIMAPRIME.Turn.CardsWait1");
   });
 });
 

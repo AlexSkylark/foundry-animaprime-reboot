@@ -12,14 +12,17 @@
 import { SYSTEM_ID } from "../config/constants.mjs";
 import {
   distinctUnits,
+  everybodyIn,
   fightsOf,
   goalsInFight,
   hasFiringCards,
+  leavingWith,
   nameOf,
   turnUnits,
   unitById,
   unitOfCard,
   unitOfCombatant,
+  waitingIn,
 } from "../documents/units.mjs";
 import { resolveTurnStart, turnStartDice } from "../rules/conditions.mjs";
 import { afterRound, afterTurn } from "../rules/durations.mjs";
@@ -35,7 +38,7 @@ import { countDown } from "./durations.mjs";
 import { QueryRefusal } from "./queries.mjs";
 import { armedBoostOf } from "./turn-gate.mjs";
 import { createCards, loadAftermath, rollDice, speakerOf, tellGM } from "./use-action.mjs";
-import { endChoices, withTurns, writesFor } from "./writes.mjs";
+import { cancelled, withTurns, writesFor } from "./writes.mjs";
 
 const TURN = "ANIMAPRIME.Turn.";
 /** What stands for a turn while nobody has one, for the use limits of cards that fire then. */
@@ -51,9 +54,6 @@ const refuse = (key) => {
 
 /** Every being in the fight, goals and hidden ones included. */
 const beingsIn = (fight) => distinctUnits(fight.combatants.map(unitOfCombatant));
-
-/** Those, and who takes part without a combatant: its player has taken it out. */
-const everybodyIn = (fight) => distinctUnits([...beingsIn(fight), ...fight.system.members.map(unitById)]);
 
 const isRepeat = (fight, { requestId }) => fight.system.step === requestId;
 
@@ -422,15 +422,14 @@ export const fightQueries = {
     const writes = new Writes();
     // A fight that never began has changed nothing, so nothing is to be put back.
     if (fight.system.hasBegun) {
-      // Who is also in another running fight needs its pools and conditions there.
-      const beings = everybodyIn(fight).filter((unit) => fightsOf(unit).every((one) => one === fight));
+      const beings = leavingWith(fight);
       writes.add(
         writesFor(
           beings.map((unit) => setPools(describeBeing(unit), POOLS_AT_END)),
           beings,
         ),
       );
-      writes.add({ changes: [...endBoosts(fight), ...endChoices(beings.map(({ id }) => id))] });
+      writes.add({ changes: [...endBoosts(fight), ...waitingIn(fight).map(cancelled)] });
       for (const { actor } of beings) {
         const ids = actor.effects.filter(isTemporary).map(({ id }) => id);
         if (ids.length) writes.others.push({ action: "delete", documentName: "ActiveEffect", parent: actor, ids });

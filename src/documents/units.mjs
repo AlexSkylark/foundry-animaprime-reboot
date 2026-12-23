@@ -150,6 +150,36 @@ export function distinctUnits(units) {
 export const fightsOf = ({ id }) =>
   game.combats.contents.filter(({ system }) => system.hasBegun && system.members.includes(id));
 
+/** Every being in a fight: with a combatant, goals and hidden ones included, or taking part without one. */
+export const everybodyIn = ({ combatants, system }) =>
+  distinctUnits([...combatants.map(unitOfCombatant), ...system.members.map(unitById)]);
+
+/** Those whom the end of a fight ends it for: who is also in another running one needs pools, conditions and cards there. */
+export const leavingWith = (fight) => everybodyIn(fight).filter((unit) => fightsOf(unit).every((one) => one === fight));
+
+/**
+ * The cards that wait for a choice, a reroll or to be accepted, and are cancelled with this fight (Q57, Q66). Of a unit that
+ * is gone, those aimed at somebody in the fight. Neither armed boosts, which have an end of their own, nor skill checks,
+ * which belong to no fight.
+ * @param {Combat} fight
+ * @returns {ChatMessage[]}
+ */
+export function waitingIn(fight) {
+  if (!fight.system.hasBegun) return [];
+  const ids = new Set(leavingWith(fight).map(({ id }) => id));
+  const isWaiting = ({ type, system, author }) =>
+    ["choosing", "pending"].includes(system?.state) &&
+    ["maneuver", "strike", "achievement"].includes(type) &&
+    author?.isGM;
+  return game.messages.filter((message) => {
+    if (!isWaiting(message)) return false;
+    const { system } = message;
+    const unit = unitOfCard(system);
+    const aimed = [...(system.aimed ?? []), ...(system.targets ?? []), system.target].filter(Boolean);
+    return (unit ? [unit] : aimed.map(unitOfCard)).some((one) => ids.has(one?.id));
+  });
+}
+
 /** Whether anybody in a running fight has a card that fires by itself (rules-spec §7). */
 export const hasFiringCards = () =>
   game.combats.contents.some(

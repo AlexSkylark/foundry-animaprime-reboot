@@ -221,7 +221,8 @@
       "OnlyGM": "Only a Gamemaster can do this now.",
       "Looming": "The goal {name} is looming. Rounds left: {count}.",
       "Expired": "The looming goal {name} has expired.",
-      "FiresAlone": "{name} fires by itself when its moment comes, so nobody uses it."
+      "FiresAlone": "{name} fires by itself when its moment comes, so nobody uses it.",
+      "CardsWait": "Cards in the chat that still wait and will be cancelled: {count}."
     },
     "Boost": {
       "OnlyOne": "{name} is armed already. A unit has one boost at a time: use it, or take it back first.",
@@ -907,6 +908,9 @@
         "extra": "more this round",
         "lost": "lost",
         "more": "more action in the turn in progress"
+      },
+      "Warning": {
+        "tellsSecret": "The question shows this number to the player who uses the card. Of an enemy it is secret."
       }
     },
     "Component": {
