@@ -104,3 +104,11 @@ What found defects on 2026-12-22, and what faked results. Basics are in [[drivin
 - Foundry holds the old `texture.src` of a token for about a second while it fades to the new picture. What is read at once after `updateToken` is old; the source is right.
 - On another scene the player's tracker turns to the owner's fight and stays there afterwards. Helpers that use `game.combat` then ask about that fight: set the view back first and check the id.
 - Changing the tab: end one message with a wait and a screenshot of the other tab, then send one call in the next.
+
+**Round eleven (2026-12-23, release build of fb7ebe9)**
+
+- **"First thing after F5", thirty times:** a popup window driven from a plain page of the same origin (`system.json`) reloads itself for each step. The entries of `performance.getEntriesByType("resource")` show what was loaded and what failed.
+- A release build renames the classes: find windows by the classes of their elements.
+- Never name a helper `open`: it replaces `window.open`, and detaching a window then fails in Foundry. A hidden popup runs no transitions, so closing takes one to two seconds there; measure it in the visible tab.
+- A strike of a unit without rerolls is applied at once and has nothing to accept. With a reaction that fires, the last message is not the strike: take the card by its type.
+- After setting up a fight compare the owner's one again. A new `modifiedTime` with equal content probably comes from `active` going back and forth (not traced).
