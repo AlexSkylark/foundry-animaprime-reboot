@@ -305,13 +305,6 @@
       "CardGone": "O cartão de onde isto veio não existe mais."
     },
     "Action": {
-      "Use": "Usar",
-      "Cost": "Custa {cost} de carga.",
-      "Budget": "Para dividir entre todos os alvos: até {strike} dados de golpe e {focus} de foco.",
-      "StrikeDice": "Dados de golpe",
-      "FocusDice": "Dados de foco",
-      "BonusDice": "Dados bônus",
-      "Modifier": "Sucessos extras",
       "Damage": "Tipo de dano",
       "Weakness": "O alvo é fraco contra ele",
       "Style": "Estilo",
@@ -334,6 +327,118 @@
       "ChainCut": "{name} ia disparar, mas {count} cartas já tinham disparado umas às outras, então a cadeia termina aqui.",
       "TooLate": "{name} foi cancelada: a luta acabou ou sua unidade foi a nocaute."
     },
+    "Dialog": {
+      "Title": {
+        "action": "Usar ação",
+        "skill": "Teste"
+      },
+      "Cancel": "Cancelar",
+      "Free": "Sem custo",
+      "Paid": "Carga já paga",
+      "Cost": "Custa {cost} de carga",
+      "Rolls": "rola {dice}d",
+      "RollsEach": "rola {dice}d por alvo",
+      "Dice": {
+        "one": "{count} dado",
+        "other": "{count} dados"
+      },
+      "Roll": {
+        "strike": "Rolar golpe",
+        "achievement": "Rolar proeza",
+        "maneuver": "Rolar manobra",
+        "other": "Usar",
+        "dice": {
+          "one": "Rolar {count} dado",
+          "other": "Rolar {count} dados"
+        }
+      },
+      "Left": {
+        "strikeDice": "de {most} dados de golpe livres",
+        "focusDice": "de {most} de foco livres"
+      },
+      "Counter": {
+        "strikeDice": "Golpe",
+        "focusDice": "Foco",
+        "bonusDice": "Bônus",
+        "modifier": "Sucessos extras"
+      },
+      "Of": "{name}, {target}",
+      "Count": "{name}: {count}",
+      "Wounds": "Ferimentos {wounds} / {max}",
+      "Threat": "Ameaça {count}",
+      "Defense": "Defesa {defense}",
+      "Goal": {
+        "friendly": "Objetivo do grupo",
+        "hostile": "Objetivo dos inimigos"
+      },
+      "Hampering": "Você atrapalha: ele perde progresso",
+      "ToHit": {
+        "one": "Acerta com {count} sucesso",
+        "other": "Acerta com {count} sucessos"
+      },
+      "ToComplete": {
+        "one": "Conclui com {count} sucesso",
+        "other": "Conclui com {count} sucessos"
+      },
+      "Scale": {
+        "more": "(cada um conta ×{factor})",
+        "less": "(cada um conta ÷{factor})"
+      },
+      "Added": "Entram sozinhos: {list}.",
+      "Adds": {
+        "threat": {
+          "one": "a ameaça do alvo",
+          "other": "a ameaça de cada alvo"
+        },
+        "progress": "o progresso do objetivo",
+        "edge": {
+          "one": "{count} dado de vantagem",
+          "other": "{count} dados de vantagem"
+        },
+        "condition": {
+          "one": "{count} dado de Fortalecido",
+          "other": "{count} dados de Fortalecido"
+        },
+        "bonus": {
+          "one": "{count} dado de Apoiado",
+          "other": "{count} dados de Apoiado"
+        }
+      },
+      "Aimed": "Marcado: {names}",
+      "Mark": {
+        "cunning": "Marque um inimigo",
+        "methodical": "Marque um objetivo",
+        "supportive": "Marque um aliado"
+      },
+      "Style": {
+        "regular": "Sem efeito a mais.",
+        "aggressive": "Ganha 1 dado de golpe a mais.",
+        "cunning": "O alvo ganha 1 de ameaça.",
+        "defensive": "Perde 1 de ameaça, e um dado de golpe ganho não conta.",
+        "methodical": "Um objetivo avança 1, ou recua 1 se for dos inimigos.",
+        "reckless": "Rola 2 dados a mais e ganha 1 de ameaça.",
+        "supportive": "Um aliado ganha 1 dado de golpe."
+      },
+      "Difficulty": {
+        "3": "Normal",
+        "4": "Difícil",
+        "5": "Muito difícil",
+        "6": "Quase impossível"
+      }
+    },
+    "Delete": {
+      "Title": {
+        "card": "Excluir carta",
+        "skill": "Excluir traço",
+        "resistance": "Excluir resistência"
+      },
+      "Question": "Excluir {name}?",
+      "Text": {
+        "card": "A carta sai da ficha de {name}. Isso não pode ser desfeito.",
+        "skill": "O traço sai da ficha de {name}. Isso não pode ser desfeito.",
+        "resistance": "A resistência sai da ficha de {name}. Isso não pode ser desfeito."
+      }
+    },
     "Card": {
       "NotByGM": "Não exibido: só um Mestre pode criar um cartão destes.",
       "Broken": "Não foi possível mostrar este cartão. Os detalhes estão no console do navegador.",
@@ -349,11 +454,10 @@
       },
       "Action": {
         "choose": "Escolher dados e rolar",
-        "reroll": "Rolar de novo",
+        "reroll": "Rolar de novo (restam {left})",
         "commit": "Aceitar",
         "retract": "Retirar o reforço"
       },
-      "Difficulty": "Dificuldade: {difficulty}",
       "SkillDifficulty": {
         "3": "normal (3+)",
         "4": "difícil (4+)",
@@ -371,11 +475,14 @@
         "negative": "Negativo",
         "positive": "Positivo"
       },
-      "Successes": "Sucessos: {successes}",
-      "Modifier": "Da ação: +{modifier}",
-      "DamageChosen": "Tipo de dano escolhido: {damage}",
-      "DamageNone": "Tipo de dano escolhido: nenhum",
-      "ScaleBonus": "Destes, pela escala de poder: {scaleBonus}",
+      "Successes": {
+        "one": "{count} sucesso",
+        "other": "{count} sucessos"
+      },
+      "Modifier": "Inclui {modifier} da ação",
+      "DamageChosen": "Tipo de dano: {damage}",
+      "DamageNone": "Sem tipo de dano",
+      "ScaleBonus": "Inclui {scaleBonus} pela escala de poder",
       "Style": "Estilo: {style}",
       "StyleName": {
         "regular": "normal",
@@ -386,39 +493,48 @@
         "reckless": "imprudente",
         "supportive": "solidário"
       },
-      "BonusStrike": "Do estilo: +{count} dado de golpe",
-      "GainStrike": "Dados de golpe: +{count}",
-      "GainCharge": "Dados de carga: +{count}",
-      "GainNothing": "Nenhum dado ganho.",
+      "BonusStrike": {
+        "one": "O estilo dá {count} dado de golpe",
+        "other": "O estilo dá {count} dados de golpe"
+      },
+      "GainStrike": {
+        "one": "+{count} dado de golpe",
+        "other": "+{count} dados de golpe"
+      },
+      "GainCharge": {
+        "one": "+{count} de carga",
+        "other": "+{count} de carga"
+      },
+      "GainNothing": "Nenhum dado ganho",
       "OwnThreat": {
         "more": "Ameaça própria: +1",
         "less": "Ameaça própria: −1"
       },
       "StyleEffect": {
-        "cunning": "{target}: +1 ameaça",
-        "methodical": "{target}: +1 progresso",
-        "hampering": "{target}: −1 progresso",
+        "cunning": "{target}: +1 de ameaça",
+        "methodical": "{target}: +1 de progresso",
+        "hampering": "{target}: −1 de progresso",
         "supportive": "{target}: +1 dado de golpe"
       },
-      "Hit": "Acerto crítico! {target} sofre um ferimento.",
-      "HitMany": "Acerto devastador! {target} sofre {count} ferimentos.",
-      "HitSeveral": "Acerto devastador! {target} sofre vários ferimentos.",
-      "Threat": "{target} ganha {count} de ameaça.",
-      "Held": "{target} resiste ao golpe.",
-      "Missed": "O golpe erra {target}.",
-      "Completed": "{target}: objetivo concluído!",
-      "Progress": "{target}: +{count} progresso",
-      "NoProgress": "{target}: nenhum progresso",
-      "Hampered": "{target}: −{count} progresso",
-      "NotHampered": "{target}: nada foi atrapalhado.",
+      "Hit": "Acertou",
+      "HitMany": "Acertou: {count} ferimentos",
+      "HitSeveral": "Acertou: vários ferimentos",
+      "Threat": "+{count} de ameaça",
+      "Held": "O alvo resistiu",
+      "Missed": "Errou",
+      "Completed": "Concluído",
+      "Progress": "+{count} de progresso",
+      "NoProgress": "Nenhum progresso",
+      "Hampered": "−{count} de progresso",
+      "NotHampered": "Não atrapalhou",
       "Skipped": {
         "fallen": "{target} foi a nocaute nesse meio-tempo: nada foi aplicado.",
         "gone": "{target} não está mais em jogo: nada foi aplicado.",
         "completed": "{target} foi concluído nesse meio-tempo: nada foi aplicado.",
         "owner": "A unidade que rolou não está mais em jogo: ela não ganhou nada."
       },
-      "ConditionEnded": "Terminou.",
-      "ConditionThreat": "+{count} ameaça",
+      "ConditionEnded": "Terminou",
+      "ConditionThreat": "+{count} de ameaça",
       "Die": {
         "ability": "Dado de habilidade",
         "luck": "Dado de sorte",
@@ -451,7 +567,44 @@
         "dazed": "perdido, atordoado",
         "defensive": "cedido, estilo defensivo"
       },
-      "ScriptDie": "Dado do cartão, d{sides}: {face}"
+      "ScriptDie": "Dado do cartão, d{sides}: {face}",
+      "Joined": "{left} · {right}",
+      "Text": "Texto da carta",
+      "Aimed": {
+        "one": "Alvo: {names}",
+        "other": "Alvos: {names}"
+      },
+      "Gives": {
+        "strike": "dá dado de golpe",
+        "charge": "dá dado de carga"
+      },
+      "Lost": {
+        "resistance": {
+          "one": "Resistência: {count} dado não rolado",
+          "other": "Resistência: {count} dados não rolados"
+        },
+        "guard": {
+          "one": "Guarda: {count} dado não rolado",
+          "other": "Guarda: {count} dados não rolados"
+        },
+        "weakened": {
+          "one": "Enfraquecido: {count} sucesso perdido",
+          "other": "Enfraquecido: {count} sucessos perdidos"
+        },
+        "scale": {
+          "one": "Escala de poder menor: {count} sucesso perdido",
+          "other": "Escala de poder menor: {count} sucessos perdidos"
+        },
+        "dazed": {
+          "one": "Atordoado: {count} dado perdido",
+          "other": "Atordoado: {count} dados perdidos"
+        },
+        "defensive": {
+          "one": "Estilo defensivo: {count} dado de golpe cedido",
+          "other": "Estilo defensivo: {count} dados de golpe cedidos"
+        }
+      },
+      "ScriptDice": "{count}d{sides}"
     },
     "Condition": {
       "burning": "Em Chamas",
@@ -986,8 +1139,6 @@
       "Plain": "Lisa",
       "AboveMax": "Acima do máximo",
       "ReadOnly": "Somente leitura",
-      "Result": "{first} · {second}",
-      "RollAgain": "Rolar de novo (restam {left})",
       "Teal": "Rolagem genérica",
       "Gold": "Sorte",
       "Disabled": "Desativado",

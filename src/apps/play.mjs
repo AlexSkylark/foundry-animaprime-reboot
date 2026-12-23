@@ -9,7 +9,8 @@ import { actingUnitOf, distinctUnits, unitOfToken, uuidOfUnit } from "../documen
 import { checkAction, checkChoices } from "../net/action-checks.mjs";
 import { describeBeing, describeCard } from "../net/beings.mjs";
 import { armedBoostOf, mayActNow } from "../net/turn-gate.mjs";
-import { optionsOf, skillOptions } from "./action-options.mjs";
+import { isToAsk, optionsOf, skillOptions } from "./action-options.mjs";
+import { readerOf } from "./target-reader.mjs";
 import { request } from "./request.mjs";
 
 /** @typedef {import("../net/use-action.mjs").ActionAnswer} ActionAnswer */
@@ -51,7 +52,8 @@ export function createPlay(chooseOptions, rollOpened) {
     const unit = token ? unitOfToken(token) : actingUnitOf(actor);
     if (!unit) return warn({ key: "ANIMAPRIME.Refusal.NoUnit" });
     const name = item?.name ?? game.i18n.localize("ANIMAPRIME.Card.Untrained");
-    const chosen = choices ?? (await chooseOptions(skillOptions(name)));
+    const trait = { img: item?.img, rating: item?.system.rating };
+    const chosen = choices ?? (await chooseOptions(skillOptions(name, trait)));
     if (!chosen) return null;
     const { difficulty, help } = chosen;
     const data = { unit: uuidOfUnit(unit), item: item?.uuid ?? null, difficulty, help, mode: chatMode() };
@@ -76,8 +78,14 @@ export function createPlay(chooseOptions, rollOpened) {
 
     const tokens = aimed ?? Array.from(game.user.targets, ({ document }) => document);
     const units = distinctUnits(tokens.map(unitOfToken));
-    const action = { card: describeCard(item), owner: describeBeing(unit), targets: units.map(describeBeing) };
-    const refused = mayActNow(unit, item) ?? checkAction(action);
+    const describe = () => ({
+      ...{ card: describeCard(item), owner: describeBeing(unit), targets: units.map(describeBeing) },
+    });
+    // Who was marked and is hidden since. The GM's client refuses it in the same words, but only after the dialog.
+    const checkAim = () =>
+      !game.user.isGM && tokens.some(({ hidden }) => hidden) ? { key: "ANIMAPRIME.Query.NotFound" } : null;
+    const action = describe();
+    const refused = mayActNow(unit, item) ?? checkAim() ?? checkAction(action);
     if (refused) return warn(refused);
 
     if (item.system.hasScripts || armedBoostOf(unit)) {
@@ -94,7 +102,13 @@ export function createPlay(chooseOptions, rollOpened) {
       }
     }
 
-    const chosen = choices ?? (await chooseOptions(optionsOf(action), (chosen) => checkChoices(action, chosen)));
+    /** Pools and turn may have changed while the dialog was open. */
+    const checkNow = (some) => {
+      const now = describe();
+      return mayActNow(unit, item) ?? checkAim() ?? checkAction(now) ?? checkChoices(now, some);
+    };
+    const options = optionsOf(action, readerOf(units));
+    const chosen = choices ?? (isToAsk(options) ? await chooseOptions(options, checkNow) : {});
     if (!chosen) return null;
     const answer = await request("useAction", {
       unit: uuidOfUnit(unit),

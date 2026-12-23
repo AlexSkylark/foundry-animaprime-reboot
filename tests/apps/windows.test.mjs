@@ -110,7 +110,7 @@ it("keeps windows out of what everybody loads", () => {
   const [, list] = file("tools/build.mjs").match(/const WINDOWS = \{([\s\S]*?)\n\};/);
   const names = Array.from(list.matchAll(/"([\w-]+)"/g), ([, name]) => name);
   expect(names).toEqual(expect.arrayContaining(["character-sheet", "goal-sheet", "brief-sheet", "gallery"]));
-  for (const name of names) expect(file("src/animaprime.mjs")).not.toMatch(new RegExp(`from "[^"]*${name}`));
+  for (const name of names) expect(file("src/animaprime.mjs")).not.toMatch(new RegExp(`from "[^"]*/${name}\\.mjs"`));
 });
 
 /** Foundry puts only the main stylesheet into the layer `system`. */

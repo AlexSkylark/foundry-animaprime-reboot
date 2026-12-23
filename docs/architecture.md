@@ -111,12 +111,12 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 
 | Measure | Budget | Legacy |
 | --- | --- | --- |
-| What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (53.4 kB on 2026-12-22, with WP-019) | ~180 kB unminified, 27 requests |
+| What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (48.5 kB on 2026-12-22, with WP-037 and 038) | ~180 kB unminified, 27 requests |
 | `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (23.9 kB on 2026-12-22; beside it `gm-fights.mjs` 11.3 and `gm-actors.mjs` 7.2 kB) | in the above |
 | `scripted-action.mjs`: the interpreter and what runs scripts in an action, loaded on demand by the GM's client | ≤ 30 kB (27.5 kB on 2026-12-22) | in the above |
 | The recommended cost (`src/scripting/cost`), a file of its own, loaded when a GM edits a card | ≤ 30 kB (25.9 kB on 2026-12-22) | not there |
-| `animaprime.css`, production build | ≤ 40 kB (38.0 kB on 2026-12-22) | 88 kB |
-| Windows a player can open, each a file loaded at its first opening (ADR-0009), all together | ≤ 75 kB code, ≤ 32 kB styles (57.7 and 21.3 kB on 2026-12-22, before the new dialogs; raised that day from 60 and 25 kB: with the sheets of all five types of actor, the tracker and the dialogs built, nobody opens them all, and the entry is 6 kB below its own limit) | in the above |
+| `animaprime.css`, production build | ≤ 40 kB (38.6 kB on 2026-12-22) | 88 kB |
+| Windows a player can open, each a file loaded at its first opening (ADR-0009), all together | ≤ 80 kB code, ≤ 32 kB styles (77.2 and 30.5 kB on 2026-12-22, all built up to WP-038, and with the passions; 80 leaves room for what the dialog and the cards still have to say about boosts and cards that fire. Raised that day from 60 and 25 kB to 75 and 32: with the sheets of all five types of actor, the tracker and the dialogs built, nobody opens them all, and the entry is well below its own limit. Then the code to 77 kB: the drawing of the chat cards moved here from the entry, which every client loads, and no feature was to be cut for some hundred bytes) | in the above |
 | Back office and gallery, the same way, without scripting and cost | ≤ 60 kB code, ≤ 15 kB styles (8.6 and 0.9 kB on 2026-12-22: the gallery) | in the above |
 | Runtime npm dependencies | 0 | 0 (plus 2 modules) |
 | External network requests | 0 | Google Fonts |
@@ -130,6 +130,8 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 **Scripting is a file of its own** (2026-12-22). With all of `src/scripting` in it, the entry measured 61.9 kB before there was a pipeline, a sheet or a tracker; without it, 37.8 kB. Scripts run on the GM's client only (ADR-0008) and only the GM edits them, so players never need this code. `src/net/use-action.mjs` loads it with a dynamic `import()` when a card with a script is used, and nothing the entry imports may import `src/scripting` statically.
 
 **Playing a card is loaded on demand too** (2026-12-22, WP-022). `src/apps/playing.mjs` holds the checks before a card is used, its dialog and what goes on with a card that waits for a choice. With scripts and the hotbar the entry measured 60.6 kB with it, 52.8 without. What it shares with the GM's client then counts for `gm.mjs`, which had no room for it, so fights and their turns became `gm-fights.mjs`, as actors became `gm-actors.mjs`. Both are loaded with `gm.mjs`, and nothing waits for them. With armed boosts (WP-019) skill checks and the luck roll moved from `gm.mjs` to `gm-actors.mjs`: it was 316 bytes over the limit with them.
+
+**Chat cards are drawn by a file on demand** (2026-12-22, WP-038). `chat-cards.mjs`, in the entry, only hangs onto the hooks of the chat; `windows/chat-card.mjs` and its styles come with the first card. Foundry puts a message into the log when it is ready, so nothing jumps. With it the entry got about 5 kB smaller, and what a player can open larger by that much and the new dialogs.
 
 The converter of old scripts stays out of all of these, and is loaded only when a world is converted (WP-053).
 
