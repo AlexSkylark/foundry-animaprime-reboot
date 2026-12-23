@@ -14,13 +14,13 @@ function textsOf(uuid) {
   }
 }
 
-function actionsOf(system) {
+function actionsOf(type, system) {
   const { state } = system;
   // Spares Foundry building the actors of all the copies in the log.
   if (state !== "pending" && state !== "choosing") return [];
   const actor = unitOfCard(system)?.actor;
   const owner = actor ? { type: actor.type, reroll: actor.system.reroll } : null;
-  return cardActions({ state, owner, isOwner: Boolean(actor?.isOwner), isGM: game.user.isGM });
+  return cardActions({ type, state, owner, isOwner: Boolean(actor?.isOwner), isGM: game.user.isGM });
 }
 
 const QUERIES = { reroll: "rerollCard", commit: "commitCard" };
@@ -38,6 +38,8 @@ function activateButtons(card, message) {
         const { cardAction } = button.dataset;
         // It opens a dialog, which the entry point has given to the public functions.
         if (cardAction === "choose") await game[SYSTEM_ID].finishCard(message);
+        // The boost is named by its card, see `ArmedBoost`.
+        else if (cardAction === "retract") await request("retractBoost", { boost: message.id });
         else await request(QUERIES[cardAction], { message: uuid, rerolls });
       } finally {
         // When something came of it, the card has been drawn anew by now, without them or with new ones.
@@ -52,7 +54,13 @@ async function renderCard(message) {
   const { type, system } = message;
   const say = (key, values) => game.i18n.localize(key, values);
   const { isGM } = game.user;
-  const context = cardContext(type, system, textsOf(system.item), { say, isGM, nameOf: nameOnCard }, actionsOf(system));
+  const context = cardContext(
+    type,
+    system,
+    textsOf(system.item),
+    { say, isGM, nameOf: nameOnCard },
+    actionsOf(type, system),
+  );
   const html = await foundry.applications.handlebars.renderTemplate(templatePath("chat/card.hbs"), context);
   const card = foundry.utils.parseHTML(html);
   activateButtons(card, message);

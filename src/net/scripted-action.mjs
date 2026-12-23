@@ -2,7 +2,8 @@
  * What a card's script does in an action (rules-spec §4, steps 2 and 6). Loaded on demand with the interpreter, and only by
  * the GM's client: whoever plays cards without scripts needs none of it. action-logic.mjs asks it at each point.
  *
- * Pure, but for the dice of scripts, which are rolled by a function it is given.
+ * Pure, but for the dice of scripts, which are rolled by a function it is given. What the GM's client needs for armed boosts
+ * comes with it, from boosts.mjs, which is not.
  *
  * @typedef {import("./action-checks.mjs").Being} Being
  * @typedef {import("./action-checks.mjs").Notice} Notice
@@ -13,7 +14,7 @@
  * @property {unknown} script     As it is stored.
  * @property {string} actionType  Type of the card.
  * @property {boolean} [raisesFallen]  Of the card.
- * @property {string} [boosted]   Of a boost: the type of the card it boosts.
+ * @property {string} [boosted]   Of an armed boost: the type of the card it is used with.
  *
  * @typedef {Record<typeof GIVEN[number], number[]>} Given  What scripts give the roll, a number for each target; a maneuver
  *   has one.
@@ -23,6 +24,7 @@
  * @property {{ text: string, target: number|null }[]} notes  `target` is a place among the targets.
  * @property {{ sides: number, faces: number[] }[]} scriptDice
  * @property {Notice} [refused]   A script stopped, and did nothing at all.
+ * @property {string} [leftOut]   Its name.
  * @property {Notice[]} forGM
  *
  * @typedef {ReturnType<typeof scriptsOf>} Scripts
@@ -51,28 +53,50 @@ import {
   reasonToSkip,
   struckBy,
 } from "./action-logic.mjs";
+import { partsOf } from "./boosts.mjs";
 import { POOL_PATHS } from "./pools.mjs";
 
+export { boostsAfter } from "./boosts.mjs";
+
 /**
- * All that an action needs of its scripts.
+ * All that an action needs of its scripts and those of its boost.
+ * @param {Omit<Parameters<typeof partsOf>[0], "scriptsOf">} action
+ */
+export const gatherScripts = (action) => partsOf({ ...action, scriptsOf });
+
+/**
+ * What the scripts of an action do at each point.
  * @param {object} what
- * @param {Part[]} what.parts     In the order they run in: the armed boost's first (WP-019), then the action's.
+ * @param {Part[]} what.parts     In the order they run in: the armed boost's first, then the action's.
+ * @param {string|null} [what.gone]  The name of a boost whose card was deleted after the roll, though it had more to do.
  * @param {(dice: number, sides: number) => number[]} what.roll
  * @param {Being[]} what.fighters  Everybody in the fight, no goals.
  * @param {number} [what.round]
  */
-export function scriptsOf({ parts, roll, fighters, round }) {
-  const run = (ledger, slot, action) => runSlot(ledger, { parts, roll, fighters, round }, slot, action);
+export function scriptsOf({ parts, gone = null, roll, fighters, round }) {
+  const run = (ledger, slot, action, some = parts) =>
+    runSlot(ledger, { parts: some, roll, fighters, round }, slot, action);
+  // Without a roll there is nothing to choose between the two. Only a boost has something to do before one that is none.
+  const isRolled = Object.hasOwn(PREPARE, parts[0]?.boosted ?? parts[0]?.actionType);
+  const slotsFor = { requirements: ["requirements"], ...(isRolled ? AROUND_ROLL : AT_ONCE) };
   return {
     fighters,
 
     /** Whether any script has something to do at this point. A boost that is only being armed has not. */
-    has: (slot) =>
-      parts.some(({ actionType, boosted, script }) => (actionType !== "boost" || boosted) && script[slot].length > 0),
+    has: (point) =>
+      parts.some(
+        ({ actionType, boosted, script }) =>
+          (actionType !== "boost" || boosted) && slotsFor[point].some((slot) => script[slot].length > 0),
+      ),
 
-    /** They see the units as they are before anything is paid. @returns {Refused|null} */
+    /**
+     * They see the units as they are before anything is paid. A boost was asked when it was armed, and is not asked again.
+     * @returns {Refused|null}
+     */
     checkRequirements(action) {
-      const { refused, forGM } = run(openFor(action), "requirements", { self: action.owner, targets: action.targets });
+      const own = parts.filter(({ boosted }) => !boosted);
+      const aim = { self: action.owner, targets: action.targets };
+      const { refused, forGM } = run(openFor(action), "requirements", aim, own);
       return refused ? { refused, forGM } : null;
     },
 
@@ -81,22 +105,34 @@ export function scriptsOf({ parts, roll, fighters, round }) {
     /**
      * After the roll, for those who took its outcome, on everything as the outcome has left it.
      * @param {(Being|null)[]} aimed  All the card is aimed at, in its order.
-     * @returns {{ system: object, refused?: Notice, forGM: Notice[] }}  Of the card, the fields that change.
+     * @returns {{ system: object, refused?: Notice, leftOut?: string, forGM: Notice[] }}  Of the card, the fields that
+     *   change. `leftOut` is the name of the card whose script stopped.
      */
     runAfter(ledger, type, system, owner, aimed) {
       const outcomes = OUTCOMES[type](system);
       const places = aimed.flatMap((being, i) => (reasonToSkip(system, being) ? [] : [i]));
-      const { notes, ...told } = run(ledger, "after", {
+      const action = {
         self: owner,
         targets: places.map((i) => aimed[i]),
         rolls: type === "maneuver" ? outcomes : places.map((i) => outcomes[i]),
-      });
-      const onCard = notes.map(({ text, target }) => ({ text, target: target === null ? null : places[target] }));
-      const kept = addToCard(system, { ...told, notes: onCard });
-      return { system: kept.system, refused: told.refused, forGM: [...told.forGM, ...kept.forGM] };
+      };
+      const runs = slotsFor.after.map((slot) => run(ledger, slot, action));
+      if (gone) runs.unshift(withoutCard(gone));
+      const all = (list) => runs.flatMap((told) => told[list]);
+      const onCard = all("notes").map(({ text, target }) => ({
+        text,
+        target: target === null ? null : places[target],
+      }));
+      const kept = addToCard(system, { notes: onCard, scriptDice: all("scriptDice") });
+      const { refused, leftOut } = runs.find((told) => told.refused) ?? {};
+      return { system: kept.system, refused, leftOut, forGM: [...all("forGM"), ...kept.forGM] };
     },
   };
 }
+
+/** What runs at each point of an action. */
+const AROUND_ROLL = { before: ["before"], after: ["after"] };
+const AT_ONCE = { before: [], after: ["before", "after"] };
 
 /** What the outcomes of a roll were, one for each target; a maneuver has one. */
 const OUTCOMES = {
@@ -164,7 +200,7 @@ function runSlot(ledger, { parts, roll, fighters, round }, slot, { self, targets
       dice.push({ sides, faces: faces[index] });
     }
     if (result.status !== "done") {
-      told.refused ??= refusalOf(name, result);
+      if (!told.refused) Object.assign(told, { refused: refusalOf(name, result), leftOut: name });
       // The GM is told of what is wrong with a script, and of one that did not do its part after the roll.
       if (result.status === "failed" || slot === "after") told.forGM.push(stoppedNotice(name, result));
       continue;
@@ -198,6 +234,13 @@ const stoppedNotice = (name, { message, path }) => ({
   key: `${ACTION}ScriptStopped`,
   data: { name, reason: message, path: path.join(" › ") },
 });
+
+/** What there is to tell of a boost whose card is gone. @returns {Told} */
+function withoutCard(name) {
+  const refused = refusal("CardGone");
+  const forGM = [stoppedNotice(name, { message: refused.key, path: ["after"] })];
+  return { given: null, notes: [], scriptDice: [], refused, leftOut: name, forGM };
+}
 
 /** Notes and dice of scripts added to those on the card, as many as it holds. */
 function addToCard({ notes = [], scriptDice = [] }, told) {

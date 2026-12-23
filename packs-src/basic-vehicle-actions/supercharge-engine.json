@@ -9,6 +9,25 @@
     "additionalEffect": "",
     "cost": 2,
     "basic": true,
+    "script": {
+      "version": 1,
+      "requirements": [],
+      "before": [
+        {
+          "type": "forEachTarget",
+          "blocks": [
+            {
+              "type": "addDice",
+              "amount": {
+                "type": "number",
+                "number": 2
+              }
+            }
+          ]
+        }
+      ],
+      "after": []
+    },
     "scriptValidations": "",
     "scriptBeforeResolve": "",
     "scriptAfterResolve": "",

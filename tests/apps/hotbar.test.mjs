@@ -97,7 +97,7 @@ function addActor(name, { owners = [], items = [], type = "character" } = {}) {
 
 const unitOf = (actor) => ({ id: actor.uuid, actor, token: null, side: "friendly", role: "fighter" });
 function addFight(actor) {
-  const system = { hasBegun: true, round: 1, uses: [], members: actor ? [actor.uuid] : [] };
+  const system = { hasBegun: true, round: 1, uses: [], boosts: [], members: actor ? [actor.uuid] : [] };
   const fight = { system, combatants: [], actingUnit: actor && unitOf(actor) };
   fights.push(fight);
   return fight;

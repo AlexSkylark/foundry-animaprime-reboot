@@ -33,9 +33,9 @@ async function loadGmQueries(attempt) {
 }
 const onGM = onDemand(
   [
-    ...["useAction", "checkSkill", "rollLuck", "rerollCard", "commitCard"],
-    ...["startFight", "takeTurn", "endTurn", "cancelTurn", "nextRound", "endFight", "settleFight"],
-    ...["settleActor", "restoreBasics", "renameTokens"],
+    ...["useAction", "rerollCard", "commitCard"],
+    ...["startFight", "takeTurn", "endTurn", "cancelTurn", "nextRound", "endFight", "settleFight", "retractBoost"],
+    ...["checkSkill", "rollLuck", "settleActor", "restoreBasics", "renameTokens"],
   ],
   loadGmQueries,
 );
@@ -52,7 +52,7 @@ const playing = (name) => [
 Hooks.once("init", () => {
   // Public surface for macros, modules and the browser console.
   game[SYSTEM_ID] = {
-    ...Object.fromEntries(["useItem", "checkSkill", "rollLuck", "finishCard"].map(playing)),
+    ...Object.fromEntries(["useItem", "checkSkill", "rollLuck", "finishCard", "retractBoost"].map(playing)),
     gallery: async () => {
       const module = await openWindow("gallery");
       return module && new module.Gallery().render({ force: true });

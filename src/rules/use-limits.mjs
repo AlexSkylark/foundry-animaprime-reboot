@@ -23,5 +23,11 @@ export function isUsedUp({ times, per }, uses, next) {
   return uses.filter((use) => use.item === next.item && counts(use)).length >= times;
 }
 
+/** The uses that are left when one is taken back, the last of its kind. The same list when it is not in there. */
+export function withoutUse(uses, { item, round, turn }) {
+  const last = uses.findLastIndex((use) => use.item === item && use.round === round && use.turn === turn);
+  return last < 0 ? uses : uses.toSpliced(last, 1);
+}
+
 /** The uses that are left when a turn is cancelled, whoever used a card in it. */
 export const withoutTurn = (uses, { round, turn }) => uses.filter((use) => use.round !== round || use.turn !== turn);

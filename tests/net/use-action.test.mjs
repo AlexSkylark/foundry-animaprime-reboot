@@ -13,6 +13,7 @@ class TypeDataModel {}
 const fields = new Proxy({}, { get: () => AnyField });
 vi.stubGlobal("foundry", { abstract: { TypeDataModel }, data: { fields } });
 const { actionQueries } = await import("../../src/net/use-action.mjs");
+const { checkQueries } = await import("../../src/net/checks.mjs");
 
 const en = JSON.parse(fs.readFileSync(new URL("../../lang/en.json", import.meta.url), "utf8"));
 const TEXTS = en.ANIMAPRIME;
@@ -173,7 +174,7 @@ function addFight(tokens, { round = 1 } = {}) {
     return new FakeDocument("Combatant", `${fight.uuid}.Combatant.${token.id}`, data);
   });
   const members = [...new Set(tokens.map(({ actor }) => actor.uuid))];
-  fight.system = { hasBegun: true, members, round };
+  fight.system = { hasBegun: true, members, round, uses: [], boosts: [] };
   globalThis.game.combats.contents.push(fight);
   return fight;
 }
@@ -224,7 +225,7 @@ const config = () => ({
 /** Loads this client's channel anew, as a reload does: it forgets every request it has seen. */
 async function restartGM(gates) {
   vi.stubGlobal("CONFIG", config());
-  registerQueries(actionQueries(gates));
+  registerQueries({ ...actionQueries(gates), ...checkQueries });
   await startAnswering();
 }
 
@@ -415,14 +416,11 @@ describe("using a card", () => {
     expect(warnings).toEqual([expect.stringContaining("hero (h1): 103 dice")]);
   });
 
-  it("asks whether the unit may act, and takes the armed boost along", async () => {
-    const boost = { item: "Actor.hero.Item.power", name: "Power" };
+  it("asks whether the unit may act", async () => {
     const key = "ANIMAPRIME.Refusal.NoAction";
     const slash = addStrike(hero);
     await restartGM({ mayActNow: ({ id }, item) => (id === hero.uuid && item === slash ? { key } : null) });
     await expectRefusal(ask("useAction", strikeAt(slash, foeToken)), TEXTS.Refusal.NoAction);
-    await restartGM({ armedBoost: ({ id }) => (id === hero.uuid ? boost : null) });
-    expect(message(await ask("useAction", strikeAt(slash, foeToken))).system.boost).toEqual(boost);
   });
 
   it("writes down that a limited card was used, in the same go", async () => {
