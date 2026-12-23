@@ -62,6 +62,21 @@ export const DrawsChanges = (Base) =>
   };
 
 /**
+ * Gives the keyboard focus to the first of these that is there, unless somebody has it by now: a control that goes, and a
+ * window that closes, drop it.
+ * @param {HTMLElement|null} element
+ * @param {...string} selectors
+ */
+export function focusIn(element, ...selectors) {
+  const { activeElement, body } = element?.ownerDocument ?? {};
+  if (!element || (activeElement && activeElement !== body)) return;
+  for (const selector of selectors) {
+    const found = selector && element.querySelector(selector);
+    if (found) return void found.focus();
+  }
+}
+
+/**
  * Finds the control that was drawn in the place of this one: by its name, else by its action and its item.
  * @param {HTMLElement} control
  * @returns {string}  "" when it has neither.

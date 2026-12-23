@@ -103,7 +103,8 @@
       "Restore": {
         "Button": "Restaurar ações básicas",
         "Replaced": "Estas ações básicas de {name} serão excluídas:",
-        "Added": "Estas serão adicionadas:"
+        "Added": "Estas serão adicionadas:",
+        "Yes": "Restaurar"
       },
       "CardSheet": "Janela de carta",
       "TraitSheet": "Janela de traços e resistências"
@@ -252,12 +253,25 @@
       "Expired": "O prazo do objetivo iminente {name} se esgotou.",
       "ActionUsed": "Esta unidade já usou a ação deste turno. Encerre o turno, ou cancele-o para escolher de novo.",
       "FiresAlone": "{name} dispara sozinha quando chega o momento dela, então ninguém a usa.",
+      "EndFight": "Encerrar este combate? O painel fica vazio.",
       "CardsWait": "Cartões no chat que ainda esperam e serão cancelados: {count}.",
       "Rewind": {
-        "Title": "Voltar a este turno",
-        "Text": "{name} volta a agir, no início do turno e sem nada usado ainda.",
-        "Turns": "São desfeitos os turnos de {names} ({count}): ferimentos, ameaça, condições, carga e tudo o mais que as cartas deles fizeram, com o que aconteceu entre eles.",
+        "Back": {
+          "Title": "Voltar a este turno",
+          "Text": "{name} volta a agir, no início do turno e sem nada usado ainda.",
+          "Yes": "Voltar ao turno"
+        },
+        "Restart": {
+          "Title": "Recomeçar este turno",
+          "Text": "{name} continua agindo, do início do turno e sem nada usado ainda.",
+          "Yes": "Recomeçar o turno"
+        },
+        "Turns": {
+          "one": "O turno de {names} é desfeito: ferimentos, ameaça, condições, carga e tudo o mais que as cartas desse turno fizeram, com o que aconteceu desde que ele começou.",
+          "other": "Os {count} turnos de {names} são desfeitos: ferimentos, ameaça, condições, carga e tudo o mais que as cartas desses turnos fizeram, com o que aconteceu entre eles."
+        },
         "Stays": "O que foi mudado à mão fica. Uma carta usada de novo mostra os mesmos dados.",
+        "Left": "uma unidade que saiu do combate",
         "unknown": "O registro desta rodada não vai tão longe, então não dá para desfazer nada a partir daquele turno.",
         "gone": "A unidade daquele turno não está mais no combate. Volte a outro turno.",
         "hidden": "A unidade daquele turno está oculta. Revele-a ou volte a outro turno.",
@@ -404,6 +418,8 @@
       "Difficulty": "Dificuldade",
       "NoAnswerTitle": "Sem resposta",
       "AskAgain": "O cliente do Mestre não respondeu. Pedir de novo? Nada será feito duas vezes.",
+      "Again": "Pedir de novo",
+      "NotAgain": "Não pedir",
       "UnitGone": "{name} não está mais em jogo e não recebe nada desta rolagem.",
       "UnknownGone": "Um alvo que os jogadores não viam não está mais em jogo e não recebe nada desta rolagem.",
       "GoalCompleted": "{name} foi concluído nesse meio-tempo, então esta rolagem não muda nada nele.",

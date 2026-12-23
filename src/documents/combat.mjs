@@ -1,6 +1,7 @@
 import { actingId, choosingSide, takeTurnBlocker, turnKey } from "../rules/turn-order.mjs";
 import { rewindBlocker, turnsUndone } from "../rules/turn-record.mjs";
-import { nameOf, turnUnits, unitOfCombatant, waitingIn } from "./units.mjs";
+import { isSure } from "./sure.mjs";
+import { nameOf, turnUnits, unitById, unitOfCombatant, waitingIn } from "./units.mjs";
 
 /** Where a combatant that has not acted stands: characters and vehicles of the friendly side, allies, the others, goals. */
 function groupOf(unit) {
@@ -166,10 +167,16 @@ export class AnimaPrimeCombat extends foundry.documents.Combat {
     if (blocker) return void ui.notifications.warn(blocker, { localize: true, console: false });
     // Before the question: the fight may move on while it is open, and is refused then.
     const { step, turn } = this.system;
-    const units = [turn.acted[place], ...turnsUndone(this.system, place)].map((id) => this.findUnit(id));
+    const { acted } = turn;
+    const ids = [acted[place], ...turnsUndone(this.system, place)];
+    const isRestart = place === acted.length - 1 && this.actingUnit?.id === acted[place];
+    const nameById = (id) => {
+      const unit = this.findUnit(id) ?? unitById(id);
+      return unit && nameOf(unit);
+    };
     const question = await import("./going-back.mjs").catch(() => null);
     if (!question) return void ui.notifications.error("ANIMAPRIME.Window.NotLoaded", { localize: true });
-    if (await question.isSure(units, nameOf))
+    if (await isSure(question.questionOf(ids, isRestart, nameById)))
       await this.constructor.ask("rewindTurn", { combat: this.uuid, step, place });
   }
 
@@ -189,12 +196,13 @@ export class AnimaPrimeCombat extends foundry.documents.Combat {
   async endCombat() {
     const count = waitingIn(this).length;
     const waiting = count ? `<p>${game.i18n.localize("ANIMAPRIME.Turn.CardsWait", { count })}</p>` : "";
-    const isSure = await foundry.applications.api.DialogV2.confirm({
-      window: { icon: "fa-solid fa-xmark", title: "COMBAT.EndTitle" },
-      content: `<p>${game.i18n.localize("COMBAT.EndConfirmation")}</p>${waiting}`,
+    const question = {
+      window: { icon: "fa-solid fa-xmark", title: "ANIMAPRIME.Tracker.Step.endCombat" },
+      content: `<p>${game.i18n.localize("ANIMAPRIME.Turn.EndFight")}</p>${waiting}`,
+      yes: "ANIMAPRIME.Tracker.Step.endCombat",
       modal: true,
-    });
-    if (isSure) await this.#ask("endFight");
+    };
+    if (await isSure(question)) await this.#ask("endFight");
     return this;
   }
 

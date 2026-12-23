@@ -23,6 +23,10 @@ function warn({ key, data }) {
   return null;
 }
 
+/** Who acts: the token that was named, or whom the actor stands for. The user is told when that is nobody. */
+const unitFor = (actor, token) =>
+  (actor && (token ? unitOfToken(token) : actingUnitOf(actor))) || warn({ key: "ANIMAPRIME.Refusal.NoUnit" });
+
 /** Who may see the card, as chosen above the chat's text field. It goes with the request. */
 const chatMode = () => game.settings.get("core", "messageMode");
 
@@ -51,8 +55,8 @@ export function createPlay(chooseOptions, rollOpened) {
    * @returns {Promise<ActionAnswer|null>} null when nothing came of it; the user knows why
    */
   async function checkSkill(actor, { item = null, token, choices } = {}) {
-    const unit = token ? unitOfToken(token) : actingUnitOf(actor);
-    if (!unit) return warn({ key: "ANIMAPRIME.Refusal.NoUnit" });
+    const unit = unitFor(actor, token);
+    if (!unit) return null;
     const name = item?.name ?? game.i18n.localize("ANIMAPRIME.Card.Untrained");
     const trait = { img: item?.img, rating: item?.system.rating };
     const chosen = choices ?? (await chooseOptions(skillOptions(name, trait)));
@@ -74,8 +78,8 @@ export function createPlay(chooseOptions, rollOpened) {
    */
   async function useItem(item, { token, targets: aimed, choices } = {}) {
     if (item.type === "skill") return checkSkill(item.actor, { item, token, choices });
-    const unit = item.actor && (token ? unitOfToken(token) : actingUnitOf(item.actor));
-    if (!unit) return warn({ key: "ANIMAPRIME.Refusal.NoUnit" });
+    const unit = unitFor(item.actor, token);
+    if (!unit) return null;
     if (!item.isAction) return warn({ key: "ANIMAPRIME.Refusal.NoAction" });
 
     const tokens = aimed ?? Array.from(game.user.targets, ({ document }) => document);
@@ -132,8 +136,8 @@ export function createPlay(chooseOptions, rollOpened) {
    * @returns {Promise<ActionAnswer|null>} null when nothing came of it; the user knows why
    */
   async function rollLuck(actor, { token } = {}) {
-    const unit = token ? unitOfToken(token) : actingUnitOf(actor);
-    if (!unit) return warn({ key: "ANIMAPRIME.Refusal.NoUnit" });
+    const unit = unitFor(actor, token);
+    if (!unit) return null;
     return request("rollLuck", { unit: uuidOfUnit(unit), mode: chatMode() });
   }
 
@@ -144,8 +148,8 @@ export function createPlay(chooseOptions, rollOpened) {
    * @returns {Promise<object|null>} null when nothing came of it; the user knows why
    */
   async function retractBoost(actor, { token } = {}) {
-    const unit = token ? unitOfToken(token) : actingUnitOf(actor);
-    if (!unit) return warn({ key: "ANIMAPRIME.Refusal.NoUnit" });
+    const unit = unitFor(actor, token);
+    if (!unit) return null;
     const armed = armedBoostOf(unit);
     return armed ? request("retractBoost", { boost: armed.id }) : warn({ key: "ANIMAPRIME.Boost.NotArmed" });
   }

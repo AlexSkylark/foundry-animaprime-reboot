@@ -228,7 +228,7 @@ globalThis.wp029 = {
     await Scene.implementation.createDocuments([scene("here", here, true), scene("there", there, false)], {
       ...{ keepId: true, keepEmbeddedIds: true },
     });
-    await Combat.implementation.create({ _id: id("combat"), active: true }, { keepId: true });
+    await Combat.implementation.create({ _id: id("combat"), active: false }, { keepId: true });
     const combatants = [...here, ...there].map(({ _id: tokenId, actorId }) => ({
       ...{ _id: tokenId, tokenId, actorId, sceneId: id(tokenId === id("A2") ? "there" : "here") },
     }));

@@ -1,4 +1,5 @@
 /** Asking the GM's client for something on behalf of the user, and telling the user what it says. */
+import { isSure } from "../documents/sure.mjs";
 import { QueryError, askGM } from "../net/queries.mjs";
 
 /** @typedef {import("../net/use-action.mjs").ActionAnswer} ActionAnswer */
@@ -25,9 +26,11 @@ export async function request(name, data) {
         ui.notifications.warn(error.message, { console: false });
         return null;
       }
-      const isAgain = await foundry.applications.api.DialogV2.confirm({
+      const isAgain = await isSure({
         window: { title: "ANIMAPRIME.Action.NoAnswerTitle" },
         content: `<p>${game.i18n.localize("ANIMAPRIME.Action.AskAgain")}</p>`,
+        yes: "ANIMAPRIME.Action.Again",
+        no: "ANIMAPRIME.Action.NotAgain",
       });
       if (!isAgain) return null;
     }

@@ -8,7 +8,7 @@ import { actingUnitOf, isFallen, sideOnSheet } from "../documents/units.mjs";
 import { CONDITIONS } from "../rules/conditions.mjs";
 import { viewOf } from "./actor-view.mjs";
 import { isOff, loadComponents, say } from "./components.mjs";
-import { DrawsChanges, selectorOf } from "./draw-changes.mjs";
+import { DrawsChanges, focusIn, selectorOf } from "./draw-changes.mjs";
 import { timesOf } from "./lasting.mjs";
 import { request } from "./request.mjs";
 import { read, stepped } from "./unit-parts.mjs";
@@ -187,10 +187,7 @@ export class ActorWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry
 
   /** Gives the keyboard focus to a control of this window, unless somebody has it by now. @param {string} selector */
   _focus(selector) {
-    if (!this.rendered) return;
-    const { activeElement, body } = this.element.ownerDocument;
-    if (activeElement && activeElement !== body) return;
-    this.element.querySelector(selector)?.focus();
+    if (this.rendered) focusIn(this.element, selector);
   }
 
   /* -------------------------------------------- */

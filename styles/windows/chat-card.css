@@ -17,16 +17,6 @@
     background: var(--line);
     box-shadow: none;
     color: var(--ap-text-on-dark);
-    clip-path: polygon(
-      var(--c) 0,
-      calc(100% - var(--c)) 0,
-      100% var(--c),
-      100% calc(100% - var(--c)),
-      calc(100% - var(--c)) 100%,
-      var(--c) 100%,
-      0 calc(100% - var(--c)),
-      0 var(--c)
-    );
 
     &:has([data-waiting]) {
       --line: var(--ap-accent);
@@ -134,8 +124,8 @@
     /* The arrow stands beside the words, on however many lines they are. */
     padding: var(--ap-space-1) calc(var(--ap-space-3) + var(--ap-box-sign) + var(--ap-space-2)) var(--ap-space-1)
       var(--ap-space-3);
-    background: var(--ap-surface-base);
-    color: var(--ap-text-on-dark-muted);
+    background: var(--tone, var(--ap-surface-base));
+    color: var(--ink, var(--ap-text-on-dark-muted));
     font-size: var(--ap-size-note);
     list-style: none;
     cursor: var(--cursor-pointer);
@@ -153,7 +143,7 @@
       clip-path: polygon(0 0, 100% 0, 50% 100%);
     }
 
-    &:hover {
+    &:hover:not([data-tone]) {
       color: var(--ap-accent);
     }
 
@@ -174,21 +164,6 @@
     > b {
       color: var(--ap-text-on-dark);
       overflow-wrap: anywhere;
-    }
-
-    &[data-tone="success"] {
-      background: var(--ap-outcome-success);
-      color: var(--ap-outcome-success-text);
-    }
-
-    &[data-tone="partial"] {
-      background: var(--ap-outcome-partial);
-      color: var(--ap-outcome-partial-text);
-    }
-
-    &[data-tone="failure"] {
-      background: var(--ap-outcome-failure);
-      color: var(--ap-outcome-failure-text);
     }
   }
 

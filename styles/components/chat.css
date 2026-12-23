@@ -22,17 +22,6 @@
     /* What is inside the line, with its cut: title, dice and result paint to the edges. */
     .ap-chat__clip {
       --c: calc(var(--ap-cut-card) - 0.586 * var(--line-w));
-
-      clip-path: polygon(
-        var(--c) 0,
-        calc(100% - var(--c)) 0,
-        100% var(--c),
-        100% calc(100% - var(--c)),
-        calc(100% - var(--c)) 100%,
-        var(--c) 100%,
-        0 calc(100% - var(--c)),
-        0 var(--c)
-      );
     }
 
     .ap-chat__head {
@@ -181,6 +170,22 @@
       }
     }
 
+    /* The colours of an outcome, for its line and for the head of a part that is closed. */
+    .ap-chat [data-tone="success"] {
+      --tone: var(--ap-outcome-success);
+      --ink: var(--ap-outcome-success-text);
+    }
+
+    .ap-chat [data-tone="partial"] {
+      --tone: var(--ap-outcome-partial);
+      --ink: var(--ap-outcome-partial-text);
+    }
+
+    .ap-chat [data-tone="failure"] {
+      --tone: var(--ap-outcome-failure);
+      --ink: var(--ap-outcome-failure-text);
+    }
+
     .ap-chat .ap-chat__result {
       display: flex;
       align-items: center;
@@ -190,23 +195,10 @@
       min-block-size: 35px;
       padding: var(--ap-space-1) var(--side);
       font-size: var(--ap-size-value);
+      background: var(--tone);
+      color: var(--ink);
       font-weight: 700;
       text-align: center;
-
-      &[data-tone="success"] {
-        background: var(--ap-outcome-success);
-        color: var(--ap-outcome-success-text);
-      }
-
-      &[data-tone="partial"] {
-        background: var(--ap-outcome-partial);
-        color: var(--ap-outcome-partial-text);
-      }
-
-      &[data-tone="failure"] {
-        background: var(--ap-outcome-failure);
-        color: var(--ap-outcome-failure-text);
-      }
 
       &[data-tone="critical"] {
         background: var(--ap-outcome-critical);

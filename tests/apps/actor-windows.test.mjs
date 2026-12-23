@@ -26,8 +26,8 @@ vi.mock("../../src/apps/request.mjs", () => ({ request }));
 vi.mock("../../src/apps/windows.mjs", () => ({ openWindow }));
 stubFoundry();
 const { mayReadNumbers, viewOf } = await import("../../src/apps/actor-view.mjs");
-const { BriefSheet, GoalSheet, ...small } = await import("../../src/apps/small-sheets.mjs");
-const { prepare: prepareUnit, ...sheets } = await import("../../src/apps/unit-sheets.mjs");
+const { BriefSheet, GoalSheet } = await import("../../src/apps/small-sheets.mjs");
+const sheets = await import("../../src/apps/unit-sheets.mjs");
 const SHEETS = {
   character: sheets.CharacterSheet,
   adversity: sheets.AdversitySheet,
@@ -458,12 +458,11 @@ describe("a goal", () => {
 describe("every window", () => {
   it.each([BriefSheet, ...Object.values(SHEETS)].map((Sheet) => [Sheet.name, Sheet]))(
     "fetches its templates before it opens, and passes a failure on: %s",
-    async (id, { PARTS }) => {
-      const prepare = id in sheets ? prepareUnit : small.prepare;
-      await prepare(id);
-      expect(loadTemplates).toHaveBeenCalledWith(Object.values(PARTS).map(({ template }) => template));
+    async (_name, Sheet) => {
+      await Sheet.prepare();
+      expect(loadTemplates).toHaveBeenCalledWith(Object.values(Sheet.PARTS).map(({ template }) => template));
       loadTemplates.mockRejectedValue(new Error("gone"));
-      await expect(prepare(id)).rejects.toThrow("gone");
+      await expect(Sheet.prepare()).rejects.toThrow("gone");
     },
   );
 

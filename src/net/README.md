@@ -151,7 +151,7 @@ An effect may have ended and come back with its old id before a turn is undone. 
 **For the button "back to this turn"**, on the GM's page:
 
 - `fight.rewindBlocker(place)` answers `null` when the turn can be chosen, else the key of a text that says why not. `place` is the index in `fight.system.turn.acted`. It only reads what is stored, takes well below a millisecond for all places of a long round, and answers with a reason for a fight without a record.
-- `fight.rewindTo(place)` asks the GM first, with the names of those whose turns are undone, and sends the request.
+- `fight.rewindTo(place)` asks the GM first, with the number of turns that are undone and the names of their units, and sends the request.
 - The query itself is `rewindTurn` with `{ combat, step, place }`. A click on an older state is refused like that of any other step, so the index means the same turn on both pages.
 
 ## Restoring the basic actions
