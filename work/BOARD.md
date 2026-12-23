@@ -76,7 +76,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 040 | GM tools | interface | blocked: 014 |  |
 | 041 | Settings and localization completion | interface | blocked: Phase 3 |  |
 | 042 | Visual script editor | interface | gate | built, doubts of the reading gate fixed; section Q of the smoke checklist left |
-| 042d | Turns and warnings in the script editor | interface | in progress | the turns block, `findWarnings`, what WP-027 lists for the editor |
+| 042d | Turns and warnings in the script editor | interface | gate | [WP-042d](packages/WP-042d-turns-and-warnings.md); built; the editor has 340 B left; not seen in Foundry (Q19–Q24) |
 | 043 | Multi-language support | interface | blocked: 015, 041 | Owner's request, 2026-12-22 |
 
 ## Phase 4 — Release
