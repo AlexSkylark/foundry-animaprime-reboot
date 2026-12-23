@@ -62,3 +62,10 @@ What found defects on 2026-12-22, and what faked results. Basics are in [[drivin
 - `npm run build` empties `dist/`, test helpers included: keep a copy in the scratchpad.
 
 **Pictures:** `computer zoom` with `save_to_disk`; a 1024 × 736 window at left 60, top 10 is region [34, 5, 618, 426] on a 2752 px wide page.
+
+**Round five (2026-12-23, build 26548c3)**
+
+- **Somebody else's fight in the world:** creating a Combat with `active: true` makes the server set the other one to inactive. Create mine with `active: false` and look at it with `ui.combat.render({combat})`, again after each reload. Keep hashes of the owner's documents from before the first change and compare them at the end.
+- **Somebody at the real mouse of my page** shows as clicks and pointer moves that I did not send: log `pointerdown` with coordinates from the start. Then stop and tell the coordinator.
+- After deleting active test scenes, my page can say that no scene is active while the server has the right one. Ask the server or reload before "repairing" it.
+- "A turn taken up again, then cancelled, takes nothing back" was the documented rule of WP-029, no defect. Read rules-spec section 8 and the package first.
