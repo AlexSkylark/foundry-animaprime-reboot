@@ -13,7 +13,7 @@ import { assetPath } from "../config/constants.mjs";
 import { CONDITIONS } from "../rules/conditions.mjs";
 import { mayReroll } from "../rules/rerolls.mjs";
 import { resolveSkillCheck } from "../rules/skill.mjs";
-import { chatFrame, conditionChip, counted, diceLegend, dieView } from "./components.mjs";
+import { chatFrame, conditionChip, counted, diceLegend, dieView, listed } from "./components.mjs";
 
 const KEY = "ANIMAPRIME.Card.";
 /** From this many targets on, the others show only name and result until they are opened (G8). */
@@ -131,8 +131,7 @@ const iconOf = (id) => assetPath(`icons/${CONDITIONS.find((one) => one.id === id
 /** Whom a card without a roll is aimed at, in one line. */
 function aimedAt(beings, { say, nameOf }) {
   if (!beings.length) return "";
-  const names = beings.map(nameOf).reduce((left, right) => say("ANIMAPRIME.Component.List", { left, right }));
-  return say(`${KEY}Aimed.${beings.length === 1 ? "one" : "other"}`, { names });
+  return say(`${KEY}Aimed.${beings.length === 1 ? "one" : "other"}`, { names: listed(beings.map(nameOf), say) });
 }
 
 /** What scripts said and rolled, as a part of its own below the rolls. */

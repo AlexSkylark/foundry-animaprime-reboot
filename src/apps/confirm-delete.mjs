@@ -1,8 +1,9 @@
 /** Asks before a card, trait or resistance is deleted. A file of its own: only who edits a sheet needs it (ADR-0009). */
-import { footOf } from "./options-view.mjs";
+import { say } from "./components.mjs";
+import { footOf } from "./question-foot.mjs";
 import { Question, partAt } from "./question.mjs";
 
-const say = (key, data) => game.i18n.localize(`ANIMAPRIME.Delete.${key}`, data);
+const KEY = "ANIMAPRIME.Delete.";
 /** What the texts call it. All else is a card. */
 const KINDS = ["skill", "resistance"];
 
@@ -17,7 +18,7 @@ export class DeleteDialog extends Question {
   /** @param {Item} item */
   constructor(item) {
     const kind = KINDS.includes(item.type) ? item.type : "card";
-    super({ window: { title: `ANIMAPRIME.Delete.Title.${kind}` }, position: { width: 420 } });
+    super({ window: { title: `${KEY}Title.${kind}` }, position: { width: 420 } });
     this.#item = { kind, name: item.name, owner: item.actor?.name ?? "" };
   }
 
@@ -25,8 +26,8 @@ export class DeleteDialog extends Question {
   _describeParts() {
     const { kind, name, owner } = this.#item;
     return {
-      body: { question: say("Question", { name }), text: say(`Text.${kind}`, { name: owner }) },
-      foot: footOf(say(`Title.${kind}`), (key, data) => game.i18n.localize(key, data), { isDanger: true }),
+      body: { question: say(`${KEY}Question`, { name }), text: say(`${KEY}Text.${kind}`, { name: owner }) },
+      foot: footOf(say(`${KEY}Title.${kind}`), say, { isDanger: true }),
     };
   }
 

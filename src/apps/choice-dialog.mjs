@@ -1,8 +1,7 @@
 /** The dialog in which a script of a card asks its user to pick or to name an amount (`choose`, `chooseNumber`). */
 import { choiceView, readChoice } from "./choice-view.mjs";
+import { say } from "./components.mjs";
 import { Question, partAt } from "./question.mjs";
-
-const say = (key, data) => game.i18n.localize(key, data);
 
 export class ChoiceDialog extends Question {
   /** The build may rename classes, and Foundry makes hook names from this. */

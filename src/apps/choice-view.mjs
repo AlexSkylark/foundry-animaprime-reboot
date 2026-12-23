@@ -4,7 +4,7 @@
  *
  * @typedef {import("../net/scripted-action.mjs").Ask} Ask
  */
-import { footOf } from "./options-view.mjs";
+import { footOf } from "./question-foot.mjs";
 
 const KEY = "ANIMAPRIME.Choice.";
 /** Up to so many numbers each have a button of their own; of more, one is written. */

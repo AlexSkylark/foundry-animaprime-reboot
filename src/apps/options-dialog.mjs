@@ -1,10 +1,8 @@
 /** The dialog before an action: one window for all its targets (docs/visual-identity.md, "Dialog"). */
 import { readOptions } from "./action-options.mjs";
-import { isOff } from "./components.mjs";
+import { isOff, say } from "./components.mjs";
 import { firstChoices, optionsView, stepChoice } from "./options-view.mjs";
 import { Question, partAt } from "./question.mjs";
-
-const say = (key, data) => game.i18n.localize(key, data);
 
 export class OptionsDialog extends Question {
   /** The build may rename classes, and Foundry makes hook names from this. */

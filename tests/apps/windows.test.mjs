@@ -93,7 +93,7 @@ it("says so when the templates of a window cannot be loaded, and tries them agai
 });
 
 it("puts one sheet in its place, however often it was asked for before it was there", async () => {
-  const { ReadySheet } = await makeReady();
+  const { ReadySheet, state } = await makeReady();
   const stub = new (windows.sheetOnDemand("ReadySheet", "ready", "looks"))();
   const document = { _sheet: stub };
   Object.defineProperty(document, "sheet", { get: () => document._sheet });
@@ -101,6 +101,8 @@ it("puts one sheet in its place, however often it was asked for before it was th
   const [first, second] = await Promise.all([stub.render(true), stub.render({ force: true })]);
   expect(first).toBeInstanceOf(ReadySheet);
   expect(second).toBe(first);
+  // A file may hold several, and fetches the templates of the one that is opened.
+  expect(state.opened).toBe("ReadySheet");
   // Somebody who still holds the old one gets the same.
   expect(await stub.render(true)).toBe(first);
 });
@@ -109,7 +111,7 @@ it("keeps windows out of what everybody loads", () => {
   expect(file("styles/animaprime.css")).not.toMatch(/@import[^;]*windows/);
   const [, list] = file("tools/build.mjs").match(/const WINDOWS = \{([\s\S]*?)\n\};/);
   const names = Array.from(list.matchAll(/"([\w-]+)"/g), ([, name]) => name);
-  expect(names).toEqual(expect.arrayContaining(["character-sheet", "goal-sheet", "brief-sheet", "gallery"]));
+  expect(names).toEqual(expect.arrayContaining(["unit-sheets", "small-sheets", "gallery"]));
   for (const name of names) expect(file("src/animaprime.mjs")).not.toMatch(new RegExp(`from "[^"]*/${name}\\.mjs"`));
 });
 

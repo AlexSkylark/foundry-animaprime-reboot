@@ -7,18 +7,16 @@
  * That is `isEditable`, which Foundry asks as well before a drop or a form. Cards and rolls are any owner's.
  */
 import { ACTION_TYPES, SYSTEM_ID, templatePath } from "../config/constants.mjs";
-import { conditionsOf } from "../data/actor-models.mjs";
-import { actingUnitOf, isFallen, sideOnSheet } from "../documents/units.mjs";
-import { ActorWindow, FIGHT_EVENTS, allConditions } from "./actor-window.mjs";
+import { sideOnSheet } from "../documents/units.mjs";
+import { ActorWindow, FIGHT_EVENTS, unitView } from "./actor-window.mjs";
 import { cardCheck } from "./card-check.mjs";
-import { timesOf } from "./lasting.mjs";
+import { say, tabStrip } from "./components.mjs";
 import { request } from "./request.mjs";
 import { COUNTS, PART_CONTENT, POOLS, listOf } from "./unit-parts.mjs";
 import { openWindow } from "./windows.mjs";
 
 const { DialogV2 } = foundry.applications.api;
 
-const say = (key, data) => game.i18n.localize(key, data);
 const sheetTemplate = (name) => templatePath(`sheets/${name}.hbs`);
 const component = (name) => ({ template: templatePath(`components/${name}.hbs`) });
 
@@ -109,16 +107,9 @@ export class UnitSheet extends ActorWindow {
   /** @inheritDoc */
   _describeParts() {
     const { actor } = this;
-    const { system, name, img, type } = actor;
-    const unit = actingUnitOf(actor);
-    const view = {
-      ...{ name, img, type, system, allConditions },
-      stored: system._source,
+    return this._describe(PART_CONTENT, {
+      ...unitView(actor),
       items: actor.items.contents.toSorted((a, b) => a.sort - b.sort),
-      defense: system.effectiveDefense,
-      isFallen: unit ? isFallen(unit) : system.isDefeated,
-      conditions: conditionsOf(actor),
-      times: timesOf(actor),
       refusalOf: cardCheck(actor),
       asking: this.#asking,
       isOwner: actor.isOwner,
@@ -128,19 +119,14 @@ export class UnitSheet extends ActorWindow {
       isChoosingConditions: this.isEditing && this.#isChoosingConditions,
       side: sideOnSheet(actor),
       isInPack: Boolean(actor.pack),
-    };
-    const drawn = Object.keys(this.constructor.PARTS).filter((id) => id in PART_CONTENT);
-    return Object.fromEntries(drawn.map((id) => [id, PART_CONTENT[id](view, say)]));
+    });
   }
 
   /** @inheritDoc */
   async _preparePartContext(id, context, options) {
     const content = await super._preparePartContext(id, context, options);
     const { primary: open } = this.tabGroups;
-    if (id === "tabs") {
-      const tabs = content.map((tab) => ({ ...tab, isActive: tab.id === open }));
-      return { group: "primary", tabs, isCrowded: tabs.length > 3 };
-    }
+    if (id === "tabs") return tabStrip(content.map((tab) => ({ ...tab, isActive: tab.id === open })));
     return "list" in content ? { ...content, isActive: content.list === open } : content;
   }
 

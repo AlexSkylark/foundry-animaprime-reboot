@@ -10,5 +10,3 @@ export class VehicleSheet extends UnitSheet {
     ...["strike", "charge", "threat", "rerolls", "chips", "tabs", "own", "basic"],
   ]);
 }
-
-export const prepare = () => VehicleSheet.prepare();
