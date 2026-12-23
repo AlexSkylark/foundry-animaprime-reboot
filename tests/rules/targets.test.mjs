@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { roleOf } from "../../src/rules/sides.mjs";
 import {
   hasCompletedGoal,
+  isOnWrongSide,
   validateAchievementTargets,
   validateStrikeTargets,
   validateStyleTargets,
@@ -14,6 +15,24 @@ const VALID = { valid: true, reason: null };
 const withRoles = (roles) => roles.map((role) => ({ role, completed: false }));
 const strikeTargets = (roles, max) => validateStrikeTargets(withRoles(roles), max);
 const achievementTargets = (roles, max) => validateAchievementTargets(withRoles(roles), max);
+
+describe("isOnWrongSide (owner, 2026-12-23)", () => {
+  const friend = { role: "ally", side: "hostile" };
+  const enemy = { role: "character", side: "friendly" };
+  const goal = { role: "goal", side: "hostile" };
+
+  it("goes by the side of the unit that acts, here a hostile one", () => {
+    expect(isOnWrongSide([friend], "hostile", "friendly")).toBe(false);
+    expect(isOnWrongSide([enemy], "hostile", "friendly")).toBe(true);
+    expect(isOnWrongSide([enemy], "hostile", "hostile")).toBe(false);
+    expect(isOnWrongSide([enemy, friend], "hostile", "hostile")).toBe(true);
+  });
+  it("takes everybody where the card says so or says nothing, and no goal where it names a side", () => {
+    for (const side of ["any", undefined]) expect(isOnWrongSide([friend, enemy, goal], "hostile", side)).toBe(false);
+    for (const side of ["friendly", "hostile"]) expect(isOnWrongSide([goal], "hostile", side)).toBe(true);
+  });
+  it("has nothing against no target", () => expect(isOnWrongSide([], "hostile", "hostile")).toBe(false));
+});
 
 describe("validateStrikeTargets (rules-spec §4, Targets)", () => {
   it.each([["character"], ["ally"], ["adversity"], ["vehicle"]])("accepts one %s", (type) => {

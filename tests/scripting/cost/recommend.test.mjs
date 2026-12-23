@@ -75,6 +75,12 @@ it("counts a transfer as a loss of the one and a gain of the other", () => {
   expect(points(power(t.transfer("self", "self", 2, "strike")))).toBe(points(power()));
 });
 
+it("takes the side of the target from the card, before what its requirements let through", () => {
+  const helps = (system) => recommendCost({ ...power(gain("target", "threat", 2)), system }).points;
+  expect(helps({ targetSide: "hostile" })).toBeGreaterThan(helps({ targetSide: "friendly" }));
+  expect(helps({ targetSide: "any" })).toBe(helps({}));
+});
+
 describe("what the user of the card chooses", () => {
   const strikes = pool("target", "remove", 2, "strike");
   const threat = pool("target", "add", 3, "threat");

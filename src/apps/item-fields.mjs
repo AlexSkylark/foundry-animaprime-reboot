@@ -24,7 +24,7 @@ const ROWS = [
     { path: "system.targets", hasHint: true },
   ],
   [{ path: "system.gain", as: "faces" }],
-  [{ path: "system.range" }, { path: "system.damage" }],
+  [{ path: "system.targetSide", hasHint: true }, { path: "system.range" }, { path: "system.damage" }],
   [{ path: "system.key", hasHint: true }],
   [{ path: "system.useLimit.times", hasHint: true }, { path: "system.useLimit.per" }],
   [{ path: "system.basic", as: "tick" }],

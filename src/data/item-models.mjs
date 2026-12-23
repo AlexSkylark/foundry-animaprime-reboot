@@ -5,6 +5,7 @@
 import { ACTION_TYPES } from "../config/constants.mjs";
 import { parseRollNotation } from "../rules/dice.mjs";
 import { GAIN } from "../rules/maneuver.mjs";
+import { TARGET_SIDES } from "../rules/targets.mjs";
 import { TRIGGER_IDS } from "../rules/triggers.mjs";
 import {
   migrateAchievement,
@@ -160,6 +161,16 @@ const fires = () =>
     choices: Object.fromEntries(TRIGGER_IDS.map((id) => [id, `ANIMAPRIME.Fires.${id}`])),
   });
 
+/**
+ * Whose side the target is on, seen from the unit that uses the card (rules-spec §4). An achievement is on a goal, and a
+ * boost has the targets of the action it goes with, so those two have none.
+ */
+const targetSide = () =>
+  new StringField({
+    ...{ required: true, blank: false, initial: "any" },
+    choices: Object.fromEntries(TARGET_SIDES.map((id) => [id, `ANIMAPRIME.TargetSide.${id}`])),
+  });
+
 /** Actions that roll dice. */
 class RolledActionModel extends ActionModel {
   /**
@@ -184,6 +195,7 @@ export class ManeuverModel extends RolledActionModel {
       basicManeuver: new BooleanField({ initial: false }),
       /** Roll notation, e.g. "6d". Parsed by rules/dice.mjs#parseRollNotation. */
       roll: text("4d"),
+      targetSide: targetSide(),
       gain: new SchemaField({
         r1: face(GAIN.FAIL),
         r2: face(GAIN.FAIL),
@@ -216,6 +228,7 @@ export class StrikeModel extends RolledActionModel {
       sdl: count(3),
       /** Maximum number of targets; 99 means "all". */
       targets: count(1, { min: 1 }),
+      targetSide: targetSide(),
       /** `short` is the owner's own zone, `long` the adjacent ones and beyond. Shown to the players; blocks nothing. */
       range: new StringField({
         required: true,
@@ -245,7 +258,7 @@ export class AchievementModel extends RolledActionModel {
 
 export class PowerModel extends ActionModel {
   static defineSchema() {
-    return { ...actionSchema(), effect: text(), key: text(), fires: fires() };
+    return { ...actionSchema(), effect: text(), key: text(), targetSide: targetSide(), fires: fires() };
   }
 }
 
@@ -266,13 +279,13 @@ export class BoostModel extends ActionModel {
 
 export class ReactionModel extends ActionModel {
   static defineSchema() {
-    return { ...actionSchema(), effect: text(), trigger: text(), fires: fires() };
+    return { ...actionSchema(), effect: text(), trigger: text(), targetSide: targetSide(), fires: fires() };
   }
 }
 
 export class ExtraModel extends ActionModel {
   static defineSchema() {
-    return { ...actionSchema(), effect: text(), fires: fires() };
+    return { ...actionSchema(), effect: text(), targetSide: targetSide(), fires: fires() };
   }
 }
 

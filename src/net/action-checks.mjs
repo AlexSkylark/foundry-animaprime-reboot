@@ -40,6 +40,7 @@
  * @property {Record<number, number>} [gain]
  * @property {boolean} [isBasicManeuver]
  * @property {boolean} [raisesFallen]  It may be aimed at the knocked out.
+ * @property {"any"|"friendly"|"hostile"} [targetSide]  Of those that can have another target than a goal.
  *
  * @typedef {{ key: string, data?: Record<string, string|number|Notice> }} Notice  A text to show, not localized. One for the GM
  *   may have others in it, see `tellGM`.
@@ -51,6 +52,7 @@ import { STYLE_TARGETS, availableStyles } from "../rules/maneuver.mjs";
 import { diceBudget, isWithinBudget } from "../rules/strike.mjs";
 import {
   hasCompletedGoal,
+  isOnWrongSide,
   validateAchievementTargets,
   validateStrikeTargets,
   validateStyleTargets,
@@ -72,6 +74,10 @@ function targetRefusal({ valid, reason }, most) {
 /** @returns {Notice|null} */
 const fallenRefusal = ({ raisesFallen }, targets) =>
   isBarredByFallen(targets, raisesFallen) ? { key: `${TARGET}fallen` } : null;
+
+/** @returns {Notice|null} */
+const sideRefusal = ({ targetSide }, owner, targets) =>
+  isOnWrongSide(targets, owner.side, targetSide) ? { key: `${TARGET}only.${targetSide}` } : null;
 
 /** Whether a unit may choose this style with these targets. @returns {Notice|null} */
 export function checkStyle({ card, owner, targets }, style) {
@@ -99,7 +105,7 @@ export function checkAction({ card, owner, targets }) {
   if (card.roll === null) return refusal("BadRoll", { name: card.name });
   // Whether it needs a target depends on the style.
   if (card.type === "maneuver") return null;
-  return checkTargets(card, targets) ?? fallenRefusal(card, targets);
+  return checkTargets(card, targets) ?? sideRefusal(card, owner, targets) ?? fallenRefusal(card, targets);
 }
 
 /**
@@ -107,8 +113,8 @@ export function checkAction({ card, owner, targets }) {
  * `checkAction` has said the same of all but maneuvers.
  * @returns {Notice|null}
  */
-export const checkAimed = ({ card, targets }) =>
-  checkTargets({ ...card, type: "" }, targets) ?? fallenRefusal(card, targets);
+export const checkAimed = ({ card, owner, targets }) =>
+  checkTargets({ ...card, type: "" }, targets) ?? sideRefusal(card, owner, targets) ?? fallenRefusal(card, targets);
 
 /** @returns {Notice|null} */
 function checkTargets(card, targets) {
