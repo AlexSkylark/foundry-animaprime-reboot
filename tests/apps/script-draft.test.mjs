@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ScriptDraft, isSame } from "../../src/apps/script-draft.mjs";
+import { ScriptDraft, isSame, placeAfter } from "../../src/apps/script-draft.mjs";
 import { script } from "../scripting/helpers.mjs";
 
 const note = (text) => ({ type: "note", text });
@@ -115,4 +115,17 @@ describe("a change made elsewhere", () => {
     expect(draft.receive(two)).toBe("same");
     expect([draft.conflict, draft.isChanged]).toEqual([null, false]);
   });
+});
+
+describe("the place to go on from after another script came", () => {
+  const [a, b] = ["a", "b"].map((text) => ({ type: "note", text }));
+  const loop = (...blocks) => ({ type: "forEachTarget", blocks });
+  const after = (...blocks) => ({ version: 1, requirements: [], before: [], after: blocks });
+  it.each([
+    ["the block, where it is the same", after(a, b), after(a), ["after", 0], ["after", 0]],
+    ["the list, where another one has its place", after(a), after(b, a), ["after", 0], ["after"]],
+    ["the list, where it is gone", after(a, b), after(a), ["after", 1], ["after"]],
+    ["the list within a block", after(loop(a)), after(loop(b)), ["after", 0, "blocks", 0], ["after", 0, "blocks"]],
+    ["a list that was chosen itself", after(a), after(b), ["after"], ["after"]],
+  ])("is %s", (_what, old, next, at, want) => expect(placeAfter(old, next, at)).toEqual(want));
 });

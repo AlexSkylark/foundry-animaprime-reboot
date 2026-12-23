@@ -167,3 +167,12 @@ Section Q of `work/smoke-checklist.md`, Q1 to Q15; screenshots in Portuguese go 
 
 - WP-027 (choices, turn order) and any later block: the `About` sentence in both languages.
 - WP-053: the tab says that an old script is stored; it could offer to convert it there.
+
+## Two doubts of the gate, 2026-12-22
+
+Both were real and are mended. Shown first in jsdom or by a test that failed; not tried in Foundry.
+
+1. **What was typed could go into another block.** A browser tells of a typed text only when the field is left. When another GM stored the same script before that, the drawing gave the field to whatever block had its place now, and a 7 meant for one block went into the new one. If the values differed, the half-typed text was lost instead. Now the editor takes in what is being typed before it looks at the other script, so it is a change like any other and the GM is asked. Who has the cursor in a field without having typed is moved to "+ Adicionar bloco" of the list, unless the block is still the same: otherwise the next number would go into a stranger.
+2. **"A alteração foi recusada" could be said although all was stored**, when more was typed while the server was at work. Now it is said only when something that was sent is still to be stored just as it was sent. What was typed meanwhile keeps the window open, and the foot says "Ainda não foi salvo."
+
+To try with two GMs: type a number and do not leave the field; the other one puts a block of the same kind before it and saves. The question must come, with the number still in its block.

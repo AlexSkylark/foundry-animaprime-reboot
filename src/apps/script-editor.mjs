@@ -14,7 +14,7 @@ import { emptyScript } from "../scripting/registry.mjs";
 import { validateScript } from "../scripting/validate.mjs";
 import { isOff } from "./components.mjs";
 import { morph, tidy } from "./morph.mjs";
-import { ScriptDraft, isSame } from "./script-draft.mjs";
+import { ScriptDraft, isSame, placeAfter } from "./script-draft.mjs";
 import { loadExamples } from "./script-examples.mjs";
 import {
   asList,
@@ -149,11 +149,23 @@ export class ScriptEditor {
 
   /** Tells what is stored now. Never loses what was changed here. */
   async receive(script) {
+    if (this.#draft.isNews(script)) this.finishTyping();
     const before = this.hasConflict;
+    const old = this.script;
     const answer = this.#draft.receive(script);
     if (answer === "same" && before === this.hasConflict) return;
     if (answer === "taken") this.#message = word("Taken");
-    await this.#settle();
+    await this.#settleAfter(old);
+  }
+
+  /**
+   * Takes in what stands in a field that somebody is still typing in: the browser tells of it only when they leave it. A
+   * drawing matches fields by their place, so by then the field may belong to another block.
+   */
+  finishTyping() {
+    const field = this.#root?.ownerDocument.activeElement;
+    if (!field?.matches("input, textarea") || !this.#part("script").contains(field)) return;
+    if (field.value !== field.defaultValue) this.#onChanged(field);
   }
 
   set canEdit(canEdit) {
@@ -330,6 +342,15 @@ export class ScriptEditor {
     await this.#draw();
   }
 
+  /** After a script from elsewhere took the place of `old`. Nobody goes on typing in a block that is another one now. */
+  #settleAfter(old) {
+    const at = placeAfter(old, this.script, this.#at);
+    const { activeElement } = this.#root?.ownerDocument ?? {};
+    // Before the drawing, so that nothing is typed while it is made.
+    if (at !== this.#at && this.#part("script").contains(activeElement)) this.#focus(at);
+    return this.#settle(at);
+  }
+
   /** Puts blocks at a spot, or says why not. */
   #insert(spot, blocks) {
     const { refused, ...changed } = put(this.script, spot, blocks, this.#card);
@@ -417,8 +438,9 @@ export class ScriptEditor {
     startAgain: () => this.#put({ script: emptyScript(), path: this.#at }),
     nextProblem: () => this.#nextProblem(),
     takeTheirs: () => {
+      const old = this.script;
       this.#draft.takeTheirs();
-      return this.#settle();
+      return this.#settleAfter(old);
     },
     keepMine: () => {
       this.#draft.keepMine();
