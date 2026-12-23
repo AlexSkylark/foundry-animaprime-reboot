@@ -47,14 +47,14 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 021 | Apply the owner's strike decisions | engine | done | [WP-021](packages/WP-021-owner-strike-decisions.md) |
 | 022 | Scripts in the action pipeline | engine | gate | [WP-022](packages/WP-022-scripts-in-the-pipeline.md); built (`7b4416f`); N1–N9 left |
 | 022b | GM-only fields on unlinked tokens | engine | gate | [WP-022b](packages/WP-022b-gm-only-fields-on-tokens.md); built; the attack is to be repeated in Foundry. |
-| 022c | First change of an unlinked token | engine | gate | [WP-022c](packages/WP-022c-first-change-on-tokens.md); built; passes in Foundry (N18b) |
+| 022c | First change of an unlinked token | engine | done | [WP-022c](packages/WP-022c-first-change-on-tokens.md); built; passes in Foundry (N18b) |
 | 023 | Apply the owner's rule decisions, round 3 | engine | done | [WP-023](packages/WP-023-rule-decisions.md); not run in Foundry |
 | 024 | More script blocks, from the effect catalogue | engine | done | [WP-024](packages/WP-024-more-script-blocks.md); not run in Foundry |
 | 025 | Tokens, actors and sides | engine | done | [WP-025](packages/WP-025-tokens-actors-and-sides.md); I1–I3 observed |
 | 026 | Recovering from a lost connection | engine | done | [WP-026](packages/WP-026-connection-recovery.md); third gate passed; not tried on The Forge |
 | 027 | Cards that fire by themselves, last, ask, or change turns | engine | gate | [WP-027](packages/WP-027-triggers-durations-choices-turns.md); all four steps built; not run in Foundry (N26–N33); 17 readings for the owner; its interface is WP-036c and 042d |
-| 027b | A player cannot give their token more turns | engine | gate | [WP-027b](packages/WP-027b-forged-turns.md); built, with the time of chat cards and the small findings of the reading gate; passes in Foundry (N34–N40) |
-| 027c | Burning, bleeding and poisoned have no time | engine | gate | [WP-027c](packages/WP-027c-no-time-for-rolls.md); built after Q68; passes in Foundry |
+| 027b | A player cannot give their token more turns | engine | done | [WP-027b](packages/WP-027b-forged-turns.md); built, with the time of chat cards and the small findings of the reading gate; passes in Foundry (N34–N40) |
+| 027c | Burning, bleeding and poisoned have no time | engine | done | [WP-027c](packages/WP-027c-no-time-for-rolls.md); built after Q68; passes in Foundry |
 | 028 | Recommended cost | engine | done | [WP-028](packages/WP-028-recommended-cost.md); shown by WP-035 and 042; three open points in [the design](../docs/recommended-cost.md) §6 |
 | 029 | A cancelled turn is undone | engine | gate | [WP-029](packages/WP-029-undo-a-turn.md); passed the reading gate; small points go with 027b; N19–N25 left |
 
@@ -69,20 +69,22 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 034 | Goal sheet | interface | gate | [WP-034](packages/WP-033-034-other-sheets.md); built; section O of the smoke checklist passes, but for what needs a second GM |
 | 035 | Item sheets | interface | gate | [WP-035](packages/WP-035-item-sheets.md); 20 steps run in Foundry; Escape and a lost click are being fixed with WP-042d |
 | 036 | Combat tracker | interface | gate | [WP-036](packages/WP-036-combat-tracker.md); 16 steps pass in Foundry; the retry after a failed load is being fixed with WP-036c |
-| 036c | Turns and times on the screens | interface | gate | [WP-036c](packages/WP-036c-turns-on-screens.md); built; passes in Foundry |
-| 036d | A denser combat tracker | interface | gate | [WP-036d](packages/WP-036d-denser-tracker.md); built, pictures sent to the owner; passes in Foundry |
-| 036e | Room in the windows of a player | interface | gate | [WP-036e](packages/WP-036e-room.md); 81.8 of 85 kB; passes in Foundry |
-| 036f | Sheets and tracker after the third Foundry round | interface | gate | [WP-036f](packages/WP-036f-round-three.md); built with variant A of the row, the owner has yet to choose between A and B; C23–C29, E15, E16, F3, Q30, Q31 left |
-| 036g | Tracker: the stage word always there | interface | gate | [WP-036g](packages/WP-036g-stage-word.md); for the GM the button _Take_ is a sign only, which the owner has yet to see; C15, C17, C29 (reworded), C30, C31 left |
+| 036c | Turns and times on the screens | interface | done | [WP-036c](packages/WP-036c-turns-on-screens.md); built; passes in Foundry |
+| 036d | A denser combat tracker | interface | done | [WP-036d](packages/WP-036d-denser-tracker.md); built, pictures sent to the owner; passes in Foundry |
+| 036e | Room in the windows of a player | interface | done | [WP-036e](packages/WP-036e-room.md); 81.8 of 85 kB; passes in Foundry |
+| 036f | Sheets and tracker after the third Foundry round | interface | done | [WP-036f](packages/WP-036f-round-three.md); built with variant A of the row; passes in Foundry (round 4); the row is redrawn in WP-036h |
+| 036g | Tracker: the stage word always there | interface | done | [WP-036g](packages/WP-036g-stage-word.md); passes in Foundry; the tooltip of a cut name for the mouse goes with WP-036h |
+| 036h | Tracker row: a mix of both variants | interface | in progress | the owner's choice of 2026-12-23: size and opacity as tools, a line between rows, more space; pictures to the owner before the merge |
 | 037 | Roll dialogs | interface | gate | [WP-037](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
 | 038 | Chat cards | interface | gate | [WP-038](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
-| 038b | Dialogs and chat after the second Foundry round | interface | gate | [WP-038b](packages/WP-038b-round-two.md); built; P28–P34 left; the windows of a player have 0.2 kB of styles left |
+| 038b | Dialogs and chat after the second Foundry round | interface | gate | [WP-038b](packages/WP-038b-round-two.md); built; P28–P34 run in Foundry, the findings go with WP-038c; the windows of a player have 0.2 kB of styles left |
+| 038c | Chat and windows after the fourth Foundry round | interface | in progress | P30 for a player, closed windows, P33, order of the problems in the editor |
 | 039 | Cards on the hotbar, row of basic actions | interface | done | [WP-039](packages/WP-039-hotbar-actions.md); M1–M10 observed in Foundry; not seen: a second player, a cancelled turn of a character |
 | 040 | GM tools | interface | blocked: 014 |  |
 | 041 | Settings and localization completion | interface | blocked: Phase 3 |  |
 | 042 | Visual script editor | interface | gate | built, doubts of the reading gate fixed; section Q of the smoke checklist left |
-| 042d | Turns and warnings in the script editor | interface | gate | [WP-042d](packages/WP-042d-turns-and-warnings.md); built; the editor has 340 B left; passes in Foundry |
-| 042e | Editor: arrows beside numbers, words for places | interface | gate | [WP-042e](packages/WP-042e-round-two.md); built; Q27–Q29 left; the editor has 74 B of styles left |
+| 042d | Turns and warnings in the script editor | interface | done | [WP-042d](packages/WP-042d-turns-and-warnings.md); built; the editor has 340 B left; passes in Foundry |
+| 042e | Editor: arrows beside numbers, words for places | interface | done | [WP-042e](packages/WP-042e-round-two.md); built; Q27–Q31 pass in Foundry; the editor has 74 B of styles left |
 | 043 | Multi-language support | interface | blocked: 015, 041 | Owner's request, 2026-12-22 |
 
 ## Phase 4 — Release

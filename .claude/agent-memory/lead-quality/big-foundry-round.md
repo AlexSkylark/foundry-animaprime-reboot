@@ -46,4 +46,13 @@ What found defects on 2026-12-22, and what faked results. Basics are in [[drivin
 - To see a file fail to load, rename it in `dist/`, reload, rename it back; compare `dist/` with checksums taken before.
 - `main` moves on while `dist/` stays: read line numbers with `git show <build>:<file>`, and look at what was merged since before reporting.
 
+**Fourth round (builds 5e89466 and 4decd8d)**
+
+- Foundry's `button > * { pointer-events: none }`: whatever hangs on a pointer event of something inside a button never runs. A test that calls the handler, or a headless page without `foundry2.css`, passes. Point with the real mouse.
+- Styles of a window are loaded into all open browser windows. Open one that was never opened within a second of closing a popped-out one: this race showed only by accident, so test the first opening after each such change.
+- In a popped-out chat every update of a message scrolls Foundry's own log to the top, plain text too. Not ours; compare with a text message before reporting scrolling.
+- When a check fails for the GM or for a player only, read the function for the branch of the other: P30 passed for the GM alone.
+- A unit in two running fights is refused with a notice, which a helper that does not await the call hides.
+- `npm run build` empties `dist/`, test helpers included: keep a copy in the scratchpad.
+
 **Pictures:** `computer zoom` with `save_to_disk`; a 1024 × 736 window at left 60, top 10 is region [34, 5, 618, 426] on a 2752 px wide page.
