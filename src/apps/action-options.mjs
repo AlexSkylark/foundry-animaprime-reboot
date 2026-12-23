@@ -3,8 +3,8 @@
  * see play.mjs). Pure.
  *
  * It leaves out what the reader may not know. Of a hostile unit a player gets the words of the readouts, of a hostile goal
- * nothing: no defense, difficulty, total needed or power scale (rules-spec §4 and §8). `hasSecretDefense` decides that
- * here, before anything is copied, so no window can show it by mistake.
+ * nothing: no defense, difficulty, total needed or power scale (rules-spec §4 and §8). That is left out here, before
+ * anything is copied, so no window can show it by mistake.
  *
  * @typedef {object} Options
  * @property {string} name
@@ -40,7 +40,7 @@ import { budgetOf, checkStyle } from "../net/action-checks.mjs";
 import { chargeCost } from "../rules/conditions.mjs";
 import { availableStyles } from "../rules/maneuver.mjs";
 import { healthReadout, threatReadout } from "../rules/readouts.mjs";
-import { hasSecretDefense, isHampering } from "../rules/sides.mjs";
+import { isHampering } from "../rules/sides.mjs";
 import { skillPoolSize } from "../rules/skill.mjs";
 import {
   achievementPool,
@@ -59,13 +59,12 @@ const totalToComplete = (difficulty) =>
   [difficulty, difficulty + 1].find((modifier) => resolveAchievement({ ...NO_ROLL, modifier, difficulty }).completed);
 
 /** @returns {SeenBeing|null} */
-function seenOf(target, { card, owner }, isGM) {
+function seenOf(target, { card, owner }, { isGM, isKnown }) {
   const { side, pools, maxWounds } = target;
   if (target.isHidden && !isGM) return null;
-  const isSecret = !isGM && hasSecretDefense(side);
   if (target.type === "goal") {
     const seen = { kind: "goal", isHostile: side === "hostile" };
-    if (isSecret) return seen;
+    if (!isKnown) return seen;
     const { difficulty } = target;
     Object.assign(seen, { progress: pools.progressDice, difficulty });
     const isToComplete = card.type === "achievement" && !isHampering(owner.side, side);
@@ -73,7 +72,7 @@ function seenOf(target, { card, owner }, isGM) {
   }
   const defense = effectiveDefense(target.defense ?? 0, target.conditions);
   const [wounds, threatDice] = [pools.wounds ?? 0, pools.threatDice ?? 0];
-  if (isSecret) {
+  if (!isKnown) {
     const health = healthReadout(wounds, maxWounds)?.key ?? null;
     return { kind: "unit", health, threat: threatReadout(threatDice, defense).key };
   }
@@ -104,11 +103,13 @@ function addedBy({ card, owner, targets }) {
  *           targets: import("../net/action-checks.mjs").Being[] }} action  One that `checkAction` let pass.
  * @param {object} [reader]
  * @param {boolean} [reader.isGM]
- * @param {string[]} [reader.images]  Of the targets, from `imageOf`.
+ * @param {boolean[]} [reader.known]  For each target whether its numbers are to be read, from target-reader.mjs.
+ *   What is not said is secret.
+ * @param {string[]} [reader.images]  Of the targets, from target-reader.mjs.
  * @param {boolean} [reader.isPaid]   The charge is paid already.
  * @returns {Options}
  */
-export function optionsOf(action, { isGM = false, images = [], isPaid = false } = {}) {
+export function optionsOf(action, { isGM = false, known = [], images = [], isPaid = false } = {}) {
   const { card, owner, targets } = action;
   const { name, img = "", type } = card;
   const addsDice = type === "strike" || type === "achievement";
@@ -122,7 +123,7 @@ export function optionsOf(action, { isGM = false, images = [], isPaid = false } 
     budget: addsDice ? budgetOf(card, owner) : null,
     added: addedBy(action),
     targets: targets.map((target, i) => {
-      const seen = seenOf(target, action, isGM);
+      const seen = seenOf(target, action, { isGM, isKnown: Boolean(known[i]) });
       const hampers = type === "achievement" && isHampering(owner.side, target.side);
       return {
         name: target.name,
@@ -139,14 +140,6 @@ export function optionsOf(action, { isGM = false, images = [], isPaid = false } 
 
 /** Whether there is something to ask. A maneuver without styles is rolled at once; all else is at least confirmed. */
 export const isToAsk = ({ type, styles }) => type !== "maneuver" || styles.length > 0;
-
-const VIDEO = /\.(m4v|mp4|ogv|webm)(\?|$)/i;
-
-/** The picture by which players know a unit: its token's, not the portrait, which they may never have seen. */
-export function imageOf(unit) {
-  const src = unit?.token?.texture?.src ?? unit?.actor?.img ?? "";
-  return VIDEO.test(src) ? "" : src;
-}
 
 /**
  * @param {string} name  Of the trait.

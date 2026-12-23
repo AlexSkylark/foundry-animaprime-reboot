@@ -64,6 +64,7 @@ beforeEach(() => {
   setTargets = vi.fn();
   hero = actorOf("hero", "character");
   foe = tokenOf(actorOf("foe", "adversity"));
+  foe.actor.getDependentTokens = () => [foe];
   const tell = (text) => told.push(text);
   let ids = 0;
   vi.stubGlobal("foundry", {
@@ -122,6 +123,25 @@ describe("useItem", () => {
     const [fight] = globalThis.game.combats.contents;
     Object.assign(fight, { actingUnit: null }).system.turn = { joined: [] };
     expect(check(chosen).key).toMatch(/^ANIMAPRIME\.Turn\./);
+  });
+
+  it("shows a player the numbers of friends only, and the picture on the map", async () => {
+    const friend = tokenOf(actorOf("friend", "ally"));
+    Object.assign(friend, { disposition: 1, texture: { src: "friend.webp" } });
+    friend.actor.getDependentTokens = () => [friend];
+    foe.texture = { src: "foe.webm" };
+    foe.actor.img = "secret-portrait.webp";
+    const targets = [foe, friend];
+    const seen = async (type) => {
+      for (const target of targets) await play.useItem(itemOf(hero, type), { targets: [target] });
+      return chooseOptions.mock.calls.splice(0).map(([options]) => options.targets[0]);
+    };
+    const [enemy, ally] = await seen("power");
+    expect([enemy.seen.defense, enemy.image, ally.seen.defense, ally.image]).toEqual([
+      ...[undefined, "", 99, "friend.webp"],
+    ]);
+    globalThis.game.user.isGM = true;
+    expect((await seen("power")).map((target) => target.seen.defense)).toEqual([99, 99]);
   });
 
   it("rolls a maneuver without styles at once", async () => {

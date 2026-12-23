@@ -7,7 +7,11 @@ import { languages } from "./language.mjs";
 
 vi.mock("../../src/apps/options-dialog.mjs", () => ({ chooseOptions: vi.fn() }));
 vi.mock("../../src/apps/request.mjs", () => ({ request: vi.fn() }));
-vi.mock("../../src/documents/units.mjs", () => ({ nameOnCard: vi.fn(), unitOfCard: vi.fn() }));
+vi.mock("../../src/documents/units.mjs", () => ({
+  nameOnCard: vi.fn(),
+  unitOfCard: vi.fn(),
+  sideOnSheet: () => "hostile",
+}));
 vi.mock("../../src/net/beings.mjs", () => ({
   describeBeing: ({ id }) => ({
     ...{ id, name: id, type: id === "hero" ? "character" : "adversity", conditions: {}, resistances: [] },

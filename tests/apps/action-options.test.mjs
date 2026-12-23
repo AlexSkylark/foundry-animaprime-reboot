@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { imageOf, isToAsk, optionsOf, readOptions, skillOptions } from "../../src/apps/action-options.mjs";
+import { isToAsk, optionsOf, readOptions, skillOptions } from "../../src/apps/action-options.mjs";
 import { prepareAction } from "../../src/net/action-logic.mjs";
 import { achievementCard, goal, maneuverCard, otherCard, strikeCard, unit } from "../net/action-helpers.mjs";
 
@@ -60,8 +60,8 @@ describe("what the reader may know of a target", () => {
   const cards = [strikeCard({ maxTargets: 5 }), achievementCard(), maneuverCard(), otherCard("power")];
   const enemy = (id) => unit(id, { type: "adversity", ...numbers, pools });
   const enemyGoal = goal("ritual", { side: "hostile", difficulty: 2121, pools });
-  const seenBy = (isGM, card, target, owner = hero) =>
-    optionsOf({ card, owner, targets: [target] }, { isGM }).targets[0].seen;
+  const seenBy = (isKnown, card, target, { owner = hero, isGM = isKnown } = {}) =>
+    optionsOf({ card, owner, targets: [target] }, { isGM, known: [isKnown] }).targets[0].seen;
 
   it("is no number of an enemy or its goal for a player, whatever the card and however many they are", () => {
     for (const card of cards)
@@ -81,7 +81,7 @@ describe("what the reader may know of a target", () => {
     expect(seenBy(false, achievementCard(), enemyGoal)).toEqual({ kind: "goal", isHostile: true });
   });
 
-  it("is the same for a hostile unit that is the reader's own", () => {
+  it("is no number unless it is said that the reader may know it", () => {
     const own = unit("a", { type: "ally", role: "adversity", side: "hostile", ...numbers, pools });
     expect(JSON.stringify(seenBy(false, strikeCard(), own))).not.toMatch(secret);
   });
@@ -90,11 +90,11 @@ describe("what the reader may know of a target", () => {
     const target = { defense: 5, powerScale: -1, conditions: { shielded: true }, pools: { wounds: 1, threatDice: 3 } };
     const known = { kind: "unit", wounds: 1, maxWounds: 3, threatDice: 3, defense: 7, needed: 8, factor: 2 };
     expect(seenBy(true, strikeCard(), unit("a", { type: "adversity", ...target }))).toEqual(known);
-    expect(seenBy(false, strikeCard(), unit("a", { type: "ally", ...target }))).toEqual(known);
+    expect(seenBy(true, strikeCard(), unit("a", { type: "ally", ...target }), { isGM: false })).toEqual(known);
     const open = { kind: "goal", isHostile: false, progress: 2, difficulty: 6 };
     const ritual = goal("g", { pools: { progressDice: 2 } });
-    expect(seenBy(false, achievementCard(), ritual)).toEqual({ ...open, needed: 6 });
-    expect(seenBy(false, otherCard("power"), ritual)).toEqual(open);
+    expect(seenBy(true, achievementCard(), ritual, { isGM: false })).toEqual({ ...open, needed: 6 });
+    expect(seenBy(true, otherCard("power"), ritual, { isGM: false })).toEqual(open);
   });
 
   it("has no total for a goal that is hampered, which cannot be completed that way", () => {
@@ -136,14 +136,6 @@ it("asks about everything but a maneuver without styles", () => {
   expect(isToAsk(options(maneuverCard({ isBasicManeuver: false })))).toBe(false);
   expect(isToAsk(options(maneuverCard(), unit("car", { type: "vehicle" })))).toBe(false);
   expect(isToAsk(skillOptions("Stealth"))).toBe(true);
-});
-
-it("shows the picture of the token, not the portrait, and no video", () => {
-  const actor = { img: "portrait.webp" };
-  const token = (src) => ({ actor, token: { texture: { src } } });
-  expect([token("t.webp"), { actor, token: null }, token("t.webm"), null].map(imageOf)).toEqual([
-    ...["t.webp", "portrait.webp", "", ""],
-  ]);
 });
 
 describe("readOptions", () => {

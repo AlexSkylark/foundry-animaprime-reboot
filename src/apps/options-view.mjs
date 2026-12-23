@@ -9,7 +9,7 @@
  */
 import { STYLE_TARGETS } from "../rules/maneuver.mjs";
 import { SKILL_DIFFICULTIES } from "../rules/skill.mjs";
-import { stepper } from "./components.mjs";
+import { counted, stepper } from "./components.mjs";
 
 const KEY = "ANIMAPRIME.Dialog.";
 /** What a player may add of these at one target. No rule: the GM's client refuses more, against nonsense. */
@@ -72,9 +72,6 @@ function counters(options, choices, target, i, say) {
     });
 }
 
-/** The words for one of something and for several. */
-const counted = (key, count, say) => say(`${KEY}${key}.${count === 1 ? "one" : "many"}`, { count });
-
 /** What the reader knows of a target, as short phrases. */
 function factsOf({ seen, isHampering }, say) {
   if (!seen) return [];
@@ -99,7 +96,7 @@ function factsOf({ seen, isHampering }, say) {
 /** The total that is enough, where the reader may know it. */
 function needOf({ seen }, say) {
   if (seen?.needed === undefined) return "";
-  const text = counted(seen.kind === "goal" ? "ToComplete" : "ToHit", seen.needed, say);
+  const text = counted(KEY + (seen.kind === "goal" ? "ToComplete" : "ToHit"), seen.needed, say);
   const { factor = 1 } = seen;
   if (factor === 1) return text;
   return `${text} ${say(`${KEY}Scale.${factor > 1 ? "more" : "less"}`, { factor: factor > 1 ? factor : 1 / factor })}`;
@@ -110,8 +107,8 @@ const listed = (parts, say) => parts.reduce((left, right) => say("ANIMAPRIME.Com
 
 /** What is added without being chosen. */
 function addedText({ type, added, targets }, say) {
-  const parts = Object.entries(added).map(([kind, count]) => counted(`Adds.${kind}`, count, say));
-  if (type === "strike") parts.unshift(say(`${KEY}Adds.threat.${targets.length > 1 ? "many" : "one"}`));
+  const parts = Object.entries(added).map(([kind, count]) => counted(`${KEY}Adds.${kind}`, count, say));
+  if (type === "strike") parts.unshift(say(`${KEY}Adds.threat.${targets.length > 1 ? "other" : "one"}`));
   if (type === "achievement" && !targets[0]?.isHampering) parts.unshift(say(`${KEY}Adds.progress`));
   return parts.length ? say(`${KEY}Added`, { list: listed(parts, say) }) : "";
 }
@@ -134,7 +131,7 @@ function stylesOf({ styles }, choices, say) {
 
 /** What a click on the gold button does, in words. */
 function submitLabel({ type, dice, diceWithHelp }, { help }, say) {
-  if (type === "skill") return counted("Roll.dice", help ? diceWithHelp : dice, say);
+  if (type === "skill") return counted(KEY + "Roll.dice", help ? diceWithHelp : dice, say);
   return say(`${KEY}Roll.${["strike", "achievement", "maneuver"].includes(type) ? type : "other"}`);
 }
 
@@ -143,7 +140,7 @@ function headOf({ name, img, type, cost, isPaid, dice, targets }, say) {
   const costs = isPaid ? say(`${KEY}Paid`) : cost ? say(`${KEY}Cost`, { cost }) : say(`${KEY}Free`);
   const isEach = type === "strike" && targets.length > 1;
   const rolls = dice ? [say(`${KEY}${isEach ? "RollsEach" : "Rolls"}`, { dice })] : [];
-  if (type === "skill") return { type, name, img, facts: [], aside: counted("Dice", dice, say) };
+  if (type === "skill") return { type, name, img, facts: [], aside: counted(KEY + "Dice", dice, say) };
   return { type, name, img, facts: [costs, ...rolls], aside: "" };
 }
 

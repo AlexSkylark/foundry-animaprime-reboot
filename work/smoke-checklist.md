@@ -227,3 +227,30 @@ One adversity, ally, vehicle and goal on each side, one with two linked tokens o
 | O9 | A round ends with a goal at 2 rounds, and at 1; an achievement completes one, and a repeatable one | "1 round left", then none; "Completed", and no more a target; the count rises | WP-034 |
 | O10 | 720 × 560, 1024 × 736 and 1560 wide; the small windows at 320 and 420; words of 48 letters in name, race, background, personality, counter | No text leaves its box, nothing scrolls sideways | WP-033, 034 |
 | O11 | Take `templates/sheets/brief-line.hbs` away and open a reduced window for the first time; put it back and click again | The text that it could not be loaded; then it opens | WP-033 |
+
+## P. Dialogs and chat cards (WP-037 and WP-038 now)
+
+A fight with two characters of a player, an ally, five hostile adversities with different defenses and one of higher power scale, a goal on each side. As GM and as the player, in Portuguese, console open.
+
+| # | Step | Expect | From |
+| --- | --- | --- | --- |
+| P1 | As the player use a strike at one, three and five enemies | One dialog. + of strike and focus dice stops for all targets at once when they are used up. With five only the middle scrolls, the buttons stay | WP-037 |
+| P2 | In that dialog search the page for the enemies' defense, threat, wounds and scale, then the same as GM | Player: only words, no total. GM: numbers and "Acerta com …", with the scale where it differs | WP-037 |
+| P3 | The same at a friendly target, at the goal of the group and at the enemies' goal | Friendly: numbers and total; the group's goal "7 / 12" and "Conclui com …"; the enemies': whose it is and that it is hampered, no number | WP-037 |
+| P4 | Open a strike, choose all dice, let the GM take one from the sheet, press the gold button; correct it and press again | The reason above the buttons, all choices kept, the focus stays; then it rolls | WP-037 |
+| P5 | Use the basic maneuver without a target, with an enemy, an ally, a goal; then a maneuver of a card and one of a vehicle | Styles that need another target are off and say whom to mark; the others roll without a dialog | WP-037 |
+| P6 | A trait with and without help, "Rolagem genérica", all four difficulties | "Rolar 3 dados" turns into "Rolar 4 dados" | WP-037 |
+| P7 | P1, P5 and P6 without the mouse: Tab, arrows, Space, Enter, Escape | Always a visible ring; Space does not pause the game; Escape closes only the dialog, and the focus is back on the card of the sheet | WP-037 |
+| P8 | Delete a card, a trait and a resistance; once with Cancel, once with Escape | The question names it and whose it is, _Cancelar_ has the focus; it goes only with the red button | WP-037 |
+| P9 | P1 and P8 from a sheet that is popped out; "Escolher dados e rolar" from a popped-out chat | The dialog opens in that browser window, with its look | WP-037 |
+| P10 | Browser window 1024 × 600, and one 420 wide | Dialog within the page, at most 80% high, one column in the narrow one | WP-037 |
+| P11 | One of each card: trait with each of four results, luck, maneuver, strike with resistance, guard, weakened and a higher scale, achievement on both goals, power with two fields of text, conditions at the start of a turn | As the mockup: head and card one frame, dice with signs, reasons in words, the result in words. No parchment, no jump when the page loads | WP-038 |
+| P12 | The strike at five targets | Three sections open, two show name and result; a click, Enter or Space opens them, and they stay open when the card is rolled again | WP-038 |
+| P13 | As the player search the page of a hit with several wounds, `aria-label` and tooltips included | "vários ferimentos", no number of wounds, no defense | WP-038 |
+| P14 | A strike with rerolls left: "Rolar de novo", then "Aceitar"; look at it as somebody else | Gold frame while it waits; the number of rerolls falls; others see the text without buttons | WP-038 |
+| P15 | Collapse the sidebar; use a card with a reroll left, and a card that opens before the roll; wait 30 seconds; then accept. Hover and leave, change the card on another page | The card stays until it is accepted, then goes after 5 seconds; the X closes it at any time; cards without a button go after 5 seconds. Look whether it fades to half before (`--ui-fade-opacity`) | WP-038 (D4) |
+| P16 | A card with a script before the roll, on the pages of GM and player, sound on | No dice sound when it opens, one on every page that sees it when it is rolled | WP-038 |
+| P17 | Reload with 100 messages in the log; look which files load, and how often a card is drawn when one message changes | `windows/chat-card.mjs` and `.css` once; one card is drawn | WP-038 |
+| P18 | Old messages of WP-014 to 022; one whose card and unit are deleted; a whisper, a blind roll, a message of a player with text only | All draw. "Para: …" stands in the head. The message with text is Foundry's own look | WP-038 |
+| P19 | Names of 48 letters for card, unit and targets, at 300 px of the sidebar and in a popped-out message | Nothing leaves its box, nothing scrolls sideways | WP-038 |
+| P20 | `game["animaprime-reboot"].gallery()` | The chat samples as before, with a closed section, reasons in words and a red button | WP-031, 037 |

@@ -9,7 +9,8 @@ import { actingUnitOf, distinctUnits, unitOfToken, uuidOfUnit } from "../documen
 import { checkAction, checkChoices } from "../net/action-checks.mjs";
 import { describeBeing, describeCard } from "../net/beings.mjs";
 import { mayActNow } from "../net/turn-gate.mjs";
-import { imageOf, isToAsk, optionsOf, skillOptions } from "./action-options.mjs";
+import { isToAsk, optionsOf, skillOptions } from "./action-options.mjs";
+import { readerOf } from "./target-reader.mjs";
 import { request } from "./request.mjs";
 
 /** @typedef {import("../net/use-action.mjs").ActionAnswer} ActionAnswer */
@@ -102,7 +103,7 @@ export function createPlay(chooseOptions, rollOpened) {
       const now = describe();
       return mayActNow(unit, item) ?? checkAction(now) ?? checkChoices(now, some);
     };
-    const options = optionsOf(action, { isGM: game.user.isGM, images: units.map(imageOf) });
+    const options = optionsOf(action, readerOf(units));
     const chosen = choices ?? (isToAsk(options) ? await chooseOptions(options, checkNow) : {});
     if (!chosen) return null;
     const answer = await request("useAction", {

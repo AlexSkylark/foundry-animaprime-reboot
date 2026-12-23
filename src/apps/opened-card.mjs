@@ -5,8 +5,9 @@
 import { nameOnCard, unitOfCard } from "../documents/units.mjs";
 import { checkChoices } from "../net/action-checks.mjs";
 import { describeBeing, describeCard } from "../net/beings.mjs";
-import { imageOf, isToAsk, optionsOf } from "./action-options.mjs";
+import { isToAsk, optionsOf } from "./action-options.mjs";
 import { chooseOptions } from "./options-dialog.mjs";
+import { readerOf } from "./target-reader.mjs";
 import { request } from "./request.mjs";
 
 /** @returns {null} */
@@ -46,7 +47,7 @@ export async function rollOpened({ uuid, item, unit, targets, names = [], choice
   });
   const action = describe();
   if (!action.card.roll) return tell("warn", "Refusal.BadRoll", { name: item.name });
-  const options = optionsOf(action, { isGM: game.user.isGM, images: left.map(imageOf), isPaid: true });
+  const options = optionsOf(action, { ...readerOf(left), isPaid: true });
   // The pools may have changed while the dialog was open.
   const checkNow = (some) => checkChoices(describe(), some);
   const chosen = choices ?? (isToAsk(options) ? await chooseOptions(options, checkNow) : {});

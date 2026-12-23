@@ -62,14 +62,15 @@ describe("what is said of a target", () => {
 
   it("of an enemy, to the Gamemaster: the numbers and the total that hits, scale included", () => {
     const facts = ["Ferimentos 0 / 3", "Ameaça 0", "Defesa 5"];
-    expect(told(strike([foe("a")], { isGM: true }))).toEqual([[facts, "Acerta com 6 sucessos"]]);
-    const need = (powerScale) => told(strike([foe("a", { powerScale })], { isGM: true }))[0][1];
+    expect(told(strike([foe("a")], { known: [true] }))).toEqual([[facts, "Acerta com 6 sucessos"]]);
+    const need = (powerScale) => told(strike([foe("a", { powerScale })], { known: [true] }))[0][1];
     expect(need(-1)).toBe("Acerta com 6 sucessos (cada um conta ×2)");
     expect(need(2)).toBe("Acerta com 6 sucessos (cada um conta ÷4)");
   });
 
   it("of a goal: how far it is, or that the roll hampers it", () => {
-    const achieve = (target) => optionsOf({ card: achievementCard(), owner: hero, targets: [target] });
+    const achieve = (target) =>
+      optionsOf({ card: achievementCard(), owner: hero, targets: [target] }, { known: [target.side === "friendly"] });
     expect(told(achieve(goal("g", { pools: { progressDice: 2 } })))).toEqual([
       [["Objetivo do grupo", "2 / 6"], "Conclui com 6 sucessos"],
     ]);
@@ -136,10 +137,13 @@ it("has every text in both languages", () => {
   const owner = unit("hero", { conditions: { empowered: 2, supported: 2 }, pools: { edgeDice: 1 } });
   const targets = [foe("a", { powerScale: 1 }), foe("b")];
   const all = [
-    ...[true, false].flatMap((isGM) => [
-      optionsOf({ card: strikeCard({ cost: 1, maxTargets: 2 }), owner, targets }, { isGM }),
-      optionsOf({ card: achievementCard(), owner, targets: [goal("g")] }, { isGM }),
-      optionsOf({ card: achievementCard(), owner, targets: [goal("g", { side: "hostile" })] }, { isGM, isPaid: true }),
+    ...[true, false].flatMap((isKnown) => [
+      optionsOf({ card: strikeCard({ cost: 1, maxTargets: 2 }), owner, targets }, { known: [isKnown, isKnown] }),
+      optionsOf({ card: achievementCard(), owner, targets: [goal("g")] }, { known: [isKnown, isKnown] }),
+      optionsOf(
+        { card: achievementCard(), owner, targets: [goal("g", { side: "hostile" })] },
+        { known: [isKnown], isPaid: true },
+      ),
     ]),
     optionsOf({ card: maneuverCard(), owner, targets: [] }),
     optionsOf({ card: otherCard("boost"), owner, targets }),

@@ -129,6 +129,8 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 
 **Playing a card is loaded on demand too** (2026-12-22, WP-022). `src/apps/playing.mjs` holds the checks before a card is used, its dialog and what goes on with a card that waits for a choice. With scripts and the hotbar the entry measured 60.6 kB with it, 52.8 without. What it shares with the GM's client then counts for `gm.mjs`, which had no room for it, so fights and their turns became `gm-fights.mjs`, as actors became `gm-actors.mjs`. Both are loaded with `gm.mjs`, and nothing waits for them.
 
+**Chat cards are drawn by a file on demand** (2026-12-22, WP-038). `chat-cards.mjs`, in the entry, only hangs onto the hooks of the chat; `windows/chat-card.mjs` and its styles come with the first card. Foundry puts a message into the log when it is ready, so nothing jumps. The entry went from 53.4 to 48.4 kB, and what a player can open grew by that much and the new dialogs.
+
 The converter of old scripts stays out of all of these, and is loaded only when a world is converted (WP-053).
 
 ## 7. Tooling

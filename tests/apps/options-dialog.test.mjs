@@ -104,6 +104,15 @@ describe("a window that asks", () => {
     expect(escape.stopPropagation).toHaveBeenCalledOnce();
   });
 
+  it("opens in the browser window somebody is working in", async () => {
+    expect((await opened(strike)).dialog.openedIn).toBeUndefined();
+    const { windows } = globalThis.foundry.applications.detached;
+    for (const [id, isUsed] of Object.entries({ chat: false, sheet: true }))
+      windows.set(id, { window: { document: { hasFocus: () => isUsed } } });
+    expect((await opened(strike)).dialog.openedIn).toBe("sheet");
+    windows.clear();
+  });
+
   it("follows the page for as long as it is open", async () => {
     const { dialog } = await opened(strike);
     const resize = dialog.listeners["page resize"];

@@ -4,7 +4,7 @@
  */
 @layer system.animaprime.apps {
   .animaprime.question {
-    max-block-size: calc(100vh - 2 * var(--ap-space-4));
+    max-block-size: 80vh;
     max-inline-size: 100vw;
 
     > .window-content {
@@ -297,7 +297,7 @@
 
     & + & {
       padding-block-start: var(--ap-space-3);
-      border-block-start: var(--ap-line-width) solid var(--ap-rule);
+      border-block-start: var(--ap-line-width) solid var(--ap-line-on-dark);
     }
   }
 
@@ -328,10 +328,22 @@
   .question__counters {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--ap-space-2);
+    gap: var(--ap-space-gap);
 
     &:has(.question__damage) {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    /* A narrow browser window. */
+    @media (width < 440px) {
+      &,
+      &:has(.question__damage) {
+        grid-template-columns: minmax(0, 1fr);
+
+        > .question__damage {
+          grid-column: auto;
+        }
+      }
     }
   }
 

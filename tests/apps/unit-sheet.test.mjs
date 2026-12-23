@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   actionsOf,
   browse,
+  confirmDelete,
   create,
   drawnBy,
   hooks,
@@ -15,6 +16,7 @@ import {
 // The sheet of whoever plays a unit, without a page: who may do what, and which parts are drawn again. What the types
 // differ in, and who gets another window, is in actor-windows.test.mjs.
 
+vi.mock("../../src/apps/windows.mjs", () => ({ openWindow: async () => ({ confirmDelete }) }));
 stubFoundry();
 const { CharacterSheet } = await import("../../src/apps/character-sheet.mjs");
 const actions = actionsOf(CharacterSheet);
@@ -27,7 +29,7 @@ const useItem = vi.fn();
 const click = (action, dataset = {}) => actions[action].call(sheet, {}, targetOf(dataset));
 
 beforeEach(() => {
-  const own = { id: "s", name: "Strike", type: "strike", img: "", sort: 5, deleteDialog: vi.fn() };
+  const own = { id: "s", name: "Strike", type: "strike", img: "", sort: 5 };
   own.system = { basic: false, cost: 0, description: "", hasScripts: false };
   const trait = { id: "t", name: "Driving", type: "skill", img: "", sort: 9, system: { rating: 3 } };
   // In a compendium, so that no unit in play has to be made up.
@@ -57,7 +59,7 @@ describe("a locked sheet", () => {
     expect(actor.toggleStatusEffect).not.toHaveBeenCalled();
     expect(create).not.toHaveBeenCalled();
     expect(browse).not.toHaveBeenCalled();
-    expect(actor.items.get("s").deleteDialog).not.toHaveBeenCalled();
+    expect(confirmDelete).not.toHaveBeenCalled();
     expect(sheet.isEditable).toBe(false);
   });
 
@@ -113,7 +115,7 @@ describe("an open sheet", () => {
     click("editPortrait");
     expect(browse).toHaveBeenCalledOnce();
     await click("deleteItem", { itemId: "s", action: "deleteItem" });
-    expect(actor.items.get("s").deleteDialog).toHaveBeenCalledOnce();
+    expect(confirmDelete).toHaveBeenCalledExactlyOnceWith(actor.items.get("s"));
     expect(focus).toHaveBeenCalledOnce();
   });
 

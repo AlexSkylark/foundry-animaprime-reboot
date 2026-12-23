@@ -33,7 +33,10 @@ export class Question extends DrawsChanges(HandlebarsApplicationMixin(Applicatio
   /** Opens it. @returns {Promise<any>} null when it was closed without an answer */
   async ask() {
     await loadComponents();
-    await this.render({ force: true });
+    // In the browser window somebody is working in: a sheet or the chat may be popped out.
+    const { windows } = foundry.applications.detached;
+    const [windowId] = [...windows].find(([, detached]) => detached.window.document.hasFocus()) ?? [];
+    await this.render({ force: true, ...(windowId && { window: { windowId } }) });
     return this.#answered.promise;
   }
 

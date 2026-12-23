@@ -36,7 +36,8 @@ export class FakeWindow {
 
   /** What each part was drawn from, by name, and which were drawn the last time. */
   drawn = {};
-  async render({ parts = Object.keys(this.constructor.PARTS), force } = {}) {
+  async render({ parts = Object.keys(this.constructor.PARTS), force, window } = {}) {
+    if (window) this.openedIn = window.windowId;
     const options = { parts, isFirstRender: !this.isOpen, force };
     this.isOpen = true;
     const context = await this._prepareContext(options);
@@ -96,6 +97,7 @@ export const fakeFoundry = (more = {}) => ({
   applications: {
     api: { ApplicationV2: FakeWindow, HandlebarsApplicationMixin: (Base) => class extends Base {} },
     handlebars: { loadTemplates: vi.fn() },
+    detached: { windows: new Map() },
   },
   ...more,
 });
