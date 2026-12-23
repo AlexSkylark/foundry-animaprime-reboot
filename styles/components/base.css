@@ -13,8 +13,7 @@
       --ap-hover: var(--ap-hover-on-dark);
       --ap-field-fill: var(--ap-surface-base);
       --ap-field-line: var(--ap-line-soft);
-      --ap-mark-threat: var(--ap-pool-threat);
-      --ap-mark-wound: var(--ap-wound-line);
+      --ap-level-part: 100%;
       --ap-scroll-thumb: var(--ap-accent);
       --ap-scroll-track: var(--ap-line-on-dark);
       --ap-off-fill: var(--ap-wound-empty);
@@ -36,8 +35,7 @@
       --ap-hover: var(--ap-hover-on-paper);
       --ap-field-fill: var(--ap-die-face);
       --ap-field-line: var(--ap-label-on-paper);
-      --ap-mark-threat: var(--ap-pool-threat-top);
-      --ap-mark-wound: var(--ap-wound);
+      --ap-level-part: 25%;
       --ap-scroll-thumb: var(--ap-label-on-paper);
       --ap-scroll-track: var(--ap-line-on-paper);
       --ap-off-fill: var(--ap-surface-cells);

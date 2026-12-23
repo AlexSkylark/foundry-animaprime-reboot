@@ -164,8 +164,8 @@ describe("what the page never tells a player", () => {
     ...{ strikeDice: 1783, chargeDice: 1787, threatDice: 1789, reroll: 1801, edgeDice: 1811, guardDice: 1823 },
     ...{ counter: { value: 1831, name: "Fury" }, turns: 1867 },
   };
-  const burning = {
-    statuses: new Set(["burning"]),
+  const dazed = {
+    statuses: new Set(["dazed"]),
     flags: { "animaprime-reboot": { strength: 1847, lasts: { rounds: 1871 } } },
   };
   const cases = ["en", "pt-BR"].flatMap((language) =>
@@ -182,7 +182,7 @@ describe("what the page never tells a player", () => {
     const of = { type, level: LEVEL[reader], disposition: -1, tokens: isSplit ? "split" : "linked" };
     const system =
       type === "goal" ? { difficulty: 1709, progressDice: 427, completions: 1861, repeatable: true } : SECRET;
-    const actor = makeActor({ ...of, system, items: makeItems(), appliedEffects: [burning], name: "Secret name" });
+    const actor = makeActor({ ...of, system, items: makeItems(), appliedEffects: [dazed], name: "Secret name" });
     const Sheet = viewOf(actor) === "brief" ? BriefSheet : SHEETS[type];
     const sheet = new Sheet({ document: actor });
     const context = await sheet._prepareContext({});
@@ -191,7 +191,8 @@ describe("what the page never tells a player", () => {
       expect(page.match(/\d+/g)).toEqual(["24", "24"]);
       expect(page).toContain("24%");
     } else {
-      expect(page.replace(/"icon":"[^"]*"/g, "")).not.toMatch(/\d/);
+      // How long a condition lasts they may know, how strong it is not (rules-spec Q67, Q46).
+      expect(new Set(page.replace(/"icon":"[^"]*"/g, "").match(/\d+/g))).toEqual(new Set(["1871"]));
       expect(page).toContain("Fury");
       // Its name without a number would tell that there is more than one.
       expect(page).not.toContain(globalThis.game.i18n.localize("ANIMAPRIME.Component.Chip.turns"));
@@ -205,7 +206,7 @@ describe("what the page never tells a player", () => {
   });
 
   it.each(FIGHTERS)("the numbers of a friendly one it does: %s", async (type) => {
-    const actor = makeActor({ type, level: LEVEL.limited, system: SECRET, appliedEffects: [burning] });
+    const actor = makeActor({ type, level: LEVEL.limited, system: SECRET, appliedEffects: [dazed] });
     const page = JSON.stringify(await new BriefSheet({ document: actor })._prepareContext({}));
     for (const number of [1711, 1733, 1759, 1789, 1777, 1847, 1867, 1871]) expect(page).toContain(String(number));
     // What it holds for its own actions is for whoever plays it.

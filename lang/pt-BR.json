@@ -218,7 +218,6 @@
       "tooMany": "Alvos demais: no máximo {most}."
     },
     "Turn": {
-      "Take": "Assumir turno",
       "NoFight": "Cartas só são usadas em combate. Fora dele, use traços e habilidades.",
       "KnockedOut": "Esta unidade está a nocaute e não pode usar cartas.",
       "NobodyActs": "Ninguém assumiu o turno ainda. Uma unidade precisa assumi-lo primeiro.",
@@ -269,8 +268,8 @@
         "NotBegun": "O combate ainda não começou.",
         "Acting": "{name} está agindo",
         "Choosing": {
-          "friendly": "O time azul escolhe quem age",
-          "hostile": "O time vermelho escolhe quem age"
+          "friendly": "Principal e aliados escolhem quem age",
+          "hostile": "Adversários escolhem quem age"
         },
         "Over": "Ninguém mais pode agir nesta rodada.",
         "Waiting": "Aguardando o Mestre"
@@ -284,11 +283,12 @@
         "endCombat": "Encerrar combate"
       },
       "Team": {
-        "friendly": "Time azul",
-        "hostile": "Time vermelho"
+        "friendly": "Principal",
+        "allies": "Aliados",
+        "hostile": "Adversários"
       },
-      "Chooses": "escolhe quem age",
-      "AfterPlayers": "depois dos jogadores",
+      "Chooses": "escolhendo quem age",
+      "AfterPlayers": "Agem depois dos personagens dos jogadores",
       "Goals": "Objetivos",
       "State": {
         "free": "pode agir",
@@ -307,6 +307,24 @@
         "extra": "turnos extras: {count}",
         "more": "ações extras neste turno: {count}",
         "lost": "turnos que vai perder: {count}"
+      },
+      "Short": {
+        "free": "pode agir",
+        "acting": "agindo",
+        "acted": "já agiu",
+        "again": "age de novo",
+        "joined": "próxima rodada",
+        "out": "não participa",
+        "fallen": "a nocaute",
+        "hidden": "oculto",
+        "unseen": "oculto no mapa",
+        "left": "restam {count}",
+        "after": "depois: {count}",
+        "extra": "turnos +{count}",
+        "more": "ações +{count}",
+        "lost": "turnos −{count}",
+        "scale": "Esc. {scale}",
+        "take": "Assumir"
       },
       "Threat": "Dados de Ameaça: {count}",
       "TakeAs": "Assumir turno: {name}",

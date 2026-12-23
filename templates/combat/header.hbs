@@ -5,12 +5,14 @@
     {{#each fights}}
     <button type="button" class="inline-control{{#if isActive}} active{{/if}}" data-action="cycleCombat" data-combat-id="{{id}}" name="fight.{{id}}" data-keyboard-focus aria-pressed="{{#if isActive}}true{{else}}false{{/if}}"{{#if name}} data-tooltip aria-label="{{name}}"{{/if}}>{{label}}</button>
     {{/each}}
+    {{#if round}}<strong class="encounter-title">{{round}}</strong>{{/if}}
     <button type="button" class="inline-control icon fa-solid fa-gear" data-action="trackerSettings" name="trackerSettings" data-keyboard-focus data-tooltip aria-label="{{localize "COMBAT.Settings"}}"></button>
     {{#if hasMenu}}
     <button type="button" class="encounter-context-menu inline-control icon fa-solid fa-ellipsis-vertical" name="fightMenu" data-keyboard-focus data-tooltip aria-label="{{localize "ANIMAPRIME.Tracker.Menu"}}"></button>
     {{/if}}
   </nav>
+  {{else if round}}
+  <strong class="encounter-title">{{round}}</strong>
   {{/if}}
   {{#if name}}<h2 class="encounter-name">{{name}}</h2>{{/if}}
-  {{#if round}}<strong class="encounter-title">{{round}}</strong>{{/if}}
 </header>
