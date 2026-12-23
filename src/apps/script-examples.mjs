@@ -1,8 +1,8 @@
 /**
  * Ready-made pieces for the script editor, loaded when a GM asks for them: the scripts of the cards in the compendia, and
  * patterns of docs/gm-guide-abilities.md and docs/card-effects.md, which stand in templates/scripts/examples.json as slots
- * by id. What each one does is told by its own summary, so a pattern needs only a name in lang/. The message of a `require`
- * is a localization key there.
+ * by id. What each one does is told by its own summary, so a pattern needs only a name in lang/. The texts in
+ * them are localization keys there.
  */
 import { SYSTEM_ID, templatePath } from "../config/constants.mjs";
 
@@ -12,9 +12,10 @@ const KEY = "ANIMAPRIME.ScriptEditor.Example.";
 
 /** @returns {Example[]} */
 export const patternsIn = (data, say) =>
-  Object.entries(data).map(([id, { requirements = [], before = [], after = [] }]) => {
-    const asking = requirements.map((block) => ({ ...block, message: say(block.message) }));
-    return { name: say(KEY + id), script: { version: 1, requirements: asking, before, after } };
+  Object.entries(data).map(([id, slots]) => {
+    const texts = (_key, value) => (/^ANIMAPRIME\./.test(value) ? say(value) : value);
+    const script = { version: 1, requirements: [], before: [], after: [], ...slots };
+    return { name: say(KEY + id), script: JSON.parse(JSON.stringify(script), texts) };
   });
 
 /** @returns {Promise<Example[]>} */

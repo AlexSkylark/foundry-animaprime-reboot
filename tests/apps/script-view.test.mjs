@@ -6,7 +6,19 @@ import * as view from "../../src/apps/script-view.mjs";
 import { ACTION_TYPES } from "../../src/config/constants.mjs";
 import { BLOCKS, SLOTS, TESTS, VALUES, isOffered, matters } from "../../src/scripting/registry.mjs";
 import { validateScript } from "../../src/scripting/validate.mjs";
-import { always, compare, forEach, n, need, pool, script, when } from "../scripting/helpers.mjs";
+import {
+  always,
+  choose,
+  chooseNumber,
+  compare,
+  forEach,
+  n,
+  need,
+  pool,
+  rollDice,
+  script,
+  when,
+} from "../scripting/helpers.mjs";
 import { languages } from "./language.mjs";
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
@@ -230,6 +242,103 @@ describe("a card that fires by itself", () => {
     expect(parts().some(([, path]) => path.includes("length"))).toBe(true);
     expect(validateScript(next, card)).toEqual([]);
     expect(view.wordsOf(next, card, pt)[0]).toContain("termina depois de rodadas, contando esta: 1)");
+  });
+});
+
+describe("a choice", () => {
+  const card = { actionType: "power" };
+  const picked = pool("self", "remove", { type: "chosen" }, "strike");
+  const value = script({
+    after: [
+      choose({ Tributo: [pool("target", "add", 1, "threat")], "": [] }, { text: "E aí?" }),
+      chooseNumber(0, 3),
+      picked,
+    ],
+  });
+  const rowsOf = (it, more = {}) => {
+    const { blocks } = collect(draw(it, "power", pt, more.canEdit, more.fires));
+    return blocks.get('["after",0]').rows;
+  };
+  const wordsIn = ({ parts }) => parts.map(({ text, area, number }) => text ?? (area ?? number)?.value ?? "").join("");
+
+  it("reads as its question, then each option with its name and what it does", () => {
+    const rows = rowsOf(value);
+    expect(rows.map((row) => (row.parts ? wordsIn(row) : row.list ? row.list.path : row.more.word))).toEqual([
+      'O usuário escolhe "E aí?" (no mínimo 1, no máximo 1): ',
+      "Opção 1: Tributo",
+      '["after",0,"branches",0,"blocks"]',
+      "Opção 2: ",
+      '["after",0,"branches",1,"blocks"]',
+      "Outra opção",
+    ]);
+    const [, first] = rows;
+    expect(first.parts[1].area.label).toBe("Opção 1, Nome");
+    expect(first.parts[2].drop).toMatchObject({ path: '["after",0,"branches",0]', label: "Excluir esta opção" });
+    // The last one cannot be taken away, and who may not edit gets no buttons.
+    expect(rowsOf(script({ after: [choose({ A: [] })] }))[1].parts.some(({ drop }) => drop)).toBe(false);
+    expect(rowsOf(value, { canEdit: false }).some(({ more }) => more)).toBe(false);
+    // Cases keep their words.
+    const cases = rowsOf(script({ after: [when(always, [])] }));
+    expect(cases.find(({ more }) => more).more.word).toBe("Outro caso");
+  });
+  it("names an option as the place of the next block", () => {
+    const place = (i) => view.placeName(value, ["after", 0, "branches", i, "blocks"], pt);
+    expect([place(0), place(1)]).toEqual(["Escolher de uma lista › Tributo", "Escolher de uma lista › Opção 2"]);
+  });
+  it("is drawn, and marked, when an option is damaged", () => {
+    const damaged = script({ after: [{ ...choose({ A: [] }), branches: [null, { name: 5, blocks: [] }] }] });
+    const { blocks } = collect(draw(damaged, "power"));
+    expect(blocks.get('["after",0]').problems).toHaveLength(2);
+  });
+  it("gives a further option that is valid", () => {
+    const at = ["after", 0, "branches"];
+    const items = tree.wanted(tree.fieldAt(value, at), tree.placeOf(value, at, card));
+    const next = tree.insert(value, tree.spotAt(value, at), items).script;
+    expect(next.after[0].branches).toHaveLength(3);
+    expect(validateScript(next, card)).toEqual([]);
+  });
+  it("offers the number that was chosen as an amount, but not in the requirements", () => {
+    const kinds = (it, path) => collect(draw(it, "power")).controls.find((each) => each.path === path).options;
+    const has = (options) => options.some(({ id }) => id === "chosen");
+    expect(has(kinds(value, '["after",2,"amount"]'))).toBe(true);
+    const asking = script({ requirements: [need(compare(n(1), "equal", n(1)))] });
+    expect(has(kinds(asking, '["requirements",0,"test","left"]'))).toBe(false);
+  });
+  it("is marked at itself when it comes after dice, wherever it stands", () => {
+    const reason =
+      "Uma escolha não pode vir depois de dados que a mesma parte do script rola. Pergunte primeiro, role depois.";
+    const { blocks } = collect(draw(script({ after: [rollDice(1, 6), forEach(chooseNumber(0, 3))] }), "power"));
+    expect(blocks.get('["after",1,"blocks",0]').problems).toEqual([
+      { text: reason, repair: "", reason: "ANIMAPRIME.Script.Problem.choiceAfterDice" },
+    ]);
+    expect(blocks.get('["after",1]').problems).toEqual([]);
+    const { blocks: before } = collect(draw(script({ after: [chooseNumber(0, 3), rollDice(1, 6)] }), "power"));
+    expect([...before.values()].flatMap(({ problems }) => problems)).toEqual([]);
+  });
+  it("is not for a card that fires: not offered, refused, and marked where it already stands", () => {
+    const fires = "struck";
+    const offered = (more) =>
+      view
+        .paletteView({ script: script({}), card: { ...card, ...more }, at: ["after"], query: "" }, pt)
+        .groups.flatMap(({ id, items }) => items.map((item) => [item.id, id]));
+    expect(offered({})).toEqual(
+      expect.arrayContaining([
+        ["choose", "flow"],
+        ["chooseNumber", "flow"],
+      ]),
+    );
+    expect(offered({ fires }).filter(([id]) => id.startsWith("choose"))).toEqual([]);
+    const why = "ANIMAPRIME.Script.Problem.wrongTrigger";
+    expect(tree.whyNot(script({}), ["after"], [value.after[0]], { ...card, fires })).toBe(why);
+    const { blocks, controls } = collect(draw(value, "power", pt, true, fires));
+    const reasons = (path) => blocks.get(path).problems.map(({ reason }) => reason);
+    expect([0, 1, 2].map((i) => reasons(`["after",${i}]`))).toEqual([[why], [why], [why]]);
+    expect(controls.find(({ path }) => path === '["after",2,"amount"]').isFaulty).toBe(true);
+  });
+  it("stands in patterns whose texts are in the language of the GM", () => {
+    const texts = JSON.stringify(examples.map(({ script: it }) => it));
+    expect(texts).toContain("Quanto foco quer gastar?");
+    expect(texts).not.toContain("ANIMAPRIME.");
   });
 });
 
