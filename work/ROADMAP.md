@@ -208,6 +208,12 @@ A pure function in `src/rules` or `src/scripting`, a category field on the adver
 
 **Accept:** set when the design is approved by the owner.
 
+### WP-029 · A cancelled turn is undone
+
+**Lead** lead-engine · **Depends** WP-016, 019, 022, 027 · **Spec** rules-spec Q55 · Asked for by the owner, 2026-12-22
+
+Cancelling a turn takes back all that the cards used in it did. The same card used again gives the same dice. Brief: [WP-029](packages/WP-029-undo-a-turn.md).
+
 ### WP-027 · Cards that fire by themselves, last, ask, or change turns
 
 **Lead** lead-engine · **Depends** WP-016, 022, 024 · **Source** `docs/card-effects.md` §3.1 items 5, 11, 12, 13
