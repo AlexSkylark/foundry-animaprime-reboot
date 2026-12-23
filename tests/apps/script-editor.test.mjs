@@ -86,7 +86,7 @@ it("draws only after the click by which a field was left, and that click may und
   expect(root.field.value).toBe("1");
 });
 
-it("goes from problem to problem, also within one block, and to warnings by the same way", async () => {
+it("goes from problem to problem as they are read, also within one block, and to warnings by the same way", async () => {
   const control = (path) => {
     const it = { dataset: { path }, focus: () => (root.ownerDocument.activeElement = it) };
     return it;
@@ -96,16 +96,19 @@ it("goes from problem to problem, also within one block, and to warnings by the 
   const holder = { querySelector: () => grip };
   const line = (at) => ({ dataset: { at }, closest: () => holder });
   root.querySelectorAll = (selector) =>
-    ({ "[aria-description]:not(:disabled)": controls, ".script-problems > li": ["a", "b", "none"].map(line) })[
-      selector
-    ] ?? [];
+    ({
+      "[aria-description]:not(:disabled)": controls,
+      // The lines of an outer block stand below those of the blocks in it.
+      ".script-problems > li": ["b", "none", "a"].map(line),
+      "[data-path]": [grip, ...controls],
+    })[selector] ?? [];
   const visited = [1, 2, 3, 4].map(() => {
     // The browser gives the focus to what is pressed.
     root.ownerDocument.activeElement = null;
     press({ action: "nextProblem" });
     return root.ownerDocument.activeElement.dataset.path;
   });
-  expect(visited).toEqual(["a", "b", "grip", "a"]);
+  expect(visited).toEqual(["grip", "a", "b", "grip"]);
 });
 
 it("takes the other script over when nothing was typed", async () => {
