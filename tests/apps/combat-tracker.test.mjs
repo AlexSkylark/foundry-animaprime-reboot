@@ -48,7 +48,24 @@ class FakeTracker {
   isDrawn = false;
   /** The names of the parts and rows drawn since the last look, and all that went into the page. */
   drawn = [];
-  async render() {
+  #queue = null;
+  /** One after the other, and the first begins at once. */
+  async render(options = {}) {
+    const work = this.#queue ? this.#queue.then(() => this.#draw(options)) : this.#draw(options);
+    const done = work
+      .catch(() => {})
+      .then(() => {
+        if (this.#queue === done) this.#queue = null;
+      });
+    this.#queue = done;
+    return work;
+  }
+  _configureRenderOptions(options) {
+    const asked = "combat" in options ? options.combat : this.viewed;
+    this.viewed = asked ?? globalThis.game.combats.contents[0] ?? null;
+  }
+  async #draw(given) {
+    this._configureRenderOptions(given);
     const options = { parts: Object.keys(this.constructor.PARTS), isFirstRender: !this.isDrawn };
     const context = await this._prepareContext(options);
     if (options.isFirstRender) await this._preFirstRender(context, options);
@@ -109,7 +126,13 @@ vi.stubGlobal("Hooks", { on: (event, fn) => (hooks[event] ??= []).push(fn) });
 vi.stubGlobal("CONST", { DEFAULT_TOKEN: "token.svg" });
 vi.stubGlobal("CONFIG", { specialStatusEffects: { DEFEATED: "dead" }, ui: {} });
 class Combat {
+  activate = vi.fn();
   prepareDerivedData() {}
+  _onDelete(_options, userId) {
+    const { combat: directory } = globalThis.ui;
+    if (directory.viewed === this) directory.render({ combat: null });
+    if (userId === globalThis.game.user.id) directory.viewed?.activate();
+  }
 }
 class Combatant {
   get isDefeated() {
@@ -384,6 +407,7 @@ describe("the rows", () => {
   });
 
   it("are there without a fight, and without one that has begun", async () => {
+    globalThis.game.combats.contents = [];
     await open(null, GM);
     expect(["friendly", "hostile", "goals"].flatMap(names)).toEqual([]);
     expect(pageText).toContain("There is no fight.");
@@ -459,6 +483,45 @@ describe("drawing again", () => {
     await tracker.render();
     expect(names("hostile")).toEqual(["Stranger"]);
     expect(names("friendly")).toEqual([]);
+  });
+});
+
+describe("a fight that is deleted", () => {
+  // The pools that go back at the end of a fight are written with its deletion, and draw the tracker right before it.
+  const remove = (one) => {
+    tracker.render();
+    globalThis.game.combats.contents = globalThis.game.combats.contents.filter((other) => other !== one);
+    one._onDelete({}, "gm");
+  };
+
+  it("gives its place to another one at once, also while the tracker is being drawn", async () => {
+    const other = addFight("g", [addToken(addActor("Stranger", "adversity"))]);
+    await open(fight, GM);
+    remove(fight);
+    expect(fight.activate).not.toHaveBeenCalled();
+    expect(other.activate).toHaveBeenCalledOnce();
+    await tracker.render();
+    expect(names("hostile")).toEqual(["Stranger"]);
+    expect(names("friendly")).toEqual([]);
+  });
+
+  it("leaves an empty tracker when it was the last one", async () => {
+    await open(fight, GM);
+    remove(fight);
+    expect(fight.activate).not.toHaveBeenCalled();
+    await tracker.render();
+    expect(tracker.viewed).toBeNull();
+    expect(["friendly", "hostile", "goals"].flatMap(names)).toEqual([]);
+  });
+
+  it("does not come back with a drawing that was asked for before", async () => {
+    const [second, third] = [addFight("g"), addFight("h")];
+    await open(fight, GM);
+    remove(fight);
+    remove(second);
+    await tracker.render();
+    expect(tracker.viewed).toBe(third);
+    expect(third.activate).toHaveBeenCalledOnce();
   });
 });
 
@@ -544,6 +607,17 @@ describe("the stand-in", () => {
     expect(two).toBe(one);
     expect(globalThis.ui.combat).toBe(one);
     expect(one.viewed).toBe(fight);
+  });
+
+  it("does not hold on to a fight that is deleted while it loads", async () => {
+    openWindow.mockResolvedValue(module);
+    const first = standIn();
+    first.viewed = fight;
+    globalThis.game.combats.contents = [];
+    fight._onDelete({}, "gm");
+    expect(fight.activate).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(globalThis.ui.combat).toBeInstanceOf(AnimaPrimeCombatTracker));
+    expect(globalThis.ui.combat.viewed).toBeNull();
   });
 
   it("stays when the file cannot be loaded, and tries again", async () => {
