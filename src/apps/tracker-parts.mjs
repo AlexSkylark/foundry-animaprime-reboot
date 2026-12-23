@@ -143,16 +143,20 @@ export function footerPart(fight, units, { isGM }, say) {
 
 /**
  * Up to so many wounds are circles: as many as the sheet draws, of the GM, who sees those not taken too, what has room. Full is a
- * line with the longest word and the button.
+ * line with the button and, for the GM, the longest word.
  */
 const MOST_WOUNDS = { player: 9, gm: 6, full: 4 };
 
-/**
- * The wounds as the circles of the sheet, or beyond the most as a number, since one circle beside it would look like one wound.
- * For a player nothing of it depends on how many wounds the unit can take.
- */
-function circlesOf({ wounds, maxWounds }, { isGM, isFull }) {
-  const all = isGM ? maxWounds : wounds;
+/** Beside more there is no room for scale and turns. */
+const FEW_WOUNDS = 3;
+
+/** Whose circles are drawn. For a player nothing may depend on how many wounds the unit can take. */
+const woundsFor = ({ isGM }, { wounds, maxWounds }) => (isGM ? maxWounds : wounds);
+
+/** The wounds as the circles of the sheet, or beyond the most as a number, since one circle beside it would look like one wound. */
+function circlesOf(unit, { isGM, isFull }) {
+  const { wounds, maxWounds } = unit;
+  const all = woundsFor({ isGM }, unit);
   const isMany = all > MOST_WOUNDS[isFull ? "full" : isGM ? "gm" : "player"];
   return {
     circles: Array.from({ length: isMany ? 0 : all }, (_, i) => ({ isTaken: i < wounds })),
@@ -172,7 +176,7 @@ function numbersOf(unit, { word, band }, { isGM, isSecret, canTake }, say) {
   const suffered = isSecret
     ? say(`${KEY}Wounds`, { count: wounds })
     : say("ANIMAPRIME.Component.Wounds.Count", { wounds, max: maxWounds });
-  const isFull = canTake && band === "fatalOpening" && (isGM || isSecret);
+  const isFull = canTake && (isSecret || (isGM && band === "fatalOpening"));
   const dice = isGM ? say(`${KEY}ThreatOf`, { threat, defense }) : say(`${KEY}Threat`, { count: threat });
   return {
     wounds: { label: suffered, ...circlesOf(unit, { isGM, isFull }) },
@@ -284,8 +288,12 @@ export function unitRow(unit, reader, say) {
     icon: key === "more" ? "bolt" : "rotate-right",
   }));
   const context = [...(scaled ? [scaled] : []), ...turns];
-  // In the second line scale and turns have the room that the button or the numbers of the GM leave.
-  const isAbove = canTake || (reader.isGM && (band === "fatalOpening" || context.length > 1));
+  // In the second line scale and turns have the room that the button, the circles, and numbers or word leave.
+  const isAbove =
+    canTake ||
+    woundsFor(reader, unit) > FEW_WOUNDS ||
+    (context.length > 1 && (reader.isGM || isSecret)) ||
+    (reader.isGM && band === "fatalOpening");
   // Beside the scale there is no room for a word then: the place of the unit says that it acts again.
   const isFull = Boolean(isAbove && scaled);
   // The button says that the unit may act.

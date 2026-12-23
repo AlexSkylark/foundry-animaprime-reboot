@@ -4,11 +4,10 @@
  */
 @layer animaprime.components {
   /* The left edge of the open sidebar, for all its tabs: Foundry's have none. It stands in the 12 px that Foundry keeps free
-     beside them for the scroll bar of the chat, so nothing gets narrower. Dark at both sides, to be seen on any scene
-     and apart from the bars of the queue. */
-  #sidebar-content.expanded {
+     beside them for the scroll bar of the chat, which alone has no such line. Dark at both sides, to be seen on any scene. */
+  #sidebar-content.expanded:not(.active-chat) {
     background: linear-gradient(90deg, var(--ap-surface-base) 1px, var(--ap-line) 1px 3px, var(--ap-surface-base) 3px)
-      7px 0 / 5px no-repeat;
+      8px 0 / 4px no-repeat;
 
     > .sidebar-tab {
       border-radius: 0;

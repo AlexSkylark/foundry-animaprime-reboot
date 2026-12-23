@@ -1,0 +1,137 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { unitRow } from "../../src/apps/tracker-parts.mjs";
+import { languages, sayIn } from "./language.mjs";
+
+/*
+ * There is no layout in these tests, so the widest lines are added up: every lower line that can occur in the tracker, against
+ * the room beside a scroll bar. In WP-036j a line that was 6 px too long let a circle cover the "1" of "10 of 12".
+ */
+const css = readFileSync(new URL("../../styles/windows/combat-tracker.css", import.meta.url), "utf8");
+const found = (pattern) => Number(css.match(pattern)[1]);
+
+/** Inter at 12 px, plain and bold, measured in a browser. Another letter in a word needs its width here. */
+const WIDTHS = Object.fromEntries(
+  Object.entries({
+    " .:": [3.22, 3.22],
+    "/": [4.32, 4.66],
+    "·": [3.46, 4.01],
+    A: [8.45, 9.13],
+    C: [8.77, 8.88],
+    D: [8.66, 8.67],
+    E: [7.21, 7.29],
+    F: [7.08, 7.04],
+    G: [8.95, 9.01],
+    I: [3.22, 3.37],
+    O: [9.18, 9.25],
+    R: [7.72, 7.88],
+    S: [7.7, 7.86],
+    T: [7.75, 8.01],
+    V: [8.45, 9.13],
+    aáã: [6.74, 6.97],
+    bdp: [7.35, 7.56],
+    cç: [6.86, 7.06],
+    e: [7, 7.15],
+    f: [4, 4.3],
+    g: [7.36, 7.58],
+    hnu: [7.1, 7.47],
+    ijl: [2.91, 3.25],
+    k: [6.59, 6.96],
+    m: [10.51, 10.95],
+    oóõ: [7.2, 7.36],
+    r: [4.7, 4.97],
+    s: [6.33, 6.72],
+    t: [3.93, 4.28],
+    vy: [6.74, 7.22],
+    x: [6.55, 6.96],
+    "0123456789+−": [7.78, 8.12],
+  }).flatMap(([letters, widths]) => [...letters].map((letter) => [letter, widths])),
+);
+const widthOf = (text, isBold = false) =>
+  [...text].reduce((sum, letter) => {
+    if (!WIDTHS[letter]) throw new Error(`No width for "${letter}" of "${text}"`);
+    return sum + WIDTHS[letter][Number(isBold)];
+  }, 0);
+
+const EM = 12;
+const GAP = 3;
+/** 300 px, less a scroll bar, the paddings, and the portrait with the gap beside it, which goes into both by a little. */
+const [, ...PORTRAIT] = css.match(
+  /\.ap-unit__picture \{[^}]*inline-size: (\d+)px[^}]*margin-inline: (-\d+)px (-\d+)px/s,
+);
+const ROOM = 300 - 10 - 2 * 6 - PORTRAIT.reduce((sum, part) => sum + Number(part), 8);
+const DROP = 13.3;
+const TRIANGLE = 11;
+const CIRCLE = 11;
+/** Below 7 px from one to the next they cannot be counted. */
+const STEP = found(/inline-size: 0;\s+min-inline-size: ([\d.]+)px;/);
+const COLUMN = found(/inline-size: ([\d.]+)em;\s+min-inline-size: min-content;/) * EM;
+/** Its square, or its word in each language. It stands 4 px in the padding. */
+const BUTTON = { sign: 24 - 4, en: 40 - 4, "pt-BR": 60.9 - 4 };
+
+const parts = ({ numbers: { wounds, threat }, below, take }, language) => ({
+  wounds:
+    DROP +
+    (wounds.circles.length && (wounds.circles.length - 1) * STEP + CIRCLE + (wounds.circles.length > 7 ? GAP : 0)) +
+    widthOf(wounds.total, true) +
+    widthOf(wounds.quiet),
+  threat: threat.of
+    ? Math.max(COLUMN, TRIANGLE + threat.value.length * 9.05 + widthOf(`/${threat.of}`))
+    : TRIANGLE + threat.value.length * 9.05,
+  word: widthOf(threat.word, true),
+  // Of several notes the last ones may end in an ellipsis.
+  note: below ? widthOf(below.notes[0].value) + (below.notes.length > 1 ? 18 : 0) : 0,
+  button: take ? BUTTON[take.label ? language : "sign"] : 0,
+});
+
+function* lines(reader, language) {
+  const none = { left: 0, extra: 0, lost: 0, more: 0 };
+  const turns = [
+    none,
+    ...["left", "extra", "lost", "more"].map((key) => ({ ...none, [key]: 3 })),
+    { ...none, lost: 2, more: 2 },
+  ];
+  for (const side of ["friendly", "hostile"])
+    for (const maxWounds of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 24])
+      for (let wounds = 0; wounds < maxWounds; wounds++)
+        for (const defense of [5, 10, 13])
+          for (const threat of [0, 2, defense - 2, defense, defense + 1, defense + 2, 28])
+            for (const scale of [0, 2])
+              for (const turn of turns)
+                for (const states of [[], ["acting"], ["free"]]) {
+                  const entry = {
+                    id: "a",
+                    name: "A",
+                    img: "",
+                    side,
+                    wounds,
+                    maxWounds,
+                    threat,
+                    defense,
+                    scale,
+                    states,
+                  };
+                  const more = { turns: turn, conditions: [], places: [], isAlly: false, isOnScene: true };
+                  const isOwner = states[0] === "free";
+                  yield [entry, unitRow({ ...entry, ...more, isOwner }, reader, sayIn(language))];
+                }
+}
+
+describe.each(Object.keys(languages))("the lower line of a unit in the tracker, in %s", (language) => {
+  it.each([
+    ["the GM", true],
+    ["a player", false],
+  ])("has room for all its numbers, its word and its button, for %s", (_, isGM) => {
+    let widest = [0];
+    for (const [entry, row] of lines({ isGM, canPing: true }, language)) {
+      const all = Object.values(parts(row, language)).filter(Boolean);
+      const width = all.reduce((sum, part) => sum + part, (all.length - 1) * GAP);
+      if (width > widest[0]) widest = [width, entry];
+    }
+    expect(widest[0], JSON.stringify(widest[1])).toBeLessThanOrEqual(ROOM);
+  });
+});
+
+it("leaves the circles far enough apart to be counted", () => {
+  expect(STEP).toBeGreaterThanOrEqual(7);
+});
