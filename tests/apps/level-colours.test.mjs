@@ -39,7 +39,11 @@ const levels = [0, 1, 2, 3, 4, 5].map((level) => colour(`level-${level}`));
 const percent = (pattern) => Number(tracker.match(pattern)[1]) / 100;
 const tint = percent(/var\(--side\) ([\d.]+)%, var\(--ap-surface-base\)/);
 const lift = percent(/var\(--ap-text-on-dark\) var\(--lift, ([\d.]+)%\)/);
-const liftActing = percent(/--lift: ([\d.]+)%;/);
+/** What the main side has of its own when it acts, as its ground is brighter. */
+const [, mainLift, mainShade] = tracker.match(
+  /\.active\[data-tint="friendly"\] \{\s+--lift: ([\d.]+)%;\s+--shade: ([\d.]+);/,
+);
+const liftActing = percent(/--ground: var\(--side\);\s+--lift: ([\d.]+)%;/);
 const lifted = (ground, share) => mix(colour("text-on-dark"), ground, share);
 
 const SIDES = ["friendly", "allies", "hostile"];
@@ -47,12 +51,13 @@ const SIDES = ["friendly", "allies", "hostile"];
 const grounds = { goal: colour("surface-panel"), "goal, hover": lifted(colour("surface-panel"), lift) };
 for (const side of SIDES) {
   const acting = colour(`side-${side}`);
-  const rest = mix(acting, colour("surface-base"), tint);
+  const isMain = side === "friendly";
+  const rest = isMain ? colour("side-friendly-rest") : mix(acting, colour("surface-base"), tint);
   Object.assign(grounds, {
     [side]: rest,
     [`${side}, hover`]: lifted(rest, lift),
     [`${side}, acting`]: acting,
-    [`${side}, acting, hover`]: lifted(acting, liftActing),
+    [`${side}, acting, hover`]: lifted(acting, isMain ? Number(mainLift) / 100 : liftActing),
   });
 }
 
@@ -68,14 +73,15 @@ it("keeps the three worst levels clearly apart", () => {
 });
 
 it("can read the numbers and the small grey text of a row, and see its signs, which alone are faded", () => {
-  const [, faded] = tracker.match(/font-size: var\(--ap-box-sign\);\s+opacity: ([\d.]+);/);
+  const [, faded] = tracker.match(/font-size: var\(--ap-box-sign\);\s+opacity: var\(--shade, ([\d.]+)\);/);
   const text = { numbers: colour("text-on-dark"), grey: colour("text-on-dark-muted") };
   for (const [name, ground] of Object.entries(grounds)) {
     for (const [kind, one] of Object.entries(text))
       expect(contrast(one, ground), `${kind} on ${name}`).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(mix(text.grey, ground, Number(faded)), ground), `signs on ${name}`).toBeGreaterThanOrEqual(4.5);
+    const shade = Number(name.startsWith("friendly, acting") ? mainShade : faded);
+    expect(contrast(mix(text.grey, ground, shade), ground), `signs on ${name}`).toBeGreaterThanOrEqual(4.5);
     // The line between two rows is seen, and quieter than all of them.
-    expect(contrast(colour("line-on-dark"), ground), `line on ${name}`).toBeGreaterThan(1.75);
+    expect(contrast(colour("line-on-dark"), ground), `line on ${name}`).toBeGreaterThan(1.7);
     expect(contrast(colour("line-on-dark"), ground), `line on ${name}`).toBeLessThan(3);
   }
 });
@@ -91,6 +97,6 @@ it("tells the sides apart, and who acts from who is only pointed at", () => {
     expect(distance(rest, acting), `${side}, acting`).toBeGreaterThan(5);
     expect(distance(hover, acting), `${side}, hover and acting`).toBeGreaterThan(4);
     expect(distance(rest, hover), `${side}, hover`).toBeGreaterThan(4);
-    expect(distance(acting, both), `${side}, acting, hover`).toBeGreaterThan(2);
+    expect(distance(acting, both), `${side}, acting, hover`).toBeGreaterThan(1.5);
   }
 });

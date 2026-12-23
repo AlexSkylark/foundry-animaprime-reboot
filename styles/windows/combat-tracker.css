@@ -64,9 +64,12 @@
     outline-offset: calc(-1 * var(--ap-line-width-glyph));
   }
 
-  .ap-now__text {
+  :is(.ap-now__text, .ap-band, .ap-unit__number, .ap-unit__threat) {
     display: flex;
     align-items: baseline;
+  }
+
+  .ap-now__text {
     justify-content: center;
     margin: 0;
     font-weight: 700;
@@ -82,7 +85,6 @@
   :is(.ap-now__text > span, .ap-unit__name > span, .ap-unit__standing, .ap-unit__rest) {
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .ap-tracker {
@@ -106,6 +108,7 @@
 
   [data-tint="friendly"] {
     --side: var(--ap-side-friendly);
+    --rest: var(--ap-side-friendly-rest);
     --band: var(--ap-card-maneuver);
   }
 
@@ -136,8 +139,6 @@
     position: sticky;
     z-index: 1;
     inset-block-start: 0;
-    display: flex;
-    align-items: baseline;
     gap: var(--ap-space-2);
     border: var(--ap-line-width-glyph) solid transparent;
     font-family: var(--ap-font-display);
@@ -180,7 +181,7 @@
     }
 
     /* A light tint of the side, and its full tone for who acts. A goal has none. */
-    --ground: color-mix(in srgb, var(--side) 40%, var(--ap-surface-base));
+    --ground: var(--rest, color-mix(in srgb, var(--side) 40%, var(--ap-surface-base)));
 
     background: var(--ground);
 
@@ -216,6 +217,12 @@
     > i {
       color: var(--ap-text-on-dark);
     }
+  }
+
+  /* The brightest ground: less room under the pointer, and clearer signs. */
+  .active[data-tint="friendly"] {
+    --lift: 2.5%;
+    --shade: 0.8;
   }
 
   .ap-unit__picture {
@@ -278,8 +285,6 @@
   /* Sign and number, each kind in a column of its own. */
   .ap-unit__number {
     flex: none;
-    display: flex;
-    align-items: baseline;
     block-size: var(--ap-leading-body);
     font-variant-numeric: tabular-nums;
 
@@ -287,7 +292,7 @@
       align-self: center;
       margin-inline-end: 3px;
       font-size: var(--ap-box-sign);
-      opacity: 0.7;
+      opacity: var(--shade, 0.7);
     }
 
     > b {
@@ -311,8 +316,6 @@
   }
 
   .ap-unit__threat {
-    display: flex;
-    align-items: baseline;
     gap: var(--ap-space-1);
   }
 

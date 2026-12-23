@@ -14,14 +14,17 @@ The owner's words (2026-12-23): a mix of the two variants, playing with size and
 
 Then, of the pictures (2026-12-23): almost there; the cells need a light tint in the colour of their side, blue for players, green for allies, red for adversaries, and a stronger tone when it is the current turn.
 
+Of the tint (2026-12-23): the blue more subtle and darker, the lit one a little brighter.
+
 ## Result
 
 | What | How |
 | --- | --- |
 | The mix | Names in the display type of A; the word of the stage in the plain type of B, without its box and without the italic, the underline and the stroke of A; numbers strong, all else 12 px and grey, the signs fainter. "Tracker row" in `docs/visual-identity.md` |
 | Line | 1 px between two units, nowhere beside a band or the heading "Aliados" |
-| Tint | 40% of a new colour of the side over base; by side and kind, so that a hostile ally is red. Goals have none |
+| Tint | Green and red: 40% of a new colour of the side over base. Blue: a colour of its own, darker and weaker; by side and kind, so that a hostile ally is red. Goals have none |
 | Current turn | The full colour of the side, and the golden line at the left 4 px instead of 2: in brightness alone the tones are close, as text needs both dark |
+| Blue of the current turn | As bright as text allows: 2.5% lighter under the pointer instead of 3.5, and its signs a little less faint |
 | Under the pointer | Brighter and greyer, not stronger in colour |
 | "Aliados" | A slim green band in the colours of the achievement cards; with allies alone their band is green too, which was blue |
 | Space | 53 px a row instead of 43. Name to numbers 24 px instead of 20, numbers to the next name 29 instead of 22 |
@@ -37,10 +40,10 @@ Then, of the pictures (2026-12-23): almost there; the cells need a light tint in
 | ---------------------------------- | ----------------------------------------- | ------- | --------- | ----- | ---- |
 | Goal #172F40                       | 8.28 / 9.90 / 11.13 / 8.40 / 6.36 / 5.50  | 12.28   | 8.75      | 5.10  | 2.08 |
 | Goal, hover #243B4A                | 7.00 / 8.38 / 9.42 / 7.11 / 5.38 / 4.66   | 10.39   | 7.40      | 4.50  | 1.76 |
-| Main, rest #0C2746                 | 8.97 / 10.74 / 12.06 / 9.11 / 6.89 / 5.96 | 13.31   | 9.48      | 5.38  | 2.26 |
-| Main, hover #1A334F                | 7.66 / 9.16 / 10.30 / 7.77 / 5.88 / 5.09  | 11.36   | 8.09      | 4.80  | 1.93 |
-| Main, acting #052E66               | 7.90 / 9.46 / 10.62 / 8.02 / 6.07 / 5.25  | 11.72   | 8.35      | 4.85  | 1.99 |
-| Main, acting, hover #0D356A        | 7.24 / 8.67 / 9.74 / 7.36 / 5.56 / 4.82   | 10.75   | 7.65      | 4.56  | 1.82 |
+| Main, rest #0F2138                 | 9.70 / 11.60 / 13.04 / 9.84 / 7.45 / 6.45 | 14.38   | 10.25     | 5.70  | 2.44 |
+| Main, hover #1D2D42                | 8.29 / 9.93 / 11.15 / 8.42 / 6.37 / 5.51  | 12.30   | 8.76      | 5.11  | 2.09 |
+| Main, acting #053279               | 7.22 / 8.64 / 9.71 / 7.33 / 5.55 / 4.80   | 10.71   | 7.63      | 5.43  | 1.82 |
+| Main, acting, hover #0B377C        | 6.80 / 8.14 / 9.15 / 6.91 / 5.23 / 4.52   | 10.09   | 7.19      | 5.17  | 1.71 |
 | Allies, rest #0A2B29               | 8.99 / 10.76 / 12.09 / 9.13 / 6.91 / 5.98 | 13.34   | 9.50      | 5.40  | 2.26 |
 | Allies, hover #183734              | 7.65 / 9.16 / 10.29 / 7.77 / 5.88 / 5.09  | 11.36   | 8.09      | 4.81  | 1.92 |
 | Allies, acting #00381E             | 7.92 / 9.48 / 10.66 / 8.05 / 6.09 / 5.27  | 11.75   | 8.37      | 4.88  | 1.99 |
@@ -50,15 +53,15 @@ Then, of the pictures (2026-12-23): almost there; the cells need a light tint in
 | Adversaries, acting #5C141D        | 7.98 / 9.55 / 10.73 / 8.11 / 6.13 / 5.31  | 11.84   | 8.43      | 4.78  | 2.01 |
 | Adversaries, acting, hover #611C24 | 7.38 / 8.83 / 9.92 / 7.49 / 5.67 / 4.90   | 10.94   | 7.80      | 4.54  | 1.85 |
 
-Signs are 70% of the grey, the line is no text. `tests/apps/level-colours.test.mjs` computes them from the tokens.
+Signs are 70% of the grey, in the main row that acts 80%; the line is no text. `tests/apps/level-colours.test.mjs` computes them from the tokens.
 
 ## Sizes
 
 | `npm run build:prod`        | Main before (with WP-038c) | Mix    | Tint   | Limit  |
 | --------------------------- | -------------------------- | ------ | ------ | ------ |
 | Windows of a player, code   | 84,377                     | 84,504 | 84,579 | 85,000 |
-| Windows of a player, styles | 31,840                     | 31,758 | 31,937 | 32,000 |
-| Everyone, styles            | 39,275                     | 39,275 | 39,356 | 40,000 |
+| Windows of a player, styles | 31,840                     | 31,758 | 31,995 | 32,000 |
+| Everyone, styles            | 39,275                     | 39,275 | 39,389 | 40,000 |
 
 ## Checked
 

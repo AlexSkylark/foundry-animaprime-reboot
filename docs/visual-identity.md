@@ -127,7 +127,8 @@
 | `--ap-pool-end` | #121F30 | fill at the bottom, all pools | drawn p1, p3 |
 | `--ap-wound` `--ap-wound-line` `--ap-wound-empty` | #CF4F4D #FFBC97 #243B48 | wound taken, its line, wound not taken | drawn p1, p4 |
 | `--ap-level-0` to `--ap-level-5` | #7DDBA6 #C6E67F #FFE680 #FFBE55 #FF9548 #FF7A80 | how much threat a unit has for its defense, from fine to the worst: its name in the tracker, the word of the stage; in a reading the last is a ground for dark text. The last three were moved apart on 2026-12-23, since names now stand under each other in them | ours, asked by the owner, G24 |
-| `--ap-side-friendly` `--ap-side-allies` `--ap-side-hostile` | #052E66 #00381E #5C141D | the sides in the tracker: ground of the row of who acts; 40% of it over base for all others | ours, asked by the owner, G23 |
+| `--ap-side-friendly` `--ap-side-allies` `--ap-side-hostile` | #053279 #00381E #5C141D | the sides in the tracker: ground of the row of who acts; of allies and adversaries 40% of it over base for all others | ours, asked by the owner, G23 |
+| `--ap-side-friendly-rest` | #0F2138 | ground of the rows of the main side that do not act | ours, asked by the owner, G23 |
 | `--ap-outcome-failure` `--ap-outcome-failure-text` | #642E39 #FFBCB3 | result bar | drawn p1 |
 | `--ap-outcome-partial` `--ap-outcome-partial-text` | #674920 #FAD899 | result bar | drawn p1 |
 | `--ap-outcome-success` `--ap-outcome-success-text` | #174F4C #A6EAD6 | result bar | drawn p1 |
@@ -419,14 +420,14 @@ A mix of two drawings, chosen by the owner on 2026-12-23: the names of the one i
 
 - **53 high at 300 px:** two lines of 24, as high as the buttons that stand in them, 2 px above and below, and the line. From the name to its numbers it is 24 px, from there to the next name 29, so that what belongs together stands together. It was 43 before: 13 units instead of 16 find room in a sidebar 900 px high. Portrait 32 with cut 5.
 - **The line** is `--ap-line-on-dark`, 1 px, 2.08:1 on the panel: quieter than all text. It stands between two units, not beside the band of a side or the heading "Allies", which divide by themselves.
-- **The ground tells the side** (owner, 2026-12-23): a light tint, blue for the main side, green for the allies, red for the adversaries, 40% of `--ap-side-…` over base. It goes by side and kind, so an ally of the adversaries is red. Units that have acted or are knocked out keep it.
+- **The ground tells the side** (owner, 2026-12-23): a light tint, blue for the main side, green for the allies, red for the adversaries. Green and red are 40% of `--ap-side-…` over base; the blue is `--ap-side-friendly-rest`, darker and weaker, as the owner asked when he saw it. It goes by side and kind, so an ally of the adversaries is red. Units that have acted or are knocked out keep it.
 - **Who acts** has the full tone of its side and, for who does not see hues apart, a 4 px line in accent at the left: in brightness alone the two tones are close, as text needs both dark.
-- **Under the pointer** the ground gets 6% of the light text colour, of who acts 3.5%: brighter and greyer, not stronger in colour, so that it does not look like a turn. Every text and sign keeps 4.5:1 on all these grounds, the line 1.8:1; the worst is a sign under the pointer in the row that acts (4.54). `tests/apps/level-colours.test.mjs` computes them.
+- **Under the pointer** the ground gets 6% of the light text colour, of who acts 3.5%, in blue 2.5%: brighter and greyer, not stronger in colour, so that it does not look like a turn. Every text and sign keeps 4.5:1 on all these grounds, the line 1.7:1; the worst is the name of the last stage under the pointer in the blue row that acts (4.52). That blue is as bright as this allows; the signs in it have 80% of the grey instead of 70%. `tests/apps/level-colours.test.mjs` computes them.
 - **Goals** have no tint: they take no turn, stand in a list of their own, and their sign tells the side.
 - **Three levels of type:**
   1. the name, in the display type, bold `--ap-size-speaker`, **in the colour of the threat stage of its unit** (`--ap-level-…`), of friends and enemies, for GM and players alike. It keeps the colour when the unit has acted. Of the text only the stage word has a colour too, the same, and neither is ever faded;
   2. the numbers, bold `--ap-size-value` in `--ap-text-on-dark` with figures of one width;
-  3. all else in `--ap-size-note`: what the numbers are out of ("**2**/5"), scale, turns and where the unit stands in the muted grey, which is the faintest a text may be here; the word of the stage in its colour, a little stronger (500). The signs before the numbers have 70% of the grey. The icons of conditions, 16 px, are nearly white, or their thin lines are lost.
+  3. all else in `--ap-size-note`: what the numbers are out of ("**2**/5"), scale, turns and where the unit stands in the muted grey, which is the faintest a text may be here; the word of the stage in its colour, a little stronger (500). The signs before the numbers have 70% of the grey, in the main row that acts 80%. The icons of conditions, 16 px, are nearly white, or their thin lines are lost.
 - **First line:** the name; up to three conditions, of more two and "+2"; where the unit stands, in short words ("has acted"). Who acts is told by the ground of the row and the line on top, and only spoken in the row, so that its name has the room.
 - **Second line, in columns:** a drop and the wounds suffered, ▼ and the threat, the word of the stage; at the right scale and turns.
 
