@@ -11,5 +11,4 @@ Undoing a turn and going back in the round (WP-029, WP-029b, 2026-12-23) work by
 - **The Foundry probe script on the real classes found two faults that about 1100 tests on fake documents passed over:** a query that `gm-fights.mjs` did not hand on, and new dice for a card opened before it had rolled. The fakes call the module directly and always roll at once.
 - What proves an undo is a random round: compare state and cards after going back with a copy taken then, play the same again, compare dice. Fixed cases alone missed combinations such as a commit in a later turn.
 
-**Why:** the owner wants undoing without better dice, and the same mistakes are near when a new kind of write joins the cards.
-**How to apply:** when a card changes something new, add it to the random rounds in `tests/net/turn-undo.test.mjs` first. Run the probe in Node before calling a query done. See [[imitated-server-for-writes]], [[foundry-server-database-in-node]].
+**Why:** the owner wants undoing without better dice, and the same mistakes are near when a new kind of write joins the cards. **How to apply:** when a card changes something new, add it to the random rounds in `tests/net/turn-undo.test.mjs` first. Run the probe in Node before calling a query done. See [[imitated-server-for-writes]], [[foundry-server-database-in-node]].
