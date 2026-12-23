@@ -1,7 +1,6 @@
 /**
- * What rolling a waiting card does, for the first time after it was opened or again, and what committing it does (rules-spec §4,
- * steps 3 to 6). Pure, like action-logic.mjs, which
- * says how a result is applied.
+ * What rolling a waiting card does, for the first time after it was opened or again, and what committing it does
+ * (rules-spec §4, steps 3 to 6). Pure, like action-logic.mjs, which says how a result is applied.
  *
  * @typedef {import("./action-checks.mjs").Being} Being
  * @typedef {import("./action-checks.mjs").Notice} Notice
@@ -106,12 +105,13 @@ const aimOf = ({ targets, aimed = [], scripts }) => ({
 });
 
 /**
- * Rolls a card that `openCard` of scripted-action.mjs made, with the choices of its player. Its charge is paid. Who is gone by now is left out;
- * with nobody left it is cancelled and its charge comes back (Q58); who was knocked out, and a goal that was completed, stay on the card, and settling it says that they took nothing.
- * @param {import("./action-logic.mjs").Waiting} waiting  `targets` are all it is aimed at.
+ * Rolls a card that `openCard` of scripted-action.mjs made, with the choices of its player. Its charge is paid. Who is gone
+ * by now is left out; with nobody left it is cancelled and its charge comes back (Q58). Who was knocked out, and a goal that
+ * was completed, stay on the card, and settling it says that they took nothing.
+ * @param {Waiting} waiting  `targets` are all it is aimed at.
  * @param {{ card: import("./action-checks.mjs").Card, choices: { style?: string, targets: unknown[] } }} chosen  The choices
  *   in the order of `aimed` on the card.
- * @returns {Refused | { roll: import("./action-logic.mjs").Roll }}
+ * @returns {{ refused: Notice } | { roll: Roll }}
  */
 export function prepareChosen({ type, system, owner, targets: aimed, scripts }, { card, choices }) {
   if (!owner) return { refused: refusal("OwnerGone") };

@@ -6,6 +6,7 @@ import {
   findActingUnit,
   fightsOf,
   findUnit,
+  goalTokensInFight,
   goalsInFight,
   sideOnSheet,
   turnUnits,
@@ -322,6 +323,26 @@ describe("goalsInFight", () => {
       },
     });
     expect(goalsInFight({ combatants: [combatantOf(fighter)] })).toEqual([]);
+  });
+});
+
+describe("goalTokensInFight", () => {
+  it("gives each goal with all its tokens on the scenes of the fight, copies apart", () => {
+    const [one, two, elsewhere] = ["s1", "s2", "s3"].map(addScene);
+    const hero = addActor("hero", "character", 1);
+    const shared = addActor("escape", "goal");
+    const copied = addActor("ritual", "goal");
+    const fighters = [one, two].map((scene) => addToken(scene, "h", hero, linked(1)));
+    addToken(one, "gone", copied).actor = null;
+    addToken(one, "e1", shared, linked(1));
+    addToken(one, "r1", copied);
+    addToken(one, "r2", copied);
+    addToken(two, "e2", shared, linked(1));
+    addToken(elsewhere, "e3", shared, linked(1));
+    const goals = goalTokensInFight({ combatants: fighters.map((token) => combatantOf(token)) });
+    expect(goals.map((units) => units.map(({ token }) => token.id))).toEqual([["e1", "e2"], ["r1"], ["r2"]]);
+    for (const units of goals) expect(new Set(units.map(({ id }) => id)).size).toBe(1);
+    expect(goalTokensInFight({ combatants: [] })).toEqual([]);
   });
 });
 

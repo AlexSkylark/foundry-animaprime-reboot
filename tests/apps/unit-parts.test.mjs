@@ -9,7 +9,7 @@ import {
   portraitPart,
   stepped,
 } from "../../src/apps/unit-parts.mjs";
-import { PASSIONS } from "../../src/config/constants.mjs";
+import { ADVERSITY_CATEGORIES, PASSIONS } from "../../src/config/constants.mjs";
 import { languages, sayIn } from "./language.mjs";
 
 const say = sayIn("en");
@@ -114,6 +114,25 @@ describe("who may change what", () => {
       ["burning", false],
       ["shielded", false],
     ]);
+  });
+});
+
+describe("the category of an adversity", () => {
+  const category = (changes, stored = { category: "boss" }) =>
+    headerPart(viewOf({ type: "adversity", isGM: true, ...changes }, stored), say).category;
+
+  it("is told to the GM, and is a choice while the sheet is edited", () => {
+    expect(category()).toEqual({ name: "Boss", options: [] });
+    const { options } = category(editing);
+    expect(options.map(({ value }) => value)).toEqual(ADVERSITY_CATEGORIES);
+    expect(options.filter(({ isChosen }) => isChosen)).toEqual([{ value: "boss", label: "Boss", isChosen: true }]);
+  });
+
+  it("is nothing on the page of a player, whatever they may change, nor of any other unit", () => {
+    for (const changes of [{}, editing]) {
+      expect(category({ ...changes, isGM: false })).toBeNull();
+      for (const type of ["character", "ally", "vehicle"]) expect(category({ ...changes, type })).toBeNull();
+    }
   });
 });
 

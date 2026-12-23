@@ -8,7 +8,7 @@ The one channel through which a client asks the GM's client to act (ADR-0004, AD
 | `documents.mjs` | For handlers: `findDocument`, `mayActFor`, `requireOwner`, `applyChanges` |
 | `on-demand.mjs` | Handlers that are registered in `init` and loaded when first used |
 | `use-action.mjs` | The query `useAction`: fetch, ask the logic, write once. Passes `rerollCard`, `commitCard` and a card that was opened on. GM's client only |
-| `waiting-cards.mjs`, `waiting-logic.mjs` | Those three, and their logic. Loaded by `use-action.mjs` with the first of them. GM's client only |
+| `waiting-cards.mjs`, `waiting-logic.mjs` | A card that waits: rolled with its choice, rolled again, committed, or ended by a GM when its unit or its item is gone; and the logic of it. Loaded by `use-action.mjs` with the first of them. GM's client only |
 | `aftermath.mjs`, `fired-cards.mjs` | The cards that fire because of a card or a step of the fight, worked out before anything is written so that all of it is one write. Loaded while somebody in a fight has such a card. `fired-cards.mjs` knows no Foundry. GM's client only |
 | `durations.mjs` | Counts down conditions that a card gave for a time, as a turn or round ends. GM's client only |
 | `action-logic.mjs` | What an action costs and does, from plain numbers and faces. No Foundry; the place for every such decision. GM's client only |
@@ -104,8 +104,10 @@ async function requestWithChoices(name, data, choose) {
 ```
 
 - While there is an `ask`, nothing was written, paid or told. Closing the dialog costs nothing.
-- `ask`: `name` of the card or boost that asks, `text` of the GM (may be empty), `about` the unit it asks about (null for none, "" for one that players do not see), `kind`, `least`, `most`. With `kind: "options"` pick `least` to `most` of `options`, each once; a name may be empty: call it by its number. With `kind: "number"` a whole number. `isWrong`: the last answer was none that the card offers, or the numbers have changed since.
+- `ask`: `name` of the card or boost that asks, `text` of the GM (may be empty), `about` the unit it asks about (null for none, "" for one that players do not see), `kind`, `least`, `most`. With `kind: "options"` pick `least` to `most` of `options`, each once. With `kind: "number"` a whole number. `isWrong`: the last answer was none that the card offers, or the numbers have changed since.
 - A card whose script may ask after the roll waits in the state `pending` even when its unit has no reroll left, because the dice that fell must be kept. Send `commitCard` with `answers: []` at once then, so that nobody has to press a button; if the outcome leaves nothing to ask, it is done.
+- No question comes after dice of a script that fell in the same step: they would fall anew with the answer, and whoever sends an answer that fits only good dice could go on until they are good. So an armed boost that rolls dice cannot be used with a card that would ask after them (`Refusal.ChoiceAfterDice`). That is refused before anything is rolled or paid. Dice of the step before are on the card and stay.
+- Of a card in the state `choosing` nothing is asked when a GM ends it (`commitCard` once its unit or its item is gone). A `pending` one whose item is gone is committed without its script, so without a question.
 - Without `answers`, or from a page that does not know them, a card that asks is refused (`Refusal.NeedsChoice`).
 
 ## An armed boost

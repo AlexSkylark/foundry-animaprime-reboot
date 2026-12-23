@@ -933,7 +933,7 @@ function scriptsFor(rnd) {
     const fields = entry.fields.filter(({ optional }) => !optional || rnd(2));
     return { type: entry.id, ...Object.fromEntries(fields.map((each) => [each.name, value(each, inside, depth - 1)])) };
   };
-  const value = ({ kind, options, fields }, place, depth) => {
+  const value = ({ kind, options, fields, needed }, place, depth) => {
     const several = (entries) => Array.from({ length: depth > 0 ? rnd(4) : 0 }, () => node(entries, place, depth));
     switch (kind) {
       case "choice":
@@ -941,7 +941,7 @@ function scriptsFor(rnd) {
       case "number":
         return of([0, 1, 2, 3, 6, -1, -4, 99, 999, -999]);
       case "text":
-        return of(["", "a"]);
+        return needed ? "a" : of(["", "a"]);
       case "value":
         return depth > 0 ? node(VALUES, place, depth) : n(rnd(7) - 1);
       case "test":

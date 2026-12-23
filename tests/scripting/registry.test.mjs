@@ -87,7 +87,10 @@ describe("registry", () => {
   });
 
   it.each(offered(BLOCKS))("makes a new $id block that is valid and runs: $slot, $actionType", ({ entry, place }) => {
-    const node = script({ [place.slot]: [createNode(entry, place)] });
+    const block = createNode(entry, place);
+    // What only the GM can write.
+    for (const branch of block.branches ?? []) if ("name" in branch) branch.name = "One";
+    const node = script({ [place.slot]: [block] });
     expect(validateScript(node, place)).toEqual([]);
     expect(runScript(node, place.slot, context({ ...place, faces: [[1]] })).status).toMatch(
       entry.asks ? /^(done|needsChoice)$/ : /^(done|refused)$/,
@@ -104,6 +107,13 @@ describe("registry", () => {
     const node = script({ [place.slot]: [when(createNode(entry, place), [])] });
     expect(validateScript(node, place)).toEqual([]);
     expect(runScript(node, place.slot, context(place)).status).toBe("done");
+  });
+
+  it("leaves the name of an option to the GM", () => {
+    const { problems } = runScript(script({ after: [createNode(BLOCKS.choose)] }), "after", context());
+    expect(problems).toEqual([
+      { path: ["after", 0, "branches", 0, "name"], reason: "ANIMAPRIME.Script.Problem.noName" },
+    ]);
   });
 
   it("keeps the choices of what a wound leaves, everything last (Q37)", () => {

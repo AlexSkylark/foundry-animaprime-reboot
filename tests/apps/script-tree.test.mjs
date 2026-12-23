@@ -174,8 +174,10 @@ describe("the whole registry", () => {
     const seen = new Set();
     for (const { slot, actionType } of places) {
       const check = (value, path) => {
-        expect(validateScript(value, { actionType })).toEqual([]);
-        for (const next of filled(value, path, actionType)) expect(validateScript(next, { actionType })).toEqual([]);
+        // A name for an option is all that a new block may lack.
+        const problems = (it) => validateScript(it, { actionType }).filter(({ reason }) => !reason.endsWith("noName"));
+        expect(problems(value)).toEqual([]);
+        for (const next of filled(value, path, actionType)) expect(problems(next)).toEqual([]);
         seen.add(`${tree.fieldAt(value, path).kind}.${tree.read(value, path).type}`);
       };
       for (const entry of Object.values(BLOCKS)) {

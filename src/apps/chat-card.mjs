@@ -23,7 +23,8 @@ function buttonsOf(type, system) {
   if (state !== "pending" && state !== "choosing") return {};
   const actor = unitOfCard(system)?.actor;
   const owner = actor ? { type: actor.type, reroll: actor.system.reroll } : null;
-  const actions = cardActions({ type, state, owner, isOwner: Boolean(actor?.isOwner), isGM: game.user.isGM });
+  const hasItem = Boolean(textsOf(system.item));
+  const actions = cardActions({ type, state, owner, isOwner: Boolean(actor?.isOwner), isGM: game.user.isGM, hasItem });
   return { actions, rerollsLeft: owner?.reroll };
 }
 
@@ -41,7 +42,7 @@ Hooks.on("updateActor", (actor, { system }) => {
   }
 });
 
-const QUERIES = { reroll: "rerollCard", commit: "commitCard" };
+const QUERIES = { end: "commitCard", reroll: "rerollCard", commit: "commitCard" };
 
 const BUTTONS = '[data-action^="card."]';
 

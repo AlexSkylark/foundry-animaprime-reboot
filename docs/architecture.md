@@ -111,12 +111,12 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 
 | Measure | Budget | Legacy |
 | --- | --- | --- |
-| What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (48.5 kB on 2026-12-22, with WP-037 and 038) | ~180 kB unminified, 27 requests |
-| `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (23.9 kB on 2026-12-22; beside it `gm-fights.mjs` 11.3 and `gm-actors.mjs` 7.2 kB) | in the above |
-| `scripted-action.mjs`: the interpreter and what runs scripts in an action, loaded on demand by the GM's client | ≤ 30 kB (27.5 kB on 2026-12-22) | in the above |
-| The recommended cost (`src/scripting/cost`), a file of its own, loaded when a GM edits a card | ≤ 30 kB (25.9 kB on 2026-12-22) | not there |
+| What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (50.5 kB on 2026-12-22, with WP-027, 035, 037 and 038) | ~180 kB unminified, 27 requests |
+| `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (22.8 kB on 2026-12-22; beside it `gm-fights.mjs` 13.7, `gm-actors.mjs` 7.5, `waiting-cards.mjs` 6.0 and, for cards that fire, 5.6 kB) | in the above |
+| `scripted-action.mjs`: the interpreter and what runs scripts in an action, loaded on demand by the GM's client | ≤ 35 kB (30.5 kB on 2026-12-22, with the choices of WP-027. Raised that day from 30: only a GM's client loads it, when a card with a script is used, and choices and turns have come in since the limit was set) | in the above |
+| The recommended cost (`src/scripting/cost`), a file of its own, loaded when a GM edits a card | ≤ 30 kB (26.5 kB on 2026-12-22) | not there |
 | `animaprime.css`, production build | ≤ 40 kB (38.6 kB on 2026-12-22) | 88 kB |
-| Windows a player can open, each a file loaded at its first opening (ADR-0009), all together | ≤ 80 kB code, ≤ 32 kB styles (78.3 and 30.5 kB on 2026-12-22, all built up to WP-038, and with the passions; 80 leaves room for what the dialog and the cards still have to say about boosts and cards that fire. Raised that day from 60 and 25 kB to 75 and 32: with the sheets of all five types of actor, the tracker and the dialogs built, nobody opens them all, and the entry is well below its own limit. Then the code to 77 kB: the drawing of the chat cards moved here from the entry, which every client loads, and no feature was to be cut for some hundred bytes) | in the above |
+| Windows a player can open, each a file loaded at its first opening (ADR-0009), all together | ≤ 80 kB code, ≤ 32 kB styles (78.8 and 30.5 kB on 2026-12-22, all built up to WP-038, and with the passions; 80 leaves room for what the dialog and the cards still have to say about boosts and cards that fire. Raised that day from 60 and 25 kB to 75 and 32: with the sheets of all five types of actor, the tracker and the dialogs built, nobody opens them all, and the entry is well below its own limit. Then the code to 77 kB: the drawing of the chat cards moved here from the entry, which every client loads, and no feature was to be cut for some hundred bytes) | in the above |
 | Back office and gallery, the same way, without scripting and cost | ≤ 60 kB code, ≤ 15 kB styles (52.7 and 13.7 kB on 2026-12-22: the gallery, the windows of cards and traits, and the script editor, which is 23.4 and 5.6 kB of it) | in the above |
 | Runtime npm dependencies | 0 | 0 (plus 2 modules) |
 | External network requests | 0 | Google Fonts |

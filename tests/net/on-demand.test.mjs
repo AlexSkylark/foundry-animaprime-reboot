@@ -81,7 +81,7 @@ describe("the files beside gm.mjs", () => {
     for (const name of [...names, "watchTurns", "watchActors"]) expect(beside[name]).toBeTypeOf("function");
     // Imported from gm.mjs, their code would count for it.
     const code = readFileSync(new URL("../../src/gm.mjs", import.meta.url), "utf8");
-    expect(code).not.toMatch(/from "\.\/net\/(fight|turn-watch|actor-|basic-)/);
+    expect(code).not.toMatch(/from "\.\/(gm-|net\/(fight|turn-watch|actor-|basic-|check-|waiting-))/);
   });
 
   it("leave the page as it is when they do not come", async () => {

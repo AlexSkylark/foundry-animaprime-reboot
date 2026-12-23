@@ -185,6 +185,8 @@ const prepareWithoutRoll = (card, _owner, targets) => ({
 /* -------------------------------------------- */
 
 export const ACTION = "ANIMAPRIME.Action.";
+/** Of a script that stopped, on a card that went on. */
+export const leftOut = ({ name }) => ({ key: `${ACTION}ScriptLeftOut`, data: { name } });
 /** Told by the name on the card, which is empty for a being the players did not see. @type {Record<string, Function>} */
 export const SKIPPED = {
   gone: (name) => (name ? { key: `${ACTION}UnitGone`, data: { name } } : { key: `${ACTION}UnknownGone` }),
@@ -274,8 +276,8 @@ function applyOutcome(ledger, type, system, owner, targets) {
  * those who took nothing, why.
  * @param {Aim} aim
  * @returns {{ ask: import("./scripted-action.mjs").Ask } | { system: object, notices: Notice[], forGM: Notice[],
- *   refused?: Notice }}  Of the card, the fields that change. `refused` when the script stopped: a card that was rolled goes
- *   on without it. `ask` when it needs a choice: then the ledger is of no use any more.
+ *   refused?: Notice }}  Of the card, the fields that change. `refused` when the script stopped before any die: a card that was
+ *   rolled goes on without it. `ask` when it needs a choice: then the ledger is of no use any more.
  */
 export function settle(ledger, type, system, owner, { targets, aimed, scripts }) {
   const skipped = applyOutcome(ledger, type, system, owner, targets);
@@ -298,10 +300,11 @@ export function settle(ledger, type, system, owner, { targets, aimed, scripts })
     },
     notices: [
       ...Object.entries(skipped).map(([i, why]) => SKIPPED[why](records[i].name)),
-      ...(after?.refused ? [{ key: `${ACTION}ScriptLeftOut`, data: { name: after.leftOut ?? system.name } }] : []),
+      ...(after?.refused ? [leftOut({ name: after.leftOut ?? system.name })] : []),
     ],
     forGM: after?.forGM ?? [],
-    refused: after?.refused,
+    // Never after a die.
+    refused: after?.system?.scriptDice?.length ? undefined : after?.refused,
   };
 }
 

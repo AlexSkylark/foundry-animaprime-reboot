@@ -1,6 +1,7 @@
 /**
- * The queries that use a card, roll again and commit (rules-spec §4 and §9). The last two are in waiting-cards.mjs. A handler fetches, asks src/net/action-logic.mjs
- * what happens, and writes it in one go; nothing is decided here. Checks without a card: checks.mjs.
+ * The queries that use a card, roll again and commit (rules-spec §4 and §9). The last two are in waiting-cards.mjs. A handler
+ * fetches, asks src/net/action-logic.mjs what happens, and writes it in one go; nothing is decided here. Checks without a
+ * card: checks.mjs.
  *
  * All are safe to repeat, also when this client has forgotten the request: a new card has the id of the request, and
  * a waiting card says itself how far it has come.

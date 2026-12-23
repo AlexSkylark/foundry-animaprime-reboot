@@ -290,12 +290,22 @@ describe("a choice", () => {
     const { blocks } = collect(draw(damaged, "power"));
     expect(blocks.get('["after",0]').problems).toHaveLength(2);
   });
-  it("gives a further option that is valid", () => {
+  it("marks an option without a name at its name, and what that is for is not made up", () => {
+    const { blocks, controls } = collect(draw(value, "power"));
+    const reason = "ANIMAPRIME.Script.Problem.noName";
+    expect(blocks.get('["after",0]').problems).toEqual([expect.objectContaining({ reason, repair: "" })]);
+    const names = controls.filter(({ path }) => path.endsWith('"name"]'));
+    expect(names.map(({ isFaulty }) => isFaulty)).toEqual([false, true]);
+  });
+  it("gives a further option that is valid but for its name", () => {
     const at = ["after", 0, "branches"];
     const items = tree.wanted(tree.fieldAt(value, at), tree.placeOf(value, at, card));
     const next = tree.insert(value, tree.spotAt(value, at), items).script;
     expect(next.after[0].branches).toHaveLength(3);
-    expect(validateScript(next, card)).toEqual([]);
+    expect(validateScript(next, card).map(({ path, reason }) => [path[3], reason.split(".").at(-1)])).toEqual([
+      [1, "noName"],
+      [2, "noName"],
+    ]);
   });
   it("offers the number that was chosen as an amount, but not in the requirements", () => {
     const kinds = (it, path) => collect(draw(it, "power")).controls.find((each) => each.path === path).options;
@@ -328,10 +338,14 @@ describe("a choice", () => {
       ]),
     );
     expect(offered({ fires }).filter(([id]) => id.startsWith("choose"))).toEqual([]);
-    const why = "ANIMAPRIME.Script.Problem.wrongTrigger";
+    const why = "ANIMAPRIME.Script.Problem.nobodyChooses";
     expect(tree.whyNot(script({}), ["after"], [value.after[0]], { ...card, fires })).toBe(why);
     const { blocks, controls } = collect(draw(value, "power", pt, true, fires));
-    const reasons = (path) => blocks.get(path).problems.map(({ reason }) => reason);
+    const reasons = (path) =>
+      blocks
+        .get(path)
+        .problems.map(({ reason }) => reason)
+        .filter((reason) => !reason.endsWith("noName"));
     expect([0, 1, 2].map((i) => reasons(`["after",${i}]`))).toEqual([[why], [why], [why]]);
     expect(controls.find(({ path }) => path === '["after",2,"amount"]').isFaulty).toBe(true);
   });

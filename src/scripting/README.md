@@ -30,8 +30,9 @@ Every block, value and test is `{ type, …fields }`, and `type` is its id in th
 
 ## What a script means
 
-- "The target" is the one at hand inside `forEachTarget`, elsewhere the first one. Without one, the run is `refused`.
-- The requirements refuse a card without targets when `before` or `after` is certain to need one, whatever way it takes. Only typed-in numbers and the number of targets are known by then. If it depends on a unit's numbers, conditions or type, or on the roll, the requirements let it pass and `before` or `after` answers `refused` if it gets there, which may be when the cost is spent. So may a target needed in every case but by tests that only exclude each other ("if marked" and later "if not marked"). A GM who writes such a card adds a `require`.
+- "The target" is the one at hand inside `forEachTarget`, elsewhere the first one. Without one, a requirement refuses. Later nothing does, or a player could try a card again until its die is good: a block that needs a target and finds none does nothing, the rest goes on, and `lacksTarget` is true. An `if` or a repeat whose test or number needs one is left out whole. The card says that a part was left out.
+- The requirements refuse a card without targets when `before` or `after` is certain to need one, whatever way it takes. Only typed-in numbers and the number of targets are known by then. If it depends on a unit's numbers, conditions or type, or on the roll, the requirements let it pass, and the part that needs a target is left out. So is a target needed in every case but by tests that only exclude each other ("if marked" and later "if not marked"). A GM who writes such a card adds a `require`.
+- A boost is asked for its need of a target not when it is armed but with the action it is used with (`boosted` in the context).
 - Later blocks see what earlier ones changed. The same unit id is the same unit, even as self and target.
 - Pools never go below 0. There is no upper limit, not even the focus maximum.
 - A number the unit does not have (focus of an adversity) makes a comparison false, and a pool change is `skipped`.
@@ -43,10 +44,10 @@ Every block, value and test is `{ type, …fields }`, and `type` is its id in th
 - When hampering a goal, bonus dice and edge dice do nothing (Q38): the script runs and answers, the roll leaves them out.
 - The `counter` is one number for each unit. The GM names it on the unit's sheet; scripts do not know the name.
 - `rollDice` rolls dice of its own and `dice` is the total of the last ones, so that several branches can look at one roll.
-- `choose` and `chooseNumber` ask the user of the card. What was chosen from a list runs in the order of the script, whatever the order of the answer, and its name becomes a note on the card. Nothing is asked when one answer only is possible. `least` and `most` count at that moment, in the middle of what the script does; where the least is more than the most, the most counts. `chosen` is the last number that was chosen in this slot. A card that fires by itself cannot ask.
-- A choice may not come after `rollDice` in the same slot, nor in a loop with it: nothing is kept while the user thinks, so they would choose by dice that do not count. Validation refuses it (`choiceAfterDice`).
+- `choose` and `chooseNumber` ask the user of the card. What was chosen from a list runs in the order of the script, whatever the order of the answer, and its name becomes a note on the card. Nothing is asked when one answer only is possible. `least` and `most` count at that moment, in the middle of what the script does; where the least is more than the most, the most counts. `chosen` is the last number that was chosen in this slot. An option needs a name (`noName`). A card that fires by itself cannot ask (`nobodyChooses`). Where the block finds no target for its numbers, or stands in one that is left out for lack of a target, nothing is asked, and `chosen` is unknown.
+- A choice may not come after `rollDice` in the same slot, nor in a loop with it: nothing is kept while the user thinks, so they would choose by dice that do not count. Validation refuses it (`choiceAfterDice`). Between two scripts that run in one step, as those of a boost and its action, `src/net/scripted-action.mjs` sees to it before anything is rolled.
 - `stop` ends the slot; what was done before it stays, and in the requirements the action is allowed.
-- `refused` and `failed` runs return no changes at all.
+- `refused` and `failed` runs return no changes at all. Only the requirements refuse. A script that fails after it has rolled a die of its own (a limit) stops nothing: the card goes on as if the script were empty, keeps those dice, and the GM is told.
 
 ## Using it
 
@@ -55,7 +56,7 @@ Every block, value and test is `{ type, …fields }`, and `type` is its id in th
 - Unit ids are the caller's: use one that is equal for tokens that share an actor.
 - `message` and the texts of `notes` may be a localization key: pass them through `localize`. They are plain text: escape them.
 - `needsRoll` means that the script rolls dice: roll what `roll` says, put the faces in `faces[roll.index]` and run it again with the same context until the answer is another. Keep `faces` with the action: the same faces give the same result. Nothing is random in here. Each slot of each card has a list of its own. Faces that are damaged or do not fit are asked for again.
-- `needsChoice` means that the user has to choose: put `{ path, chosen }` in `answers[choice.index]`, with the `path` of `choice`, and run it again. What does not fit is asked for again with `isWrong`, so answers may come from anywhere. `asked` is how many a finished run has used: the next script goes on with the rest.
+- `needsChoice` means that the user has to choose: put `{ path, chosen }` in `answers[choice.index]`, with the `path` of `choice`, and run it again. What does not fit is asked for again with `isWrong`, so answers may come from anywhere. `asked` is how many a run has used, also one that failed: the next script goes on with the rest.
 - Of a boost and its action, add up `dice`, `modifier`, `ignoredResistance` and `extraWounds`, and take the larger `abilityFactor`. A boost needs `boosted`, the type of the action.
 - `units` is everyone in the fight without the goals, the user included; `side` is needed on every unit, goals included. Without `units` there are no groups.
 - `raised` has to be written beside the wounds in `changes`, in the same `applyChanges`: Foundry's defeat mark goes from the unit's combatants and its actor (`src/net/writes.mjs`). Without it the wounds are gone and the unit still lies there. Give `isFallen` of `describeBeing` with each unit, and `raisesFallen` of the card.
@@ -91,7 +92,7 @@ What `docs/recommended-cost.md` describes: advice beside a card's cost, never a 
 - **Whatever it is given, it answers** with a whole number of 0 or more. A script that would not run is left out and said so (`badScript`).
 - `recommended` is before the category discount, `cost` after it. Show both. `points` is the exact number.
 - **Lines** come in the order they count: gains, the free points of a turn, the factors of the whole card with the `total` after each, drawbacks. A gain has its own factors in it already. `isTypical` marks an amount only known in play, which deserves the GM's look. `isCounted: false` is a gain of which another one happens instead.
-- **What the GM says** is in `costing`: `added` lines, `corrected` ones, `ticked` enhancements and limitations (offer those with `isTicked` that fit the type), the `moment` of a reaction, and `targets` for a card whose field and requirements do not tell. Unknown ids are ignored, so an old card stays readable.
+- **What the GM says** is in `costing`, stored as `system.costing` of every card (`src/data/item-models.mjs`): `added` lines, `corrected` ones, `ticked` enhancements and limitations (offer those with `isTicked` that fit the type), the `moment` of a reaction, and `targets` for a card whose field and requirements do not tell. Unknown ids are ignored and kept, so an old card stays readable. The category is `system.category` of an adversity. Only a GM can write the two (`gmOnlyFields`); they are hidden from players, but not secret.
 - **A correction names a line by what it says**, `target.threat` or `needs.self.marked`, not by its place, so moving blocks does not matter. If two lines are about the same thing the second is `target.threat#2`, and adding another before it does shift them. A correction that fits nothing any more is advice (`unused`), and is never dropped.
 - Amounts have the sign of the change: `self.threat` at −3 loses three. For a condition the amount is its strength.
 
