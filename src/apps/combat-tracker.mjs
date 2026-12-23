@@ -41,8 +41,9 @@ const ARRIVAL_MS = 3_000;
 /**
  * Where the units stand in the round. Nothing else in the tracker asks the record of the fight about a unit.
  * @param {Combat} fight
- * @returns {(id: string, combatants: Combatant[]) => { states: string[], turns: import("./tracker-parts.mjs").Turns|null, places: number[] }}  For a
- *   unit, keys of `ANIMAPRIME.Tracker.State`, its turns if it has any, and the places in the round of those it took.
+ * @returns {(id: string, combatants: Combatant[]) => { states: string[], turns: import("./tracker-parts.mjs").Turns|null, places: number[], blockers?: (string|null)[] }}  For a
+ *   unit, keys of `ANIMAPRIME.Tracker.State`, its turns if it has any, the places in the round of those it took, and for a GM
+ *   why there is no way back to them.
  */
 function standingsIn(fight) {
   const { hasBegun, turn } = fight.system;
@@ -62,7 +63,8 @@ function standingsIn(fight) {
     else if (places.length) states.push(left ? "again" : "acted");
     // Rules-spec Q51.
     else if (turn.joined.includes(id)) states.push("joined");
-    return { states, places, turns: { left, extra, lost, more: isActing ? actionsAllowed(turn) - 1 : 0 } };
+    const blockers = game.user.isGM ? places.map((place) => fight.rewindBlocker(place)) : [];
+    return { states, places, blockers, turns: { left, extra, lost, more: isActing ? actionsAllowed(turn) - 1 : 0 } };
   };
 }
 
@@ -206,6 +208,7 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
     actions: {
       ...Object.fromEntries(STEPS.map((step) => [step, AnimaPrimeCombatTracker.#takeStep])),
       takeTurn: AnimaPrimeCombatTracker.#takeTurn,
+      rewindTo: AnimaPrimeCombatTracker.#rewindTo,
     },
   };
 
@@ -310,11 +313,16 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
       arrange(content.querySelector(`[data-list="${name}"]`), elements);
     }
 
-    if (!focused || content.contains(page.activeElement)) return;
-    // The step may be done and its button gone. Whoever uses the keyboard goes on from what happens now: the buttons on top,
-    // or else the side that chooses or the unit that acts.
-    const again = selectorOf(focused) && content.querySelector(selectorOf(focused));
-    (again || content.querySelector(".ap-now:not([hidden]), [data-choosing], .ap-unit.active button"))?.focus();
+    if (focused && !content.contains(page.activeElement)) this.#focusAgain(focused);
+  }
+
+  /**
+   * The step may be done and its button gone. Whoever uses the keyboard goes on from what happens now: the buttons on top, or
+   * else the side that chooses or the unit that acts.
+   */
+  #focusAgain(control) {
+    const again = selectorOf(control) && this.element.querySelector(selectorOf(control));
+    (again || this.element.querySelector(".ap-now:not([hidden]), [data-choosing], .ap-unit.active button"))?.focus();
   }
 
   /** @inheritDoc */
@@ -385,16 +393,19 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
   /*  Steps                                       */
   /* -------------------------------------------- */
 
-  /** The button stays on, or it would lose the keyboard focus. */
+  /** The button stays on, or it would lose the keyboard focus. A dialog takes it and drops it when it is closed. */
   async #ask(button, work) {
     if (this.#isAsking) return;
     this.#isAsking = true;
+    const page = button.ownerDocument;
+    const hadFocus = page.activeElement === button;
     button.ariaBusy = "true";
     try {
       await work();
     } finally {
       this.#isAsking = false;
       button.ariaBusy = null;
+      if (hadFocus && page.activeElement === page.body) this.#focusAgain(button);
     }
   }
 
@@ -405,6 +416,16 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
   static #takeTurn(_event, target) {
     const combatant = this.#combatantOf(target);
     return this.#ask(target, () => combatant?.parent.constructor.ask("takeTurn", { combatant: combatant.uuid }));
+  }
+
+  /** The fight asks the GM and tells why it cannot be. It knows a turn by its place, which may be another's by now. */
+  static #rewindTo(_event, target) {
+    const combatant = this.#combatantOf(target);
+    const { viewed: fight } = this;
+    const place = Number(target.dataset.place);
+    if (!combatant || fight.system.turn.acted[place] !== unitOfCombatant(combatant)?.id)
+      return void ui.notifications.warn("ANIMAPRIME.Turn.MovedOn", { localize: true, console: false });
+    return this.#ask(target, () => fight.rewindTo(place));
   }
 
   /* -------------------------------------------- */

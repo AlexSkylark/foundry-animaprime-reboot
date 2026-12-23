@@ -259,7 +259,7 @@ function addFight(id, tokens = []) {
   combatants.get = (one) => combatants.find((combatant) => combatant.id === one);
   const turn = { side: "friendly", acting: null, acted: [], started: [], joined: [] };
   const system = {
-    ...{ round: 0, turn, members: [], step: "now" },
+    ...{ round: 0, turn, members: [], step: "now", timeline: {} },
     get hasBegun() {
       return this.round > 0;
     },
@@ -301,9 +301,10 @@ const rows = (list) =>
     return { ...row, states: words.filter((word) => !word.startsWith("Scale")) };
   });
 const names = (list) => rows(list).map(({ name, divider }) => name ?? divider);
-const press = (action, combatant) => {
+const press = (action, combatant, data, ownerDocument = {}) => {
   const row = { dataset: { combatantId: combatant?.id } };
-  const target = { dataset: { action }, closest: () => row };
+  const target = { ownerDocument, dataset: { action, ...data }, closest: () => row };
+  if ("body" in ownerDocument) ownerDocument.activeElement ??= target;
   return AnimaPrimeCombatTracker.DEFAULT_OPTIONS.actions[action].call(tracker, {}, target);
 };
 
@@ -752,6 +753,96 @@ describe("the buttons", () => {
       await press(action);
       expect(ask).toHaveBeenLastCalledWith(query, at);
     }
+  });
+
+  describe("go back to a turn", () => {
+    const warn = vi.fn();
+    let ids;
+    let rewindTo;
+    /** The hero, the foe and the hero again, all of it in the record but for `lost` turns at its beginning. */
+    const play = (lost = 0) => {
+      begin(fight, { acted: [ids[0], ids[1], ids[0]], acting: ids[0] });
+      const marks = fight.system.turn.acted.map((turn, i) => [i + 1, { mark: "start", turn }]);
+      fight.system.timeline = Object.fromEntries(marks.slice(lost));
+    };
+    const back = () => rows("turns").map((row) => row.back);
+    beforeEach(() => {
+      warn.mockClear();
+      globalThis.ui.notifications = { warn };
+      ids = [hero, foe].map(({ actor }) => actor.uuid);
+      rewindTo = vi.spyOn(fight, "rewindTo").mockResolvedValue();
+      play();
+    });
+
+    it("each to its own place, also of a unit with several turns", async () => {
+      await open(fight, GM);
+      expect(names("turns")).toEqual(["Hero", "Foe", "Hero"]);
+      expect(back().map(({ place, isBlocked }) => [place, isBlocked])).toEqual([
+        [0, false],
+        [1, false],
+        [2, false],
+      ]);
+      const [one, other] = fight.combatants;
+      for (const [place, combatant] of [one, other, one].entries()) {
+        await press("rewindTo", combatant, { place: String(place) });
+        expect(rewindTo).toHaveBeenLastCalledWith(place);
+      }
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it("not when the place is another's by now, or nobody's", async () => {
+      await open(fight, GM);
+      const [one, other] = fight.combatants;
+      fight.system.turn.acted = [ids[1]];
+      for (const [combatant, place] of [
+        [one, "0"],
+        [other, "1"],
+        [undefined, "0"],
+      ])
+        await press("rewindTo", combatant, { place });
+      expect(rewindTo).not.toHaveBeenCalled();
+      expect(warn.mock.calls.map(([key]) => key)).toEqual(Array(3).fill("ANIMAPRIME.Turn.MovedOn"));
+    });
+
+    it("not where the fight says why, which a click tells too", async () => {
+      play(1);
+      const [, other] = fight.combatants;
+      other.hidden = true;
+      await open(fight, GM);
+      expect(back().map(({ isBlocked }) => isBlocked)).toEqual([true, true, false]);
+      expect(back()[1].label).toMatch(/^Go back to this turn: Foe\. The unit of that turn is hidden/);
+      rewindTo.mockRestore();
+      await press("rewindTo", other, { place: "1" });
+      expect(warn.mock.calls[0][0]).toBe("ANIMAPRIME.Turn.Rewind.hidden");
+      expect(ask).not.toHaveBeenCalled();
+    });
+
+    it("and have the keyboard focus again after the question, unless it is elsewhere by now", async () => {
+      await open(fight, GM);
+      const focus = vi.fn();
+      const seek = vi.fn(() => ({ focus }));
+      tracker.element = { querySelector: seek };
+      const body = {};
+      const closing = async (then, before) => {
+        const page = { body, activeElement: before };
+        rewindTo.mockImplementationOnce(async () => void (page.activeElement = then));
+        await press("rewindTo", fight.combatants[0], { place: "0" }, page);
+        return focus.mock.calls.length;
+      };
+      expect(await closing(body)).toBe(1);
+      expect(seek).toHaveBeenLastCalledWith('[data-action="rewindTo"]');
+      expect(await closing({})).toBe(1);
+      // By the mouse: a button does not take the focus from the map.
+      expect(await closing(body, body)).toBe(1);
+    });
+
+    it("without a trace of it on the page of a player", async () => {
+      const asked = vi.spyOn(fight, "rewindBlocker");
+      await open();
+      expect(names("turns")).toEqual(["Hero", "Foe", "Hero"]);
+      expect(pageText).not.toMatch(/"back"|"place"|"blockers"|Go back|Start this turn/);
+      expect(asked).not.toHaveBeenCalled();
+    });
   });
 
   it("ask once for a double click, and again after a failure", async () => {
