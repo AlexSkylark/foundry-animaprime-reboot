@@ -3,12 +3,29 @@
   "_key": "!items!piF9GQD4ZnSm9xqI",
   "name": "Ramming",
   "type": "strike",
-  "img": "icons/magic/sonic/explosion-impact-shock-wave.webp",
+  "img": "systems/animaprime-reboot/assets/actions/ramming.webp",
   "system": {
     "description": "You damage opponents by ramming your vehicle against the target.",
     "additionalEffect": "Add 1 threat to self after this STRIKE resolves.",
     "cost": 0,
     "basic": true,
+    "script": {
+      "version": 1,
+      "requirements": [],
+      "before": [],
+      "after": [
+        {
+          "type": "changePool",
+          "who": "self",
+          "change": "add",
+          "amount": {
+            "type": "number",
+            "number": 1
+          },
+          "pool": "threat"
+        }
+      ]
+    },
     "scriptValidations": "",
     "scriptBeforeResolve": "",
     "scriptAfterResolve": "",

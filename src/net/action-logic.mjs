@@ -7,22 +7,22 @@
  * @typedef {import("./action-checks.mjs").Being} Being
  * @typedef {import("./action-checks.mjs").Card} Card
  * @typedef {import("./action-checks.mjs").Notice} Notice
- *
- * @typedef {object} BeingChange
- * @property {string} id
- * @property {Record<string, any>} pools  The numbers that changed, and only those.
- * @property {string[]} ended             Conditions to take away.
+ * @typedef {import("./scripted-action.mjs").Scripts} Scripts
+ * @typedef {import("./ledger.mjs").BeingChange} BeingChange
  *
  * @typedef {object} Roll
  * @property {number[]} dice  How many to roll, for each target.
  * @property {number} cut     Dice left out because of `MAX_POOL_DICE`.
- * @property {(faces: number[][]) => Result} finish
+ * @property {(faces: number[][]) => Result|Refused} finish
+ *
+ * @typedef {{ refused: Notice, forGM?: Notice[] }} Refused  Nothing may be written then.
  *
  * @typedef {object} Result
  * @property {string} [type]    Of the message, for a new card.
  * @property {object} system    The card's data; for a card that exists, the fields that change.
  * @property {BeingChange[]} changes  At most one for each being.
- * @property {Notice[]} notices
+ * @property {Notice[]} notices  For the asker.
+ * @property {Notice[]} [forGM]  For the GM alone.
  */
 import {
   readAchievement,
@@ -37,59 +37,32 @@ import {
   settleStrike,
 } from "../data/roll-record.mjs";
 import { CONDITIONS, chargeCost, conditionStrength } from "../rules/conditions.mjs";
-import { MAX_POOL_DICE } from "../rules/dice.mjs";
 import { isBarredByFallen } from "../rules/fallen.mjs";
 import { goalAfterAchievement } from "../rules/goals.mjs";
-import { resolveLuck } from "../rules/luck.mjs";
 import { STYLE_TARGETS, maneuverPool, ownerAfterManeuver, targetAfterManeuver } from "../rules/maneuver.mjs";
 import { ownerAfterRoll, targetAfterRoll } from "../rules/payment.mjs";
 import { mayReroll } from "../rules/rerolls.mjs";
 import { hasSecretDefense, isHampering } from "../rules/sides.mjs";
-import { SKILL_DIFFICULTIES, resolveSkillCheck, skillPoolSize } from "../rules/skill.mjs";
+import { resolveSkillCheck } from "../rules/skill.mjs";
 import { achievementPool, defenseChange, powerScaleFactor, resistanceAgainst, strikePool } from "../rules/strike.mjs";
 import { hasCompletedGoal } from "../rules/targets.mjs";
 import { addWounds, poolsAfterStrike } from "../rules/wounds.mjs";
-import { asTarget, checkAction, checkStyle, readChoices, refusal } from "./action-checks.mjs";
-
-/* -------------------------------------------- */
-/*  Running numbers                             */
-/* -------------------------------------------- */
-
-/**
- * The numbers of all beings of an action while it is worked out. A being that is owner and target, or named by two
- * tokens, has one set of them, so every step sees what the one before left.
- */
-function openLedger(beings) {
-  const present = beings.filter(Boolean);
-  const entries = new Map(present.map((being) => [being.id, { being, pools: { ...being.pools }, ended: new Set() }]));
-  return {
-    pools: ({ id }) => entries.get(id).pools,
-
-    /** Takes over new values. A pool the being does not have stays unknown. */
-    change({ id }, next) {
-      const { pools } = entries.get(id);
-      for (const pool of Object.keys(pools)) if (Object.hasOwn(next, pool)) pools[pool] = next[pool];
-    },
-
-    end({ id, conditions }, ids) {
-      for (const condition of ids) if (conditions[condition]) entries.get(id).ended.add(condition);
-    },
-
-    /** @returns {BeingChange[]} */
-    changes() {
-      return [...entries.values()].flatMap(({ being, pools, ended }) => {
-        const changed = Object.entries(pools).filter(([pool, value]) => value !== being.pools[pool]);
-        if (!changed.length && !ended.size) return [];
-        return [{ id: being.id, pools: Object.fromEntries(changed), ended: [...ended] }];
-      });
-    },
-  };
-}
+import { asTarget, checkAction, checkAimed, checkStyle, readChoices, refusal } from "./action-checks.mjs";
+import { openLedger } from "./ledger.mjs";
 
 /** The unit whose card it is; `name` is that of the item there. */
-const actedBy = ({ unit, actor }) => ({ unit, ...(actor && { actor }) });
+export const actedBy = ({ unit, actor }) => ({ unit, ...(actor && { actor }) });
 /** How a card names a being it is aimed at. No name goes to the players of one they do not see. */
-const named = (being) => ({ ...actedBy(being), name: being.isHidden ? "" : being.name });
+export const named = (being) => ({ ...actedBy(being), name: being.isHidden ? "" : being.name });
+
+/** What a script gave one roll. @param {import("./scripted-action.mjs").Given|null} given  @param {number} i  Which. */
+const givenTo = (given, i) => ({
+  dice: given?.dice[i] ?? 0,
+  modifier: given?.modifier[i] ?? 0,
+  ignoredResistance: given?.ignoredResistance[i] ?? 0,
+  extraWounds: given?.extraWounds[i] ?? 0,
+  abilityFactor: given?.abilityFactor[i] ?? 1,
+});
 
 /* -------------------------------------------- */
 /*  Each kind of roll                           */
@@ -99,15 +72,18 @@ const isSameDamage = (one, other = "") => one.trim().toLowerCase() === other.tri
 
 /**
  * A `prepare…` answers `{ refused }`, or what is rolled and what the roll costs:
- * `pools` for each target, `pay` to take the dice, and `record` to write the faces down.
+ * `pools` for each target, `pay` to take the dice, and `record` to write the faces down. `given` is what a script gave.
  */
-const PREPARE = {
-  strike(card, owner, targets, choices) {
+export const PREPARE = {
+  strike(card, owner, targets, choices, given) {
     const { refused, chosen, paid } = readChoices(choices.targets, card, owner);
     if (refused) return { refused };
+    const gifts = targets.map((_target, i) => givenTo(given, i));
     const pools = targets.map((target, i) =>
       strikePool({
         ...chosen[i],
+        ...{ abilityFactor: gifts[i].abilityFactor, ignoredResistance: gifts[i].ignoredResistance },
+        bonusDice: chosen[i].bonusDice + gifts[i].dice,
         abilityDice: card.roll.dice,
         threatDice: target.pools.threatDice,
         edgeDice: owner.pools.edgeDice,
@@ -131,7 +107,8 @@ const PREPARE = {
               pool: pools[i],
               faces: faces[i],
               damage: isSameDamage(chosen[i].damage, card.damage) ? undefined : chosen[i].damage,
-              modifier: chosen[i].modifier,
+              modifier: chosen[i].modifier + gifts[i].modifier,
+              extraWounds: gifts[i].extraWounds,
               scale: powerScaleFactor(owner.powerScale, target.powerScale),
               weakened: conditionStrength("weakened", owner.conditions.weakened),
               defenseChange: defenseChange(target.conditions),
@@ -143,12 +120,14 @@ const PREPARE = {
     };
   },
 
-  achievement(card, owner, [goal], choices) {
+  achievement(card, owner, [goal], choices, given) {
     const { refused, chosen, paid } = readChoices(choices.targets, card, owner);
     if (refused) return { refused };
     const hampering = isHampering(owner.side, goal.side);
+    const gift = givenTo(given, 0);
     const pool = achievementPool({
       ...chosen[0],
+      bonusDice: chosen[0].bonusDice + gift.dice,
       abilityDice: card.roll.dice,
       progressDice: goal.pools.progressDice,
       edgeDice: owner.pools.edgeDice,
@@ -162,7 +141,7 @@ const PREPARE = {
         ledger.end(owner, ["supported"]);
       },
       record([faces]) {
-        const { modifier } = chosen[0];
+        const modifier = chosen[0].modifier + gift.modifier;
         return {
           target: recordAchievement({ ...named(goal), pool, faces, modifier, hampering }, goal.difficulty),
         };
@@ -170,11 +149,13 @@ const PREPARE = {
     };
   },
 
-  maneuver(card, owner, targets, { style = "regular" }) {
+  maneuver(card, owner, targets, { style = "regular" }, given) {
     const refused = checkStyle({ card, owner, targets }, style);
     if (refused) return { refused };
     const { quickened, supported, dazed } = owner.conditions;
-    const pool = maneuverPool(card.roll.dice, { style, quickened, supported, edgeDice: owner.pools.edgeDice });
+    const bonusDice = givenTo(given, 0).dice;
+    const { edgeDice } = owner.pools;
+    const pool = maneuverPool(card.roll.dice, { style, quickened, supported, bonusDice, edgeDice });
     // The other styles ignore whatever is targeted.
     const [target] = STYLE_TARGETS[style] ? targets : [];
     return {
@@ -196,7 +177,7 @@ const PREPARE = {
   },
 };
 
-/** Powers, boosts, reactions and extras: what they do is text, until scripts run (WP-022). */
+/** Powers, boosts, reactions and extras: what they do is their script, or text. */
 const prepareWithoutRoll = (card, _owner, targets) => ({
   pools: [],
   pay() {},
@@ -207,9 +188,9 @@ const prepareWithoutRoll = (card, _owner, targets) => ({
 /*  Applying outcomes                           */
 /* -------------------------------------------- */
 
-const ACTION = "ANIMAPRIME.Action.";
+export const ACTION = "ANIMAPRIME.Action.";
 /** Told by the name on the card, which is empty for a being the players did not see. @type {Record<string, Function>} */
-const SKIPPED = {
+export const SKIPPED = {
   gone: (name) => (name ? { key: `${ACTION}UnitGone`, data: { name } } : { key: `${ACTION}UnknownGone` }),
   completed: (name) =>
     name ? { key: `${ACTION}GoalCompleted`, data: { name } } : { key: `${ACTION}UnknownCompleted` },
@@ -222,7 +203,7 @@ const SKIPPED = {
  * @param {Being|null} target  As it is now.
  * @returns {import("../data/roll-record.mjs").Skipped|undefined}
  */
-function reasonToSkip({ raisesFallen }, target) {
+export function reasonToSkip({ raisesFallen }, target) {
   if (!target) return "gone";
   if (target.pools.completed) return "completed";
   return isBarredByFallen([target], raisesFallen) ? "fallen" : undefined;
@@ -285,47 +266,117 @@ function applyOutcome(ledger, type, system, owner, targets) {
 }
 
 /**
- * Applies the outcome and ends the wait of the card, which keeps what it needs from then on: for those who took nothing,
- * why.
- * @returns {{ system: object, notices: Notice[] }}  Of the card, the fields that change.
+ * What an action needs of its scripts, and what it is aimed at.
+ * @typedef {object} Aim
+ * @property {(Being|null)[]} targets  Those the outcome is for, in the order of `targetsOf`.
+ * @property {(Being|null)[]} aimed    All, for scripts: a maneuver may be aimed at some its style does nothing to.
+ * @property {Scripts|null} [scripts]  null when the card is gone.
  */
-function settle(ledger, type, system, owner, targets) {
+
+/**
+ * Applies the outcome, runs the script after it, and ends the wait of the card, which keeps what it needs from then on: for
+ * those who took nothing, why.
+ * @param {Aim} aim
+ * @returns {{ system: object, notices: Notice[], forGM: Notice[], refused?: Notice }}  Of the card, the fields that change.
+ *   `refused` when the script stopped: a card that was rolled goes on without it.
+ */
+function settle(ledger, type, system, owner, { targets, aimed, scripts }) {
   const skipped = applyOutcome(ledger, type, system, owner, targets);
   const records = targetsOf(type, system).map((record, i) =>
     skipped[i] ? { ...record, skipped: skipped[i] } : record,
   );
+  const after = !system.scripted
+    ? null
+    : owner && scripts
+      ? scripts.runAfter(ledger, type, system, owner, aimed)
+      : withoutScript(system, owner ? "CardGone" : "OwnerGone");
   return {
     system: {
       state: "committed",
       ...(type === "strike" && { targets: records.map(settleStrike) }),
       ...(type !== "strike" && skipped.length && { target: records[0] }),
       ...(type === "maneuver" && !owner && { skipped: "gone" }),
+      ...after?.system,
     },
-    notices: Object.entries(skipped).map(([i, why]) => SKIPPED[why](records[i].name)),
+    notices: [
+      ...Object.entries(skipped).map(([i, why]) => SKIPPED[why](records[i].name)),
+      ...(after?.refused ? [{ key: `${ACTION}ScriptLeftOut`, data: { name: after.leftOut ?? system.name } }] : []),
+    ],
+    forGM: after?.forGM ?? [],
+    refused: after?.refused,
   };
+}
+
+/** The script cannot do its part any more. */
+function withoutScript({ name }, why) {
+  const refused = refusal(why);
+  return { refused, forGM: [{ key: `${ACTION}ScriptStopped`, data: { name, reason: refused.key, path: "after" } }] };
 }
 
 /** Whether this unit could still roll again, after what the ledger has taken. */
 const canStillReroll = (ledger, owner) => mayReroll({ type: owner.type, reroll: ledger.pools(owner).reroll });
 
+/**
+ * The card after its roll: it waits when the owner has a reroll left, else its result is applied at once.
+ * @param {object} system  The whole of it.
+ * @param {object} update  What of it is new.
+ * @param {Aim} aim
+ * @returns {Result}
+ */
+export function finishRoll(ledger, type, system, update, owner, aim) {
+  if (canStillReroll(ledger, owner)) return { type, system: update, changes: ledger.changes(), notices: [] };
+  const { notices, forGM: gm, ...settled } = settle(ledger, type, { ...system, ...update }, owner, aim);
+  return { type, system: { ...update, ...settled.system }, changes: ledger.changes(), notices, forGM: gm };
+}
+
 /* -------------------------------------------- */
-/*  Using a card, or a trait                    */
+/*  Using a card                                */
 /* -------------------------------------------- */
 
+/** @typedef {{ card: Card, owner: Being, targets: Being[], scripts?: Scripts|null }} Action  Each target once. */
+
+/** The ledger of an action. */
+export const openFor = ({ owner, targets, scripts }) => openLedger([owner, ...targets, ...(scripts?.fighters ?? [])]);
+
 /**
- * @param {object} action
- * @param {Card} action.card
- * @param {Being} action.owner
- * @param {Being[]} action.targets  Each once.
- * @param {{ style?: string, targets: unknown[] }} action.choices  As the player sent them; `targets` in the order of the
- *   beings.
- * @returns {{ refused: Notice } | { roll: Roll }}
+ * Whether the card may be used like this, its script included. The script's own requirements see the units as they are
+ * before anything is paid.
+ * @param {Action} action
+ * @returns {Refused|null}
  */
-export function prepareAction({ card, owner, targets, choices }) {
-  const refused = checkAction({ card, owner, targets });
-  if (refused) return { refused };
+export function checkUse(action) {
+  const { scripts } = action;
+  // A maneuver takes no notice of what its style does not need, but its script does.
+  const refused = checkAction(action) ?? (scripts ? checkAimed(action) : null);
+  return refused ? { refused } : (scripts?.checkRequirements(action) ?? null);
+}
+
+/** What a card says of its use, whether it is rolled at once or not. */
+export function played(type, { card, owner, targets, scripts }, charge) {
+  const { uuid: item, name, img, raisesFallen } = card;
+  return {
+    ...{ ...actedBy(owner), item, name, img, charge },
+    ...(raisesFallen && { raisesFallen }),
+    ...(scripts?.has("after") && { scripted: true }),
+    ...(scripts && type === "maneuver" && { aimed: targets.map(named) }),
+  };
+}
+
+/** Whether the card has to be opened with `openCard` of scripted-action.mjs before anything is chosen. */
+export const mustOpen = ({ scripts }) => Boolean(scripts?.has("before"));
+
+/**
+ * @param {Action & { choices: { style?: string, targets: unknown[] } }} action  The choices as the player sent them;
+ *   `targets` in the order of the beings.
+ * @returns {Refused | { roll: Roll }}
+ */
+export function prepareAction({ choices, ...action }) {
+  const { card, owner, targets, scripts } = action;
+  const refused = checkUse(action);
+  if (refused) return refused;
+  if (mustOpen(action)) return { refused: refusal("CardChanged") };
   const prepare = PREPARE[card.type] ?? prepareWithoutRoll;
-  const prepared = prepare(card, owner, targets, choices);
+  const prepared = prepare(card, owner, targets, choices, null);
   if (prepared.refused) return prepared;
 
   const { pools, pay, record } = prepared;
@@ -333,86 +384,31 @@ export function prepareAction({ card, owner, targets, choices }) {
   const type = PREPARE[card.type] ? card.type : "action";
   return {
     roll: {
-      dice: pools.map(({ rolled }) => rolled.length),
-      cut: pools.reduce((sum, { cut }) => sum + cut, 0),
+      ...diceOf(pools),
       finish(faces) {
-        const ledger = openLedger([owner, ...targets]);
+        const ledger = openFor(action);
         ledger.change(owner, { chargeDice: owner.pools.chargeDice - charge });
         pay(ledger);
-        const { uuid: item, name, img } = card;
-        const system = { state: "pending", ...actedBy(owner), item, name, img, charge, ...record(faces) };
-        if (card.raisesFallen) system.raisesFallen = true;
-        if (pools.length && canStillReroll(ledger, owner)) {
-          return { type, system, changes: ledger.changes(), notices: [] };
-        }
-        const aimed = type === "maneuver" && !system.target ? [] : targets;
-        const settled = settle(ledger, type, system, owner, aimed);
-        return { ...settled, type, system: { ...system, ...settled.system }, changes: ledger.changes() };
+        const system = { state: "pending", ...played(type, action, charge), ...record(faces) };
+        const aim = { targets: struckBy(type, system, targets), aimed: targets, scripts };
+        if (pools.length) return finishRoll(ledger, type, system, system, owner, aim);
+        const settled = settle(ledger, type, system, owner, aim);
+        if (settled.refused) return { refused: settled.refused, forGM: settled.forGM };
+        const { notices, forGM: gm } = settled;
+        return { type, system: { ...system, ...settled.system }, changes: ledger.changes(), notices, forGM: gm };
       },
     },
   };
 }
 
-/**
- * A skill check: no turn, no cost, and nothing to apply. It may be rerolled like any other roll.
- * @param {object} check
- * @param {Being} check.owner
- * @param {{ uuid: string, name: string, img: string, rating: number }|null} check.skill  null without a fitting trait.
- * @param {unknown} check.difficulty
- * @param {unknown} check.help
- * @returns {{ refused: Notice } | { roll: Roll }}
- */
-export function prepareSkillCheck({ owner, skill, difficulty, help = false }) {
-  if (owner.type === "goal") return { refused: refusal("GoalsDoNotAct") };
-  if (!Object.values(SKILL_DIFFICULTIES).includes(difficulty) || typeof help !== "boolean") {
-    return { refused: refusal("BadChoice") };
-  }
-  const size = skillPoolSize({ rating: skill?.rating, help });
-  const dice = Math.min(size, MAX_POOL_DICE);
-  return {
-    roll: {
-      dice: [dice],
-      cut: size - dice,
-      finish: ([faces]) => ({
-        type: "skill",
-        system: {
-          state: mayReroll({ type: owner.type, reroll: owner.pools.reroll }) ? "pending" : "committed",
-          ...actedBy(owner),
-          item: skill?.uuid ?? null,
-          name: skill?.name ?? "",
-          img: skill?.img ?? null,
-          help,
-          difficulty,
-          faces,
-          outcome: resolveSkillCheck(faces, difficulty).outcome,
-        },
-        changes: [],
-        notices: [],
-      }),
-    },
-  };
-}
+/** What of the pools the roll needs. */
+export const diceOf = (pools) => ({
+  dice: pools.map(({ rolled }) => rolled.length),
+  cut: pools.reduce((sum, { cut }) => sum + cut, 0),
+});
 
-/**
- * A luck roll: no turn, no cost, no choice, no reroll, and nothing to apply.
- * @param {{ owner: Being }} luck
- * @returns {{ refused: Notice } | { roll: Roll }}
- */
-export function prepareLuckRoll({ owner }) {
-  if (owner.type === "goal") return { refused: refusal("GoalsDoNotAct") };
-  return {
-    roll: {
-      dice: [1],
-      cut: 0,
-      finish: ([[face]]) => ({
-        type: "luck",
-        system: { state: "committed", ...actedBy(owner), face, outcome: resolveLuck(face) },
-        changes: [],
-        notices: [],
-      }),
-    },
-  };
-}
+/** Those the outcome of a roll is for: a maneuver may do nothing to what it is aimed at. */
+export const struckBy = (type, { target }, targets) => (type === "maneuver" && !target ? [] : targets);
 
 /* -------------------------------------------- */
 /*  A card that is waiting                      */
@@ -435,9 +431,15 @@ const REROLL = {
 const rollsOf = (type, system) =>
   type === "strike" ? system.targets : type === "achievement" ? [system.target] : [system];
 
-/** The beings a card is aimed at, by the uuid it names them by, in its order. */
+/** The beings a card is aimed at, by the uuid it names them by, in its order: those its roll is for, once it is rolled. */
 export const targetsOf = (type, system) =>
-  type === "strike" ? system.targets : type === "skill" || !system.target ? [] : [system.target];
+  system.state === "choosing"
+    ? system.aimed
+    : type === "strike"
+      ? system.targets
+      : type === "skill" || !system.target
+        ? []
+        : [system.target];
 
 /**
  * @typedef {object} Waiting    A pending card, and those it concerns as they are now.
@@ -445,6 +447,8 @@ export const targetsOf = (type, system) =>
  * @property {object} system    Its data, plain.
  * @property {Being|null} owner
  * @property {(Being|null)[]} targets  One for each of `targetsOf`; null when it is gone.
+ * @property {(Being|null)[]} [aimed]  The same for `aimed` on the card, when it has any.
+ * @property {Scripts|null} [scripts]  Of a card with `scripted`, unless it is gone.
  */
 
 /**
@@ -453,7 +457,7 @@ export const targetsOf = (type, system) =>
  * @param {Waiting} card
  * @returns {{ refused: Notice } | { roll: Roll }}
  */
-export function prepareReroll({ type, system, owner, targets }) {
+export function prepareReroll({ type, system, owner, targets, aimed, scripts }) {
   if (!owner) return { refused: refusal("OwnerGone") };
   if (!mayReroll({ type: owner.type, reroll: owner.pools.reroll })) return { refused: refusal("NoReroll") };
   // Its defense is not written down, so there is nothing to roll against.
@@ -470,12 +474,11 @@ export function prepareReroll({ type, system, owner, targets }) {
       dice: rollsOf(type, system).map(({ faces }) => faces.length),
       cut: 0,
       finish(faces) {
-        const ledger = openLedger([owner, ...targets]);
+        const aim = aimOf({ targets, aimed, scripts });
+        const ledger = openFor({ owner, targets: aim.all, scripts });
         ledger.change(owner, { reroll: owner.pools.reroll - 1 });
         const update = { rerolls: system.rerolls + 1, ...REROLL[type](system, faces, targets) };
-        if (canStillReroll(ledger, owner)) return { system: update, changes: ledger.changes(), notices: [] };
-        const settled = settle(ledger, type, { ...system, ...update }, owner, targets);
-        return { ...settled, system: { ...update, ...settled.system }, changes: ledger.changes() };
+        return finishRoll(ledger, type, system, update, owner, aim);
       },
     },
   };
@@ -486,7 +489,15 @@ export function prepareReroll({ type, system, owner, targets }) {
  * @param {Waiting} card
  * @returns {Result}
  */
-export function commitCard({ type, system, owner, targets }) {
-  const ledger = openLedger([owner, ...targets]);
-  return { ...settle(ledger, type, system, owner, targets), changes: ledger.changes() };
+export function commitCard({ type, system, owner, targets, aimed, scripts }) {
+  const aim = aimOf({ targets, aimed, scripts });
+  const ledger = openFor({ owner, targets: aim.all, scripts });
+  const { system: update, notices, forGM: gm } = settle(ledger, type, system, owner, aim);
+  return { system: update, changes: ledger.changes(), notices, forGM: gm };
 }
+
+/** Of a waiting card. Only a maneuver with a script keeps more than those its roll is for. */
+const aimOf = ({ targets, aimed = [], scripts }) => ({
+  ...{ targets, aimed: aimed.length ? aimed : targets, scripts },
+  all: [...targets, ...aimed],
+});

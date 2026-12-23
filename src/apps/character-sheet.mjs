@@ -1,16 +1,33 @@
 /** The sheet of a character (docs/visual-identity.md, page 1 of the proofs). Loaded when one is opened. */
-import { UnitSheet, parts } from "./unit-sheet.mjs";
+import { isBackground } from "./unit-parts.mjs";
+import { UnitSheet, partsOf } from "./unit-sheet.mjs";
 
 export class CharacterSheet extends UnitSheet {
   /** The build may rename classes, and Foundry makes element ids and hook names from this. */
   static name = "CharacterSheet";
 
-  static PARTS = {
-    layout: parts.layout("character-layout"),
-    ...Object.fromEntries(
-      ["portrait", "background", "traits", "rolls", "header", "passion", "resistances", "rerolls"]
-        .concat("focus", "strike", "charge", "threat", "chips", "tabs", "own", "basic")
-        .map((name) => [name, parts[name]]),
-    ),
-  };
+  static PARTS = partsOf("character", [
+    ...["portrait", "background", "traits", "rolls", "header", "passion", "resistances", "rerolls"],
+    ...["focus", "strike", "charge", "threat", "chips", "tabs", "own", "basic"],
+  ]);
+
+  static DEFAULT_OPTIONS = { actions: { explainPassion: CharacterSheet.#explainPassion } };
+
+  /** A background that is too long is not taken: the one before stands there again. @inheritDoc */
+  _onChangeForm(formConfig, event) {
+    const { target } = event;
+    if (target.name === "system.background" && !isBackground(target.value)) {
+      target.value = this.actor.system._source.background;
+      ui.notifications.warn("ANIMAPRIME.Sheet.BackgroundHint", { localize: true, console: false });
+      return;
+    }
+    super._onChangeForm(formConfig, event);
+  }
+
+  /** What the mouse is shown by resting on it, for the keyboard and for a finger. */
+  static #explainPassion(_event, target) {
+    game.tooltip.activate(target);
+  }
 }
+
+export const prepare = () => CharacterSheet.prepare();

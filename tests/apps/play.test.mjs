@@ -17,7 +17,8 @@ vi.mock("../../src/net/queries.mjs", () => ({
   },
 }));
 const { QueryError, askGM } = await import("../../src/net/queries.mjs");
-const { createPlay, request } = await import("../../src/apps/play.mjs");
+const { createPlay } = await import("../../src/apps/play.mjs");
+const { request } = await import("../../src/apps/request.mjs");
 
 const ANSWER = { message: "ChatMessage.a", state: "committed", notices: [] };
 
@@ -25,6 +26,7 @@ let told;
 let isAgain;
 let setTargets;
 let chooseOptions;
+let rollOpened;
 let play;
 
 function actorOf(id, type) {
@@ -75,7 +77,10 @@ beforeEach(() => {
   vi.stubGlobal("ui", { notifications: { warn: tell, info: tell } });
   vi.stubGlobal("canvas", { tokens: { setTargets } });
   vi.stubGlobal("CONFIG", { specialStatusEffects: { DEFEATED: "dead" } });
-  const fight = { system: { hasBegun: true, uses: [], members: [hero.uuid] }, actingUnit: { id: hero.uuid } };
+  const fight = {
+    system: { hasBegun: true, uses: [], boosts: [], members: [hero.uuid] },
+    actingUnit: { id: hero.uuid },
+  };
   vi.stubGlobal("game", {
     user: { targets: new Set([{ document: foe }]) },
     settings: { get: (scope, key) => `${scope}.${key}` },
@@ -84,7 +89,8 @@ beforeEach(() => {
   });
   askGM.mockReset().mockResolvedValue(ANSWER);
   chooseOptions = vi.fn(async () => ({ targets: [{ strikeDice: 1 }] }));
-  play = createPlay(chooseOptions);
+  rollOpened = vi.fn(async () => "rolled");
+  play = createPlay(chooseOptions, rollOpened);
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -115,7 +121,7 @@ describe("useItem", () => {
     expect(unitAsked()).toBe("Token.a");
     await play.useItem(itemOf(hero, "strike"), { token: two });
     expect(unitAsked()).toBe("Token.b");
-    globalThis.game.combats.contents.push({ system: { hasBegun: false }, combatants: [{ token: two }] });
+    globalThis.game.combats.contents.push({ system: { hasBegun: false, boosts: [] }, combatants: [{ token: two }] });
     await play.useItem(itemOf(hero, "strike"));
     expect(unitAsked()).toBe("Token.b");
   });
@@ -182,6 +188,96 @@ describe("useItem", () => {
   });
 });
 
+describe("a card with a script", () => {
+  const OPENED = { message: "ChatMessage.b", state: "choosing", notices: [] };
+  const NOT_OPENED = { message: null, state: null, notices: [] };
+  let strike;
+  beforeEach(() => (strike = itemOf(hero, "strike", { hasScripts: true })));
+
+  it("is opened by the GM's client before anything is chosen, and then chosen for", async () => {
+    askGM.mockResolvedValueOnce(OPENED);
+    expect(await play.useItem(strike)).toBe("rolled");
+    const data = { open: true, unit: hero.uuid, item: strike.uuid, targets: [{ unit: foe.uuid }] };
+    expect(askGM).toHaveBeenCalledExactlyOnceWith("useAction", { ...data, mode: "core.messageMode" }, { id: "id1" });
+    expect(rollOpened).toHaveBeenCalledExactlyOnceWith({
+      ...{ uuid: OPENED.message, item: strike, choices: undefined },
+      unit: expect.objectContaining({ id: hero.uuid }),
+      targets: [expect.objectContaining({ token: foe })],
+    });
+    // It is paid and knows whom it is aimed at.
+    expect(setTargets).toHaveBeenCalledExactlyOnceWith([]);
+    expect(chooseOptions).not.toHaveBeenCalled();
+  });
+
+  it("asks as ever when it does nothing before the roll, and costs nothing when that dialog is closed", async () => {
+    askGM.mockResolvedValueOnce(NOT_OPENED);
+    expect(await play.useItem(strike)).toBe(ANSWER);
+    expect(askGM.mock.calls.map(([, { open }]) => open)).toEqual([true, undefined]);
+    expect(rollOpened).not.toHaveBeenCalled();
+    askGM.mockReset().mockResolvedValueOnce(NOT_OPENED);
+    setTargets.mockReset();
+    chooseOptions.mockResolvedValue(null);
+    expect(await play.useItem(strike)).toBeNull();
+    expect(askGM).toHaveBeenCalledOnce();
+    expect(setTargets).not.toHaveBeenCalled();
+  });
+
+  it("shows no dialog when its requirements refuse it, or nobody answered", async () => {
+    askGM.mockRejectedValueOnce(new QueryError("refused", "Needs a friend"));
+    expect(await play.useItem(strike)).toBeNull();
+    askGM.mockRejectedValueOnce(new QueryError("noAnswer", "Silence"));
+    expect(await play.useItem(strike)).toBeNull();
+    expect(told).toEqual(["Needs a friend"]);
+    expect([chooseOptions, rollOpened, setTargets].map(({ mock }) => mock.calls.length)).toEqual([0, 0, 0]);
+  });
+
+  it("passes the choices of a macro on, and leaves the user's targets alone", async () => {
+    askGM.mockResolvedValueOnce(OPENED);
+    const choices = { targets: [{ strikeDice: 2 }] };
+    await play.useItem(strike, { targets: [foe], choices });
+    expect(rollOpened.mock.lastCall[0].choices).toBe(choices);
+    expect(setTargets).not.toHaveBeenCalled();
+  });
+});
+
+describe("an armed boost", () => {
+  let boost;
+  const arm = (unit = hero.uuid) =>
+    globalThis.game.combats.contents[0].system.boosts.push({ id: "b1", unit, item: boost.uuid, charge: 1, round: 1 });
+  beforeEach(() => {
+    boost = itemOf(hero, "boost", { actionTypes: new Set(["strike"]), name: "Surge" });
+    hero.items.push(boost);
+  });
+
+  it("makes every card one to be opened, for only the GM's client knows what the boost does before the roll", async () => {
+    const strike = itemOf(hero, "strike");
+    arm("Token.other");
+    await play.useItem(strike);
+    expect(askGM.mock.lastCall[1].open).toBeUndefined();
+    arm();
+    askGM.mockReset().mockResolvedValueOnce({ message: "ChatMessage.b", state: "choosing", notices: [] });
+    expect(await play.useItem(strike)).toBe("rolled");
+    expect(askGM.mock.calls.map(([, { open }]) => open)).toEqual([true]);
+  });
+
+  it("refuses what it is not for without a question to anybody", async () => {
+    arm();
+    expect(await play.useItem(itemOf(hero, "maneuver"))).toBeNull();
+    expect(told).toEqual(["ANIMAPRIME.Boost.NotFor"]);
+    expect([chooseOptions, askGM].map(({ mock }) => mock.calls.length)).toEqual([0, 0]);
+  });
+
+  it("is taken back by retractBoost, for the token it is told or finds", async () => {
+    expect(await play.retractBoost(hero)).toBeNull();
+    expect(await play.retractBoost(hero, { token: { baseActor: null } })).toBeNull();
+    expect(told).toEqual(["ANIMAPRIME.Boost.NotArmed", "ANIMAPRIME.Refusal.NoUnit"]);
+    expect(askGM).not.toHaveBeenCalled();
+    arm();
+    expect(await play.retractBoost(hero)).toBe(ANSWER);
+    expect(askGM.mock.lastCall.slice(0, 2)).toEqual(["retractBoost", { boost: "b1" }]);
+  });
+});
+
 it("rollLuck asks for one, with the token it is told or finds", async () => {
   await play.rollLuck(hero);
   expect(askGM.mock.lastCall.slice(0, 2)).toEqual(["rollLuck", { unit: hero.uuid, mode: "core.messageMode" }]);
@@ -225,7 +321,9 @@ it("has a text in both languages for every reason and notice", () => {
     "net/action-logic.mjs",
     "net/use-action.mjs",
     "net/on-demand.mjs",
+    "net/scripted-action.mjs",
     "apps/play.mjs",
+    "apps/request.mjs",
   ].map((path) => read(`src/${path}`));
   const named = [...source.join("").matchAll(/refusal\("(\w+)"/g)].map(([, key]) => `Refusal.${key}`);
   const reasons = ["none", "wrongType", "mixedSides", "tooMany", "completed", "self"].map(

@@ -4,10 +4,12 @@ import {
   cardsPart,
   chipsPart,
   headerPart,
+  isBackground,
   poolPart,
   portraitPart,
   stepped,
 } from "../../src/apps/unit-parts.mjs";
+import { PASSIONS } from "../../src/config/constants.mjs";
 import { languages, sayIn } from "./language.mjs";
 
 const say = sayIn("en");
@@ -26,6 +28,7 @@ function viewOf(changes = {}, stored = {}) {
     ...stored,
   };
   return {
+    ...{ type: "character", side: "friendly", isInPack: false },
     ...{ name: "Hero", img: "hero.webp", system, stored: system, defense: 4, isFallen: false, conditions: {} },
     items: [
       card("s", "Strike"),
@@ -43,6 +46,45 @@ function viewOf(changes = {}, stored = {}) {
   };
 }
 const editing = { mayChange: true, isEditing: true };
+
+describe("the passion", () => {
+  const passion = (stored, changes) => PART_CONTENT.passion(viewOf(changes, { passion: stored }), say);
+
+  it("is told by name, with its trigger", () => {
+    expect(passion("glory")).toMatchObject({ passion: "Glory", options: [] });
+    expect(passion("glory").about.trigger).toMatch(/^Trigger: Gain 1 charge die each time you defeat/);
+    expect(passion("")).toMatchObject({ passion: "", about: null });
+  });
+
+  it("is one of the list, in the order of its names", () => {
+    const { options } = passion("glory", editing);
+    expect(options).toHaveLength(PASSIONS.length + 1);
+    expect(options.filter(({ isChosen }) => isChosen)).toEqual([{ value: "glory", label: "Glory", isChosen: true }]);
+    expect(options.slice(0, 3).map(({ label }) => label)).toEqual(["—", "Anger", "Bloodlust"]);
+  });
+
+  it("keeps what an old sheet says until another is chosen", () => {
+    const old = passion("Fame", editing);
+    expect(old).toMatchObject({ passion: "Fame", about: null });
+    expect(old.options[1]).toEqual({ value: "Fame", label: "Fame", isChosen: true });
+  });
+
+  it.each(Object.keys(languages))("has every text in %s", (language) => {
+    const { Passion } = languages[language].ANIMAPRIME ?? languages[language];
+    for (const id of PASSIONS) {
+      for (const key of ["Name", "Description", "Trigger"]) expect(Passion[id][key], id).toBeTruthy();
+    }
+  });
+});
+
+describe("a background", () => {
+  it.each([
+    ["", true],
+    ["Exile", true],
+    [" Royal  guard ", true],
+    ["Guard of kings", false],
+  ])("%j is short enough: %s", (text, expected) => expect(isBackground(text)).toBe(expected));
+});
 
 describe("who may change what", () => {
   it("offers nothing to somebody who may not", () => {
@@ -99,6 +141,12 @@ describe("numbers", () => {
     expect(counts[0].less.isDisabled).toBe(true);
   });
 
+  it("shows the maximum of the charge only of who has one, while it is edited", () => {
+    const kinds = (changes) => chipsPart(viewOf(changes, { chargeDiceMax: 10 }), say).counts.map(({ kind }) => kind);
+    expect(kinds(editing)).toContain("chargeMax");
+    expect(kinds({})).toEqual([]);
+  });
+
   it("names the power scale only when it is not 0", () => {
     expect(headerPart(viewOf(), say).scale).toBe("");
     expect(headerPart(viewOf({}, { powerScale: 1 }), say).scale).toBe("Scale +1");
@@ -108,6 +156,22 @@ describe("numbers", () => {
   it("marks a unit knocked out by the GM although it has wounds left", () => {
     const { track } = portraitPart(viewOf({ isFallen: true }), say).portrait;
     expect(track).toMatchObject({ isDefeated: true, defeated: say("ANIMAPRIME.Component.Defeated") });
+  });
+});
+
+describe("what goes by the type", () => {
+  it("is the origin of characters, and the kind and side of all others", () => {
+    expect(headerPart(viewOf(), say)).toMatchObject({ hasOrigin: true, kind: "", side: null });
+    const ally = headerPart(viewOf({ type: "ally", side: "hostile" }), say);
+    expect(ally).toMatchObject({ hasOrigin: false, side: { text: say("ANIMAPRIME.Sheet.Side.Of.hostile") } });
+    expect(ally.kind).toBe(say("TYPES.Actor.ally"));
+  });
+
+  it("is on no side in a compendium, and has no cards restored there", () => {
+    const view = viewOf({ ...editing, type: "ally", isGM: true, isInPack: true });
+    expect(headerPart(view, say).side).not.toHaveProperty("choice");
+    expect(cardsPart("basic", view, say).restore).toBeNull();
+    expect(cardsPart("basic", { ...view, isInPack: false }, say).restore).not.toBeNull();
   });
 });
 
@@ -139,6 +203,10 @@ it.each(Object.keys(languages))("has every word it asks for in %s", (language) =
     viewOf({ ...editing, isGM: true }, { enableEdit: true, powerScale: 1 }),
     viewOf({ mayChange: true, isGM: true }),
     viewOf({}, { enableEdit: true }),
+    ...["adversity", "ally", "vehicle"].flatMap((type) => [
+      viewOf({ type, side: "hostile" }),
+      viewOf({ ...editing, type, side: null, isGM: true }, { chargeDiceMax: 10 }),
+    ]),
   ];
   for (const view of views) for (const part of Object.values(PART_CONTENT)) part(view, sayIn(language));
 });

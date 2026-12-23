@@ -1,0 +1,17 @@
+<header class="small-sheet__header">
+  <div class="small-sheet__portrait ap-cut"{{#if isFallen}} data-defeated{{/if}}>
+    <span class="ap-frame"><img src="{{img}}" alt="" width="66" height="66"></span>
+    {{#if isEditing}}<button type="button" class="ap-bare small-sheet__change" data-action="editPortrait" aria-label="{{localize "ANIMAPRIME.Sheet.EditPortrait"}}" data-tooltip><i class="fa-solid fa-pencil" aria-hidden="true"></i></button>{{/if}}
+  </div>
+  <div class="small-sheet__identity">
+    {{#if isEditing}}
+    <span class="small-sheet__name ap-field ap-cut"><input type="text" name="name" value="{{name}}" aria-label="{{localize "ANIMAPRIME.Sheet.Name"}}"></span>
+    {{else}}
+    <h2 class="small-sheet__name">{{name}}</h2>
+    {{/if}}
+    <p class="small-sheet__label">{{label}}{{#if scale}} · {{scale}}{{/if}}</p>
+  </div>
+  {{#if pencil}}
+  <button type="button" class="ap-bare small-sheet__pencil ap-cut" data-action="toggleEditing" aria-pressed="{{#if pencil.isPressed}}true{{else}}false{{/if}}" aria-label="{{localize "ANIMAPRIME.Sheet.EditSheet"}}" data-tooltip><i class="fa-solid fa-pencil" aria-hidden="true"></i></button>
+  {{/if}}
+</header>

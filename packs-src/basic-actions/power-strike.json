@@ -3,14 +3,33 @@
   "_key": "!items!k2s70rWllHhB2kDl",
   "name": "Power Strike",
   "type": "boost",
-  "img": "icons/magic/control/buff-strength-muscle-damage-red.webp",
+  "img": "systems/animaprime-reboot/assets/actions/power-strike.webp",
   "system": {
     "description": "Gather your inner strength and unleash a powerful blow. This action is available to all characters.",
     "additionalEffect": "",
     "cost": 2,
     "basic": true,
+    "script": {
+      "version": 1,
+      "requirements": [],
+      "before": [
+        {
+          "type": "forEachTarget",
+          "blocks": [
+            {
+              "type": "addDice",
+              "amount": {
+                "type": "number",
+                "number": 2
+              }
+            }
+          ]
+        }
+      ],
+      "after": []
+    },
     "scriptValidations": "",
-    "scriptBeforeResolve": "for (let target of targets)\n\tdialogOptions.push( { bonusDice: 2 } );",
+    "scriptBeforeResolve": "",
     "scriptAfterResolve": "",
     "effect": "Add 2 bonus dice to any of your Strikes.",
     "actionTypes": [

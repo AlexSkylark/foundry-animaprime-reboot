@@ -112,6 +112,28 @@ const VIEWS = {
   },
 };
 
+/** A card that was opened and not rolled: nothing but whom it is aimed at. */
+const unrolled = ({ aimed }, { nameOf }) => ({ rolls: [], targets: aimed.map(nameOf) });
+
+/** What scripts said and rolled, as a part of its own below the rolls. @returns {RollView[]} */
+function scriptView({ notes = [], scriptDice = [], targets, target, aimed }, { say, nameOf }) {
+  if (!notes.length && !scriptDice.length) return [];
+  const beings = aimed?.length ? aimed : (targets ?? [target]);
+  const results = notes.map(({ text, target: place }) => {
+    // Without values, so that a brace in it stays as the GM wrote it. The template escapes it.
+    const words = say(text);
+    const being = place === null ? null : beings[place];
+    return being ? `${nameOf(being)}: ${words}` : words;
+  });
+  const dice = scriptDice.flatMap(({ sides, faces }) => faces.map((face) => scriptDie(face, sides, say)));
+  return [{ target: "", dice, facts: [], results }];
+}
+
+const scriptDie = (face, sides, say) => ({
+  ...{ kind: "script", face: String(face), result: "none" },
+  label: say(`${KEY}ScriptDie`, { sides, face }),
+});
+
 /**
  * With more than one wound, their number and the successes give the defense to whoever divides. A player reads
  * "several" while it is secret.
@@ -150,14 +172,17 @@ function die({ kind, face, success, voidedBy = null, count }, say) {
 /**
  * What this user may do with a card. Buttons only: the GM's client checks it again.
  * @param {object} card
+ * @param {string} [card.type]   Of the message. Without a roll only an armed boost waits.
  * @param {string} card.state
  * @param {{ type: string, reroll: number }|null} card.owner  The unit that acted, null when it is gone.
  * @param {boolean} card.isOwner  The user owns it, as every GM does.
  * @param {boolean} card.isGM
- * @returns {("reroll"|"commit")[]}
+ * @returns {("choose"|"retract"|"reroll"|"commit")[]}
  */
-export function cardActions({ state, owner, isOwner, isGM }) {
+export function cardActions({ type, state, owner, isOwner, isGM }) {
+  if (state === "choosing") return owner && isOwner ? ["choose"] : [];
   if (state !== "pending" || !(owner ? isOwner : isGM)) return [];
+  if (type === "action") return ["retract"];
   return owner && mayReroll(owner) ? ["reroll", "commit"] : ["commit"];
 }
 
@@ -172,6 +197,8 @@ export function cardActions({ state, owner, isOwner, isGM }) {
 export function cardContext(type, system, texts, reader, actions = []) {
   const { say } = reader;
   const { description, effect, additionalEffect } = texts ?? {};
+  const state = type === "action" && system.state === "pending" ? "armed" : system.state;
+  const view = system.given ? unrolled(system, reader) : VIEWS[type](system, reader);
   return {
     type,
     kind: say(type === "action" ? `TYPES.Item.${system.actionType}` : `TYPES.ChatMessage.${type}`),
@@ -182,9 +209,10 @@ export function cardContext(type, system, texts, reader, actions = []) {
     boost: system.boost ? say(`${KEY}Boosted`, system.boost) : "",
     rerolled: system.rerolls ? say(`${KEY}Rerolled`, { count: system.rerolls }) : "",
     // Committed is the usual end and needs no word.
-    state: system.state === "committed" ? "" : say(`${KEY}State.${system.state}`),
+    state: state === "committed" ? "" : say(`${KEY}State.${state}`, { charge: system.charge }),
     stateId: system.state,
     actions: actions.map((id) => ({ id, label: say(`${KEY}Action.${id}`) })),
-    ...VIEWS[type](system, reader),
+    ...view,
+    rolls: [...(view.rolls ?? []), ...scriptView(system, reader)],
   };
 }

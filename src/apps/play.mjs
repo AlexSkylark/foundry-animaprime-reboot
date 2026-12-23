@@ -1,51 +1,23 @@
 /**
  * Playing a card from this client: look whether it can be used, let the user choose, ask the GM's client, show what it
  * says (docs/architecture.md §2). Nothing is spent before the choice is made, nor when the dialog is closed.
+ *
+ * Except by a card whose script does something before the roll: that is done and paid when the card is used, and the card
+ * waits in the chat until the player has chosen, however long that takes: see opened-card.mjs.
  */
 import { actingUnitOf, distinctUnits, unitOfToken, uuidOfUnit } from "../documents/units.mjs";
 import { checkAction, checkChoices } from "../net/action-checks.mjs";
 import { describeBeing, describeCard } from "../net/beings.mjs";
-import { QueryError, askGM } from "../net/queries.mjs";
-import { mayActNow } from "../net/turn-gate.mjs";
+import { armedBoostOf, mayActNow } from "../net/turn-gate.mjs";
 import { optionsOf, skillOptions } from "./action-options.mjs";
+import { request } from "./request.mjs";
 
 /** @typedef {import("../net/use-action.mjs").ActionAnswer} ActionAnswer */
 
-const say = ({ key, data }) => game.i18n.localize(key, data);
-
 /** @returns {null} */
-function warn(notice) {
-  ui.notifications.warn(say(notice), { console: false });
+function warn({ key, data }) {
+  ui.notifications.warn(game.i18n.localize(key, data), { console: false });
   return null;
-}
-
-/**
- * Asks the GM's client and shows why not, if not. Without an answer the request may have gone through, so asking again is
- * offered under the same id, which cannot do it twice.
- * @param {string} name  Of the query.
- * @param {object} data
- * @returns {Promise<ActionAnswer|null>}
- */
-export async function request(name, data) {
-  const id = foundry.utils.randomID();
-  for (;;) {
-    try {
-      const answer = await askGM(name, data, { id });
-      for (const notice of answer?.notices ?? []) ui.notifications.info(say(notice), { console: false });
-      return answer;
-    } catch (error) {
-      if (!(error instanceof QueryError)) throw error;
-      if (error.code !== "noAnswer") {
-        ui.notifications.warn(error.message, { console: false });
-        return null;
-      }
-      const isAgain = await foundry.applications.api.DialogV2.confirm({
-        window: { title: "ANIMAPRIME.Action.NoAnswerTitle" },
-        content: `<p>${game.i18n.localize("ANIMAPRIME.Action.AskAgain")}</p>`,
-      });
-      if (!isAgain) return null;
-    }
-  }
 }
 
 /** Who may see the card, as chosen above the chat's text field. It goes with the request. */
@@ -63,8 +35,9 @@ function releaseTargets() {
  *          check?: (chosen: object) => import("../net/action-checks.mjs").Notice|null) => Promise<object|null>} chooseOptions
  *   Asks the user, and answers with what `readOptions` gives, or null to stop. `check` tells what speaks against a choice;
  *   such a one is not to be answered, but shown and corrected.
+ * @param {typeof import("./opened-card.mjs").rollOpened} rollOpened
  */
-export function createPlay(chooseOptions) {
+export function createPlay(chooseOptions, rollOpened) {
   /**
    * Make a skill check.
    * @param {Actor} actor
@@ -107,6 +80,20 @@ export function createPlay(chooseOptions) {
     const refused = mayActNow(unit, item) ?? checkAction(action);
     if (refused) return warn(refused);
 
+    if (item.system.hasScripts || armedBoostOf(unit)) {
+      // Only the GM's client runs scripts, the armed boost's too: whether the card may be used, and what they do before the
+      // roll.
+      const opened = await request("useAction", {
+        ...{ open: true, unit: uuidOfUnit(unit), item: item.uuid, mode: chatMode() },
+        targets: units.map((target) => ({ unit: uuidOfUnit(target) })),
+      });
+      if (!opened) return null;
+      if (opened.message) {
+        if (!aimed) releaseTargets();
+        return rollOpened({ uuid: opened.message, item, unit, targets: units, choices });
+      }
+    }
+
     const chosen = choices ?? (await chooseOptions(optionsOf(action), (chosen) => checkChoices(action, chosen)));
     if (!chosen) return null;
     const answer = await request("useAction", {
@@ -132,5 +119,18 @@ export function createPlay(chooseOptions) {
     return request("rollLuck", { unit: uuidOfUnit(unit), mode: chatMode() });
   }
 
-  return { useItem, checkSkill, rollLuck };
+  /**
+   * Take back the boost that an actor has armed. Its charge comes back.
+   * @param {Actor} actor
+   * @param {{ token?: TokenDocument }} [options]  Which of the actor's tokens has it.
+   * @returns {Promise<object|null>} null when nothing came of it; the user knows why
+   */
+  async function retractBoost(actor, { token } = {}) {
+    const unit = token ? unitOfToken(token) : actingUnitOf(actor);
+    if (!unit) return warn({ key: "ANIMAPRIME.Refusal.NoUnit" });
+    const armed = armedBoostOf(unit);
+    return armed ? request("retractBoost", { boost: armed.id }) : warn({ key: "ANIMAPRIME.Boost.NotArmed" });
+  }
+
+  return { useItem, checkSkill, rollLuck, retractBoost };
 }

@@ -1,4 +1,4 @@
-/* Sheets of units (docs/visual-identity.md, section 3; G11 to G22, G34, G38). Measures without a token are drawn there. */
+/* Sheets of units (docs/visual-identity.md, section 3; G11 to G22, G25, G34, G38). Measures without a token are drawn there. */
 @layer system.animaprime.apps {
   .animaprime.unit-sheet {
     &:not(.minimized, .minimizing, .maximizing) {
@@ -138,6 +138,7 @@
       font-size: var(--ap-size-background);
       font-style: italic;
       line-height: 22px;
+      overflow-wrap: anywhere;
     }
 
     /* Words in a line with a small diamond between two. */
@@ -146,6 +147,11 @@
       flex-wrap: wrap;
       justify-content: center;
       column-gap: var(--ap-space-2);
+      overflow-wrap: anywhere;
+
+      > li {
+        min-inline-size: 0;
+      }
 
       > li + li::before {
         content: "";
@@ -156,6 +162,38 @@
         vertical-align: middle;
         background: var(--ap-line);
         clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+      }
+    }
+
+    /* The resistances of an ally: four rows. */
+    .unit-sheet__column > .unit-sheet__resistances {
+      padding-inline: calc(var(--side) + var(--ap-space-gap));
+
+      > ul {
+        max-block-size: 74px;
+      }
+    }
+
+    /* Those of a vehicle: a list that takes the room of the traits it has not. */
+    .unit-sheet__column:not(:has(> .unit-sheet__traits)) > .unit-sheet__resistances {
+      flex: 1 1 0;
+      display: grid;
+      grid-template: auto minmax(0, 1fr) / 1fr auto;
+      align-content: stretch;
+      min-block-size: 125px;
+
+      > :not(.unit-sheet__label, .unit-sheet__range) {
+        grid-column: 1 / -1;
+      }
+
+      > ul {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: var(--ap-space-1);
+        max-block-size: none;
+      }
+
+      > .unit-sheet__add {
+        justify-self: start;
       }
     }
 
@@ -343,6 +381,11 @@
       column-gap: var(--ap-space-4);
       min-block-size: var(--ap-leading-body);
       font-size: var(--ap-size-lead);
+      overflow-wrap: anywhere;
+
+      > * {
+        min-inline-size: 0;
+      }
 
       > * + * {
         display: flex;
@@ -419,8 +462,29 @@
       }
     }
 
+    /* The resistances alone: as many columns as fit. */
+    .unit-sheet__band--one {
+      grid-template-columns: minmax(0, 1fr);
+
+      > .unit-sheet__resistances {
+        padding-inline: 18px;
+
+        > ul:not(:has(.unit-tools)) {
+          grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+        }
+      }
+    }
+
     .unit-sheet__passion {
+      position: relative;
       padding: 0 var(--ap-space-4) var(--ap-space-2) 20px;
+    }
+
+    .unit-sheet__about {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-end: var(--ap-space-3);
+      color: var(--ap-label);
     }
 
     .unit-sheet__passion-text {
@@ -520,6 +584,30 @@
 
     .unit-sheet__pools {
       margin-inline: var(--ap-space-4);
+
+      /* Without a band between them. */
+      .unit-sheet__header + & {
+        margin-block-start: var(--ap-space-3);
+      }
+
+      .ap-pool--plain {
+        align-self: center;
+      }
+    }
+
+    .unit-sheet__pools--three > .ap-pools {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    /* Two and one. */
+    @container (width < 480px) {
+      .unit-sheet__pools--three > .ap-pools {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        > :last-child {
+          grid-column: 1 / -1;
+        }
+      }
     }
 
     .unit-sheet__chips {

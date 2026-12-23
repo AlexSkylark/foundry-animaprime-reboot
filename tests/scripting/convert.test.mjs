@@ -343,11 +343,27 @@ describe("the card", () => {
   });
 });
 
-// The blocks these three become are kept in saved-v1.json. WP-022 replaces the texts on the cards by them.
-it.each(["focus-mind", "power-strike", "tactical-assist"])("converts the shipped card %s", (file) => {
+/** The scripts of the legacy system's own cards, as they were stored. The cards now hold what they are converted to. */
+const SHIPPED = {
+  "focus-mind": {
+    scriptValidations:
+      '{\n\t"script": "self.actionDice < self.actionDiceMax",\n\t"message": "Your Focus pool is already at full!"\n}',
+    scriptAfterResolve: "self.actionDice = self.actionDiceMax;",
+  },
+  "tactical-assist": {
+    scriptValidations:
+      '{\n\t"script": "targets.length == 1",\n\t"message": "This ACTION needs a single target!"\n},\n{\n\t"script": "self.actionDice > 0",\n\t"message": "Not enough FOCUS dice to use this ACTION."\n}',
+    scriptAfterResolve: 'self.actionDice -= 1;\naddCondition(targets[0], "supported");',
+  },
+  "power-strike": {
+    scriptBeforeResolve: "for (let target of targets)\n\tdialogOptions.push( { bonusDice: 2 } );",
+  },
+};
+it.each(Object.entries(SHIPPED))("the shipped card %s holds what its old script is converted to", (file, texts) => {
   const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
   const { name, type, system } = read(`../../packs-src/basic-actions/${file}.json`);
-  const { script: result, unconverted, dropped } = convertLegacyScripts({ type, ...system });
+  const { script: result, unconverted, dropped } = convertLegacyScripts({ type, ...texts });
   expect({ unconverted, dropped }).toEqual({ unconverted: [], dropped: [] });
+  expect(system.script).toEqual(result);
   expect(result).toEqual(read("saved-v1.json").find((card) => card.name === name).script);
 });

@@ -2,7 +2,6 @@
  * The cards of docs/recommended-cost.md: the shipped ones (5.1), the examples (5.2) and the effects of the catalogue (2.8)
  * that blocks can say. `cost` is what the document says. A `costing` stands for what it leaves to the GM.
  */
-import { convertLegacyScripts } from "../../../src/scripting/convert.mjs";
 import * as t from "../helpers.mjs";
 
 const { compare, condition, count, forEach, forEachUnit, has, math, n, need, pick, pool, repeat, script, stat } = t;
@@ -43,17 +42,13 @@ const boost = (before, actionTypes = ["strike"], after = []) => card("boost", { 
 const byHand = (it, costing) => ({ ...it, costing });
 const correct = (...corrected) => ({ corrected });
 
-/* 5.1 Shipped cards whose effect is only text get the script they should have. The others are converted. */
+/* 5.1 Shipped cards whose effect is only text get the script they should have. */
 export const SHIPPED_SCRIPTS = {
-  "Attack Support": reaction([gain("target", "edge")], oneTarget, need({ type: "isOnSide", who: "target" })),
   "Defensive Maneuvers": power([
     repeat(2, when(isAtLeast("self", "strike", 1), [lose("self", "strike"), lose("self", "threat")])),
   ]),
-  Ramming: strike("2d", { after: [gain("self", "threat")] }),
-  "Supercharge Engine": boost([forEach(bonus(2))]),
 };
-export const scriptOfShipped = ({ name, type, system }) =>
-  SHIPPED_SCRIPTS[name]?.script ?? convertLegacyScripts({ type, ...system }).script;
+export const scriptOfShipped = ({ name, system }) => SHIPPED_SCRIPTS[name]?.script ?? system.script ?? script();
 
 /* 5.2 */
 export const EXAMPLES = {

@@ -8,6 +8,8 @@ vi.mock("../../src/net/queries.mjs", () => ({
     if (asked.fails) throw new Error("No answer");
   },
 }));
+const watchNumbers = vi.hoisted(() => vi.fn());
+vi.mock("../../src/net/number-notice.mjs", () => ({ watchNumbers }));
 const { watchActors } = await import("../../src/net/actor-watch.mjs");
 
 let hooks;
@@ -84,6 +86,12 @@ describe("at the start", () => {
     await happen("userConnected");
     expect(asked.list).toEqual([["settleActor", "Actor.a"]]);
   });
+});
+
+it("watches the numbers that players change, too", async () => {
+  watchNumbers.mockClear();
+  await watch();
+  expect(watchNumbers).toHaveBeenCalledOnce();
 });
 
 describe("afterwards", () => {

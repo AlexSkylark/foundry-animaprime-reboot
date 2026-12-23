@@ -4,7 +4,8 @@
  * many GMs are connected.
  *
  * All but `takeTurn` name the step they were asked at (`step` of the fight): who looks at an older state is refused, and
- * ends nobody else's turn. `takeTurn` needs no such thing, for a unit that may not go is refused anyway.
+ * ends nobody else's turn. `takeTurn` needs no such thing, for a unit that may not go is refused anyway. `retractBoost` moves
+ * nothing: it is here because a cancelled turn takes a boost back in the same way.
  *
  * @typedef {{ notices: import("./action-checks.mjs").Notice[] }} FightAnswer
  */
@@ -16,17 +17,22 @@ import {
   nameOf,
   turnUnits,
   unitById,
+  unitOfCard,
   unitOfCombatant,
 } from "../documents/units.mjs";
 import { resolveTurnStart, turnStartDice } from "../rules/conditions.mjs";
 import { POOLS_AT_END, poolsAtStart } from "../rules/fight.mjs";
 import { loomingAfterRound } from "../rules/goals.mjs";
-import { cancelTurn, endTurn, nextRound, settle, start, takeTurn } from "../rules/turn-order.mjs";
+import { updateRoster } from "../rules/roster.mjs";
+import { cancelTurn, endTurn, join, nextRound, settle, start, takeTurn } from "../rules/turn-order.mjs";
 import { withoutTurn } from "../rules/use-limits.mjs";
-import { describeBeing, writesFor } from "./beings.mjs";
+import { describeBeing } from "./beings.mjs";
+import { endBoosts, endCard, findArmed, giveBack } from "./boosts.mjs";
 import { applyChanges, findDocument, requireOwner } from "./documents.mjs";
 import { QueryRefusal } from "./queries.mjs";
+import { armedBoostOf } from "./turn-gate.mjs";
 import { rollDice, speakerOf } from "./use-action.mjs";
+import { writesFor } from "./writes.mjs";
 
 const TURN = "ANIMAPRIME.Turn.";
 const DONE = Object.freeze({ notices: [] });
@@ -59,6 +65,12 @@ function requireGM({ user }) {
   if (!user.isGM) refuse("OnlyGM");
 }
 
+/** The card of a boost, if a GM's client made it. */
+function boostCard(id) {
+  const message = game.messages.get(id);
+  return message?.author?.isGM && message.system.actionType === "boost" ? message : null;
+}
+
 /** During a turn its unit's owner decides about it, between turns only a GM. */
 function requireActing(fight, context) {
   const acting = fight.actingUnit;
@@ -81,10 +93,9 @@ class Writes {
   }
 
   /** Brings the fight to a new state, Foundry's own numbers included. */
-  move(fight, { round = fight.system.round, turn, uses, members }, requestId) {
+  move(fight, { round = fight.system.round, turn, roster }, requestId) {
     const update = { "system.round": round, "system.turn": turn, "system.step": requestId };
-    if (members) update["system.members"] = members;
-    if (uses) update["system.uses"] = uses;
+    if (roster) Object.assign(update, rosterUpdate(roster));
     this.add({ changes: [{ document: fight, update: { ...update, ...fight.mirrorOf({ round, turn }) } }] });
   }
 }
@@ -93,6 +104,16 @@ class Writes {
 function setPools({ id, pools }, values) {
   const own = Object.entries(values).filter(([pool]) => pool in pools);
   return { id, pools: Object.fromEntries(own), ended: [] };
+}
+
+/** The pools of units that begin to fight. */
+function poolsFor(units) {
+  const changes = units.map((unit) => {
+    const { type, system } = unit.actor;
+    const { actionDiceMax, chargeDiceMax } = system;
+    return setPools(describeBeing(unit), poolsAtStart({ type, actionDiceMax, chargeDiceMax }));
+  });
+  return writesFor(changes, units);
 }
 
 /** What the conditions of a unit do as its turn starts, and the card that tells of it. */
@@ -151,10 +172,34 @@ async function tellEffects(fight, event) {
   }
 }
 
+/**
+ * Who takes part in a fight that runs or is about to, after a change of its combatants.
+ * @param {Combat} fight
+ * @param {string[]} [touched]  By a GM, see `updateRoster`.
+ */
+export function rosterOf(fight, touched) {
+  const present = fight.combatants.map(unitOfCombatant).filter((unit) => unit && unit.role !== "goal");
+  const describe = (unit) => ({
+    id: unit.id,
+    token: unit.token?.uuid ?? null,
+    copyOf: unit.actor.isToken ? unit.token.baseActor.uuid : null,
+    copy: unit.token && `${unit.token.uuid}.${unit.actor.uuid}`,
+    isElsewhere: fightsOf(unit).some((one) => one !== fight),
+  });
+  return updateRoster(fight.system, present.map(describe), touched);
+}
+
+const rosterUpdate = ({ members, tokens, entered }) => ({
+  "system.members": members,
+  "system.tokens": tokens,
+  "system.entered": entered,
+});
+
 /** Whether the record must follow a change of the units, or Foundry's numbers the record. See `settleFight`. */
 export function needsSettling(fight) {
-  const { turn } = fight.system;
-  return !fight.isInStep || settle(turn, turnUnits(fight)).turn !== turn;
+  const { hasBegun, turn } = fight.system;
+  if (!fight.isInStep || settle(turn, turnUnits(fight)).turn !== turn) return true;
+  return hasBegun && rosterOf(fight).isChanged;
 }
 
 /** Writes the state after a turn or round has ended. */
@@ -186,17 +231,12 @@ export const fightQueries = {
     if (!fight) return DONE;
     if (fight.system.hasBegun) refuse("HasBegun");
 
-    const beings = beingsIn(fight);
-    const changes = beings.map((unit) => {
-      const { type, system } = unit.actor;
-      const { actionDiceMax, chargeDiceMax } = system;
-      return setPools(describeBeing(unit), poolsAtStart({ type, actionDiceMax, chargeDiceMax }));
-    });
     const writes = new Writes();
-    writes.add(writesFor(changes, beings));
+    writes.add(poolsFor(beingsIn(fight)));
     const units = turnUnits(fight);
-    const members = units.map(({ id }) => id);
-    writes.move(fight, { round: 1, turn: start(units).turn, members }, context.requestId);
+    const present = units.map(({ id }) => id);
+    const roster = rosterOf(fight, present);
+    writes.move(fight, { round: 1, turn: start(units).turn, roster }, context.requestId);
     await applyChanges(writes.changes, writes.others);
     tellEffects(fight, "combatStart");
     return DONE;
@@ -243,10 +283,36 @@ export const fightQueries = {
     const { turn, rejected } = cancelTurn(fight.system.turn, turnUnits(fight));
     if (rejected) refuse(rejected);
     const writes = new Writes();
-    const left = acting ? withoutTurn(uses, { round, turn: acting.id }) : uses;
-    writes.move(fight, { turn, ...(left.length < uses.length && { uses: left }) }, context.requestId);
+    writes.move(fight, { turn }, context.requestId);
+    if (acting) {
+      const left = withoutTurn(uses, { round, turn: acting.id });
+      writes.add({ changes: giveBack(armedBoostOf(acting), { fight, uses: left }) });
+    }
     await applyChanges(writes.changes);
     return DONE;
+  },
+
+  /**
+   * Takes an armed boost back, for its owner or a GM, whoever has the turn. A repeat finds its card cancelled.
+   * @param {{ boost: string }} data  Its `id`, which is that of its card in the chat.
+   */
+  async retractBoost(data, context) {
+    const key = "ANIMAPRIME.Boost.NotArmed";
+    const armed = findArmed(data?.boost);
+    const card = armed ? null : boostCard(data?.boost);
+    if (!armed && !card) throw new QueryRefusal(key);
+    const unit = armed ? unitById(armed.unit) : unitOfCard(card.system);
+    if (unit) requireOwner(context.user, unit.actor);
+    else requireGM(context);
+    if (armed) {
+      await applyChanges(giveBack(armed));
+      return DONE;
+    }
+    if (card.system.state === "cancelled") return DONE;
+    if (card.system.state !== "pending") throw new QueryRefusal(key);
+    // Its fight was deleted, and not by `endFight`. The card must not go on saying that it is armed.
+    await applyChanges(endCard(card.id, "cancelled"));
+    return { notices: [{ key }] };
   },
 
   /** Closes the round, whoever has or has not acted. @param {AtStep} data */
@@ -279,6 +345,7 @@ export const fightQueries = {
           beings,
         ),
       );
+      writes.add({ changes: endBoosts(fight) });
       for (const { actor } of beings) {
         const ids = actor.effects.filter(isTemporary).map(({ id }) => id);
         if (ids.length) writes.others.push({ action: "delete", documentName: "ActiveEffect", parent: actor, ids });
@@ -292,25 +359,24 @@ export const fightQueries = {
 
   /**
    * The units have changed: what follows for the turn in progress (`settle` in rules/turn-order.mjs), for who is in the
-   * fight, and for Foundry's own numbers. Asked by src/net/turn-watch.mjs.
-   * @param {{ combat: string, touched?: string[] }} data  `touched` are the units of which a GM has added or taken out a
-   *   combatant: they take part when they have one now.
+   * fight, with the pools of who comes for the first time, and for Foundry's own numbers. Asked by src/net/turn-watch.mjs.
+   * @param {{ combat: string, touched?: string[] }} data  `touched` as in rules/roster.mjs.
    */
   async settleFight(data, context) {
     requireGM(context);
     const fight = findDocument(data?.combat, "Combat");
-    const { hasBegun, round, turn: before, members: known } = fight.system;
+    const { hasBegun, round, turn: before } = fight.system;
     const touched = data.touched ?? [];
     if (!needsSettling(fight) && !(hasBegun && touched.length)) return DONE;
 
-    const present = beingsIn(fight).filter(({ role }) => role !== "goal");
-    const joined = present.map(({ id }) => id).filter((id) => touched.includes(id));
-    const members = [...known.filter((id) => !touched.includes(id)), ...joined];
-    const { turn } = settle(before, turnUnits(fight));
-    const update = { ...fight.mirrorOf({ round, turn }), "system.members": members };
+    const settled = settle(before, turnUnits(fight)).turn;
+    const roster = hasBegun ? rosterOf(fight, touched) : { ...fight.system, newcomers: [], fresh: [] };
+    const turn = join(settled, roster.newcomers);
+    const update = { ...fight.mirrorOf({ round, turn }), ...rosterUpdate(roster), "system.turn": turn };
     // Who looks at the fight as it was may still end this turn, unless it is another one.
-    if (turn !== before) Object.assign(update, { "system.turn": turn, "system.step": context.requestId });
-    await applyChanges([{ document: fight, update }]);
+    if (settled !== before) update["system.step"] = context.requestId;
+    const { changes, others } = poolsFor(beingsIn(fight).filter(({ id }) => roster.fresh.includes(id)));
+    await applyChanges([{ document: fight, update }, ...changes], others);
     return DONE;
   },
 };

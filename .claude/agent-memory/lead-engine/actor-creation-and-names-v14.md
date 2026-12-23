@@ -16,3 +16,5 @@ The facts are in `docs/foundry-migration.md` §3.8. What cost time or was wrong 
 **Why:** the fakes in the tests encoded my own assumptions and passed; running the Foundry probe script on the installed client classes showed the first point.
 
 **How to apply:** for anything about creation or names, run the probe there before calling it done. Related: [[imitated-server-for-writes]], [[token-actor-identity-v14]]
+
+`ui.notifications.info(key, { format })` escapes the values itself; `game.i18n.localize(key, data)` does not, and its result is only cleaned. Pass names through `format`.
