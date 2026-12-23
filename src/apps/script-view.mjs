@@ -116,6 +116,8 @@ export function scriptView({ script, card, canEdit }, say) {
   /** One text of the registry with the controls of `fields` in it. Blocks inside are left out, they follow below. */
   const sentence = (key, fields, record, path, trail) =>
     say(key)
+      // A box needs no quotes around it.
+      .replace(/"(\{\w+\})"/g, "$1")
       .split(/\{(\w+)\}/)
       .flatMap((piece, i) => {
         if (i % 2 === 0) return piece ? [{ text: piece }] : [];
@@ -377,11 +379,12 @@ export function asideView({ script, card, at, about, ways, hasCopied, canEdit },
   const block = isBlock ? entryOf("block", read(script, at)) : null;
   const [kind, id] = about ?? (block ? ["block", block.id] : []);
   const chosen = kind && { label: say(ENTRIES[kind][id].label), text: say(`${KEY}About.${kind}.${id}`) };
-  const ofBlock = ["duplicate", "copy", "remove"];
+  const ofBlock = (way) => ({ action: way, way, isOff: !isBlock });
   const actions = [
     ...WAYS.map((way) => ({ action: "step", way, isOff: !ways.includes(way) })),
-    ...ofBlock.map((way) => ({ action: way, way, isOff: !isBlock })),
+    ...["duplicate", "copy"].map(ofBlock),
     { action: "paste", way: "paste", isOff: !hasCopied },
+    ofBlock("remove"),
   ];
   return { words, chosen, actions: canEdit ? actions : [] };
 }

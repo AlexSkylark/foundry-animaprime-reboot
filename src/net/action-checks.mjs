@@ -41,7 +41,8 @@
  * @property {boolean} [isBasicManeuver]
  * @property {boolean} [raisesFallen]  It may be aimed at the knocked out.
  *
- * @typedef {{ key: string, data?: Record<string, string|number> }} Notice  A text to show, not localized.
+ * @typedef {{ key: string, data?: Record<string, string|number|Notice> }} Notice  A text to show, not localized. One for the GM
+ *   may have others in it, see `tellGM`.
  */
 import { MOST_TARGETS } from "../data/roll-record.mjs";
 import { chargeCost } from "../rules/conditions.mjs";

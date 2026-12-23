@@ -311,7 +311,8 @@ export function settle(ledger, type, system, owner, { targets, aimed, scripts })
 /** The script cannot do its part any more. */
 function withoutScript({ name }, why) {
   const refused = refusal(why);
-  return { refused, forGM: [{ key: `${ACTION}ScriptStopped`, data: { name, reason: refused.key, path: "after" } }] };
+  const path = { key: "ANIMAPRIME.Script.Slot.after.label" };
+  return { refused, forGM: [{ key: `${ACTION}ScriptStopped`, data: { name, reason: refused, path } }] };
 }
 
 /** Whether this unit could still roll again, after what the ledger has taken. */

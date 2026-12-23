@@ -4,7 +4,7 @@
 {{~else if number~}}<input type="number" class="script-input" step="1" min="-{{number.most}}" max="{{number.most}}" value="{{number.value}}" data-change="number" data-path="{{number.path}}" aria-label="{{number.label}}"{{#if number.isFaulty}} aria-invalid="true"{{/if}}{{#if number.said}} aria-description="{{number.said}}"{{/if}}{{#if number.isOff}} disabled{{/if}}>
 {{~else if area~}}<textarea class="script-input" rows="1" maxlength="{{area.most}}" data-change="text" data-path="{{area.path}}" aria-label="{{area.label}}"{{#if area.isFaulty}} aria-invalid="true"{{/if}}{{#if area.said}} aria-description="{{area.said}}"{{/if}}{{#if area.isOff}} disabled{{/if}}>
 {{area.value}}</textarea>
-{{~else if node~}}{{~#if node.isValue~}}<span class="script-value" data-about="{{node.about}}"><span>{{~> ap-script-parts node~}}</span>{{~> ap-script-select node.kinds does="kind"~}}</span>
+{{~else if node~}}{{~#if node.isValue~}}<span class="script-value" data-about="{{node.about}}"><span>{{~> ap-script-parts node~}}</span>{{~#unless node.kinds.isOff~}}<span class="script-from" data-tooltip-text="{{node.kinds.label}}">{{~> ap-script-select node.kinds does="kind"~}}<i class="fa-solid fa-calculator" aria-hidden="true"></i><i class="fa-solid fa-caret-down" aria-hidden="true"></i></span>{{~/unless~}}</span>
 {{~else~}}<span class="script-test" data-about="{{node.about}}">{{~> ap-script-select node.kinds does="kind"~}}<span>{{~> ap-script-parts node~}}</span></span>
 {{~/if~}}
 {{~else if add~}}<button type="button" class="ap-bare script-link" data-action="addField" data-path="{{add.path}}">+ {{add.word}}</button>

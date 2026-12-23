@@ -49,7 +49,7 @@ import { CONDITIONS } from "../rules/conditions.mjs";
 import { lastingOf } from "../rules/durations.mjs";
 import { runScript } from "../scripting/interpret.mjs";
 import { holds } from "../scripting/questions.mjs";
-import { emptyScript } from "../scripting/registry.mjs";
+import { BLOCKS, SLOTS, emptyScript } from "../scripting/registry.mjs";
 import { validateScript } from "../scripting/validate.mjs";
 import { refusal } from "./action-checks.mjs";
 import { ACTION, PREPARE, openFor, reasonToSkip } from "./action-logic.mjs";
@@ -282,7 +282,7 @@ export function runSlot(ledger, { parts, roll, fighters, round, turn, event, tal
     if (result.status !== "done") {
       if (!told.refused) Object.assign(told, { refused: refusalOf(name, result), leftOut: name });
       // The GM is told of what is wrong with a script, and of one that did not do its part after the roll.
-      if (result.status === "failed" || slot === "after") told.forGM.push(stoppedNotice(name, result));
+      if (result.status === "failed" || slot === "after") told.forGM.push(stoppedNotice(name, result, script));
       // Whatever dice it rolled are on the card, and that is all it did.
       result = runScript(emptyScript(), slot, context);
     }
@@ -312,10 +312,28 @@ function refusalOf(name, { status, message }) {
   return message.startsWith("ANIMAPRIME.") ? { key: message } : refusal("ByScript", { text: message });
 }
 
-const stoppedNotice = (name, { message, path }) => ({
+/** @returns {Notice} */
+const stoppedNotice = (name, { message, path }, script) => ({
   key: `${ACTION}ScriptStopped`,
-  data: { name, reason: message, path: path.join(" › ") },
+  data: { name, reason: { key: message }, path: placeOf(script, path) },
 });
+
+/** Where in a script something is, as the editor calls it: the part, and the blocks one inside the other. @returns {Notice} */
+function placeOf(script, [slot, ...steps]) {
+  if (!Object.hasOwn(SLOTS, slot)) return { key: "ANIMAPRIME.Item.Tab.script" };
+  let place = { key: SLOTS[slot].label };
+  let [inner, list] = [script?.[slot], slot];
+  for (const step of steps) {
+    inner = inner?.[step];
+    // Tests and the cases of a block have a number too.
+    if (typeof step === "number" && !["tests", "branches"].includes(list)) {
+      const label = { key: BLOCKS[inner?.type]?.label ?? "ANIMAPRIME.ScriptEditor.Unknown" };
+      place = { key: `${ACTION}ScriptPlace`, data: { place, number: step + 1, label } };
+    }
+    list = step;
+  }
+  return place;
+}
 
 /** What there is to tell of a boost whose card is gone. @returns {Told} */
 function withoutCard(name) {
