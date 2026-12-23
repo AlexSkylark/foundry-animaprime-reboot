@@ -70,9 +70,9 @@ Done by the lead alone: the parts hang together too closely to hand out.
 
 |  | Before | After |
 | --- | --- | --- |
-| Undoing alone: `turn-log`, `turn-undo`, `turn-record`, `going-back`, `known-dice` before; `turn-log`, both `turn-states`, `known-dice` now | 809 | 398 |
-| All files it touches, with `fight`, `boosts`, `waiting-cards`, `turn-order`, `combat`, `combat-models` | 2300 | 1833 |
-| Its tests | 2249 | 914 |
+| Undoing alone: `turn-log`, `turn-undo`, `turn-record`, `going-back`, `known-dice` before; `turn-log`, both `turn-states`, `known-dice` now | 809 | 401 |
+| All files it touches, with `fight`, `boosts`, `waiting-cards`, `turn-order`, `combat`, `combat-models` | 2300 | 1836 |
+| Its tests | 2249 | 1021 |
 
 Of what is left, about 120 lines and their tests are for the same dice after cancelling (Q55): `known-dice.mjs`, and a few lines in `turn-log.mjs` and `turn-states.mjs`.
 
@@ -87,7 +87,7 @@ Of what is left, about 120 lines and their tests are for the same dice after can
 
 ### How it was verified
 
-- `npm run check`, its six parts at once: all pass but ten of 4116 tests, nine in `tests/apps/combat-tracker.test.mjs` and one in `tests/apps/tracker-parts.test.mjs`. They are about the button of WP-036l and call `rewindBlocker`, `rewindTo` and the texts `Turn.Rewind.*`, which are gone; WP-036o replaces them.
+- `npm run check`, its six parts at once: all pass but ten of 4120 tests, nine in `tests/apps/combat-tracker.test.mjs` and one in `tests/apps/tracker-parts.test.mjs`. They are about the button of WP-036l and call `rewindBlocker`, `rewindTo` and the texts `Turn.Rewind.*`, which are gone; WP-036o replaces them.
 - 100 random rounds in the suite with cards, rerolls, hand changes, cancelled turns: back gives what was, forward gives what is, at every turn.
 - 16 small changes to the new code, one at a time, with a control before and after that passes: each is caught.
 - On the client classes of 14.371 joined to its real server database classes, in Node: a round of five turns with waiting cards, a goal, a boost, conditions and cards that fire, twice all the way back and forward. Each state and card as it was, and the server stores what the page shows after every step. The same with 20 units and 20 turns. A step takes 50 to 70 ms there. A fight with the fields of WP-029b loads, has nothing to go back to, and has it again after the next turn.
@@ -96,10 +96,21 @@ Of what is left, about 120 lines and their tests are for the same dice after can
 | ----------------------- | ------------ | ------ | ------ |
 |                         | Every client | 58,500 | 56,662 | 60,000 |
 | `gm.mjs`                | 24,100       | 24,131 | 25,000 |
-| What looks after fights | 25,300       | 20,946 | none   |
-| Cards that wait         | 13,000       | 12,988 | none   |        |
+| What looks after fights | 25,300       | 20,976 | none   |
+| Cards that wait         | 13,000       | 13,018 | none   |        |
 
 A round in progress, 20 units with two conditions each, 20 turns with a strike that gives one more: 127 kB of states and 10 kB of dice stored, gone with the round. Received of the fight by each client: 34 kB with the first turn of a round, 3 to 8 kB with each later one, up to 2.4 kB with a card, 10 to 22 kB with a step.
+
+### After the gate
+
+Four defects, each reproduced, fixed and covered by a test that fails without the fix:
+
+1. **A card of an earlier turn or round could not be rolled again or accepted** when that rolled dice: they were written under a wrong key, and the request failed. It had nothing to do with going back. The imitated server of the tests had let an unknown field pass; now it leaves such fields out, as Foundry does, and an older test fell at once.
+2. **Cards of an earlier turn stayed "committed"** after going back past them, when a later turn had been gone back over and taken again. A new state now also looks at all that the states it replaces knew.
+3. **Who joined during the round lost all their conditions** when the GM went back past that. The earlier state does not know them, so they are left alone now.
+4. **A token that was linked after its turn blocked the way back** when its actor had the same condition. The copy it stood for is gone then, and passed over.
+
+The random rounds now begin with cards that wait from the round before, go back in the middle and play on another way, and let a unit with conditions join. They count an error as one, where before only the state was compared. With the faults put back, 21, 10 and 16 of 100 fail for the first three; the fourth has a test of its own. 1500 other rounds passed as well. All four cases also ran on Foundry's own classes in Node, and the server stored what the page showed.
 
 ### Not verified
 
