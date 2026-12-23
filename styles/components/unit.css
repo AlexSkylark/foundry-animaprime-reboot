@@ -78,14 +78,14 @@
         border-color: var(--ap-wound-line);
         background: var(--ap-wound);
 
-        /* The stroke, 6 by 8. */
+        /* The stroke, 6 by 8 in a circle of 16. */
         &::after {
           content: "";
           position: absolute;
           inset: 0;
           margin: auto;
-          inline-size: var(--ap-line-width-glyph);
-          block-size: var(--ap-space-gap);
+          inline-size: calc(var(--circle) / 8);
+          block-size: calc(var(--circle) * 0.625);
           background: var(--ap-text-on-dark);
           rotate: 37deg;
         }

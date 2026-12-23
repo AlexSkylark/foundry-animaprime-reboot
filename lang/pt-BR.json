@@ -292,6 +292,7 @@
       },
       "Chooses": "escolhendo quem age",
       "AfterPlayers": "Agem depois dos personagens dos jogadores",
+      "Queue": "Turnos",
       "Goals": "Objetivos",
       "State": {
         "free": "pode agir",
@@ -313,8 +314,6 @@
       },
       "Short": {
         "free": "pode agir",
-        "acting": "agindo",
-        "acted": "já agiu",
         "again": "age de novo",
         "joined": "próxima rodada",
         "out": "não participa",
