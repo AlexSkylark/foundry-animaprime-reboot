@@ -59,6 +59,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 029 | A cancelled turn is undone | engine | gate | [WP-029](packages/WP-029-undo-a-turn.md); passed the reading gate; small points go with 027b; N19–N25 left |
 | 029b | The GM goes back to an earlier turn | engine | done | [WP-029b](packages/WP-029b-rewind.md); merged 2026-12-23 after two reading gates; its button is WP-036l; passes in Foundry (round 7); not run: N43 with two GMs, N46 |
 | 029c | A strength the GM changed by hand stays when going back | engine | done | merged 2026-12-23; passes in Foundry (round 7) |
+| 029d | A chat message when the GM goes back to a turn | engine | in progress | wish of the owner of 2026-12-23; never names a hidden unit |
 
 ## Phase 3 — Interface
 
@@ -82,6 +83,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 036k | Tracker: portraits, the queue in grey, a line beside the sidebar | interface | done | wishes of the owner of 2026-12-23; portraits of 40 px with a border in the colour of the side; approved by the owner and merged 2026-12-23; passes in Foundry (round 7) but for the title in the light scheme, which goes with WP-036m |
 | 036l | Tracker: the GM's button to go back to a turn, in the queue | interface | done | uses `rewindBlocker` and `rewindTo` of WP-029b; approved by the owner and merged 2026-12-23; passes in Foundry (round 7) but for the focus after "Yes" (WP-036m); not run: touch, two GMs |
 | 036m | Tracker: findings of the seventh Foundry round | interface | in progress | title in Foundry's light scheme, focus after a question, a token's new picture, words of the question; savings in the windows of a player first |
+| 036n | Tracker: a calmer cell: threat and stage as one label further left, more air, smaller type | interface | open | wishes of the owner of 2026-12-23; after WP-036m; pictures to the owner before the merge |
 | 037 | Roll dialogs | interface | gate | [WP-037](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
 | 038 | Chat cards | interface | gate | [WP-038](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
 | 038b | Dialogs and chat after the second Foundry round | interface | done | [WP-038b](packages/WP-038b-round-two.md); built; P28–P34 pass in Foundry; the windows of a player have 0.2 kB of styles left |
