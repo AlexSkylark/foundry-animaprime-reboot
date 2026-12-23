@@ -209,7 +209,8 @@
         "joined": "This unit has just joined the fight. It acts from the next round on.",
         "turnInProgress": "Another unit's turn is still in progress.",
         "wrongSide": "The other side goes now.",
-        "allyTooEarly": "Allies go after the players' characters."
+        "allyTooEarly": "Allies go after the players' characters.",
+        "lostTurn": "This unit has lost its next turn."
       },
       "sideStillChoosing": "There is no turn to end: a unit has to take it first.",
       "noTurnToCancel": "Nobody has acted in this round yet, so there is no turn to cancel.",
@@ -302,7 +303,8 @@
       "ByScript": "{text}",
       "BrokenScript": "The script of {name} has a mistake in it, so nothing was done and nothing was spent. The Gamemaster was told.",
       "CardChanged": "This card has changed in the meantime, so nothing was done. Use it again.",
-      "CardGone": "The card this was made with no longer exists."
+      "CardGone": "The card this was made with no longer exists.",
+      "NeedsChoice": "{name} needs a choice before it can go on."
     },
     "Action": {
       "Use": "Use",
@@ -488,6 +490,7 @@
         "revive": "bring back a unit that is knocked out, wounds healed",
         "lostTurn": "turns lost by the target",
         "extraTurn": "extra turns",
+        "extraAction": "more actions in the same turn",
         "weakness": "weakness to a damage type",
         "resistance": "resistance to a damage type",
         "cheaperCard": "another card costs less by",
@@ -621,6 +624,19 @@
         "disarmBoost": {
           "label": "Disarm a boost",
           "summary": "the {who}'s armed boost is lost"
+        },
+        "choose": {
+          "label": "Choose from a list",
+          "summary": "the user chooses{text} (at least {least}, at most {most}): {branches}",
+          "text": " \"{text}\""
+        },
+        "chooseNumber": {
+          "label": "Choose a number",
+          "summary": "the user chooses a number{text} from {least} to {most}"
+        },
+        "changeTurns": {
+          "label": "Give or take turns and actions",
+          "summary": "the {who}'s turns: {amount} {change}"
         }
       },
       "Value": {
@@ -675,6 +691,10 @@
         "eventWounds": {
           "label": "Wounds just taken",
           "summary": "wounds just taken"
+        },
+        "chosen": {
+          "label": "Number the user chose",
+          "summary": "the number chosen"
         }
       },
       "Test": {
@@ -747,7 +767,10 @@
         "face": "Face",
         "readout": "Looks at least",
         "length": "How many",
-        "lasts": "Ends by itself after"
+        "lasts": "Ends by itself after",
+        "name": "Name",
+        "least": "At least",
+        "most": "At most"
       },
       "Who": {
         "self": "user",
@@ -823,7 +846,8 @@
         "tooDeep": "Too many blocks inside one another.",
         "tooLarge": "The script is too large.",
         "wrongUnit": "This can only be used inside \"For each unit\".",
-        "wrongTrigger": "What sets this card off has no such thing."
+        "wrongTrigger": "What sets this card off has no such thing.",
+        "choiceAfterDice": "A choice cannot come after dice that the same part of the script rolls. Ask first, then roll."
       },
       "Result": {
         "requirementNotMet": "The requirements of this action are not met.",
@@ -831,7 +855,8 @@
         "tooManyRepeats": "This action's script repeats too many times, so it was not applied.",
         "tooManySteps": "This action's script takes too many steps, so it was not applied.",
         "tooManyDice": "This action's script rolls too many dice, so it was not applied.",
-        "noCause": "Nobody has set this card off."
+        "noCause": "Nobody has set this card off.",
+        "tooManyChoices": "This action's script asks too many times, so it was not applied."
       },
       "Phrase": {
         "nothing": "do nothing",
@@ -839,7 +864,8 @@
         "group": "({blocks})",
         "branch": "if {test}: {blocks}",
         "nextBranch": "otherwise, if {test}: {blocks}",
-        "withCondition": " (only those with {condition})"
+        "withCondition": " (only those with {condition})",
+        "option": "[{name}] {blocks}"
       },
       "Group": {
         "enemies": "enemies",
@@ -876,6 +902,11 @@
       "Lasts": {
         "rounds": "rounds, this one included",
         "turns": "turns of its own, without the one it is in"
+      },
+      "TurnChange": {
+        "extra": "more this round",
+        "lost": "lost",
+        "more": "more action in the turn in progress"
       }
     },
     "Component": {

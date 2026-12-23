@@ -148,7 +148,7 @@ function addFight(id = "f") {
   fight = Object.assign(new AnimaPrimeCombat(), {
     ...{ id, uuid: `Combat.${id}`, documentName: "Combat", combatants },
   });
-  const turn = { side: "friendly", acting: null, acted: [], started: [], joined: [] };
+  const turn = { side: "friendly", acting: null, acted: [], started: [], joined: [], extra: [], lost: [], more: [] };
   const system = {
     ...{ round: 0, turn, uses: [], boosts: [], step: "", members: [], tokens: [], entered: [] },
     get hasBegun() {
@@ -890,6 +890,33 @@ describe("cards that fire by themselves", () => {
     expect(fight.choosingSide).toBe("hostile");
   });
 
+  it("give and take turns in the round they open, in the write that opens it", async () => {
+    const everyEnemy = t.forEachUnit("enemies", t.changeTurns("unit", "lost"));
+    addPassive(foe, "roundEnd", { after: [everyEnemy, t.changeTurns("self", "extra")] });
+    await ask("nextRound");
+    expect(written).toHaveLength(1);
+    expect(fight.system.turn).toMatchObject({ extra: [foe.uuid], lost: [hero.uuid, mate.uuid] });
+    expect([fight.choosingSide, fight.unitsToGo]).toEqual(["hostile", [foe.uuid]]);
+    await expect(take(heroIn)).rejects.toMatchObject(refusal("Blocked.lostTurn"));
+  });
+
+  it("start the turn of a unit that loses its next one, or gets one more", async () => {
+    addPassive(hero, "turnStart", { after: [t.changeTurns("self", "extra")] }, { times: 1, per: "round" });
+    await take(heroIn);
+    expect(fight.system.turn).toMatchObject({ acting: hero.uuid, extra: [hero.uuid] });
+    for (const one of [foeIn, mateIn]) {
+      await ask("endTurn");
+      await take(one);
+    }
+    await ask("endTurn");
+    expect([fight.system.round, fight.unitsToGo]).toEqual([1, [hero.uuid]]);
+    // It starts anew, and the card is used up for this round.
+    await take(heroIn);
+    expect(fight.system.turn).toMatchObject({ acting: hero.uuid, extra: [hero.uuid] });
+    await ask("endTurn");
+    expect(fight.system.round).toBe(2);
+  });
+
   it("are used by nobody", () => {
     const item = addPassive(hero, "turnStart", moreStrike);
     expect(mayActNow(unitOfCombatant(heroIn), item)).toMatchObject(refusal("FiresAlone"));
@@ -1018,6 +1045,43 @@ describe("a condition that lasts for a time", () => {
     await onNewPage("takeTurn", { combatant: heroIn.uuid });
     await onNewPage("endTurn");
     expect(left(hero)).toEqual({});
+  });
+
+  it("counts every turn of a unit that has several, and those it loses", async () => {
+    hero.system.turns = 2;
+    hero.effects = [effect("hexed", { turns: 5 })];
+    foe.effects = [effect("hexed", { turns: 3 }), effect("dazed", { turns: 1 }), effect("marked", { rounds: 2 })];
+    mate.effects = [effect("hexed", { turns: 3 })];
+    foe.system.turns = 3;
+    fight.system.turn.lost = [foe.uuid, mate.uuid, foe.uuid];
+    await take(heroIn);
+    await ask("endTurn");
+    expect(left(hero)).toEqual({ hexed: { turns: 4, last: markOf(hero) } });
+    await take(foeIn);
+    await ask("endTurn");
+    expect(left(foe)).toMatchObject({ hexed: { turns: 2 }, marked: { rounds: 2 } });
+    await take(heroIn);
+    expect(fight.turnOf().mark).toBe(`${markOf(hero)}#2`);
+    written.length = 0;
+    // Its second turn, the one the mate has lost and the two of the foe end in one write.
+    await ask("endTurn");
+    expect(written).toHaveLength(1);
+    expect(fight.system).toMatchObject({ round: 2, turn: { lost: [] } });
+    expect(left(hero)).toMatchObject({ hexed: { turns: 3 } });
+    expect(left(mate)).toMatchObject({ hexed: { turns: 2 } });
+    expect(left(foe)).toEqual({ marked: { rounds: 1 } });
+  });
+
+  it("ends with the last turn and a lost one of the same unit, once", async () => {
+    hero.system.turns = 2;
+    hero.effects = [effect("hexed", { turns: 3 }), effect("dazed", { turns: 2 })];
+    fight.system.turn.lost = [hero.uuid];
+    foeIn.defeated = mateIn.defeated = true;
+    await take(heroIn);
+    await ask("endTurn");
+    expect(fight.system.round).toBe(2);
+    expect(left(hero)).toMatchObject({ hexed: { turns: 1 } });
+    expect(Object.keys(left(hero))).toEqual(["hexed"]);
   });
 
   it("that a card gives as the round ends lasts through the next one", async () => {
@@ -1326,5 +1390,5 @@ it("every refusal of the turn order has a text in both languages", async () => {
     const { Turn } = JSON.parse(fs.readFileSync(`lang/${lang}.json`, "utf8")).ANIMAPRIME;
     for (const code of [...codes, ...inTernary]) expect(Turn[code] ?? Turn.Blocked[code], code).toBeTruthy();
   }
-  expect(codes).toHaveLength(9);
+  expect(codes).toHaveLength(10);
 });

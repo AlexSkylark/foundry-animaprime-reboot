@@ -3,6 +3,7 @@
  * with its armed boost (rules-spec §7 and §8). The player's client asks before its dialog, the GM's client before it rolls.
  */
 import { fightsOf, isFallen } from "../documents/units.mjs";
+import { turnKey } from "../rules/turn-order.mjs";
 import { isUsedUp } from "../rules/use-limits.mjs";
 
 /**
@@ -17,7 +18,7 @@ import { isUsedUp } from "../rules/use-limits.mjs";
 const TURN = "ANIMAPRIME.Turn.";
 const BOOST = "ANIMAPRIME.Boost.";
 
-const useIn = ({ system }, acting, item) => ({ item: item.uuid, round: system.round, turn: acting.id });
+const useIn = (fight, item) => ({ item: item.uuid, round: fight.system.round, turn: turnKey(fight.system.turn) });
 
 /** @returns {import("./action-checks.mjs").Notice|null} */
 function refusalIn(fight, unit, item, isInSeveral) {
@@ -32,7 +33,7 @@ function refusalIn(fight, unit, item, isInSeveral) {
     }
   }
   const { useLimit } = item.system;
-  if (!isUsedUp(useLimit, fight.system.uses, useIn(fight, acting, item))) return null;
+  if (useLimit.times === null || !isUsedUp(useLimit, fight.system.uses, useIn(fight, item))) return null;
   return { key: `${TURN}UsedUp.${useLimit.per}`, data: { name: item.name, times: useLimit.times } };
 }
 
@@ -86,7 +87,7 @@ export function mayActNow(unit, item) {
 export function recordUse(unit, item) {
   if (item.system.useLimit.times === null) return [];
   return fightsOf(unit).map((fight) => {
-    const uses = [...fight.system.uses, useIn(fight, fight.actingUnit, item)];
+    const uses = [...fight.system.uses, useIn(fight, item)];
     return { document: fight, update: { "system.uses": uses } };
   });
 }

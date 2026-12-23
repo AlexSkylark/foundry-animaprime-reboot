@@ -164,6 +164,13 @@ Same machinery as strikes against a **goal**: progress dice instead of threat, `
 
 **Strength** (Q40). A card may give a condition another strength than the rules' own, always a whole number above 0; below 1 the condition is not added. The strength replaces the number in the last column, nothing else: the die that ends a burn and the face it ends on stay. If several effects give a unit the same condition, they do not add up: the strongest counts. Shielded and unguarded are two conditions, and both count at once. Effective defense is never below 0. ✅ `conditionStrength`, `heldConditions`
 
+**A time** (WP-027). A card may give a condition for so many rounds, the one in progress included, or for so many turns of its bearer, without the turn it is in. It then ends by itself as the last of them ends. Without a time it lasts until something ends it, as before. ✅ `src/rules/durations.mjs`, `src/net/durations.mjs`. Built the plainest way, for the owner to confirm (Result of WP-027):
+
+- A turn that the bearer loses counts too, or a dazed unit would stay dazed the longer for it.
+- Given again, the longer time counts, and none is the longest. Turns and rounds cannot be compared: there the new one counts.
+- A condition that ended with a turn does not come back when that turn is cancelled, and a turn that is cancelled and ended again counts once.
+- A unit in no running fight is not counted down; for one in two fights, the rounds of both count.
+
 A wound removes every condition of the unit, good and bad (Q3, Q37); one that comes with an item stays as long as the item does. ✅ All temporary effects are removed when combat ends.
 
 ## 7. Powers, boosts, reactions, extras ✅
@@ -178,9 +185,24 @@ A wound removes every condition of the unit, good and bad (Q3, Q37); one that co
   - Whoever takes it back gets a limited use of it back as well.
 - **Use limit.** The GM may limit how often a unit can use a card: so many times per turn, per round or per fight (`useLimit`). Without a number there is no limit, and no shipped card has one. It is a tool, not a rule of balance (Q35). ✅ `use-limits.mjs`. The turn is the one in progress, whoever takes it; uses count for each unit and card; a cancelled turn gives its uses back, though what the cards did stays (Q50).
 
+### 7a. Cards that fire by themselves, and cards that ask ✅ (WP-027)
+
+**Cards that fire.** The GM may set on a power, reaction or extra what sets it off (`fires`): the unit's own turn starts, the round ends, the unit is struck, wounded or knocked out, an ally is wounded or knocked out. It then fires after the event, once for it, and nobody uses it by hand. ✅ `triggers.mjs`, `chain.mjs`, `src/net/fired-cards.mjs`. "Struck" is any strike that was aimed at the unit, hit or not. A card that gives wounds wounds, like a strike. Built the plainest way, for the owner to confirm (Result of WP-027):
+
+- It pays its charge and counts for its use limit. If its requirements are not met or the charge is not there, nothing happens and nobody is told: that is how it waits for its moment.
+- Its target is who did it, or for an ally's event that ally; "who set it off" names the first.
+- A unit that is knocked out sets off nothing but its own "is knocked out". One that has just joined, or takes part in no running fight, fires nothing.
+- Cards that set each other off go on for 20 of them at most; then the chain is cut and the GM is told.
+- At the start of a turn the conditions come first (burning and the like), then the cards.
+- A healing card set off by the last wound ("Ward") brings its unit back only if it may raise the knocked out, and does not undo what the fall has set off already.
+- What a GM changes by hand is no event.
+- The card of a hidden unit is told to the GM alone.
+
+**Cards that ask.** A script may let the user of the card choose: some of a list, or a number. The user always chooses, also when the card says that the opponent does: they ask at the table. The GM's client refuses what the card does not offer. While the question is open nothing is spent, before the roll; after it, the roll stands and waits. A card that fires cannot ask. A choice cannot follow dice the script itself rolled in the same part, for those are rolled again with the answer.
+
 ## 8. Turn structure ✅ `turn-order.mjs`, `roster.mjs` and readouts ✅ `readouts.mjs`
 
-The legacy version is described in [legacy-analysis.md §4](legacy-analysis.md#4-turn-order-f3); the owner's decisions Q18–Q22 replace parts of it. A unit **can still act** if it has not taken a turn this round and is neither defeated nor hidden.
+The legacy version is described in [legacy-analysis.md §4](legacy-analysis.md#4-turn-order-f3); the owner's decisions Q18–Q22 replace parts of it. A unit **can still act** if it has a turn left this round and is neither defeated nor hidden. It has one turn in a round unless said otherwise (below).
 
 1. The friendly side opens each round. If no friendly can act, the hostile side does (Q19).
 2. When a side chooses, any of its units that can still act may take the turn; one of them does. An **ally** may only once no other friendly can still act (Q18, Q24).
@@ -190,7 +212,17 @@ The legacy version is described in [legacy-analysis.md §4](legacy-analysis.md#4
 6. A unit that **changes side** before acting still acts this round, on its new side; one that has acted does not act again (Q20). If it changes side during its own turn, the side opposite its new one goes next.
 7. **Hiding or removing the acting unit** ends its turn, and rule 3 follows. Revealing it does not give the turn back. A unit hidden after acting acts again from the next round on, like any other (Q21). A unit that falls during its own turn keeps the turn until it is ended.
 8. **Cancel** during a turn: the unit has not acted and its side chooses again. Cancel while a side is choosing: the turn that ended last resumes, aside from units that are hidden or have joined since. The opening of a round cannot be taken back.
-9. Start-of-turn conditions (doomed, poisoned, burning, bleeding) apply once per unit and round, however often its turn is taken and cancelled (Q22).
+9. Start-of-turn conditions (doomed, poisoned, burning, bleeding) apply once for each turn of a unit, however often that turn is taken and cancelled (Q22). So do cards that fire as the turn starts. A second turn in a round is a turn of its own, with its own start.
+
+**Several, extra and lost turns** (WP-027). ✅ `turn-order.mjs`. The GM may give a unit several turns in each round (`turns`, 1 to 20), and a card may give or take turns (`changeTurns`). Built the plainest way, for the owner to confirm (Result of WP-027):
+
+- A unit with turns left goes when its side chooses, like any other; its turns need not follow each other, nor be apart.
+- An **extra turn** counts for the round in progress. It is not taken at once but when the unit's side goes next, and is gone when the round ends. One given as the round ends is for the round that begins.
+- A **lost turn** is the next one the unit would have had, in this round or a later one. It waits while the unit is knocked out, hidden or has just joined. The turn in progress is not taken away.
+- An extra turn makes up for a lost one.
+- If everybody left has lost their turn, the round ends as after the last turn; if nobody has one in the next round either, that round is ended by hand (Q27).
+- They count in every running fight the unit takes part in.
+- A card may also give the unit whose turn it is **one action more** in that turn (Q65). For another unit it does nothing.
 
 **Beginning and ending a fight** ✅ `fight.mjs`, `roster.mjs`. As it begins, characters get their action dice and vehicles their charge dice up to the maximum, and every unit loses its strike and threat dice; the other pools stay. The same happens to a unit that joins a running fight (Q54), once in that fight: leaving and coming back refills nothing, whoever did it, nor does linking or unlinking its token. A different actor on the token is somebody new. Who is in another running fight at that moment keeps what it has. As the fight ends, every pool of every unit goes to 0, and all conditions and other temporary effects end; a counter keeps its name. The progress and the countdown of goals are not touched; temporary effects on them end like all others. A unit that is also in another running fight keeps its pools and conditions. Ending a fight that never began changes nothing.
 

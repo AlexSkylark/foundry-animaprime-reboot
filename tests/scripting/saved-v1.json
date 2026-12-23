@@ -941,5 +941,112 @@
         }
       ]
     }
+  },
+  {
+    "name": "Choices",
+    "actionType": "power",
+    "script": {
+      "version": 1,
+      "requirements": [],
+      "before": [],
+      "after": [
+        {
+          "type": "choose",
+          "text": "Your answer?",
+          "least": 1,
+          "most": 1,
+          "branches": [
+            {
+              "name": "Tribute",
+              "blocks": [
+                {
+                  "type": "changePool",
+                  "who": "target",
+                  "change": "remove",
+                  "amount": {
+                    "type": "number",
+                    "number": 2
+                  },
+                  "pool": "strike"
+                }
+              ]
+            },
+            {
+              "name": "Wrath",
+              "blocks": [
+                {
+                  "type": "changePool",
+                  "who": "target",
+                  "change": "add",
+                  "amount": {
+                    "type": "number",
+                    "number": 2
+                  },
+                  "pool": "threat"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "chooseNumber",
+          "least": {
+            "type": "number",
+            "number": 0
+          },
+          "most": {
+            "type": "number",
+            "number": 3
+          }
+        },
+        {
+          "type": "changePool",
+          "who": "self",
+          "change": "remove",
+          "amount": {
+            "type": "chosen"
+          },
+          "pool": "strike"
+        }
+      ]
+    }
+  },
+  {
+    "name": "Turns",
+    "actionType": "power",
+    "script": {
+      "version": 1,
+      "requirements": [],
+      "before": [],
+      "after": [
+        {
+          "type": "changeTurns",
+          "who": "self",
+          "change": "extra",
+          "amount": {
+            "type": "number",
+            "number": 1
+          }
+        },
+        {
+          "type": "changeTurns",
+          "who": "target",
+          "change": "lost",
+          "amount": {
+            "type": "number",
+            "number": 2
+          }
+        },
+        {
+          "type": "changeTurns",
+          "who": "self",
+          "change": "more",
+          "amount": {
+            "type": "number",
+            "number": 1
+          }
+        }
+      ]
+    }
   }
 ]

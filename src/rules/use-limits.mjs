@@ -5,7 +5,7 @@
  * @typedef {object} CardUse
  * @property {string} item   The card. It belongs to one unit, so it names the unit too.
  * @property {number} round
- * @property {string} turn   Whose turn it was: a unit has one in a round.
+ * @property {string} turn   Which turn of the round it was: `turnKey` in turn-order.mjs.
  */
 
 /**
@@ -23,9 +23,9 @@ export function isUsedUp({ times, per }, uses, next) {
   return uses.filter((use) => use.item === next.item && counts(use)).length >= times;
 }
 
-/** The uses that are left when one is taken back, the last of its kind. The same list when it is not in there. */
-export function withoutUse(uses, { item, round, turn }) {
-  const last = uses.findLastIndex((use) => use.item === item && use.round === round && use.turn === turn);
+/** The uses that are left when the last one of a card in a round is taken back. The same list when there is none. */
+export function withoutUse(uses, { item, round }) {
+  const last = uses.findLastIndex((use) => use.item === item && use.round === round);
   return last < 0 ? uses : uses.toSpliced(last, 1);
 }
 

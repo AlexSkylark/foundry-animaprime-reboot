@@ -46,6 +46,8 @@ function unitSchema() {
     /** One number for whatever the GM's cards count on this unit, and what the GM calls it. */
     counter: new SchemaField({ value: count(0), name: text() }),
     reroll: count(0),
+    /** Turns in a round. */
+    turns: count(1, { min: 1 }),
     /** When true, the owning player may edit the sheet; otherwise only the GM can. */
     enableEdit: new BooleanField({ initial: false }),
   };

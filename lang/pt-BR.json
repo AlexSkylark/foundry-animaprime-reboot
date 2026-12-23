@@ -209,7 +209,8 @@
         "joined": "Esta unidade acabou de entrar no combate. Ela age a partir da próxima rodada.",
         "turnInProgress": "O turno de outra unidade ainda está em andamento.",
         "wrongSide": "Agora é a vez do outro lado.",
-        "allyTooEarly": "Aliados agem depois dos personagens dos jogadores."
+        "allyTooEarly": "Aliados agem depois dos personagens dos jogadores.",
+        "lostTurn": "Esta unidade perdeu o próximo turno."
       },
       "sideStillChoosing": "Não há turno para encerrar: uma unidade precisa assumi-lo primeiro.",
       "noTurnToCancel": "Ninguém agiu nesta rodada ainda, então não há turno para cancelar.",
@@ -302,7 +303,8 @@
       "ByScript": "{text}",
       "BrokenScript": "Há um erro no script de {name}, então nada foi feito e nada foi gasto. O Mestre foi avisado.",
       "CardChanged": "Este cartão mudou nesse meio-tempo, então nada foi feito. Use-o de novo.",
-      "CardGone": "O cartão de onde isto veio não existe mais."
+      "CardGone": "O cartão de onde isto veio não existe mais.",
+      "NeedsChoice": "{name} precisa de uma escolha antes de continuar."
     },
     "Action": {
       "Use": "Usar",
@@ -488,6 +490,7 @@
         "revive": "trazer de volta quem está a nocaute, ferimentos curados",
         "lostTurn": "turnos perdidos pelo alvo",
         "extraTurn": "turnos extras",
+        "extraAction": "ações a mais no mesmo turno",
         "weakness": "fraqueza a um tipo de dano",
         "resistance": "resistência a um tipo de dano",
         "cheaperCard": "outra carta custa a menos",
@@ -621,6 +624,19 @@
         "disarmBoost": {
           "label": "Desarmar um reforço",
           "summary": "o reforço armado do {who} é perdido"
+        },
+        "choose": {
+          "label": "Escolher de uma lista",
+          "summary": "o usuário escolhe{text} (no mínimo {least}, no máximo {most}): {branches}",
+          "text": " \"{text}\""
+        },
+        "chooseNumber": {
+          "label": "Escolher um número",
+          "summary": "o usuário escolhe um número{text} de {least} a {most}"
+        },
+        "changeTurns": {
+          "label": "Dar ou tirar turnos e ações",
+          "summary": "turnos do {who}: {amount} {change}"
         }
       },
       "Value": {
@@ -675,6 +691,10 @@
         "eventWounds": {
           "label": "Ferimentos recém-sofridos",
           "summary": "ferimentos recém-sofridos"
+        },
+        "chosen": {
+          "label": "Número que o usuário escolheu",
+          "summary": "número escolhido"
         }
       },
       "Test": {
@@ -747,7 +767,10 @@
         "face": "Face",
         "readout": "Parece no mínimo",
         "length": "Quantas vezes",
-        "lasts": "Termina sozinha depois de"
+        "lasts": "Termina sozinha depois de",
+        "name": "Nome",
+        "least": "No mínimo",
+        "most": "No máximo"
       },
       "Who": {
         "self": "usuário",
@@ -823,7 +846,8 @@
         "tooDeep": "Blocos demais uns dentro dos outros.",
         "tooLarge": "O script é grande demais.",
         "wrongUnit": "Isto só pode ser usado dentro de \"Para cada combatente\".",
-        "wrongTrigger": "O que dispara esta carta não tem isso."
+        "wrongTrigger": "O que dispara esta carta não tem isso.",
+        "choiceAfterDice": "Uma escolha não pode vir depois de dados que a mesma parte do script rola. Pergunte primeiro, role depois."
       },
       "Result": {
         "requirementNotMet": "Os requisitos desta ação não foram atendidos.",
@@ -831,7 +855,8 @@
         "tooManyRepeats": "O script desta ação repete vezes demais, então não foi aplicado.",
         "tooManySteps": "O script desta ação tem passos demais, então não foi aplicado.",
         "tooManyDice": "O script desta ação rola dados demais, então não foi aplicado.",
-        "noCause": "Ninguém disparou esta carta."
+        "noCause": "Ninguém disparou esta carta.",
+        "tooManyChoices": "O script desta ação faz perguntas demais, então não foi aplicado."
       },
       "Phrase": {
         "nothing": "não fazer nada",
@@ -839,7 +864,8 @@
         "group": "({blocks})",
         "branch": "se {test}: {blocks}",
         "nextBranch": "senão, se {test}: {blocks}",
-        "withCondition": " (só os que têm {condition})"
+        "withCondition": " (só os que têm {condition})",
+        "option": "[{name}] {blocks}"
       },
       "Group": {
         "enemies": "inimigos",
@@ -876,6 +902,11 @@
       "Lasts": {
         "rounds": "rodadas, contando esta",
         "turns": "turnos próprios, sem contar o atual"
+      },
+      "TurnChange": {
+        "extra": "a mais nesta rodada",
+        "lost": "a perder",
+        "more": "ação a mais no turno em andamento"
       }
     },
     "Component": {

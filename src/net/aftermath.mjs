@@ -54,9 +54,10 @@ export function afterCard(result, units, alongside, { cause, ...context }) {
   const counted = alongside(result);
   const now = [...new Set(units.flatMap(fightsOf))].map((fight) => {
     const { round, turn, uses } = fight.system;
+    const acting = fight.turnOf();
     const own = counted.find(({ document, update }) => document === fight && "system.uses" in update);
     return {
-      ...{ fight, round, turn: turn.acting ?? NO_TURN, acting: fight.turnOf(), joined: turn.joined },
+      ...{ fight, round, turn: acting?.key ?? NO_TURN, acting, joined: turn.joined },
       uses: own?.update["system.uses"] ?? uses,
     };
   });

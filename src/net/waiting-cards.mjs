@@ -16,6 +16,7 @@ import {
   NO_SCRIPTS,
   aftermath,
   answerFor,
+  askBack,
   createCards,
   isCard,
   loadAftermath,
@@ -26,8 +27,10 @@ import {
   tellGM,
   withAftermath,
 } from "./use-action.mjs";
-import { commitCard as applyWaiting, prepareReroll } from "./waiting-logic.mjs";
+import { commitCard as applyWaiting, prepareChosen, prepareReroll } from "./waiting-logic.mjs";
 import { writesFor } from "./writes.mjs";
+
+export { openCard } from "./waiting-logic.mjs";
 
 /** The kinds of cards that may wait for a reroll or the commit. */
 const ROLL_CARDS = ["skill", "maneuver", "strike", "achievement"];
@@ -45,14 +48,17 @@ export async function rerollCard(data, { user }) {
 }
 
 /**
- * @param {{ message: string, rerolls: number }} data  As for `rerollCard`: nobody commits a roll they have not seen.
+ * @param {{ message: string, rerolls: number, answers?: object[] }} data  As for `rerollCard`: nobody commits a roll they
+ * have not seen. `answers` as for `useAction`.
  * @returns {Promise<ActionAnswer>}
  */
 export async function commitCard(data, { user }) {
   const { message, waiting, units } = await readCard(data, user);
   if (waiting.system.state === "committed") return answerFor(message);
   requirePending(waiting, data.rerolls);
-  return update(message, applyWaiting(waiting), units, waiting);
+  const result = applyWaiting(waiting);
+  if (result.ask) return askBack(result.ask, data, message);
+  return update(message, result, units, waiting);
 }
 
 /**
@@ -73,7 +79,7 @@ export async function rollOpened(data, { user }) {
   if (!item) throw new QueryRefusal("ANIMAPRIME.Refusal.CardGone");
   const targets = Array.isArray(data.targets) ? data.targets : [];
   const chosen = { card: describeCard(item), choices: { style: data.style, targets } };
-  return update(message, roll(scripting.prepareChosen(waiting, chosen), waiting.system.name), units, waiting);
+  return update(message, roll(prepareChosen(waiting, chosen), waiting.system.name), units, waiting);
 }
 
 /* ---- Finding the card ---- */
@@ -98,7 +104,8 @@ function findCard(data, user) {
   const aimed = (system.aimed ?? []).map(unitOfCard);
   const item = type === "skill" ? null : itemOf(system);
   const isScripted = Boolean(system.scripted) || system.state === "choosing";
-  const { scripts, fighters } = isScripted && unit && item ? scriptsOf(item, unit, system.boost) : NO_SCRIPTS;
+  const { scripts, fighters } =
+    isScripted && unit && item ? scriptsOf(item, unit, system.boost, data.answers) : NO_SCRIPTS;
   const describe = (one) => one && describeBeing(one);
   return {
     message,

@@ -188,7 +188,15 @@ export function turnUnits(combat) {
     if (known) {
       known.hidden &&= hidden;
       known.defeated ||= isDefeated;
-    } else byId.set(id, { id, faction: side, isAlly: role === "ally", defeated: isDefeated, hidden });
+    } else
+      byId.set(id, {
+        id,
+        faction: side,
+        isAlly: role === "ally",
+        defeated: isDefeated,
+        hidden,
+        turns: unit.actor.system.turns,
+      });
   }
   return [...byId.values()];
 }

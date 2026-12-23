@@ -60,9 +60,10 @@ it("lets only a GM say which card is the basic maneuver, which can bring back th
 });
 
 /** The server guards it on the actor. On the copy of an unlinked token it does not (gate of WP-032, E2). */
-it("lets only a GM open the padlock of a unit's sheet", () => {
+it("lets only a GM open the padlock of a unit's sheet, and give it turns", () => {
   const manifest = JSON.parse(fs.readFileSync(new URL("../../system.json", import.meta.url), "utf8"));
-  for (const type of UNIT_TYPES) expect(manifest.documentTypes.Actor[type].gmOnlyFields, type).toEqual(["enableEdit"]);
+  for (const type of UNIT_TYPES)
+    expect(manifest.documentTypes.Actor[type].gmOnlyFields, type).toEqual(["enableEdit", "turns"]);
 });
 
 it("finds the shipped cards", () => {

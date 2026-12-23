@@ -64,3 +64,18 @@ export const eventWounds = { type: "eventWounds" };
 export const has = (who, id) => ({ type: "hasCondition", who, condition: id });
 export const lookAt = (who, readout) => ({ type: "threatReads", who, readout });
 export const need = (test) => ({ type: "require", test });
+
+/** `options` is a name and blocks for each. */
+export const choose = (options, { least = 1, most = 1, text } = {}) => ({
+  ...{ type: "choose", least, most, ...(text && { text }) },
+  branches: Object.entries(options).map(([name, blocks]) => ({ name, blocks })),
+});
+export const chooseNumber = (least, most) => ({
+  ...{ type: "chooseNumber", least: typeof least === "number" ? n(least) : least },
+  most: typeof most === "number" ? n(most) : most,
+});
+export const changeTurns = (who, change, amount = 1) => ({
+  ...{ type: "changeTurns", who, change },
+  amount: typeof amount === "number" ? n(amount) : amount,
+});
+export const chosen = { type: "chosen" };

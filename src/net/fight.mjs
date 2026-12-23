@@ -35,7 +35,7 @@ import { countDown } from "./durations.mjs";
 import { QueryRefusal } from "./queries.mjs";
 import { armedBoostOf } from "./turn-gate.mjs";
 import { createCards, loadAftermath, rollDice, speakerOf, tellGM } from "./use-action.mjs";
-import { endChoices, writesFor } from "./writes.mjs";
+import { endChoices, withTurns, writesFor } from "./writes.mjs";
 
 const TURN = "ANIMAPRIME.Turn.";
 /** What stands for a turn while nobody has one, for the use limits of cards that fire then. */
@@ -94,6 +94,8 @@ function requireActing(fight, context) {
 class Writes {
   changes = [];
   others = [];
+  /** What cards that fired did to units: `move` gives and takes their turns. */
+  fired = [];
 
   add({ changes = [], others = [] }) {
     this.changes.push(...changes);
@@ -101,7 +103,8 @@ class Writes {
   }
 
   /** Brings the fight to a new state, Foundry's own numbers included. */
-  move(fight, { round = fight.system.round, turn, roster }, requestId) {
+  move(fight, { round = fight.system.round, turn: next, roster }, requestId) {
+    const turn = withTurns(fight, this.fired, next);
     const update = { "system.round": round, "system.turn": turn, "system.step": requestId };
     if (roster) Object.assign(update, rosterUpdate(roster));
     this.add({ changes: [{ document: fight, update: { ...update, ...fight.mirrorOf({ round, turn }) } }] });
@@ -164,7 +167,8 @@ const aftermathIfNeeded = async () => (hasFiringCards() ? loadAftermath() : null
 function follow(writes, aftermath, now, event, { unit = null, changes = [], cards = [] }, { user }) {
   const none = { changes, units: unit ? [unit] : [], cards: [], forGM: [] };
   const after = aftermath?.afterStep(now, event, unit, changes, user.id) ?? none;
-  writes.add(writesFor(after.changes, after.units));
+  writes.add(writesFor(after.changes, after.units, now.fight));
+  writes.fired.push(...after.changes);
   // The cards that fire come after that of the conditions.
   if (after.cards.length) for (const card of cards) card.timestamp = after.cards[0].timestamp - 1;
   const all = [...cards, ...after.cards];
@@ -195,11 +199,21 @@ function endOfRound(fight) {
   };
 }
 
-/** The conditions that end with the turn in progress, also when its unit was hidden or taken out of the fight in it. */
-function endTheirTurn(writes, fight) {
+/**
+ * The conditions that end with the turn in progress, also when its unit was hidden or taken out of the fight in it, and with
+ * turns that units have lost.
+ * @param {string[]} [lost]  Their ids, one for each turn.
+ */
+function endTheirTurns(writes, fight, lost = []) {
+  const ended = lost.map((unit, i) => ({ unit, mark: `${fight.id} ${fight.system.round} lost ${i}` }));
   const now = fight.turnOf();
-  const unit = now && unitById(now.unit);
-  if (unit) writes.add(countDown(unit, (lasts) => afterTurn(lasts, now.mark), writes));
+  if (now) ended.unshift(now);
+  for (const id of new Set(ended.map(({ unit }) => unit))) {
+    const marks = ended.filter(({ unit }) => unit === id).map(({ mark }) => mark);
+    const count = (lasts) => marks.reduce((left, mark) => left && afterTurn(left, mark), lasts);
+    const unit = unitById(id);
+    if (unit) writes.add(countDown(unit, count, writes));
+  }
 }
 
 /** Those that end with the round, after the cards that it sets off. */
@@ -266,7 +280,11 @@ async function finishTurn(fight, { turn, effects, rejected }, context, aftermath
     notices.push(tellOfCards, goals.tell);
     endTheirRound(writes, fight);
   }
-  endTheirTurn(writes, fight);
+  endTheirTurns(
+    writes,
+    fight,
+    effects.filter(({ type }) => type === "turnLost").map(({ id }) => id),
+  );
   writes.move(fight, { round: round + (isRoundOver ? 1 : 0), turn }, context.requestId);
   await applyChanges(writes.changes, writes.others);
   for (const tell of notices) tell();
@@ -319,7 +337,7 @@ export const fightQueries = {
       const { round, uses } = fight.system;
       // Not the turn itself, which forgets the uses in it when it is cancelled: its start does not come again.
       const acting = fight.turnOf({ round, turn });
-      const now = { fight, round, turn: `start ${unit.id}`, acting, joined: turn.joined, uses };
+      const now = { fight, round, turn: `start ${acting.key}`, acting, joined: turn.joined, uses };
       const step = { unit, ...startOfTurn(unit, context) };
       tell = follow(writes, aftermath, now, "turnStart", step, context);
     }
@@ -353,7 +371,7 @@ export const fightQueries = {
     const writes = new Writes();
     writes.move(fight, { turn }, context.requestId);
     if (acting) {
-      const left = withoutTurn(uses, { round, turn: acting.id });
+      const left = withoutTurn(uses, { round, turn: fight.turnOf().key });
       writes.add({ changes: giveBack(armedBoostOf(acting), { fight, uses: left }) });
     }
     await applyChanges(writes.changes);
@@ -390,7 +408,7 @@ export const fightQueries = {
     const fight = findFight(data, context);
     if (!fight) return DONE;
     requireBegun(fight);
-    return finishTurn(fight, nextRound(turnUnits(fight)), context, aftermath);
+    return finishTurn(fight, nextRound(fight.system.turn, turnUnits(fight)), context, aftermath);
   },
 
   /**
@@ -445,7 +463,7 @@ export const fightQueries = {
     const writes = new Writes();
     writes.add({ changes: [{ document: fight, update }] });
     writes.add(poolsFor(beingsIn(fight).filter(({ id }) => roster.fresh.includes(id))));
-    if (turn.acting !== before.acting) endTheirTurn(writes, fight);
+    if (turn.acting !== before.acting) endTheirTurns(writes, fight);
     await applyChanges(writes.changes, writes.others);
     return DONE;
   },

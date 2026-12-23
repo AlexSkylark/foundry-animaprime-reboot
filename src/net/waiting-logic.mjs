@@ -1,6 +1,6 @@
 /**
- * What rolling a waiting card again and committing it do (rules-spec §4, steps 5 and 6). Pure, like action-logic.mjs, which
- * says how a result is applied.
+ * What opening a card does, rolling one that waits, for the first time or again, and committing it (rules-spec §4, steps 2
+ * to 6). Pure, like action-logic.mjs, which says how a result is applied.
  *
  * @typedef {import("./action-checks.mjs").Being} Being
  * @typedef {import("./action-checks.mjs").Notice} Notice
@@ -9,11 +9,48 @@
  * @typedef {import("./scripted-action.mjs").Scripts} Scripts
  */
 import { rerollAchievement, rerollManeuver, rerollStrike } from "../data/roll-record.mjs";
+import { chargeCost } from "../rules/conditions.mjs";
 import { mayReroll } from "../rules/rerolls.mjs";
 import { resolveSkillCheck } from "../rules/skill.mjs";
 import { hasCompletedGoal } from "../rules/targets.mjs";
 import { asTarget, refusal } from "./action-checks.mjs";
-import { SKIPPED, finishRoll, openFor, reasonToSkip, settle, targetsOf } from "./action-logic.mjs";
+import {
+  PREPARE,
+  SKIPPED,
+  diceOf,
+  finishRoll,
+  named,
+  openFor,
+  played,
+  reasonToSkip,
+  settle,
+  struckBy,
+  targetsOf,
+} from "./action-logic.mjs";
+
+/**
+ * Pays the charge of a card and runs what its script does before the roll. The card then waits for the player's choice.
+ * @param {import("./action-logic.mjs").Action} action  One that `checkUse` let pass and `mustOpen` is true for.
+ * @returns {Result|import("./action-logic.mjs").Refused|{ ask: import("./scripted-action.mjs").Ask }}
+ */
+export function openCard(action) {
+  const { card, owner, targets, scripts } = action;
+  const charge = chargeCost(card.cost, owner.conditions);
+  const ledger = openFor(action);
+  ledger.change(owner, { chargeDice: owner.pools.chargeDice - charge });
+  const told = scripts.runBefore(ledger, owner, targets);
+  if (told.refused || told.ask) return told;
+  return {
+    type: card.type,
+    system: {
+      ...{ state: "choosing", ...played(card.type, action, charge) },
+      ...{ aimed: targets.map(named), given: told.given, ...told.system },
+    },
+    changes: ledger.changes(),
+    notices: [],
+    forGM: told.forGM,
+  };
+}
 
 /** The records with new faces, against what the targets have now. */
 const REROLL = {
@@ -78,12 +115,13 @@ export function prepareReroll({ type, system, owner, targets, aimed, scripts }) 
 /**
  * Applies the result of a card that waits.
  * @param {Waiting} card
- * @returns {Result}
+ * @returns {Result|{ ask: import("./scripted-action.mjs").Ask }}
  */
 export function commitCard({ type, system, owner, targets, aimed, scripts }) {
   const aim = aimOf({ targets, aimed, scripts });
   const ledger = openFor({ owner, targets: aim.all, scripts });
-  const { system: update, notices, forGM: gm } = settle(ledger, type, system, owner, aim);
+  const { ask, system: update, notices, forGM: gm } = settle(ledger, type, system, owner, aim);
+  if (ask) return { ask };
   return { system: update, changes: ledger.changes(), notices, forGM: gm };
 }
 
@@ -92,3 +130,54 @@ const aimOf = ({ targets, aimed = [], scripts }) => ({
   ...{ targets, aimed: aimed.length ? aimed : targets, scripts },
   all: [...targets, ...aimed],
 });
+
+/**
+ * Rolls a card that `openCard` made, with the choices of its player. Its charge is paid. Who is gone by now is left out;
+ * with nobody left it is cancelled and its charge comes back (Q58); who was knocked out, and a goal that was completed, stay on the card, and settling it says that they took nothing.
+ * @param {import("./action-logic.mjs").Waiting} waiting  `targets` are all it is aimed at.
+ * @param {{ card: import("./action-checks.mjs").Card, choices: { style?: string, targets: unknown[] } }} chosen  The choices
+ *   in the order of `aimed` on the card.
+ * @returns {Refused | { roll: import("./action-logic.mjs").Roll }}
+ */
+export function prepareChosen({ type, system, owner, targets: aimed, scripts }, { card, choices }) {
+  if (!owner) return { refused: refusal("OwnerGone") };
+  if (!card.roll) return { refused: refusal("BadRoll", { name: card.name }) };
+  const places = aimed.flatMap((being, i) => (being ? [i] : []));
+  const targets = places.map((i) => aimed[i]);
+  const gone = system.aimed.filter((_named, i) => !aimed[i]).map(({ name }) => SKIPPED.gone(name));
+  const isManeuver = type === "maneuver";
+  if (!targets.length && !isManeuver) {
+    const finish = () => {
+      const ledger = openFor({ owner, targets: [], scripts: null });
+      if (system.charge) ledger.change(owner, { chargeDice: owner.pools.chargeDice + system.charge });
+      return { system: { state: "cancelled" }, changes: ledger.changes(), notices: gone };
+    };
+    return { roll: { dice: [], cut: 0, finish } };
+  }
+
+  const left = ([id, amounts]) => [id, isManeuver ? amounts : places.map((i) => amounts[i])];
+  const given = Object.fromEntries(Object.entries(system.given).map(left));
+  const chosen = { style: choices.style, targets: places.map((i) => choices.targets[i]) };
+  const prepared = PREPARE[type](card, owner, targets, chosen, given);
+  if (prepared.refused) return prepared;
+  const { pools, pay, record } = prepared;
+  return {
+    roll: {
+      ...diceOf(pools),
+      finish(faces) {
+        const ledger = openFor({ owner, targets, scripts });
+        pay(ledger);
+        const placeOf = (target) => (places.includes(target) ? places.indexOf(target) : null);
+        const update = {
+          ...{ state: "pending", given: null, ...record(faces) },
+          // A note about somebody who is gone stays, but about nobody.
+          notes: system.notes.map(({ text, target }) => ({ text, target: placeOf(target) })),
+          aimed: isManeuver ? places.map((i) => system.aimed[i]) : [],
+        };
+        const aim = { targets: struckBy(type, update, targets), aimed: targets, scripts };
+        const result = finishRoll(ledger, type, system, update, owner, aim);
+        return { ...result, notices: [...gone, ...result.notices] };
+      },
+    },
+  };
+}

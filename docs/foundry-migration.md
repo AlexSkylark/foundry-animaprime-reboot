@@ -225,6 +225,9 @@ Read in the installed 14.371 client, and seen with its client classes in Node ag
 - `ActiveEffect.fromStatusEffect(id)` has to be waited for. What it makes can be written by hand: localized `name`, `img`, `statuses: [id]` and `showIcon: CONST.ACTIVE_EFFECT_SHOW_ICON.ALWAYS`. Creating it in a `modifyBatch` with the update of its actor was run on the client's own classes in Node (WP-022).
 - `game.i18n.localize(key, data)` with `data` puts "undefined" for every `{word}` that is not in it. Text that a user wrote goes in as a value, or is localized without `data`.
 
+- `actor.hasPlayerOwner` is a getter of every client document (`client/documents/abstract/client-document.mjs`): some user who is no GM owns it.
+- Several chat messages in one `modifyBatch`: each gets its `timestamp` from the server only if it has none, and then all have the same. The log is sorted by it, so messages that belong in an order bring their own: `game.time.serverTime` plus their place (WP-027).
+
 ### 3.9 The hotbar and its macros (WP-039)
 
 Read in the installed 14.371 client, and seen at work in Foundry on 2026-12-22, except the approval of a script macro and unlinked copies:

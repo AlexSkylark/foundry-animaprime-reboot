@@ -26,7 +26,11 @@
  * @property {{ sides: number, faces: number[] }[]} scriptDice
  * @property {Notice} [refused]   A script stopped, and did nothing at all.
  * @property {string} [leftOut]   Its name.
+ * @property {Ask} [ask]          A script waits for a choice. Nothing of the action may be written then.
  * @property {Notice[]} forGM
+ *
+ * @typedef {import("../scripting/interpret.mjs").Choice & { name: string, about: string|null }} Ask  `name` of the card whose
+ *   script asks, `about` the unit it asks about; "" when players do not see that one.
  *
  * @typedef {ReturnType<typeof scriptsOf>} Scripts
  */
@@ -39,22 +43,13 @@ import {
   readManeuver,
   readStrike,
 } from "../data/roll-record.mjs";
-import { CONDITIONS, chargeCost } from "../rules/conditions.mjs";
+import { CONDITIONS } from "../rules/conditions.mjs";
 import { lastingOf } from "../rules/durations.mjs";
 import { runScript } from "../scripting/interpret.mjs";
+import { holds } from "../scripting/questions.mjs";
+import { validateScript } from "../scripting/validate.mjs";
 import { refusal } from "./action-checks.mjs";
-import {
-  ACTION,
-  PREPARE,
-  SKIPPED,
-  diceOf,
-  finishRoll,
-  named,
-  openFor,
-  played,
-  reasonToSkip,
-  struckBy,
-} from "./action-logic.mjs";
+import { ACTION, PREPARE, named, openFor, reasonToSkip } from "./action-logic.mjs";
 import { partsOf } from "./boosts.mjs";
 import { POOL_PATHS } from "./pools.mjs";
 
@@ -75,10 +70,12 @@ export const gatherScripts = (action) => partsOf({ ...action, scriptsOf });
  * @param {Being[]} what.fighters  Everybody in the fight, no goals.
  * @param {number} [what.round]
  * @param {{ unit: string, mark: string }|null} [what.turn]  `turnOf` the fight.
+ * @param {unknown} [what.answers]  Of the user, to what the scripts ask at this point of the action.
  */
-export function scriptsOf({ parts, gone = null, roll, fighters, round, turn }) {
+export function scriptsOf({ parts, gone = null, roll, fighters, round, turn, answers }) {
+  const talk = { answers: Array.isArray(answers) ? answers : [], used: 0 };
   const run = (ledger, slot, action, some = parts) =>
-    runSlot(ledger, { parts: some, roll, fighters, round, turn }, slot, action);
+    runSlot(ledger, { parts: some, roll, fighters, round, turn, talk }, slot, action);
   // Without a roll there is nothing to choose between the two. Only a boost has something to do before one that is none.
   const isRolled = Object.hasOwn(PREPARE, parts[0]?.boosted ?? parts[0]?.actionType);
   const slotsFor = { requirements: ["requirements"], ...(isRolled ? AROUND_ROLL : AT_ONCE) };
@@ -92,6 +89,9 @@ export function scriptsOf({ parts, gone = null, roll, fighters, round, turn }) {
           (actionType !== "boost" || boosted) && slotsFor[point].some((slot) => script[slot].length > 0),
       ),
 
+    /** Whether one may ask for something after the roll. Whether it will depends on what comes of the roll. */
+    asksAfter: () => parts.some(({ script }) => !validateScript(script).length && holds(script.after, "asks")),
+
     /**
      * They see the units as they are before anything is paid. A boost was asked when it was armed, and is not asked again.
      * @returns {Refused|null}
@@ -103,13 +103,18 @@ export function scriptsOf({ parts, gone = null, roll, fighters, round, turn }) {
       return refused ? { refused, forGM } : null;
     },
 
-    runBefore: (ledger, self, targets) => run(ledger, "before", { self, targets }),
+    /** @returns {Told & { system: object }}  `system` holds the fields of the card that tell of it. */
+    runBefore(ledger, self, targets) {
+      const told = run(ledger, "before", { self, targets });
+      const { system, forGM } = addToCard({}, told);
+      return { ...told, system, forGM: [...told.forGM, ...forGM] };
+    },
 
     /**
      * After the roll, for those who took its outcome, on everything as the outcome has left it.
      * @param {(Being|null)[]} aimed  All the card is aimed at, in its order.
-     * @returns {{ system: object, refused?: Notice, leftOut?: string, forGM: Notice[] }}  Of the card, the fields that
-     *   change. `leftOut` is the name of the card whose script stopped.
+     * @returns {{ ask: Ask } | { system: object, refused?: Notice, leftOut?: string, forGM: Notice[] }}  Of the card, the
+     *   fields that change. `leftOut` is the name of the card whose script stopped.
      */
     runAfter(ledger, type, system, owner, aimed) {
       const outcomes = OUTCOMES[type](system);
@@ -120,6 +125,8 @@ export function scriptsOf({ parts, gone = null, roll, fighters, round, turn }) {
         rolls: type === "maneuver" ? outcomes : places.map((i) => outcomes[i]),
       };
       const runs = slotsFor.after.map((slot) => run(ledger, slot, action));
+      const { ask } = runs.find((told) => told.ask) ?? {};
+      if (ask) return { ask };
       if (gone) runs.unshift(withoutCard(gone));
       const all = (list) => runs.flatMap((told) => told[list]);
       const onCard = all("notes").map(({ text, target }) => ({
@@ -171,7 +178,7 @@ function unitOf({ being, pools, held, renewed, raised }) {
 }
 
 /** Takes over what a script did. @param {import("../scripting/interpret.mjs").RunResult} result */
-function apply(ledger, { changes, conditions, raised, disarmed }) {
+function apply(ledger, { changes, conditions, raised, disarmed, turns }) {
   for (const { unit, path, value } of changes) ledger.entry(unit).pools[POOL_AT[path]] = value;
   for (const { unit, condition, active, strength, lasts = null } of conditions) {
     const entry = ledger.entry(unit);
@@ -185,6 +192,11 @@ function apply(ledger, { changes, conditions, raised, disarmed }) {
   }
   for (const id of raised) ledger.entry(id).raised = true;
   for (const id of disarmed) ledger.entry(id).disarmed = true;
+  for (const { unit, ...given } of turns) {
+    const entry = ledger.entry(unit);
+    for (const [change, count] of Object.entries(entry.turns ?? {})) given[change] += count;
+    entry.turns = given;
+  }
 }
 
 /**
@@ -199,11 +211,12 @@ export const withinReach = (self, beings) =>
 /**
  * Runs one slot of every part. One that stops does nothing, and the others go on; whoever asks decides what it means.
  * @param {{ parts: Part[], roll: Function, fighters: Being[], round?: number, turn?: object|null,
- *   event?: import("../rules/chain.mjs").Event }} what  `event` is what set the card off.
+ *   event?: import("../rules/chain.mjs").Event, talk?: { answers: unknown[], used: number } }} what  `event` is what set the
+ *   card off. `talk` goes on from script to script; without it nothing can be asked.
  * @param {{ self: Being, targets: Being[], rolls?: object[] }} action  `rolls` as the interpreter wants them.
  * @returns {Told}
  */
-export function runSlot(ledger, { parts, roll, fighters, round, turn, event }, slot, { self, targets, rolls }) {
+export function runSlot(ledger, { parts, roll, fighters, round, turn, event, talk }, slot, { self, targets, rolls }) {
   const told = { given: null, notes: [], scriptDice: [], forGM: [] };
   const units = (beings) => beings.map(({ id }) => unitOf(ledger.entry(id)));
   const cause = event?.cause ? withinReach(self, [ledger.entry(event.cause)?.being].filter(Boolean)) : [];
@@ -215,6 +228,7 @@ export function runSlot(ledger, { parts, roll, fighters, round, turn, event }, s
       ...{ actionType, boosted, raisesFallen, round, turn, rolls, faces },
       ...{ self: units([self])[0], targets: units(targets), units: units(withinReach(self, fighters)) },
       ...{ fires, cause: causing, eventWounds: event?.wounds },
+      answers: talk?.answers.slice(talk.used),
     };
     let result;
     while ((result = runScript(script, slot, context)).status === "needsRoll") {
@@ -222,12 +236,21 @@ export function runSlot(ledger, { parts, roll, fighters, round, turn, event }, s
       faces[index] = roll(count, sides);
       dice.push({ sides, faces: faces[index] });
     }
+    if (result.status === "needsChoice") {
+      const { choice } = result;
+      const about = choice.unit ? ledger.entry(choice.unit).being : targets[choice.target];
+      return {
+        ...told,
+        ask: { ...choice, index: talk.used + choice.index, name, about: about ? named(about).name : null },
+      };
+    }
     if (result.status !== "done") {
       if (!told.refused) Object.assign(told, { refused: refusalOf(name, result), leftOut: name });
       // The GM is told of what is wrong with a script, and of one that did not do its part after the roll.
       if (result.status === "failed" || slot === "after") told.forGM.push(stoppedNotice(name, result));
       continue;
     }
+    if (talk) talk.used += result.asked;
     apply(ledger, result);
     told.given = addUp(told.given, result);
     told.notes.push(...result.notes);
@@ -273,85 +296,5 @@ export function addToCard({ notes = [], scriptDice = [] }, told) {
   return {
     system: { notes: kept, scriptDice: [...scriptDice, ...told.scriptDice].slice(0, MOST_SCRIPT_ROLLS) },
     forGM: kept.length < all.length ? [{ key: `${ACTION}NotesCut`, data: { count: all.length - kept.length } }] : [],
-  };
-}
-
-/* -------------------------------------------- */
-/*  A card that does something before its roll  */
-/* -------------------------------------------- */
-
-/**
- * Pays the charge of a card and runs what its script does before the roll. The card then waits for the player's choice.
- * @param {import("./action-logic.mjs").Action} action  One that `checkUse` let pass and `mustOpen` is true for.
- * @returns {import("./action-logic.mjs").Result|Refused}
- */
-export function openCard(action) {
-  const { card, owner, targets, scripts } = action;
-  const charge = chargeCost(card.cost, owner.conditions);
-  const ledger = openFor(action);
-  ledger.change(owner, { chargeDice: owner.pools.chargeDice - charge });
-  const told = scripts.runBefore(ledger, owner, targets);
-  if (told.refused) return told;
-  const kept = addToCard({}, told);
-  return {
-    type: card.type,
-    system: {
-      ...{ state: "choosing", ...played(card.type, action, charge) },
-      ...{ aimed: targets.map(named), given: told.given, ...kept.system },
-    },
-    changes: ledger.changes(),
-    notices: [],
-    forGM: [...told.forGM, ...kept.forGM],
-  };
-}
-
-/**
- * Rolls a card that `openCard` made, with the choices of its player. Its charge is paid. Who is gone by now is left out;
- * with nobody left it is cancelled and its charge comes back (Q58); who was knocked out, and a goal that was completed, stay on the card, and settling it says that they took nothing.
- * @param {import("./action-logic.mjs").Waiting} waiting  `targets` are all it is aimed at.
- * @param {{ card: import("./action-checks.mjs").Card, choices: { style?: string, targets: unknown[] } }} chosen  The choices
- *   in the order of `aimed` on the card.
- * @returns {Refused | { roll: import("./action-logic.mjs").Roll }}
- */
-export function prepareChosen({ type, system, owner, targets: aimed, scripts }, { card, choices }) {
-  if (!owner) return { refused: refusal("OwnerGone") };
-  if (!card.roll) return { refused: refusal("BadRoll", { name: card.name }) };
-  const places = aimed.flatMap((being, i) => (being ? [i] : []));
-  const targets = places.map((i) => aimed[i]);
-  const gone = system.aimed.filter((_named, i) => !aimed[i]).map(({ name }) => SKIPPED.gone(name));
-  const isManeuver = type === "maneuver";
-  if (!targets.length && !isManeuver) {
-    const finish = () => {
-      const ledger = openFor({ owner, targets: [], scripts: null });
-      if (system.charge) ledger.change(owner, { chargeDice: owner.pools.chargeDice + system.charge });
-      return { system: { state: "cancelled" }, changes: ledger.changes(), notices: gone };
-    };
-    return { roll: { dice: [], cut: 0, finish } };
-  }
-
-  const left = ([id, amounts]) => [id, isManeuver ? amounts : places.map((i) => amounts[i])];
-  const given = Object.fromEntries(Object.entries(system.given).map(left));
-  const chosen = { style: choices.style, targets: places.map((i) => choices.targets[i]) };
-  const prepared = PREPARE[type](card, owner, targets, chosen, given);
-  if (prepared.refused) return prepared;
-  const { pools, pay, record } = prepared;
-  return {
-    roll: {
-      ...diceOf(pools),
-      finish(faces) {
-        const ledger = openFor({ owner, targets, scripts });
-        pay(ledger);
-        const placeOf = (target) => (places.includes(target) ? places.indexOf(target) : null);
-        const update = {
-          ...{ state: "pending", given: null, ...record(faces) },
-          // A note about somebody who is gone stays, but about nobody.
-          notes: system.notes.map(({ text, target }) => ({ text, target: placeOf(target) })),
-          aimed: isManeuver ? places.map((i) => system.aimed[i]) : [],
-        };
-        const aim = { targets: struckBy(type, update, targets), aimed: targets, scripts };
-        const result = finishRoll(ledger, type, system, update, owner, aim);
-        return { ...result, notices: [...gone, ...result.notices] };
-      },
-    },
   };
 }

@@ -29,16 +29,16 @@
   "documentTypes": {
     "Actor": {
       "character": {
-        "gmOnlyFields": ["enableEdit"]
+        "gmOnlyFields": ["enableEdit", "turns"]
       },
       "adversity": {
-        "gmOnlyFields": ["enableEdit"]
+        "gmOnlyFields": ["enableEdit", "turns"]
       },
       "ally": {
-        "gmOnlyFields": ["enableEdit"]
+        "gmOnlyFields": ["enableEdit", "turns"]
       },
       "vehicle": {
-        "gmOnlyFields": ["enableEdit"]
+        "gmOnlyFields": ["enableEdit", "turns"]
       },
       "goal": {}
     },

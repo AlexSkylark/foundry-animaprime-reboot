@@ -13,6 +13,8 @@ Conditions change how rolls resolve (extra die, lost success, surcharge) rather 
 - _Shielded_ and _unguarded_ are applied the same way: effective defense is computed where a strike is resolved, not by an effect change.
 - Durations ("until end of combat", "until next maneuver") use v14 effect expiry events (V3, observed). `CONFIG.ActiveEffect.expiryAction` must be `"delete"`: with the default, a condition that expired once cannot be applied again.
 
+Added with WP-027 (2026-12-22): a time that a _card_ gives a condition, in turns of the bearer or rounds, is counted by the system in a flag on the effect, not by Foundry's durations. Those follow `round` and `turn` of the combat, which any player can write, and know nothing of units with several or lost turns. The effect stays an ordinary Active Effect, and `expiryAction` stays `"delete"`.
+
 ## Consequences
 
 - No dependency on Active Effect change semantics; rules stay pure and testable.

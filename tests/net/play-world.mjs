@@ -160,7 +160,7 @@ export function addFight(id, tokens) {
   Object.assign(fight, {
     system: {
       ...{ round: 0, uses: [], boosts: [], step: "", members: [], tokens: [], entered: [] },
-      turn: { side: "friendly", acting: null, acted: [], started: [], joined: [] },
+      turn: { side: "friendly", acting: null, acted: [], started: [], joined: [], extra: [], lost: [], more: [] },
       get hasBegun() {
         return this.round > 0;
       },

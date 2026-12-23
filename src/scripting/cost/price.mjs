@@ -28,7 +28,7 @@ export function toLines(items) {
       line.conditions = [...new Set([...line.conditions, ...item.conditions])];
       line.amount = line.conditions.length;
     } else {
-      const isSum = item.kind === "pool" || (item.kind === "roll" && name !== "abilityFactor");
+      const isSum = item.kind === "pool" || item.kind === "hand" || (item.kind === "roll" && name !== "abilityFactor");
       line.amount = isSum ? line.amount + item.amount : Math.max(line.amount, item.amount);
       line.isTypical ||= item.isTypical;
     }
@@ -59,7 +59,7 @@ function helps({ kind, name, amount, conditions }) {
   if (kind === "pool") return amount > 0 !== Boolean(PRICES.POOLS[name].isBetterLow);
   if (kind === "condition") return !isHarmful(name);
   if (kind === "cleanse") return conditions.some(isHarmful);
-  return kind !== "boost";
+  return kind !== "boost" && name !== "lostTurn";
 }
 
 /** Prices lines for one card. */
@@ -210,10 +210,12 @@ export class Pricer {
         const { key } = wayOf(line);
         worth.set(key, (worth.get(key) ?? 0) + this.worth(line, hasElse ? without(line) : line.ways));
       }
-      const [dearest, ...others] = [...worth].filter(([, points]) => points).sort((a, b) => b[1] - a[1]);
-      if (!others.length) continue;
+      const { most = 1 } = lines.flatMap(({ ways }) => ways).find((way) => way.fork === fork);
+      const dearest = [...worth].filter(([, points]) => points).sort((a, b) => b[1] - a[1]);
+      if (dearest.length <= most) continue;
+      const counted = dearest.slice(0, most).map(([key]) => key);
       for (const line of inside) {
-        if (wayOf(line).key !== dearest[0]) line.isCounted = false;
+        if (!counted.includes(wayOf(line).key)) line.isCounted = false;
         else if (hasElse) line.ways = without(line);
       }
     }

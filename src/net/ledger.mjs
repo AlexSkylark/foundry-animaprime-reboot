@@ -11,6 +11,7 @@
  *   once those are taken away. Missing when none.
  * @property {true} [raised]              It is knocked out no longer: Foundry's defeat mark goes.
  * @property {true} [disarmed]            Its armed boost is lost: `boostsAfter` in boosts.mjs writes it.
+ * @property {{ extra: number, lost: number, more: number }} [turns]  What `giveTurns` of rules/turn-order.mjs takes.
  *
  * @typedef {object} Entry
  * @property {Being} being                As it was.
@@ -20,6 +21,7 @@
  *   time than they had, by id; null is without end.
  * @property {true} [raised]
  * @property {true} [disarmed]
+ * @property {{ extra: number, lost: number, more: number }} [turns]
  */
 
 /**

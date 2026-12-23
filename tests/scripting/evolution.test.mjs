@@ -24,6 +24,12 @@ const situations = {
     ],
   },
   "an event": { cause: unit("a", {}, { side: "hostile" }), eventWounds: 0 },
+  "a user who chooses": {
+    answers: [
+      { path: ["after", 0], chosen: [1] },
+      { path: ["after", 1], chosen: 2 },
+    ],
+  },
   "a fight": {
     ...{ round: 2, faces: Array(9).fill([5, 2]) },
     self: unit("self", {}, { side: "friendly" }),

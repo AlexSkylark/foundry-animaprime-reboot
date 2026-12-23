@@ -214,6 +214,14 @@ The script, the exact steps and the expected output are in `work/packages/WP-022
 | N12 | As a player: arm Power Strike and press "Take the boost back" on its card, on two pages at once. Again in somebody else's turn. Look for the button as another player | The charge is back once; the other player has no button | WP-019 |
 | N13 | Arm Power Strike, then cancel the turn as GM. Arm it again, strike, then cancel | The charge is back the first time only | WP-019 |
 | N14 | `wp019.rights()` as a player with a boost armed | A refusal, or nothing changed, in every line | WP-019 |
+| N15 | `wp027.run()` as GM. The script and the output are in `work/packages/WP-027-triggers-durations-choices-turns.md` | The package's table, line by line; every page shows the same dice, conditions and order | WP-027 |
+| N16 | After step 3 of N15 by hand (`setup`, then Flash on A1): reload the GM's page, then let another GM take over; go on to the end of A1's turn and of two rounds | _Dazed_ is gone after A1's turn, _hexed_ after the second round, each once; no error | WP-027 |
+| N17 | As a player, by the interface: use a card that asks for a branch and for a number; close the dialog at the second question; use it again and answer | Nothing is spent by closing; then one card in the chat that names the branch | WP-027 |
+| N18 | As a player with a reroll left, use a strike whose script asks after the roll; reroll, then commit and answer. Again without rerolls; reload before answering | The question comes with the commit only; the dice that fell stay; the reload loses nothing | WP-027 |
+| N19 | Two units with a reaction "is wounded" that wounds who did it, one wound each, many wounds left; strike one | At most 20 cards of the chain in the chat, in order; the GM reads that it was cut | WP-027 |
+| N20 | A hidden adversity with a card that fires at the end of the round; look on a player's page | No card and no name there; the GM has it | WP-027 |
+| N21 | GM: `system.turns` of an adversity at 2; play two rounds in the tracker. Then a card that takes the next turn of everybody | Two turns in each round, the second offered while it is left; the round ends by itself, nothing is stuck | WP-027 |
+| N22 | As a player: `actor.update({ "system.turns": 5 })` in the console on their own unit | Refused by Foundry, nothing changed | WP-027 |
 
 ## O. Sheets of the other actors (WP-033 and WP-034 now)
 

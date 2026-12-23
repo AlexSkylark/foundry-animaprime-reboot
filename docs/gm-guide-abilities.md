@@ -2,8 +2,6 @@
 
 You are making cards for your own table: a signature strike for a player, a nasty trick for a boss. This guide gives you a way of working, not a set of rules. **The system enforces none of it.** A card may do anything and cost anything; the game only stops what makes no sense, like a pool below zero. What you get from the system is a _recommended cost_ beside the cost field, and from this guide the reasons behind it.
 
-Some pieces named here (the recommended cost, use limits, guard dice, healing, cards that fire by themselves) arrive in later versions of the system. The method is the same without them.
-
 ## 1. The fight in six numbers
 
 - A die succeeds **two times in three**.
@@ -121,6 +119,15 @@ None is forbidden. Each is listed with what it does to a fight and how to use it
 | **Flat modifiers** | A sure success: 1.5 dice that never fail | +1, rarely +2 |
 | **Healing** (Grit Your Teeth) | One action undoes seven. Two healers can stall a fight for ever | One wound per use, taking the turn, cost 3 or 4, and a use limit |
 | **Free progress** (Move the Goal) | Two progress are more than two team actions on a hard goal | About 2 per use. Hampering is already strong: one enemy hampering a difficulty-8 goal each round adds 40% to the work |
+
+### The four tools behind the dangerous kinds
+
+You build all of them with blocks, in the card's script. Nothing in them is limited for balance.
+
+- **Cards that fire by themselves.** On a power, a reaction or an extra you set what sets it off: its unit's turn starts, the round ends, the unit is struck, wounded or knocked out, or an ally is wounded or knocked out. Nobody uses such a card; it fires after the event and pays its cost, or stays still if the charge is not there. "Who set it off" is the attacker. Two cards that set each other off stop after 20, and you are told. Price it by how often its moment comes (section 3), and give it a use limit when that is often.
+- **A time for a condition.** "For 1 round" ends it with the round in progress, "for 1 turn" with the next turn of whoever has it. This is the exit for conditions on units that are hard to wound: one turn only is worth half.
+- **A choice.** "Choose from a list" and "Choose a number" ask the player who uses the card. If the opponent should choose, the player asks them at the table. Make the branches worth about the same; the system prices the dearest one.
+- **Turns.** A block gives a turn more in this round, takes the next one, or gives one more action in the turn in progress. An extra turn is taken when that side goes next, and is gone when the round ends. A lost turn is the next one, even in a later round. How many turns a unit has in every round is a number on its sheet, for a boss that keeps up with the table.
 
 ## 7. Fitting the numbers to your table
 

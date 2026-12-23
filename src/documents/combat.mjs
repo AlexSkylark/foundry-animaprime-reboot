@@ -1,4 +1,4 @@
-import { actingId, choosingSide, takeTurnBlocker } from "../rules/turn-order.mjs";
+import { actingId, choosingSide, takeTurnBlocker, turnKey } from "../rules/turn-order.mjs";
 import { turnUnits, unitOfCombatant } from "./units.mjs";
 
 /** Where a combatant that has not acted stands: characters and vehicles of the friendly side, allies, the others, goals. */
@@ -8,10 +8,10 @@ function groupOf(unit) {
   return unit.role === "ally" ? 1 : 0;
 }
 
-/** Those who have acted come first, in that order, so the acting one stands after all before it. */
+/** Those who have acted come first, in the order of their last turns, so the acting one stands after all before it. */
 function compareIn({ acted }) {
   const placeOf = (unit) => {
-    const place = unit ? acted.indexOf(unit.id) : -1;
+    const place = unit ? acted.lastIndexOf(unit.id) : -1;
     return place < 0 ? acted.length + groupOf(unit) : place;
   };
   return (a, b) => placeOf(unitOfCombatant(a)) - placeOf(unitOfCombatant(b)) || (a.id > b.id ? 1 : -1);
@@ -57,11 +57,13 @@ export class AnimaPrimeCombat extends foundry.documents.Combat {
   }
 
   /**
-   * Whose turn it is in a state of this fight, and what tells that turn from all others. Null between turns.
+   * Whose turn it is in a state of this fight, and what tells that turn from the others in the round (`key`) and from all
+   * others (`mark`). Null between turns.
    * @param {{ round: number, turn: import("../rules/turn-order.mjs").TurnState }} [state]
    */
-  turnOf({ round, turn: { acting } } = this.system) {
-    return acting && { unit: acting, mark: `${this.id} ${round} ${acting}` };
+  turnOf({ round, turn } = this.system) {
+    const key = turnKey(turn);
+    return key && { unit: turn.acting, key, mark: `${this.id} ${round} ${key}` };
   }
 
   /**

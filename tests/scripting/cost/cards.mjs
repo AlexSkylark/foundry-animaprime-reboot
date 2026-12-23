@@ -5,7 +5,7 @@
 import * as t from "../helpers.mjs";
 
 const { compare, condition, count, forEach, forEachUnit, has, math, n, need, pick, pool, repeat, script, stat } = t;
-const { when, changeRoll, rollDice, roundNumber, faces, total, unitCount } = t;
+const { chooseNumber, chosen, when, changeRoll, rollDice, roundNumber, faces, total, unitCount } = t;
 
 const lose = (who, name, amount = 1) => pool(who, "remove", amount, name);
 const gain = (who, name, amount = 1) => pool(who, "add", amount, name);
@@ -41,14 +41,6 @@ const reaction = (after, ...requirements) => card("reaction", { requirements, af
 const boost = (before, actionTypes = ["strike"], after = []) => card("boost", { before, after }, { actionTypes });
 const byHand = (it, costing) => ({ ...it, costing });
 const correct = (...corrected) => ({ corrected });
-
-/* 5.1 Shipped cards whose effect is only text get the script they should have. */
-export const SHIPPED_SCRIPTS = {
-  "Defensive Maneuvers": power([
-    repeat(2, when(isAtLeast("self", "strike", 1), [lose("self", "strike"), lose("self", "threat")])),
-  ]),
-};
-export const scriptOfShipped = ({ name, system }) => SHIPPED_SCRIPTS[name]?.script ?? system.script ?? script();
 
 /* 5.2 */
 export const EXAMPLES = {
@@ -189,6 +181,12 @@ export const CATALOGUE = {
     0,
     strike("1d", { before: [repeat(4, when(isAtLeast("self", "charge", 1), [lose("self", "charge"), bonus(1)]))] }),
   ],
+  "B2 Unload, as much as the user wants": [
+    0,
+    strike("1d", {
+      before: [chooseNumber(0, upTo(4, stat("self", "charge"))), lose("self", "charge", chosen), bonus(chosen)],
+    }),
+  ],
   "B2 Second Gear": [1, boost([bonus(2)], ["maneuver"])],
   "B3 Rending Strike": [2, nearMiss(inflict("bleeding"))],
   "B3 Nip at the Heels": [1, nearMiss(lose("target", "strike"))],
@@ -328,7 +326,8 @@ export const CATALOGUE = {
     2,
     byHand(reaction([{ type: "disarmBoost", who: "target" }], oneTarget), { moment: "sometimes" }),
   ],
-  "D7 Knock Senseless": [6, byHand(power([], oneTarget), { added: [{ effect: "lostTurn" }] })],
+  "D7 Knock Senseless": [6, power([t.changeTurns("target", "lost")], oneTarget)],
+  "D7 Knock Senseless, by hand": [6, byHand(power([], oneTarget), { added: [{ effect: "lostTurn" }] })],
   "E1 Bloodied Fury": [1, strike("1d", { before: [bonus(upTo(3, stat("self", "wounds")))] })],
   "E1 Cornered": [
     2,
@@ -393,7 +392,9 @@ export const CATALOGUE = {
     }),
   ],
   "F3 Gather the Storm": [0, power([condition("self", "add", "immobilized")], need(not(has("self", "immobilized"))))],
-  "F4 Baton Pass": [3, byHand(power([], oneTarget), { added: [{ effect: "extraTurn" }] })],
+  "F4 Baton Pass": [3, power([t.changeTurns("target", "extra")], oneTarget, need({ type: "isOnSide", who: "target" }))],
+  "F4 Act Again, in the same turn": [3, power([t.changeTurns("self", "more")])],
+  "F4 Baton Pass, by hand": [3, byHand(power([], oneTarget), { added: [{ effect: "extraTurn" }] })],
   "G2 Tall Poppies": [
     3,
     power([forEach(when(isAtLeast("target", "strike", 4), [gain("target", "threat", 2)]))], targetsAtMost(3)),

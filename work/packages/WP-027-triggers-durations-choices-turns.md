@@ -3,7 +3,7 @@
 |                 |                                                 |
 | --------------- | ----------------------------------------------- |
 | **Lead**        | lead-engine                                     |
-| **State**       | in progress                                     |
+| **State**       | built, not yet seen in Foundry                  |
 | **Base commit** | the first commit of the branch                  |
 | **Branch**      | `wp/027-triggers`, in a working copy of its own |
 | **Depends on**  | WP-016, 022, 024 (built); merged after WP-019   |
@@ -44,15 +44,15 @@ Each step also gets its readers for the recommended cost and its texts.
 
 ## Acceptance
 
-- [ ] `npm run check` passes in your copy
-- [ ] The effects unlocked by items 5, 11, 12 and 13 written as scripts in tests, with their results
-- [ ] Two cards that trigger each other end; a trigger whose unit is gone, knocked out or in no fight does nothing
-- [ ] A duration survives a reload and a change of GM, and ends exactly once, also when a turn is cancelled or its unit removed
-- [ ] A choice the card does not offer is refused by the GM's client
-- [ ] A lost or extra turn leaves the turn order able to go on, also when everybody loses a turn
-- [ ] Scripts and data stored before this package go on working unchanged
-- [ ] The limits of architecture §6
-- [ ] Steps for Foundry with the expected result
+- [x] `npm run check` passes in your copy
+- [x] The effects unlocked by items 5, 11, 12 and 13 written as scripts in tests, with their results
+- [x] Two cards that trigger each other end; a trigger whose unit is gone, knocked out or in no fight does nothing
+- [x] A duration survives a reload and a change of GM, and ends exactly once, also when a turn is cancelled or its unit removed
+- [x] A choice the card does not offer is refused by the GM's client
+- [x] A lost or extra turn leaves the turn order able to go on, also when everybody loses a turn
+- [x] Scripts and data stored before this package go on working unchanged
+- [x] The limits of architecture §6
+- [x] Steps for Foundry with the expected result (written, and run in Node only; nothing was seen in Foundry)
 
 ## Decisions and context
 
@@ -63,4 +63,381 @@ Each step also gets its readers for the recommended cost and its texts.
 
 ## Result
 
-_To be filled in by the lead._
+Built in four steps, with tests. **Nothing of it has run in Foundry.** The steps below ran in Node on the real client classes of 14.371 against an imitated server.
+
+### What was built
+
+| Step | For the GM | Where |
+| --- | --- | --- |
+| Triggers | "What sets this card off" (`fires`) on powers, reactions and extras: seven moments; "who set it off" and the wounds of the event for scripts | `src/rules/triggers.mjs`, `chain.mjs`; `src/net/aftermath.mjs`, `fired-cards.mjs` |
+| Durations | A time on the block that gives a condition: rounds, or turns of the bearer | `src/rules/durations.mjs`, `src/net/durations.mjs` |
+| Choice | The blocks "Choose from a list" and "Choose a number", the value "the number chosen" | `src/scripting/questions.mjs`, `interpret.mjs`; `src/net/waiting-cards.mjs`, `waiting-logic.mjs` |
+| Turn order | A block for extra turns, lost turns and one more action; `turns` on every fighting unit | `src/rules/turn-order.mjs`, `src/net/fight.mjs`, `writes.mjs` |
+
+All of it has readers for the recommended cost and texts in both languages. `turns` is in the context of `recommendCost`; whoever calls it passes the unit's.
+
+### Checked
+
+- `npm run check`: 77 files, 3,296 tests, 899 keys in both languages.
+- 26 mutations of the turn order and what writes it, with a green control: 4 survived at first, tests were added, all are caught.
+- The effects of items 5, 11, 12 and 13 are scripts in `tests/net/fired-cards.test.mjs`, `choices.test.mjs`, `turns.test.mjs` and `tests/scripting/effects.test.mjs`, with their results. Their recommended costs are in `tests/scripting/cost/cards.mjs`.
+- Records stored before were cleaned by the real 14.371 data models in Node: the missing lists become empty, a missing or damaged `turns` becomes 1. This was before `more` was added, which is a list like the others.
+- Production build, in bytes: everyone 55,593 and css 38,553; `gm.mjs` 23,016; fights 13,970; cards that wait 6,217; actors 7,358; scripting 29,666 of 30,000; cards that fire 5,587; cost 26,964. The measure for scripting changed, see architecture §6.
+
+### Not checked
+
+- Foundry itself: steps N15 to N22 of the smoke checklist. Above all what several pages show, a change of GM, and the order of the cards in the chat.
+- The interface for all this, which is not part of this package.
+- "One more action" has no visible effect until WP-029 refuses a second action in a turn.
+
+### What the interface must do
+
+- **Choice:** ask in a loop, for all three forms of `useAction` and for `commitCard` (`src/net/README.md`, "When a script asks for a choice"). Without it a card that asks is refused. A card in the state `pending` of a unit without rerolls is committed at once with `answers: []`.
+- **Cards that fire:** a field for `fires`; do not offer such a card for use (`Turn.FiresAlone`); `system.fired` on its card in the chat.
+- **Durations:** show the time left (`lastingOf`).
+- **Turns:** a field for `system.turns`, for the GM only. The tracker decides by `turn.acted.includes(id)` (`combat-tracker.mjs`), which is wrong for who has turns left; it should show turns left, given and lost.
+
+### For the script editor (WP-042)
+
+- Blocks, values and choices with `events` are offered only for some triggers: pass `fires` to `isOffered` and `validateScript`. Changing the trigger can make a script wrong (`wrongTrigger`).
+- `lasts` is an optional choice whose `initial` is null: "no time" is the absence of the field. `length` has a `when` and shows only with it.
+- `choose` has `branches` with a `name`, a text, where `if` has a `test`; `least` and `most`.
+- `chooseNumber`, and the value `chosen`.
+- The problem `choiceAfterDice`: a choice after dice that the script rolled in the same slot.
+- `changeTurns`: who, one of three changes, an amount. The GM's own additions to the cost have `extraAction` beside `extraTurn` and `lostTurn`.
+
+### Rules that were not settled
+
+Each is built the plainest way and pinned by a test. **Recommendation for all: keep as built.** The full wording is in rules-spec §6 to §8.
+
+1. A card that fires pays its charge and stays still when it cannot; nobody uses it by hand.
+2. Who is knocked out fires only "is knocked out"; who has just joined fires nothing. What a GM changes by hand sets off nothing.
+3. As a turn starts, conditions come before cards.
+4. A healing card set off by the last wound does not undo what the fall has set off.
+5. A chain ends after 20 cards. The cards of hidden units are told to the GM alone.
+6. A lost turn counts for durations. Given again, the longer time counts; between turns and rounds, the new one.
+7. A condition that ended with a turn stays gone when the turn is cancelled.
+8. A unit whose combatant the GM removes is no longer counted down. In two fights, the rounds of both count.
+9. An extra turn is taken when the side goes next, not at once, and is gone at the end of the round.
+10. A lost turn is the next the unit would have, however late; an extra turn makes up for it.
+11. Every turn has its own start: burning and the like come again in a second one.
+12. Turns given or lost count in every running fight of the unit. 20 at most.
+13. A round in which nobody can act is ended by hand.
+14. One more action is for the unit whose turn it is, and priced like an extra turn: 6, on a power 3.
+
+Accepted by the orchestrator already: the dearest way counts for the cost of a choice; the dice a boost rolled before the question are rolled anew after it.
+
+### For the packages that follow
+
+- **WP-029** (cancelling takes everything back): what a card gave or took of turns is in `BeingChange.turns`, and has to leave `extra`, `lost` and `more` again. `actionsAllowed(turn)` is the limit for Q65. The use of a limited card is counted by `turnKey`.
+- 334 bytes are left for scripting. The next block for scripts has to start with making room.
+
+### Steps for Foundry
+
+Test world, GM and one player who is connected. The script makes its own scene, units and fight, and activates that scene. Paste it into the GM's console, then:
+
+```js
+await wp027.setup(game.users.find((user) => !user.isGM && user.active).id);
+console.log(await wp027.run());
+await wp027.end();
+```
+
+Expected is the table below, line by line, and no error in any console; on the player's page the same dice, conditions and side to go. After `end` nothing of WP027 is left. Then N16 to N22 of `work/smoke-checklist.md`.
+
+<details>
+<summary>The script</summary>
+
+```js
+globalThis.wp027 = {
+  id: (name) => `wp027${name}`.padEnd(16, "0"),
+  /** GM. `owner` is the id of the player who owns the hero. Ids are fixed, so every page finds what is made here. */
+  async setup(owner) {
+    const { id } = this;
+    const img = "icons/svg/sword.svg";
+    const script = (after, more) => ({ version: 1, requirements: [], before: [], after, ...more });
+    const card = (name, type, after, more = {}) => ({
+      ...{ _id: id(name), name: `WP027 ${name}`, type, img, system: { cost: 0, script: script(after), ...more } },
+    });
+    const n = (number) => ({ type: "number", number });
+    const pool = (who, change, amount, name) => ({ type: "changePool", who, change, amount, pool: name });
+    const turns = (who, change) => ({ type: "changeTurns", who, change, amount: n(1) });
+    const everyone = (...blocks) => ({ type: "forEachUnit", group: "everyone", blocks });
+    const lasting = (condition, lasts, length) => ({
+      ...{ type: "changeCondition", who: "target", change: "add", condition, lasts, length: n(length) },
+    });
+    const ways = [
+      { name: "Rage", blocks: [pool("self", "add", n(2), "strike")] },
+      { name: "Calm", blocks: [pool("self", "add", n(2), "guard")] },
+    ];
+    const hero = [
+      card("Cut", "extra", [{ ...pool("target", "add", n(1), "wounds"), keep: "everything" }]),
+      card("Flash", "extra", [lasting("dazed", "turns", 1), lasting("hexed", "rounds", 2)]),
+      card("Mood", "extra", [
+        { type: "choose", text: "Which?", least: 1, most: 1, branches: ways },
+        { type: "chooseNumber", text: "How many?", least: n(0), most: n(3) },
+        pool("self", "add", { type: "chosen" }, "edge"),
+      ]),
+      card("Senseless", "extra", [turns("target", "lost")]),
+      card("Baton", "extra", [turns("target", "extra")]),
+      card("Surge", "extra", [turns("self", "more")]),
+      card("Doom", "extra", [everyone(turns("unit", "lost"))]),
+      card("Rally", "extra", [pool("self", "add", n(1), "guard")], { fires: "turnStart" }),
+    ];
+    const gob = [
+      card("Hide", "extra", [pool("cause", "add", n(1), "threat")], { fires: "wounded" }),
+      card("Dread", "extra", [pool("self", "add", n(1), "strike")], { fires: "roundEnd" }),
+    ];
+    const system = { defense: 9, health: { value: 0, max: 4 } };
+    const actor = (name, type, more, disposition) => ({
+      ...{ _id: id(name), name: `WP027 ${name}`, type, img, system },
+      ...{ prototypeToken: { actorLink: type === "character", disposition }, ...more },
+    });
+    await Actor.implementation.createDocuments(
+      [
+        actor("hero", "character", { ownership: { default: 0, [owner]: 3 }, items: hero }, 1),
+        actor("mate", "character", {}, 1),
+        actor("gob", "adversity", { items: gob, system: { ...system, turns: 2 } }, -1),
+      ],
+      { keepId: true },
+    );
+    const token = (name, of, x, disposition) => ({
+      ...{ _id: id(name), name, actorId: id(of), actorLink: disposition > 0, disposition, x: 100 * x, y: 100 },
+      texture: { src: img },
+    });
+    const tokens = [token("H1", "hero", 1, 1), token("M1", "mate", 2, 1), token("A1", "gob", 3, -1)];
+    await Scene.implementation.createDocuments([{ _id: id("scene"), name: "WP027", active: true, tokens }], {
+      ...{ keepId: true, keepEmbeddedIds: true },
+    });
+    await Combat.implementation.create({ _id: id("combat"), active: true }, { keepId: true });
+    const combatants = tokens.map(({ _id: tokenId, actorId }) => ({
+      ...{ _id: tokenId, tokenId, sceneId: id("scene"), actorId },
+    }));
+    await this.fight.createEmbeddedDocuments("Combatant", combatants, { keepId: true });
+    await this.fight.startCombat();
+    return this.all();
+  },
+  get fight() {
+    return game.combats.get(this.id("combat"));
+  },
+  token(name) {
+    return game.scenes.get(this.id("scene")).tokens.get(this.id(name));
+  },
+  take(name) {
+    return Combat.implementation.ask("takeTurn", { combatant: this.fight.combatants.get(this.id(name)).uuid });
+  },
+  endTurn() {
+    return this.fight.nextTurn();
+  },
+  /** Uses a card of the hero, choosing `chosen` where it asks. */
+  async use(name, target, chosen = []) {
+    const data = { unit: this.token("H1").uuid, item: this.token("H1").actor.items.get(this.id(name)).uuid };
+    const answers = [];
+    for (;;) {
+      const targets = target ? [{ unit: this.token(target).uuid }] : [];
+      const answer = await Combat.implementation.ask("useAction", { ...data, targets, answers });
+      if (!answer?.ask) return answer;
+      const { index, path, text, kind, least, most, options } = answer.ask;
+      this.said.push(`asks ${text} ${kind === "number" ? `${least} to ${most}` : options.join(" or ")}`);
+      answers.splice(index, Infinity, { path, chosen: chosen[index] });
+    }
+  },
+  /** Dice, wounds and conditions of the hero and the goblin; the record of the fight, with units by their token. */
+  all() {
+    const name = (id) => id.replace(/^(.*?)(#\d+)?$/, (_all, unit, nth = "") => this.nameOf(unit) + nth);
+    const unit = (token) => {
+      const { system, effects } = this.token(token).actor;
+      const held = effects.map(({ statuses, flags }) => {
+        const { turns, rounds } = flags["animaprime-reboot"]?.lasts ?? {};
+        return `${[...statuses]}${turns ? ` ${turns}t` : rounds ? ` ${rounds}r` : ""}`;
+      });
+      const { strikeDice, threatDice, guardDice, edgeDice, health } = system;
+      const dice = `strike ${strikeDice}, threat ${threatDice}, guard ${guardDice}, edge ${edgeDice}`;
+      return `${token} ${dice}, wounds ${health.value}${held.length ? `, ${held.join(", ")}` : ""}`;
+    };
+    const { round, turn } = this.fight.system;
+    const { acting, extra, lost, more } = turn;
+    const lists = Object.entries({ extra, lost, more }).filter(([, ids]) => ids.length);
+    const given = lists.map(([list, ids]) => `, ${list} ${ids.map(name).join(" ")}`).join("");
+    const go = acting ? `turn of ${name(this.fight.turnOf().key)}` : `${this.fight.choosingSide ?? "nobody"} to choose`;
+    return [`round ${round}, ${go}${given}`, unit("H1"), unit("A1")].join("\n  ");
+  },
+  nameOf(id) {
+    return ["H1", "M1", "A1"].find((name) => this.token(name).actor.uuid === id) ?? id;
+  },
+  said: [],
+  /** What a step said on this page, the cards that fired in it, and what is there after it. */
+  async step(name, run) {
+    const said = (this.said = []);
+    const known = new Set(game.messages.map(({ id }) => id));
+    const { warn, info } = ui.notifications;
+    for (const [kind, tell] of Object.entries({ warn, info }))
+      ui.notifications[kind] = function (text, ...rest) {
+        said.push(text);
+        return tell.call(this, text, ...rest);
+      };
+    try {
+      await run();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    } catch (error) {
+      said.push(`ERROR ${error.message}`);
+    } finally {
+      Object.assign(ui.notifications, { warn, info });
+    }
+    const fired = game.messages.filter(({ id, system }) => !known.has(id) && system.fired);
+    said.push(...fired.map(({ system }) => `fired: ${system.name}`));
+    return [name, this.all(), ...said].join("\n  ");
+  },
+  /** GM, from a fresh setup. The table of the package. */
+  async run() {
+    const rows = [`at first\n  ${this.all()}`];
+    const step = async (...args) => rows.push(await this.step(...args));
+    await step("1 H1 takes its turn", () => this.take("H1"));
+    await step("2 it cuts A1", () => this.use("Cut", "A1"));
+    await step("3 Flash on A1", () => this.use("Flash", "A1"));
+    await step("4 Mood: Calm, then 3", () => this.use("Mood", null, [[1], 3]));
+    await step("5 Mood with a choice it does not offer, then Rage and 0", async () => {
+      const ask = Combat.implementation.ask;
+      const item = this.token("H1").actor.items.get(this.id("Mood")).uuid;
+      const answers = [{ path: ["after", 0], chosen: [7] }];
+      const answer = await ask("useAction", { unit: this.token("H1").uuid, item, targets: [], answers });
+      this.said.push(`wrong: ${answer.ask.isWrong}`);
+      return this.use("Mood", null, [[0], 0]);
+    });
+    await step("6 Surge", () => this.use("Surge"));
+    await step("7 Senseless on A1", () => this.use("Senseless", "A1"));
+    await step("8 Baton for M1", () => this.use("Baton", "M1"));
+    await step("9 the turn ends", () => this.endTurn());
+    await step("10 A1 takes one of its two turns", () => this.take("A1"));
+    await step("11 and ends it", () => this.endTurn());
+    await step("12 A1 wants the one it has lost", () => this.take("A1"));
+    await step("13 M1 has its two turns, and the round ends", async () => {
+      for (const _turn of [1, 2]) {
+        await this.take("M1");
+        await this.endTurn();
+      }
+    });
+    await step("14 H1 takes its turn, cancels and takes it again", async () => {
+      await this.take("H1");
+      await this.fight.previousTurn();
+      return this.take("H1");
+    });
+    await step("15 Doom, and the turn ends", async () => {
+      await this.use("Doom");
+      return this.endTurn();
+    });
+    await step("16 A1 has the turn it has left, and the round ends", async () => {
+      await this.take("A1");
+      return this.endTurn();
+    });
+    await step("17 M1 and A1 play the round out", async () => {
+      for (const name of ["M1", "A1", "A1"]) {
+        await this.take(name);
+        await this.endTurn();
+      }
+    });
+    return rows.join("\n");
+  },
+  /** GM */
+  async end() {
+    await this.fight?.delete();
+    await game.scenes.get(this.id("scene"))?.delete();
+    for (const name of ["hero", "mate", "gob"]) await game.actors.get(this.id(name))?.delete();
+    const cards = game.messages.filter(({ system }) => system.unit?.includes?.("wp027")).map(({ id }) => id);
+    await ChatMessage.implementation.deleteDocuments(cards);
+  },
+};
+```
+
+</details>
+
+<details>
+<summary>What it says (from Node)</summary>
+
+```
+at first
+  round 1, friendly to choose
+  H1 strike 0, threat 0, guard 0, edge 0, wounds 0
+  A1 strike 0, threat 0, guard 0, edge 0, wounds 0
+1 H1 takes its turn
+  round 1, turn of H1
+  H1 strike 0, threat 0, guard 1, edge 0, wounds 0
+  A1 strike 0, threat 0, guard 0, edge 0, wounds 0
+  fired: WP027 Rally
+2 it cuts A1
+  round 1, turn of H1
+  H1 strike 0, threat 1, guard 1, edge 0, wounds 0
+  A1 strike 0, threat 0, guard 0, edge 0, wounds 1
+  fired: WP027 Hide
+3 Flash on A1
+  round 1, turn of H1
+  H1 strike 0, threat 1, guard 1, edge 0, wounds 0
+  A1 strike 0, threat 0, guard 0, edge 0, wounds 1, hexed 2r, dazed 1t
+4 Mood: Calm, then 3
+  round 1, turn of H1
+  H1 strike 0, threat 1, guard 3, edge 3, wounds 0
+  A1 strike 0, threat 0, guard 0, edge 0, wounds 1, hexed 2r, dazed 1t
+  asks Which? Rage or Calm
+  asks How many? 0 to 3
+5 Mood with a choice it does not offer, then Rage and 0
+  round 1, turn of H1
+  H1 strike 2, threat 1, guard 3, edge 3, wounds 0
+  A1 strike 0, threat 0, guard 0, edge 0, wounds 1, hexed 2r, dazed 1t
+  wrong: true
+  asks Which? Rage or Calm
+  asks How many? 0 to 3
+6 Surge
+  round 1, turn of H1, more H1
+  H1 strike 2, threat 1, guard 3, edge 3, wounds 0
+  A1 strike 0, threat 0, guard 0, edge 0, wounds 1, hexed 2r, dazed 1t
+7 Senseless on A1
+  round 1, turn of H1, lost A1, more H1
+  H1 strike 2, threat 1, guard 3, edge 3, wounds 0
+  A1 strike 0, threat 0, guard 0, edge 0, wounds 1, hexed 2r, dazed 1t
+8 Baton for M1
+  round 1, turn of H1, extra M1, lost A1, more H1
+  H1 strike 2, threat 1, guard 3, edge 3, wounds 0
+  A1 strike 0, threat 0, guard 0, edge 0, wounds 1, hexed 2r, dazed 1t
+9 the turn ends
+  round 1, hostile to choose, extra M1, lost A1, more H1
+  H1 strike 2, threat 1, guard 3, edge 3, wounds 0
+  A1 strike 0, threat 0, guard 0, edge 0, wounds 1, hexed 2r, dazed 1t
+10 A1 takes one of its two turns
+  round 1, turn of A1, extra M1, lost A1, more H1
+  H1 strike 2, threat 1, guard 3, edge 3, wounds 0
+  A1 strike 0, threat 0, guard 0, edge 0, wounds 1, hexed 2r, dazed 1t
+11 and ends it
+  round 1, friendly to choose, extra M1, lost A1, more H1
+  H1 strike 2, threat 1, guard 3, edge 3, wounds 0
+  A1 strike 0, threat 0, guard 0, edge 0, wounds 1, hexed 2r
+12 A1 wants the one it has lost
+  round 1, friendly to choose, extra M1, lost A1, more H1
+  H1 strike 2, threat 1, guard 3, edge 3, wounds 0
+  A1 strike 0, threat 0, guard 0, edge 0, wounds 1, hexed 2r
+  This unit has lost its next turn.
+13 M1 has its two turns, and the round ends
+  round 2, friendly to choose
+  H1 strike 2, threat 1, guard 3, edge 3, wounds 0
+  A1 strike 1, threat 0, guard 0, edge 0, wounds 1, hexed 1r
+  fired: WP027 Dread
+14 H1 takes its turn, cancels and takes it again
+  round 2, turn of H1
+  H1 strike 2, threat 1, guard 4, edge 3, wounds 0
+  A1 strike 1, threat 0, guard 0, edge 0, wounds 1, hexed 1r
+  fired: WP027 Rally
+15 Doom, and the turn ends
+  round 2, hostile to choose, lost H1 M1 A1
+  H1 strike 2, threat 1, guard 4, edge 3, wounds 0
+  A1 strike 1, threat 0, guard 0, edge 0, wounds 1, hexed 1r
+16 A1 has the turn it has left, and the round ends
+  round 3, friendly to choose, lost H1
+  H1 strike 2, threat 1, guard 4, edge 3, wounds 0
+  A1 strike 2, threat 0, guard 0, edge 0, wounds 1
+  fired: WP027 Dread
+17 M1 and A1 play the round out
+  round 4, friendly to choose
+  H1 strike 2, threat 1, guard 4, edge 3, wounds 0
+  A1 strike 3, threat 0, guard 0, edge 0, wounds 1
+  fired: WP027 Dread
+```
+
+</details>

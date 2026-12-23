@@ -12,3 +12,5 @@
 - [Server database in Node](foundry-server-database-in-node.md) — open a world folder with the v14 server classes; which false failures the stand-ins cause
 - [GM-only fields and effects in v14](gm-only-fields-and-effects-v14.md) — refused on update, dropped on creation, embedded items too; read, not observed
 - [Measure with the real build](measure-with-the-real-build.md) — my own size script was 1.1 kB off; moves between entry and gm.mjs
+- [Chat order in v14](chat-order-and-turns-v14.md) — messages of one batch share a timestamp; set it yourself when order matters
+- [Stay inside the worktree](stay-inside-the-worktree.md) — my `> ../../../nul` landed in the main folder; use /dev/null

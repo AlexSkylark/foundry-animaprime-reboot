@@ -34,7 +34,7 @@ describe("the result", () => {
     const nothing = {
       ...{ status: "done", message: null, path: null, problems: [], changes: [], conditions: [] },
       ...{ dice: [0, 0], modifier: [0, 0], ignoredResistance: [0, 0], extraWounds: [0, 0], abilityFactor: [1, 1] },
-      ...{ notes: [], skipped: [], disarmed: [], raised: [], roll: null },
+      ...{ notes: [], skipped: [], disarmed: [], raised: [], turns: [], roll: null, choice: null, asked: 0 },
     };
     expect(after([])).toEqual(nothing);
     expect(runScript({ version: 1 }, "before", context())).toEqual(nothing);
@@ -556,6 +556,49 @@ describe("disarmBoost", () => {
   it("names each unit once", () => {
     const disarm = (who) => ({ type: "disarmBoost", who });
     expect(after([disarm("target"), disarm("target"), disarm("self")]).disarmed).toEqual(["a", "self"]);
+  });
+});
+
+describe("changeTurns", () => {
+  const { changeTurns } = t;
+
+  it("adds up what each unit gets and loses, and changes nothing else", () => {
+    const blocks = [
+      ...[changeTurns("self", "extra"), forEach(changeTurns("target", "lost", 2)), changeTurns("target", "lost")],
+      changeTurns("self", "lost"),
+    ];
+    const result = after(blocks);
+    expect(result.turns).toEqual([
+      { unit: "self", extra: 1, lost: 1, more: 0 },
+      { unit: "a", extra: 0, lost: 3, more: 0 },
+      { unit: "b", extra: 0, lost: 2, more: 0 },
+    ]);
+    expect([result.changes, result.skipped]).toEqual([[], []]);
+  });
+
+  it("gives more actions to who has the turn, and to nobody else", () => {
+    const blocks = [changeTurns("self", "more", 2), changeTurns("target", "more")];
+    const { turns, skipped } = after(blocks, { turn: { unit: "self", mark: "now" } });
+    expect(turns).toEqual([{ unit: "self", extra: 0, lost: 0, more: 2 }]);
+    expect(skipped).toEqual([{ path: ["after", 1], unit: "a" }]);
+    expect(after(blocks).turns).toEqual([]);
+  });
+
+  it("has nothing to give below 1", () => {
+    expect(after([changeTurns("self", "extra", 0), changeTurns("self", "lost", -2)]).turns).toEqual([]);
+  });
+
+  it("leaves out a goal, and a number that is not there", () => {
+    const targets = [{ ...unit("g"), type: "goal" }];
+    const blocks = [changeTurns("target", "lost"), changeTurns("self", "extra", stat("self", "difficulty"))];
+    const { turns, skipped } = after(blocks, { targets });
+    expect([turns, skipped]).toEqual([
+      [],
+      [
+        { path: ["after", 0], unit: "g" },
+        { path: ["after", 1], unit: "self" },
+      ],
+    ]);
   });
 });
 
