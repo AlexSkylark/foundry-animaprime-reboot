@@ -8,18 +8,21 @@ import { languages } from "./language.mjs";
 
 vi.mock("../../src/apps/choice-dialog.mjs", () => ({ chooseFor: vi.fn() }));
 vi.mock("../../src/apps/options-dialog.mjs", () => ({ chooseOptions: vi.fn() }));
-vi.mock("../../src/apps/request.mjs", () => ({ request: vi.fn() }));
-vi.mock("../../src/documents/units.mjs", () => ({
-  nameOnCard: vi.fn(),
-  unitOfCard: vi.fn(),
-  sideOnSheet: () => "hostile",
-}));
+vi.mock("../../src/apps/request.mjs", async (original) => ({ ...(await original()), request: vi.fn() }));
+vi.mock("../../src/documents/units.mjs", () => {
+  const unitOfCard = vi.fn();
+  return {
+    ...{ nameOnCard: vi.fn(), unitOfCard, sideOnSheet: () => "hostile" },
+    ...{ uuidOfUnit: ({ id }) => id, findActingUnit: (unit) => unitOfCard({ unit }) },
+  };
+});
 vi.mock("../../src/net/beings.mjs", () => ({
-  describeBeing: ({ id }) => ({
+  describeBeing: ({ id, card }) => ({
     ...{ id, name: id, type: id === "hero" ? "character" : "adversity", conditions: {}, resistances: [] },
     ...{ side: id === "hero" ? "friendly" : "hostile", pools: { strikeDice: 5, actionDice: 1, chargeDice: 0 } },
+    ...{ role: id === "hero" ? "character" : "adversity", ...card },
   }),
-  describeCard: ({ name, cost, roll }) => ({ name, type: "strike", cost, roll, strikeDiceLimit: 3, maxTargets: 3 }),
+  describeCard: ({ type = "strike", ...card }) => ({ ...card, type, strikeDiceLimit: 3, maxTargets: 3 }),
 }));
 const { chooseOptions } = await import("../../src/apps/options-dialog.mjs");
 const { request } = await import("../../src/apps/request.mjs");
@@ -55,7 +58,7 @@ beforeEach(() => {
 describe("finishCard", () => {
   it("asks for those who are left, by the names on the card, and answers in the order of the card", async () => {
     expect(await finishCard(message)).toBe(ANSWER);
-    const [options] = chooseOptions.mock.calls[0];
+    const options = chooseOptions.mock.calls[0][0]();
     expect(options.targets.map(({ name }) => name)).toEqual(["The foe", "The other"]);
     expect(request).toHaveBeenCalledExactlyOnceWith("useAction", {
       ...{ message: message.uuid, style: undefined, answers: [] },
@@ -70,7 +73,7 @@ describe("finishCard", () => {
       unitOfCard.mockImplementation(({ unit }) => ({ id: unit, actor: { isOwner, img: "foe.webp", system: {} } }));
       message.system.aimed = [{ unit: "foe", name: "" }];
       await finishCard(message);
-      return chooseOptions.mock.lastCall[0].targets[0];
+      return chooseOptions.mock.lastCall[0]().targets[0];
     };
     expect(await seen(false)).toMatchObject({ image: "", seen: null });
     expect(await seen(true)).toMatchObject({ image: "foe.webp", seen: { kind: "unit" } });
@@ -78,7 +81,7 @@ describe("finishCard", () => {
     message.system.aimed = [{ unit: "foe", name: "Foe" }];
     unitOfCard.mockImplementation(({ unit }) => ({ id: unit, actor: { isOwner: false, img: "foe.webp", system: {} } }));
     await finishCard(message);
-    expect(chooseOptions.mock.lastCall[0].targets[0]).toMatchObject({ image: "foe.webp" });
+    expect(chooseOptions.mock.lastCall[0]().targets[0]).toMatchObject({ image: "foe.webp" });
   });
 
   it("tells the dialog what script and boost gave, with those who are gone left out", async () => {
@@ -89,7 +92,7 @@ describe("finishCard", () => {
       extraWounds: [0, 0, 4321],
     };
     await finishCard(message);
-    const [options] = chooseOptions.mock.lastCall;
+    const options = chooseOptions.mock.lastCall[0]();
     expect(options.gifts).toEqual([
       { dice: 1, factor: 1, modifier: 0 },
       { dice: 2, factor: 3, modifier: -1 },
@@ -111,10 +114,25 @@ describe("finishCard", () => {
 
   it("does not ask for the charge again, which is paid", async () => {
     await finishCard(message);
-    const [options, check] = chooseOptions.mock.calls[0];
-    expect(options.cost).toBe(0);
+    const [look, check] = chooseOptions.mock.calls[0];
+    expect(look().cost).toBe(0);
     expect(check({ targets: [{ strikeDice: 1 }, { strikeDice: 1 }] })).toBeNull();
     expect(check({ targets: [{ strikeDice: 9 }, { strikeDice: 1 }] }).key).toBe("ANIMAPRIME.Refusal.Budget");
+  });
+
+  it("says of a style only what the dialog does, and nothing of a target that is hidden since", async () => {
+    let foe = {};
+    unitOfCard.mockImplementation(({ unit }) => ({ id: unit, card: unit === "foe" ? foe : {} }));
+    item = { ...item, type: "maneuver", isBasicManeuver: true };
+    message.system.aimed = [{ unit: "foe", name: "foe" }];
+    await finishCard(message);
+    const [look, check] = chooseOptions.mock.lastCall;
+    const said = () => ["cunning", "supportive"].map((style) => check({ style })?.key ?? null);
+    const drawn = () => ["cunning", "supportive"].map((id) => look().styles.find((style) => style.id === id).refusal);
+    expect(said()).toEqual([null, "ANIMAPRIME.Target.wrongType"]);
+    expect(drawn().map((refusal) => refusal?.key ?? null)).toEqual(said());
+    for (foe of [{ isHidden: true }, { isHidden: true, isFallen: true }, { isHidden: true, role: "ally" }])
+      expect([...said(), ...drawn()]).toEqual([null, null, null, null]);
   });
 
   it("takes the choices of a macro in the order of the card, those of the gone included", async () => {

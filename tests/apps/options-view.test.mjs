@@ -13,7 +13,8 @@ const strike = (targets, { card, ...reader } = {}) =>
 
 describe("the numbers of a strike", () => {
   const options = strike(["a", "b", "c"].map((id) => foe(id)));
-  const press = (names) => names.reduce((all, name) => stepChoice(options, all, `step.${name}`), firstChoices(options));
+  const press = (names) =>
+    names.reduce((all, name) => ({ ...all, ...stepChoice(options, all, `step.${name}`) }), firstChoices(options));
   const valuesOf = (choices, field) => ["0", "1", "2"].map((i) => choices[`${field}.${i}`]);
 
   it("share strike and focus dice among all targets, however fast somebody clicks", () => {
@@ -28,6 +29,17 @@ describe("the numbers of a strike", () => {
     // Off for everybody, and − only where there is something to give back.
     expect(targets.map(({ counters }) => counters[0].more.isDisabled)).toEqual([true, true, true]);
     expect(targets.map(({ counters }) => counters[0].less.isDisabled)).toEqual([false, true, true]);
+  });
+
+  it("come down to 0 at most when fewer dice are free by now than are chosen", () => {
+    const choices = press([...Array(2).fill("strikeDice.0.1"), "strikeDice.1.1"]);
+    const poorer = { ...options, budget: { strikeDice: 1, focusDice: 0 } };
+    const [{ left, isUsedUp }] = show(poorer, { choices }).body.free;
+    expect([left, isUsedUp]).toEqual([0, true]);
+    const [first, second] = show(poorer, { choices }).body.targets.map(({ counters }) => counters[0]);
+    expect([first.value, first.more.isDisabled, second.value, second.more.isDisabled]).toEqual([2, true, 1, true]);
+    expect(stepChoice(poorer, choices, "step.strikeDice.0.-1")).toEqual({ "strikeDice.0": 0 });
+    expect(stepChoice(poorer, choices, "step.strikeDice.1.-1")).toEqual({ "strikeDice.1": 0 });
   });
 
   it("do not go below 0, and bonus dice and extra successes have no pool", () => {
@@ -178,7 +190,7 @@ describe("the styles", () => {
       ["methodical", "Marque um objetivo"],
       ["supportive", "Marque um aliado"],
     ]);
-    expect([all.every(({ effect }) => effect), all[0].isChosen, aimed]).toEqual([true, true, ""]);
+    expect([all.every(({ effect }) => effect), all[0].isChosen(), aimed]).toEqual([true, true, ""]);
   });
 
   it("name who is marked, and give any other reason in full", () => {

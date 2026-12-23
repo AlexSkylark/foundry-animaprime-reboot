@@ -8,21 +8,16 @@ import { actingUnitOf, isFallen, sideOnSheet } from "../documents/units.mjs";
 import { CONDITIONS } from "../rules/conditions.mjs";
 import { viewOf } from "./actor-view.mjs";
 import { isOff, loadComponents, say } from "./components.mjs";
-import { DrawsChanges, focusIn, selectorOf } from "./draw-changes.mjs";
+import { DrawsChanges, changesOf, focusIn, selectorOf } from "./draw-changes.mjs";
 import { timesOf } from "./lasting.mjs";
-import { request } from "./request.mjs";
+import { request, tell } from "./request.mjs";
 import { read, stepped } from "./unit-parts.mjs";
 import { openWindow } from "./windows.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 
-/** What of a token the windows go by. It also moves, and that is none of their business. */
-const TOKEN_FIELDS = ["disposition", "actorLink", "hidden", "name"];
-
-/** Where the GM's mark for the knocked out comes from, and whose turn it is. For the windows of units. */
-export const FIGHT_EVENTS = ["Combat", "Combatant"].flatMap((name) =>
-  ["create", "update", "delete"].map((event) => event + name),
-);
+/** With where the GM's mark for the knocked out comes from, and whose turn it is. For the windows of units. */
+export const FIGHT_EVENTS = changesOf("Token", "Combat", "Combatant");
 
 /** Of the rules, with their icons as paths. */
 const allConditions = CONDITIONS.map(({ id, icon }) => ({ id, icon: assetPath(`icons/${icon}`) }));
@@ -59,8 +54,8 @@ export class ActorWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry
   /** For whom it is, see `viewOf`. */
   static view = "full";
 
-  /** More hooks after which it looks whether something has changed. */
-  static EVENTS = [];
+  /** Foundry draws it after changes of the actor itself. */
+  static EVENTS = changesOf("Token");
 
   /** More partials of its templates, by name. */
   static PARTIALS = {};
@@ -80,14 +75,6 @@ export class ActorWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry
 
   /** The window that takes the place of this one, while it is being opened. */
   #successor = null;
-
-  _redraw = async () => {
-    if (this.rendered) await this.render();
-  };
-
-  #redrawAfterToken = (_token, changes) => {
-    if (TOKEN_FIELDS.some((field) => field in changes)) this._redraw();
-  };
 
   /** @inheritDoc */
   get title() {
@@ -161,22 +148,9 @@ export class ActorWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry
     await this.constructor.prepare();
   }
 
-  get #events() {
-    return ["createToken", "deleteToken", ...this.constructor.EVENTS];
-  }
-
-  /** @inheritDoc */
-  async _onFirstRender(context, options) {
-    await super._onFirstRender(context, options);
-    for (const event of this.#events) Hooks.on(event, this._redraw);
-    Hooks.on("updateToken", this.#redrawAfterToken);
-  }
-
   /** @inheritDoc */
   _onClose(options) {
     super._onClose(options);
-    for (const event of this.#events) Hooks.off(event, this._redraw);
-    Hooks.off("updateToken", this.#redrawAfterToken);
     this.#isEditing = false;
   }
 
@@ -234,7 +208,7 @@ export class ActorWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry
 
   static #toggleEditing() {
     this.#isEditing = !this.#isEditing;
-    this._redraw();
+    this.render();
   }
 
   static #editPortrait() {
@@ -249,7 +223,6 @@ export class ActorWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry
     const side = target.dataset.value;
     if (!game.user.isGM || side === sideOnSheet(actor)) return;
     const answer = await request("changeSide", { actor: actor.uuid, side });
-    if (answer && answer.side !== side)
-      ui.notifications.warn("ANIMAPRIME.Sheet.Side.Held", { localize: true, console: false });
+    if (answer && answer.side !== side) tell("warn", { key: "ANIMAPRIME.Sheet.Side.Held" });
   }
 }

@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { debounce } from "./debounce.mjs";
 import { sayIn } from "./language.mjs";
 
 // Shortcuts and the row of basic actions without a page: what becomes a shortcut, what a click does, and who sees which
@@ -43,6 +44,7 @@ vi.stubGlobal("foundry", {
   },
   documents: { Macro: { implementation: { create } } },
   utils: {
+    debounce,
     getProperty: (object, path) => path.split(".").reduce((value, key) => value?.[key], object),
     escapeHTML: (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;"),
     fromUuidSync(uuid) {

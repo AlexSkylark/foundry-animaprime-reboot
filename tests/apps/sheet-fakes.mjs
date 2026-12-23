@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import { debounce } from "./debounce.mjs";
 import { SYSTEM_ID } from "../../src/config/constants.mjs";
 import { sayIn } from "./language.mjs";
 
@@ -88,7 +89,7 @@ export function stubFoundry() {
       sheets: { ActorSheetV2: FakeSheet },
     },
     documents: { Item: { implementation: { create, createDialog: create, defaultName: () => "New" } } },
-    utils: { fromUuidSync: (uuid) => documents.get(uuid) ?? null, getProperty: read },
+    utils: { debounce, fromUuidSync: (uuid) => documents.get(uuid) ?? null, getProperty: read },
   });
 }
 

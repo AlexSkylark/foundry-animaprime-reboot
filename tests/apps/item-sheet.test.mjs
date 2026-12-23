@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { debounce } from "./debounce.mjs";
 import { ScriptDraft } from "../../src/apps/script-draft.mjs";
 import { TRIGGER_IDS } from "../../src/rules/triggers.mjs";
 import { validateScript } from "../../src/scripting/validate.mjs";
@@ -58,7 +59,7 @@ vi.stubGlobal("foundry", {
     api: { DialogV2: { confirm }, HandlebarsApplicationMixin: (Base) => class extends Base {} },
     sheets: { ItemSheetV2: FakeSheet },
   },
-  utils: { escapeHTML: (text) => text },
+  utils: { debounce, escapeHTML: (text) => text },
 });
 const cardCost = await import("../../src/apps/card-cost.mjs");
 const { CardSheet, TraitSheet } = await import("../../src/apps/item-sheet.mjs");

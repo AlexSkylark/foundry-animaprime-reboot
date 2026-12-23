@@ -11,17 +11,13 @@ import { describeBeing, describeCard } from "../net/beings.mjs";
 import { armedBoostOf, mayActNow } from "../net/turn-gate.mjs";
 import { isToAsk, optionsOf, skillOptions } from "./action-options.mjs";
 import { asksAtOnce } from "./first-question.mjs";
-import { readerOf } from "./target-reader.mjs";
+import { latestOf, readerOf } from "./target-reader.mjs";
 import { goOnWith, requestWithChoices } from "./asking.mjs";
-import { request } from "./request.mjs";
+import { request, tell } from "./request.mjs";
 
 /** @typedef {import("../net/use-action.mjs").ActionAnswer} ActionAnswer */
 
-/** @returns {null} */
-function warn({ key, data }) {
-  ui.notifications.warn(game.i18n.localize(key, data), { console: false });
-  return null;
-}
+const warn = (notice) => tell("warn", notice);
 
 /** Who acts: the token that was named, or whom the actor stands for. The user is told when that is nobody. */
 const unitFor = (actor, token) =>
@@ -57,9 +53,12 @@ export function createPlay(chooseOptions, rollOpened) {
   async function checkSkill(actor, { item = null, token, choices } = {}) {
     const unit = unitFor(actor, token);
     if (!unit) return null;
-    const name = item?.name ?? game.i18n.localize("ANIMAPRIME.Card.Untrained");
-    const trait = { img: item?.img, rating: item?.system.rating };
-    const chosen = choices ?? (await chooseOptions(skillOptions(name, trait)));
+    const look = () =>
+      skillOptions(item?.name ?? game.i18n.localize("ANIMAPRIME.Card.Untrained"), {
+        img: item?.img,
+        rating: item?.system.rating,
+      });
+    const chosen = choices ?? (await chooseOptions(look));
     if (!chosen) return null;
     const { difficulty, help } = chosen;
     const data = { unit: uuidOfUnit(unit), item: item?.uuid ?? null, difficulty, help, mode: chatMode() };
@@ -85,13 +84,14 @@ export function createPlay(chooseOptions, rollOpened) {
     const tokens = aimed ?? Array.from(game.user.targets, ({ document }) => document);
     const units = distinctUnits(tokens.map(unitOfToken));
     const describe = () => ({
-      ...{ card: describeCard(item), owner: describeBeing(unit), targets: units.map(describeBeing) },
+      card: describeCard(item),
+      owner: describeBeing(latestOf(unit)),
+      targets: units.map((target) => describeBeing(latestOf(target))),
     });
     // Who was marked and is hidden since. The GM's client refuses it in the same words, but only after the dialog.
     const checkAim = () =>
       !game.user.isGM && tokens.some(({ hidden }) => hidden) ? { key: "ANIMAPRIME.Query.NotFound" } : null;
-    const action = describe();
-    const refused = mayActNow(unit, item) ?? checkAim() ?? checkAction(action);
+    const refused = mayActNow(unit, item) ?? checkAim() ?? checkAction(describe());
     if (refused) return warn(refused);
 
     if (item.system.hasScripts || armedBoostOf(unit)) {
@@ -113,10 +113,10 @@ export function createPlay(chooseOptions, rollOpened) {
       const now = describe();
       return mayActNow(unit, item) ?? checkAim() ?? checkAction(now) ?? checkChoices(now, some);
     };
-    const options = optionsOf(action, readerOf(units));
+    const look = () => optionsOf(describe(), readerOf(units));
     // With the numbers as they are now: the GM's client may have taken a while.
     const scriptAsks = item.system.hasScripts && !armedBoostOf(unit) && asksAtOnce(describe(), item.system.script);
-    const chosen = choices ?? (isToAsk(options, scriptAsks) ? await chooseOptions(options, checkNow) : {});
+    const chosen = choices ?? (isToAsk(look(), scriptAsks) ? await chooseOptions(look, checkNow) : {});
     if (!chosen) return null;
     const answer = await requestWithChoices("useAction", {
       unit: uuidOfUnit(unit),

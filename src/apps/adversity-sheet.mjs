@@ -5,8 +5,5 @@ export class AdversitySheet extends UnitSheet {
   /** The build may rename classes, and Foundry makes element ids and hook names from this. */
   static name = "AdversitySheet";
 
-  static PARTS = partsOf("adversity", [
-    ...["portrait", "traits", "rolls", "header", "resistances"],
-    ...["strike", "charge", "threat", "chips", "tabs", "own", "basic"],
-  ]);
+  static PARTS = partsOf("adversity", ["traits", "rolls", "header", "resistances", "strike", "charge", "threat"]);
 }

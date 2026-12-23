@@ -65,9 +65,9 @@ const totalToComplete = (difficulty) =>
   [difficulty, difficulty + 1].find((modifier) => resolveAchievement({ ...NO_ROLL, modifier, difficulty }).completed);
 
 /** @returns {SeenBeing|null} */
-function seenOf(target, { card, owner }, { isGM, isKnown }) {
+function seenOf(target, { card, owner }, isKnown) {
   const { side, pools, maxWounds } = target;
-  if (target.isHidden && !isGM) return null;
+  if (!target.type) return null;
   if (target.type === "goal") {
     const seen = { kind: "goal", isHostile: side === "hostile" };
     if (!isKnown) return seen;
@@ -142,7 +142,13 @@ function giftsOf({ card: { type }, owner, targets }, given) {
  * @returns {Options}
  */
 export function optionsOf(action, { isGM = false, known = [], images = [], isPaid = false, given = null } = {}) {
-  const { card, owner, targets } = action;
+  const { card, owner } = action;
+  // Of who is hidden nothing may tell what happens to it: it counts as a friend, and nothing speaks against a style.
+  const targets = action.targets.map((target) =>
+    target.isHidden && !isGM ? { name: target.name, side: owner.side } : target,
+  );
+  const isAnyHidden = targets.some(({ type }) => !type);
+  const read = { card, owner, targets };
   const { name, img = "", type } = card;
   const addsDice = type === "strike" || type === "achievement";
   const styles =
@@ -151,12 +157,12 @@ export function optionsOf(action, { isGM = false, known = [], images = [], isPai
     ...{ name, img, type, isPaid },
     cost: isPaid ? 0 : chargeCost(card.cost, owner.conditions),
     dice: card.roll?.dice ?? 0,
-    styles: styles.length > 1 ? styles.map((id) => ({ id, refusal: checkStyle(action, id) })) : [],
+    styles: styles.length > 1 ? styles.map((id) => ({ id, refusal: isAnyHidden ? null : checkStyle(read, id) })) : [],
     budget: addsDice ? budgetOf(card, owner) : null,
-    added: addedBy(action),
-    gifts: giftsOf(action, given),
+    added: addedBy(read),
+    gifts: giftsOf(read, given),
     targets: targets.map((target, i) => {
-      const seen = seenOf(target, action, { isGM, isKnown: Boolean(known[i]) });
+      const seen = seenOf(target, action, known[i]);
       const hampers = type === "achievement" && isHampering(owner.side, target.side);
       return {
         name: target.name,
@@ -191,24 +197,22 @@ export const skillOptions = (name, { img = "", rating = null } = {}) => ({
   ...{ styles: [], budget: null, added: {}, gifts: [], targets: [] },
 });
 
+const DICE_FIELDS = ["strikeDice", "focusDice", "bonusDice", "modifier"];
+
 /**
  * What the player chose, from the fields of the dialog (named `strikeDice.0` for the first target, see options-view.mjs).
  * @param {Options} options
- * @param {Record<string, any>} form
+ * @param {Record<string, any>} form  All fields of `firstChoices`, with what the player made of them.
  * @returns {{ style?: string, targets?: object[], difficulty?: number, help?: boolean }}
  */
 export function readOptions(options, form) {
   if (options.type === "skill") return { difficulty: Number(form.difficulty), help: Boolean(form.help) };
   if (options.styles.length) return { style: form.style };
   if (!options.budget) return {};
-  const number = (name, i, otherwise = 0) => form[`${name}.${i}`] ?? otherwise;
+  const fields = ({ damage }) => [...DICE_FIELDS, ...(damage === null ? [] : ["weakness", "damage"])];
   return {
-    targets: options.targets.map(({ damage, modifier }, i) => ({
-      strikeDice: number("strikeDice", i),
-      focusDice: number("focusDice", i),
-      bonusDice: number("bonusDice", i),
-      modifier: number("modifier", i, modifier),
-      ...(damage !== null && { weakness: Boolean(form[`weakness.${i}`]), damage: form[`damage.${i}`] ?? damage }),
-    })),
+    targets: options.targets.map((target, i) =>
+      Object.fromEntries(fields(target).map((field) => [field, form[`${field}.${i}`]])),
+    ),
   };
 }

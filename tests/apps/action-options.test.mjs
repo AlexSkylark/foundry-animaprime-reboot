@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { firstChoices } from "../../src/apps/options-view.mjs";
 import { isToAsk, optionsOf, readOptions, skillOptions } from "../../src/apps/action-options.mjs";
 import { PREPARE, prepareAction } from "../../src/net/action-logic.mjs";
+import { LATER } from "./hidden-target.mjs";
 import { achievementCard, goal, maneuverCard, otherCard, strikeCard, unit } from "../net/action-helpers.mjs";
 
 const hero = unit("hero");
@@ -111,6 +113,46 @@ describe("what the reader may know of a target", () => {
     expect(strikeAt({ ...plain, isHidden: true })).toBeNull();
   });
 
+  describe("once it is hidden", () => {
+    const given = { dice: [2], abilityFactor: [1], modifier: [3] };
+    const aims = [strikeCard(), achievementCard(), maneuverCard(), otherCard("power")].flatMap((card) =>
+      ["friendly", "hostile"].flatMap((side) =>
+        [unit("a", { type: "adversity", side }), goal("a", { side })].map((target) => [card, target]),
+      ),
+    );
+    const owner = unit("hero", { conditions: { supported: 2 }, pools: { edgeDice: 1 } });
+    const read = (card, target, reader) => {
+      const { targets, ...options } = optionsOf({ card, owner, targets: [target] }, reader);
+      // The window keeps the name that was seen last.
+      return { ...options, targets: targets.map((aim) => ({ ...aim, name: "" })) };
+    };
+
+    it("is nothing of what happens to it, for a card in the hand and for one that waits", () => {
+      for (const reader of [{}, { isPaid: true, given }, { known: [true], images: ["a.webp"] }])
+        for (const [card, target] of aims) {
+          let hidden = { ...target, isHidden: true };
+          const seen = read(card, hidden, reader);
+          expect(seen.targets[0].seen).toBeNull();
+          expect(seen.styles.every(({ refusal }) => refusal === null)).toBe(true);
+          for (const change of LATER) {
+            hidden = { ...hidden, ...change };
+            expect(read(card, hidden, reader)).toEqual(seen);
+          }
+          // Not even what it was before.
+          for (const [, other] of aims) expect(read(card, { ...other, isHidden: true }, reader)).toEqual(seen);
+        }
+    });
+
+    it("is all of it for the Gamemaster, as of one that is not hidden", () => {
+      const reader = { isGM: true, known: [true], given };
+      for (const [card, target] of aims)
+        for (const change of [{}, ...LATER]) {
+          const now = { ...target, ...change };
+          expect(read(card, { ...now, isHidden: true }, reader)).toEqual(read(card, now, reader));
+        }
+    });
+  });
+
   it("is no number unless it is said that the reader may know it", () => {
     const own = unit("a", { type: "ally", role: "adversity", side: "hostile", ...numbers, pools });
     expect(JSON.stringify(seenBy(false, strikeCard(), own))).not.toMatch(secret);
@@ -193,11 +235,13 @@ describe("readOptions", () => {
   it("gives what the GM's client takes, target by target", () => {
     const targets = [foe, unit("b", { type: "adversity" })];
     const card = strikeCard({ maxTargets: 2 });
+    const options = optionsOf({ card, owner: hero, targets });
     const form = {
-      ...{ "strikeDice.0": 2, "focusDice.0": 1, "bonusDice.0": null, "modifier.0": 3, "damage.0": "ice" },
-      ...{ "weakness.0": true, "strikeDice.1": 1, "damage.1": "", "weakness.1": false },
+      ...firstChoices(options),
+      ...{ "strikeDice.0": 2, "focusDice.0": 1, "modifier.0": 3, "damage.0": "ice", "weakness.0": true },
+      ...{ "strikeDice.1": 1, "damage.1": "" },
     };
-    const choices = readOptions(optionsOf({ card, owner: hero, targets }), form);
+    const choices = readOptions(options, form);
     expect(choices.targets).toEqual([
       { strikeDice: 2, focusDice: 1, bonusDice: 0, modifier: 3, damage: "ice", weakness: true },
       { strikeDice: 1, focusDice: 0, bonusDice: 0, modifier: 0, damage: "", weakness: false },
@@ -207,7 +251,9 @@ describe("readOptions", () => {
 
   it("of an achievement has neither weakness nor damage", () => {
     const options = optionsOf({ card: achievementCard(), owner: hero, targets: [goal("ritual")] });
-    expect(readOptions(options, {}).targets).toEqual([{ strikeDice: 0, focusDice: 0, bonusDice: 0, modifier: 0 }]);
+    expect(readOptions(options, firstChoices(options)).targets).toEqual([
+      { strikeDice: 0, focusDice: 0, bonusDice: 0, modifier: 0 },
+    ]);
   });
 
   it("gives the style, or nothing when there is nothing to choose", () => {

@@ -12,7 +12,7 @@ import { sideOnSheet } from "../documents/units.mjs";
 import { ActorWindow, FIGHT_EVENTS, unitView } from "./actor-window.mjs";
 import { cardCheck } from "./card-check.mjs";
 import { say, tabStrip } from "./components.mjs";
-import { request } from "./request.mjs";
+import { request, tell } from "./request.mjs";
 import { COUNTS, PART_CONTENT, POOLS, listOf } from "./unit-parts.mjs";
 import { openWindow } from "./windows.mjs";
 
@@ -36,11 +36,11 @@ const parts = {
 /**
  * The PARTS of a sheet: its layout, `<type>-layout.hbs`, and what stands in it.
  * @param {string} type  Of the actor.
- * @param {string[]} names
+ * @param {string[]} names  Of the parts between those that every sheet begins and ends with.
  */
 export const partsOf = (type, names) => ({
   layout: { template: sheetTemplate(`${type}-layout`), root: true },
-  ...Object.fromEntries(names.map((name) => [name, parts[name]])),
+  ...Object.fromEntries(["portrait", ...names, "chips", "tabs", "own", "basic"].map((name) => [name, parts[name]])),
 });
 
 /** Ids of the items in the same list, in the order in which one of them takes the place of this one. */
@@ -233,12 +233,12 @@ export class UnitSheet extends ActorWindow {
   async #ask(what, target, play) {
     if (!this.actor.isOwner || this.#asking.has(what)) return;
     this.#asking.add(what);
-    this._redraw();
+    this.render();
     try {
       await play();
     } finally {
       this.#asking.delete(what);
-      await this._redraw();
+      await this.render();
       this._focusAgain(target);
     }
   }
@@ -278,7 +278,7 @@ export class UnitSheet extends ActorWindow {
     const isDeleted = item && (await (await openWindow("confirm-delete", "options-dialog"))?.confirmDelete(item));
     if (!isDeleted) return this._focusAgain(target);
     // Its button is gone with it, but only once the sheet has been drawn.
-    await this._redraw();
+    await this.render();
     const next = nearby.find((id) => this.actor.items.has(id));
     const list = listOf(item);
     const rest = list === item.type ? `[data-action="addItem"][data-type="${list}"]` : ".tabs .active";
@@ -339,7 +339,7 @@ export class UnitSheet extends ActorWindow {
 
   static #chooseConditions() {
     this.#isChoosingConditions = !this.#isChoosingConditions;
-    this._redraw();
+    this.render();
   }
 
   static #toggleCondition(_event, target) {
@@ -361,10 +361,7 @@ export class UnitSheet extends ActorWindow {
     const { actor } = this;
     if (!this.isEditable) return null;
     if (item.parent?.uuid === actor.uuid) return super._onDropItem(event, item);
-    if (!(partOf(item) in this.constructor.PARTS)) {
-      ui.notifications.warn("ANIMAPRIME.Sheet.NoTraits", { localize: true, console: false });
-      return null;
-    }
+    if (!(partOf(item) in this.constructor.PARTS)) return tell("warn", { key: "ANIMAPRIME.Sheet.NoTraits" });
     // As Foundry does it, but behind the others, and in view.
     const keepId = !actor.items.has(item.id);
     const data = item.inCompendium ? game.items.fromCompendium(item, { clearFolder: true, keepId }) : item.toObject();

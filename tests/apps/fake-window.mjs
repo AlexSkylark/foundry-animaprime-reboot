@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import { debounce } from "./debounce.mjs";
 
 // The little of ApplicationV2 our questions rest on, as read in Foundry 14.371: first render, parts, submit and close. An
 // element is a set of listeners and whatever `querySelector` is told to find.
@@ -33,11 +34,13 @@ export class FakeWindow {
   async _preRender() {}
   async _onFirstRender() {}
   async _onRender() {}
+  _syncPartState() {}
   _onClose() {}
 
   /** What each part was drawn from, by name, and which were drawn the last time. */
   drawn = {};
   async render({ parts = Object.keys(this.constructor.PARTS), force, window } = {}) {
+    if (!this.isOpen && !force) return this;
     if (window) this.openedIn = window.windowId;
     const options = { parts, isFirstRender: !this.isOpen, force };
     this.isOpen = true;
@@ -79,6 +82,26 @@ export class FakeWindow {
   }
 }
 
+/** Foundry's hooks: who listens, by event. */
+export class FakeHooks {
+  static events = new Map();
+  static on(event, listener) {
+    this.events.set(event, [...(this.events.get(event) ?? []), listener]);
+  }
+  static off(event, listener) {
+    this.events.set(
+      event,
+      this.events.get(event).filter((one) => one !== listener),
+    );
+  }
+  static callAll(event, ...given) {
+    for (const listener of this.events.get(event) ?? []) listener(...given);
+  }
+  static get count() {
+    return [...this.events.values()].flat().length;
+  }
+}
+
 /** The options of a class with those of the classes above it, as Foundry merges them. */
 function optionsOf({ constructor }) {
   const own = [];
@@ -96,12 +119,13 @@ const listening = (window, whose) => ({
 export const settled = () => new Promise((resolve) => setTimeout(resolve));
 
 /** For `vi.stubGlobal("foundry", …)`, before the window's file is imported. */
-export const fakeFoundry = (more = {}) => ({
+export const fakeFoundry = ({ utils, ...more } = {}) => ({
   ...{ abstract: { TypeDataModel: class {} }, data: { fields: new Proxy({}, { get: () => class {} }) } },
   applications: {
     api: { ApplicationV2: FakeWindow, HandlebarsApplicationMixin: (Base) => class extends Base {} },
     handlebars: { loadTemplates: vi.fn() },
     detached: { windows: new Map() },
   },
+  utils: { debounce, ...utils },
   ...more,
 });
