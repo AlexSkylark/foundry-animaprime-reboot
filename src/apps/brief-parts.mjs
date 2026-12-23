@@ -53,12 +53,12 @@ function healthPart({ stored, system, isFallen, isSecret }, say) {
   };
 }
 
-/** Of an enemy the word alone, in its colour. Of a friend the dice with the defense they are measured by. @param {BriefView} view */
+/** Of an enemy the word alone, in its colour. Of a friend the dice, joined to the defense they are measured by. @param {BriefView} view */
 function threatPart({ stored, defense, isSecret }, say) {
   if (isSecret) return readouts({ threat: stored.threatDice, defense }, say).lines[1];
   return {
-    ...{ id: "threat", label: say(`${KEY}Pool.threat`), sign: "threat", word: String(stored.threatDice) },
-    ...{ hasDefense: true, defense: String(defense), defenseLabel: say(`${KEY}Wounds.Defense`, { defense }) },
+    ...{ id: "threat", label: say(`${KEY}Pool.threat`), word: String(stored.threatDice) },
+    ...{ defense: String(defense), defenseLabel: say(`${KEY}Wounds.Defense`, { defense }) },
   };
 }
 

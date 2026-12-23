@@ -247,18 +247,20 @@ describe("what the page never tells a player", () => {
     });
   });
 
-  it.each(FIGHTERS)("has the defense of a friend beside its threat dice, not with its wounds: %s", async (type) => {
-    const system = { threatDice: 14, defense: 10, effectiveDefense: 12 };
-    const actor = makeActor({ type, level: LEVEL.limited, system });
-    const { described } = await new BriefSheet({ document: actor })._prepareContext({});
-    expect(described.threat).toMatchObject({
-      word: "14",
-      hasDefense: true,
-      defense: "12",
-      defenseLabel: "Defense: 12",
-    });
-    expect(JSON.stringify(described.health)).not.toMatch(/defense/i);
-  });
+  it.each(["character", ...FIGHTERS])(
+    "has the defense of a friend with its threat dice, not with its wounds: %s",
+    async (type) => {
+      const system = { threatDice: 14, defense: 10, effectiveDefense: 12 };
+      const actor = makeActor({ type, level: LEVEL.limited, system });
+      const { described } = await new BriefSheet({ document: actor })._prepareContext({});
+      expect(described.threat).toMatchObject({
+        word: "14",
+        defense: "12",
+        defenseLabel: "Defense: 12",
+      });
+      expect(JSON.stringify(described.health)).not.toMatch(/defense/i);
+    },
+  );
 
   it("has for an enemy's threat the word and its colour, and no more", async () => {
     const system = { threatDice: 8, defense: 10, effectiveDefense: 10 };

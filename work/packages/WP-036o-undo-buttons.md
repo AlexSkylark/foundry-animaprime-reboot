@@ -186,8 +186,8 @@ Branch `wp/036r-scale-open`. The owner, asked about the reduced window and the d
 
 | `npm run build:prod`        | WP-036q | WP-036r | Limit  | Left  |
 | --------------------------- | ------- | ------- | ------ | ----- |
-| Windows of a player, code   | 86,595  | 86,673  | 87,000 | 327   |
-| Windows of a player, styles | 32,976  | 32,976  | 33,000 | 24    |
+| Windows of a player, code   | 86,595  | 86,645  | 87,000 | 355   |
+| Windows of a player, styles | 32,976  | 32,986  | 33,000 | 14    |
 | Entry, code                 | 56,680  | 56,680  | 60,000 | 3,320 |
 | Entry, styles               | 39,983  | 39,891  | 40,000 | 109   |
 
@@ -197,11 +197,11 @@ The scale alone gave 20 B of code back, the circles below took 170, and the squa
 
 - **Wounds of an enemy:** one red circle of the sheet for each suffered, and the number. None: only "0". From 7 the small circles, from 10 the number alone, as in the tracker. No empty circle: a test compares the line for units that can take 11 and 99. Knocked out: only the word, as before. Spoken: "5 ferimentos".
 - **Wounds of a friend:** the same, with the circles it can still take; from 10 on "3 / 12" without the one circle, which would read as one wound (on the full sheet that stays, G13). Spoken: "Ferimentos: 2 de 6". Knocked out: the word before them.
-- **The defense of a friend** stands in the line of its threat dice, no longer with its wounds (owner, on the next pictures, the same day: "threat relates to defense, not to wounds. On the sheet it makes sense to join the two, in the reduced window it does not"): ▼, the number, 10 px, the diamond of the sheet at the right end. Spoken: "Dados de ameaça 4, Defesa: 7". The diamond is a partial of its own now, `ap-defense`, which the wounds of the sheet use too; its portrait with wounds and defense is the same to the pixel. All four kinds of unit have a defense.
+- **The defense of a friend** stands in the line of its threat dice, no longer with its wounds (owner, on the next pictures, the same day: "threat relates to defense, not to wounds. On the sheet it makes sense to join the two, in the reduced window it does not"). **▼ and the number are framed** by the box the sheet has for the wounds, which ends under the diamond (owner, on the pictures, the same day: "put the frame on the threat as it was before with the wounds, in the windows where the defense appears"). It is the same box with the same styles. An enemy shows no defense, so no frame. Spoken: "Dados de ameaça 4, Defesa: 7". The diamond is a partial of its own now, `ap-defense`, which the wounds of the sheet use too; its portrait with wounds and defense is the same to the pixel. All four kinds of unit have a defense.
 - **The GM** never gets this window but always the full sheet, which has not changed.
-- **Threat of an enemy:** ▼ and the word in its colour. A friend's is ▼, a number and the defense.
+- **Threat of an enemy:** ▼ and the word in its colour. A friend's is ▼, a number and the defense, framed.
 - **The squares are out for good**, in the gallery too, which alone had them left: `marks` of `readouts`, its styles and its template. The `level` of `threatReadout` stays: a condition of the script editor compares with it. No script, chat card or stored value read the marks.
 
-**Checked** on a static page in headless Edge with the real templates, styles and strings: the reduced window with 0, 1, 5, 6, 9 and 14 wounds, knocked out, of friends of all four kinds with 0, 2 of 6, 6 of 6 and 3 of 12, knocked out with 3, 9 and 12, threat 0 and 14, defense 0 and 15, in both languages, at 420 px and at its least width of 320; both windows as a player in Portuguese, the dialog also as GM, in English with a long name, and 360 px wide. In the dialog the sentence takes two lines, as the total with the scale did before.
+**Checked** on a static page in headless Edge with the real templates, styles and strings: the reduced window with 0, 1, 5, 6, 9 and 14 wounds, knocked out, of friends of all four kinds with 0, 2 of 6, 6 of 6 and 3 of 12, knocked out with 3, 9 and 12, threat 0, 4, 14 and 104, defense 0, 5, 12 and 15, in both languages, at 420 px and at its least width of 320; both windows as a player in Portuguese, the dialog also as GM, in English with a long name, and 360 px wide. In the dialog the sentence takes two lines, as the total with the scale did before.
 
 **Not checked:** nothing of this in Foundry, F4 and the changed C22, F3 and P2. Not tried: popped out, Firefox, a screen reader.
