@@ -9,5 +9,6 @@
 - [Combat in v14](combat-in-v14.md) — who writes round and turn, missing turn events, hook before token side; not yet seen in Foundry
 - [Actor creation and names in v14](actor-creation-and-names-v14.md) — `delta.name`, duplicates, hooks that do not fire, GM-only fields lost
 - [Shared scratchpad](shared-scratchpad.md) — own subfolder only; I once replaced another agent's files
+- [Server database in Node](foundry-server-database-in-node.md) — open a world folder with the v14 server classes; which false failures the stand-ins cause
 - [GM-only fields and effects in v14](gm-only-fields-and-effects-v14.md) — refused on update, dropped on creation, embedded items too; read, not observed
 - [Measure with the real build](measure-with-the-real-build.md) — my own size script was 1.1 kB off; moves between entry and gm.mjs
