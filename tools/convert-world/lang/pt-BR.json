@@ -203,6 +203,9 @@
       "title": "Condições reconhecidas pelo nome",
       "text": "O efeito só tinha um nome. Agora ele é a condição."
     },
+    "deltas": {
+      "title": "Tokens não vinculados preparados para mudanças próprias, para o Foundry 14 não perder a primeira"
+    },
     "passions": { "title": "Paixões reconhecidas pelo nome" },
     "systemFile": { "title": "Endereços de arquivos do próprio sistema" },
     "systemPack": { "title": "Links para os compêndios do sistema" },

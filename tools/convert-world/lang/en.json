@@ -203,6 +203,9 @@
       "title": "Conditions recognised by their name",
       "text": "The effect had only a name. Now it is the condition."
     },
+    "deltas": {
+      "title": "Unlinked tokens prepared for changes of their own, the first of which Foundry 14 would lose"
+    },
     "passions": { "title": "Passions recognised by their name" },
     "systemFile": { "title": "Addresses of the system's own files" },
     "systemPack": { "title": "Links to the system's compendiums" },

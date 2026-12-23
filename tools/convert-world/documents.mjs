@@ -10,6 +10,7 @@ import { ACTION_TYPES, PASSIONS, SYSTEM_ID } from "../../src/config/constants.mj
 import { CONDITIONS } from "../../src/rules/conditions.mjs";
 import { sideOf } from "../../src/rules/sides.mjs";
 import { convertLegacyScripts } from "../../src/scripting/convert.mjs";
+import { giveDelta } from "./deltas.mjs";
 import { fit, mergeFields } from "./models.mjs";
 import { OLD_SYSTEM, mapTexts } from "./references.mjs";
 
@@ -216,6 +217,8 @@ function convertDelta(doc, place) {
 function convertToken(doc, place) {
   const { findActor, notes } = place.context;
   if (!doc.actorId) return;
+  // In a database it is a record of its own: giveDeltas.
+  if (place.parents[0]?.collection === "adventures") giveDelta(doc, notes);
   const actor = findActor(doc.actorId);
   if (actor) checkSide(actor.type, doc, "token", place);
   else notes.add("tokenWithoutActor", { where: place.where });

@@ -61,7 +61,7 @@ Asked for before building; written down only at the end, so it is what was done,
 ### What exists
 
 - `tools/convert-world/`: `node tools/convert-world/index.mjs <old world> <empty folder> [--id <id>] [--keep-basic-sets]`. It changes nothing in `src/` or `lang/`, but reads both, and `packs-src/` and the list of `assets/`; a package for GMs needs all four.
-- `tests/convert-world/`: 146 tests on a made-up world.
+- `tests/convert-world/`: 147 tests on a made-up world.
 - The report as a page in English and Portuguese, in three parts: have a look at these, not taken over, changed.
 
 What it does to each kind of document:
@@ -76,6 +76,7 @@ What it does to each kind of document:
 | Basic maneuver | Marked, found by its source or its name. A basic maneuver that is neither is reported |
 | Shielded | Its change of `system.defense` goes, in both shapes; the condition stays. Conditions known only by name get their status |
 | Side (Q34) | The disposition stays; tokens and prototypes that change sides by it are reported, and linked actors with tokens on two sides |
+| Unlinked tokens without a delta | Get an empty one, `{ _id: <token's id>, system: {}, items: [], effects: [], flags: {} }`, in databases and adventures |
 | Fights | Fighters stay; round and turn go, since who acted is not stored |
 | Chat | Stays to be read. Hidden data and dead buttons go |
 | Goals | Open, with their progress. Which ones were completed was never stored |
@@ -87,10 +88,10 @@ What it does to each kind of document:
 
 | Check | Result |
 | --- | --- |
-| `node tools/test.mjs tests/convert-world` | 146 pass |
+| `node tools/test.mjs tests/convert-world` | 147 pass |
 | The same against `main` at `ed82ba0`, with WP-022's cards and scripts | 129 pass |
 | 54 safeguards, notes and conversions broken on purpose, one at a time, between two green runs | 47 noticed by the tests; for the other 7 six tests were added, and all 7 are noticed now |
-| `npm run check` in this copy | passes, 3,025 tests, build included |
+| `npm run check` in this copy | passes, 3,366 tests, build included |
 | The original, file by file, before and after a conversion | the same (test), write-protected too |
 | The fixture and the owner's world, converted, through the database classes of Foundry 14.371's server and then the strict models, in Node; the owner's world again after the additions below, with and without `--keep-basic-sets` | every document valid, all scripts valid, and Foundry changes no value on loading. The one refused document is the fixture's foreign type, which is reported |
 
@@ -135,6 +136,21 @@ New, for the owner:
 ### Added after the first hand-back (2026-12-22)
 
 Passion (Q59), background (Q60), and the owner's answers to questions 4 and 6, all worked into the tables above. The report has four new entries: passions that are not on the list, backgrounds of more than two words, units that got one set (now among the things to look at), and basic cards under other names, which went with their sets. Broken on purpose, each part of it is noticed by the tests.
+
+### Unlinked tokens without a delta (2026-12-22)
+
+On the real server the first change of a token whose stored `delta` is null is lost. Reproduced in Node with Foundry 14.371's own server classes, by two writes in a row to the token's actor and reading the database again. It needs the server's memory of scenes: when the scene is read anew between the writes, both survive.
+
+| Stored delta                                                             | First write | Second write |
+| ------------------------------------------------------------------------ | ----------- | ------------ |
+| null, or no such field; Foundry's update of a v11 world leaves both null | **lost**    | kept         |
+| Under the token's id                                                     | kept        | kept         |
+| Under an id of its own, as Foundry 11 stored them                        | kept        | kept         |
+| None before, given one by the converter                                  | kept        | kept         |
+
+In the copy of the owner's world **no token is affected**: 8 unlinked tokens in the world's scenes and 43 in compendiums, all with a delta, before and after Foundry's update, converted or not. On the 8, two writes in a row both survive, and what was there stays. Another world may have such tokens, so the converter gives them one.
+
+Not covered: tokens made later in Foundry. That is WP-017's.
 
 ### Not verified
 

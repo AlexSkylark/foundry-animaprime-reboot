@@ -381,6 +381,12 @@ describe("the rest", () => {
     expect(result.actors[0].items[2].system.targets).toBe(99);
     expect(result.actors[0].effects[0].changes).toHaveLength(1);
     expect(notes.of("focusMaximum")[0].where).toEqual(["Adventure", "Hero"]);
+    // Unlinked tokens need a delta there too, and only they.
+    const deltas = Object.fromEntries(result.scenes[0].tokens.map(({ name, delta }) => [name, delta]));
+    expect(deltas["Turncoat B"]).toEqual({ _id: id("Turncoat B"), system: {}, items: [], effects: [], flags: {} });
+    expect(deltas.Rival).toBeUndefined();
+    expect(deltas.Orphan.system).toMatchObject({ actionDice: 2 });
+    expect(notes.counts.deltas).toBe(1);
   });
 });
 

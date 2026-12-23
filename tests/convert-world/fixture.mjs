@@ -185,7 +185,7 @@ export function recordsOf(collection, doc, levels = [], ids = []) {
   const own = { ...doc };
   const inner = [];
   for (const name of EMBEDDED[collection] ?? []) {
-    if (!(name in doc)) continue;
+    if (!doc[name]) continue;
     const parts = [doc[name]].flat();
     own[name] = Array.isArray(doc[name]) ? parts.map((part) => part._id) : doc[name]._id;
     inner.push(...parts.flatMap((part) => recordsOf(name, part, path_, id_)));
