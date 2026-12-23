@@ -167,7 +167,8 @@ describe("requirements", () => {
       const name = `The ${card.type}`;
       const { refused, forGM } = play(card, slots, { targets: [unit("foe", { type: "adversity" })] });
       expect(refused).toEqual({ key: "ANIMAPRIME.Refusal.BrokenScript", data: { name } });
-      const place = { key: "ANIMAPRIME.Script.Slot.after.label" };
+      const slot = card.type === "reaction" ? "effects" : "after";
+      const place = { key: `ANIMAPRIME.Script.Slot.${slot}.label` };
       const path = {
         key: "ANIMAPRIME.Action.ScriptPlace",
         data: { place, number: 1, label: { key: "ANIMAPRIME.ScriptEditor.Unknown" } },

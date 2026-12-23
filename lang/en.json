@@ -854,6 +854,10 @@
         "after": {
           "label": "After the roll",
           "summary": "After the roll: {blocks}"
+        },
+        "effects": {
+          "label": "Effects",
+          "summary": "Effects: {blocks}"
         }
       },
       "Block": {
@@ -1275,12 +1279,14 @@
       "SlotHint": {
         "requirements": "what it takes to use the card",
         "before": "changes the dice to be rolled",
-        "after": "what happens with the result"
+        "after": "what happens with the result",
+        "effects": "what the card does"
       },
       "SlotEmpty": {
         "requirements": "Nothing is required.",
         "before": "Nothing changes the roll.",
-        "after": "Nothing happens."
+        "after": "Nothing happens.",
+        "effects": "The card does nothing by itself."
       },
       "Keys": {
         "title": "Using only the keyboard",

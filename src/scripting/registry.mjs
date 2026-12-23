@@ -269,6 +269,24 @@ export const SLOTS = describe("Slot", {
   after: {},
 });
 
+/**
+ * Where the effects of a card stand that rolls nothing itself: the GM sees one list, "Effects", and no roll in its name
+ * (owner, 2026-12-23). What a power, extra or reaction does runs at once. That of a boost runs before the roll of the action
+ * it goes with; one stored with an `after` still runs it, but the editor offers none.
+ */
+const EFFECT_SLOTS = { power: "after", extra: "after", reaction: "after", boost: "before" };
+const { effects: EFFECTS } = describe("Slot", { effects: {} });
+
+/** Whether the editor offers this slot on a card. Validation goes by `isOffered`. @param {Slot} id */
+export const isSlotShown = (id, { actionType } = {}) =>
+  id === "requirements" || id === (EFFECT_SLOTS[actionType] ?? id);
+
+/** A slot as this card calls it. With blocks before and after, each keeps its own name. @param {Slot} id */
+export function slotOf(id, script, { actionType } = {}) {
+  const isSplit = id === "before" ? script?.after?.length : script?.before?.length;
+  return id === EFFECT_SLOTS[actionType] && !isSplit ? { ...SLOTS[id], ...EFFECTS, id, as: EFFECTS.id } : SLOTS[id];
+}
+
 /** @type {Record<string, Entry>} */
 export const BLOCKS = describe("Block", {
   /* Control flow */
