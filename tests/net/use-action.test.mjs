@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as t from "../scripting/helpers.mjs";
+import { applyUpdate, operators } from "./operators.mjs";
 
 // The query goes the whole way: askGM, the queue, the handler, applyChanges. Only Foundry is replaced: by documents that
 // hold plain data and a server that writes it. What the numbers must be is in action-logic.test.mjs; here it is who may
@@ -10,7 +11,7 @@ import * as t from "../scripting/helpers.mjs";
 class AnyField {}
 class TypeDataModel {}
 const fields = new Proxy({}, { get: () => AnyField });
-vi.stubGlobal("foundry", { abstract: { TypeDataModel }, data: { fields } });
+vi.stubGlobal("foundry", { abstract: { TypeDataModel }, data: { fields, operators } });
 
 const en = JSON.parse(fs.readFileSync(new URL("../../lang/en.json", import.meta.url), "utf8"));
 const TEXTS = en.ANIMAPRIME;
@@ -56,13 +57,7 @@ class FakeDocument {
   }
 
   apply(update) {
-    for (const [path, value] of Object.entries(update)) {
-      if (path === "_id") continue;
-      const keys = path.split(".");
-      const last = keys.pop();
-      const target = keys.length ? readPath(this, keys.join(".")) : this;
-      target[last] = target[last] instanceof Set ? new Set(value) : value;
-    }
+    applyUpdate(this, update);
   }
 }
 
@@ -151,6 +146,7 @@ function addEffect(actor, id, statuses, { active = true } = {}) {
     parent: actor,
     active,
     flags: {},
+    toObject: () => ({ _id: id }),
   });
   effect.statuses = new Set(statuses);
   actor.effects.push(effect);
@@ -178,8 +174,8 @@ function addFight(tokens, { round = 1 } = {}) {
     uses: [],
     boosts: [],
     actions: [],
-    log: [],
-    dice: [],
+    timeline: {},
+    rolls: {},
     turn: { acting: null, joined: [] },
   };
   // As AnimaPrimeCombat has it.
@@ -291,7 +287,7 @@ beforeEach(async () => {
     static getSpeaker = ({ token }) => ({ token: token.id, alias: token.name });
   }
   vi.stubGlobal("foundry", {
-    ...{ abstract: { TypeDataModel }, data: { fields } },
+    ...{ abstract: { TypeDataModel }, data: { fields, operators } },
     dice: { terms: { Die } },
     documents: { modifyBatch, ChatMessage },
     utils: {

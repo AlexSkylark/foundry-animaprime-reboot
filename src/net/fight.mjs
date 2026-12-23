@@ -1,5 +1,5 @@
 /**
- * The queries that move a fight: begin, take, end or cancel a turn, close the round, end (rules-spec §8). GM's client only.
+ * The queries that move a fight: begin, take, end or cancel a turn, go back to one, close the round, end (rules-spec §8). GM's client only.
  * Each is one step of rules/turn-order.mjs with all that follows from it, written in one go. So it happens once, however
  * many GMs are connected.
  *
@@ -28,8 +28,8 @@ import { resolveTurnStart, turnStartDice } from "../rules/conditions.mjs";
 import { afterRound, afterTurn } from "../rules/durations.mjs";
 import { POOLS_AT_END, poolsAtStart } from "../rules/fight.mjs";
 import { loomingAfterRound } from "../rules/goals.mjs";
-import { afterTurn as diceAfterTurn } from "../rules/known-dice.mjs";
 import { updateRoster } from "../rules/roster.mjs";
+import { backTo, rewindBlocker, turnsTaken } from "../rules/turn-record.mjs";
 import { cancelTurn, endTurn, join, nextRound, settle, start, takeTurn } from "../rules/turn-order.mjs";
 import { describeBeing } from "./beings.mjs";
 import { boostsAfter, endBoosts, endCard, findArmed, giveAllBack, giveBack } from "./boosts.mjs";
@@ -38,7 +38,8 @@ import { countDown } from "./durations.mjs";
 import { turnsAfter, withTurns } from "./given-turns.mjs";
 import { isTrusted } from "./gm-only.mjs";
 import { QueryRefusal } from "./queries.mjs";
-import { takeBack } from "./turn-log.mjs";
+import { followStart, forgetRound, recordStep } from "./turn-log.mjs";
+import { takeBack, takeBackTo } from "./turn-undo.mjs";
 import { createCards, loadAftermath, rollDice, speakerOf, tellGM } from "./use-action.mjs";
 import { cancelled, writesFor } from "./writes.mjs";
 
@@ -104,28 +105,22 @@ class Writes {
     this.others.push(...others);
   }
 
-  /**
-   * Brings the fight to a new state, Foundry's own numbers included. A turn that is left in any other way than by undoing
-   * it cannot be undone any more.
-   */
-  move(fight, { round = fight.system.round, turn: next, roster, isUndone = false }, requestId) {
+  /** Brings the fight to a new state, Foundry's own numbers included. With another round, nobody goes back to this one. */
+  move(fight, { round = fight.system.round, turn: next, roster }, requestId) {
     const turn = withTurns(fight, this.fired, next);
     const update = { "system.round": round, "system.turn": turn, "system.step": requestId };
     if (roster) Object.assign(update, rosterUpdate(roster));
-    if (!isUndone) Object.assign(update, afterThisTurn(fight, round));
+    if (round !== fight.system.round) Object.assign(update, forgetRound(fight));
     this.add({ changes: [{ document: fight, update: { ...update, ...fight.mirrorOf({ round, turn }) } }] });
   }
-}
 
-/** The turn in progress is over, if there is one: what it did stays, and its dice are forgotten, with the round all of them. */
-function afterThisTurn({ system: { log, dice, actions, round, turn } }, next = round) {
-  const left = next !== round ? [] : turn.acting ? diceAfterTurn(dice, turn.acting) : dice;
-  return {
-    ...(log.length && { "system.log": [] }),
-    // A turn that is taken up again has had its action, unlike one in another round.
-    ...(next !== round && actions.length && { "system.actions": [] }),
-    ...(left.length < dice.length && { "system.dice": left }),
-  };
+  /**
+   * Puts a step on record.
+   * @param {boolean} [isPlain]  It did nothing that would have to be undone; else that is all that is collected so far.
+   */
+  record(fight, mark, turn, requestId, isPlain = false) {
+    this.add({ changes: recordStep(fight, { mark, turn, card: requestId }, isPlain ? undefined : this) });
+  }
 }
 
 /**
@@ -154,11 +149,12 @@ function poolsFor(units) {
 
 /**
  * What the conditions of a unit do as its turn starts, and the card that tells of it.
+ * @param {typeof rollDice} roll
  * @returns {{ changes: import("./ledger.mjs").BeingChange[], cards: object[] }}
  */
-function startOfTurn(unit, { user, requestId }) {
+function startOfTurn(unit, { user, requestId }, roll) {
   const { id, unit: uuid, actor, pools, conditions, isHidden } = describeBeing(unit);
-  const outcomes = resolveTurnStart(conditions, rollDice(turnStartDice(conditions)));
+  const outcomes = resolveTurnStart(conditions, roll(turnStartDice(conditions)));
   if (!outcomes.length) return { changes: [], cards: [] };
 
   const threatDice = outcomes.reduce((sum, { threatGain }) => sum + threatGain, pools.threatDice);
@@ -187,13 +183,13 @@ const aftermathIfNeeded = async () => (hasFiringCards() ? loadAftermath() : null
  * @param {{ unit?: object, units?: object[], changes?: import("./ledger.mjs").BeingChange[], cards?: object[],
  *   given?: import("./turn-gate.mjs").ArmedBoost[] }} step  Whose turn starts, or those whose boosts are given back, and what
  *   that did already.
- * @param {{ user: User }} context
+ * @param {{ user: User, roll?: typeof rollDice }} context  `roll` for the cards that fire.
  * @returns {() => void}  Tells this GM what there is to tell.
  */
-function follow(writes, aftermath, now, event, step, { user }) {
+function follow(writes, aftermath, now, event, step, { user, roll }) {
   const { unit = null, units = unit ? [unit] : [], changes = [], cards = [], given = [] } = step;
   const none = { changes, units, cards: [], forGM: [] };
-  const after = aftermath?.afterStep(now, event, unit, changes, user.id, units) ?? none;
+  const after = aftermath?.afterStep(now, event, unit, changes, { user: user.id, roll }, units) ?? none;
   writes.add(writesFor(after.changes, after.units));
   writes.add({ changes: turnsAfter(after.changes, now.fight) });
   writes.fired.push(...after.changes);
@@ -320,6 +316,7 @@ async function finishTurn(fight, { turn, effects, rejected }, context, aftermath
     effects.filter(({ type }) => type === "turnLost").map(({ id }) => id),
   );
   writes.move(fight, { round: round + (isRoundOver ? 1 : 0), turn }, context.requestId);
+  if (!isRoundOver) writes.record(fight, "end", fight.system.turn.acting, context.requestId);
   await applyChanges(writes.changes, writes.others);
   askAboutTurns(fight);
   for (const tell of notices) tell();
@@ -368,16 +365,18 @@ export const fightQueries = {
     const { turn, effects, rejected } = takeTurn(fight.system.turn, turnUnits(fight), unit.id);
     if (rejected) refuse(`Blocked.${rejected}`);
     const writes = new Writes();
+    const followed = followStart(fight, unit.id, context.requestId, rollDice);
     let tell = null;
     if (effects.length) {
       const { round, uses } = fight.system;
       // Not the turn itself: its start is not taken back when it is cancelled, and does not come again (Q22).
       const acting = fight.turnOf({ round, turn });
       const now = { fight, round, turn: `start ${acting.key}`, acting, joined: turn.joined, uses };
-      const step = { unit, ...startOfTurn(unit, context) };
-      tell = follow(writes, aftermath, now, "turnStart", step, context);
+      const step = { unit, ...startOfTurn(unit, context, followed.dice("conditions")) };
+      tell = follow(writes, aftermath, now, "turnStart", step, { ...context, roll: followed.dice("fired") });
     }
     writes.move(fight, { turn }, context.requestId);
+    writes.add({ changes: followed.log(writes.changes, writes.others) });
     await applyChanges(writes.changes, writes.others);
     askAboutTurns(fight);
     tell?.();
@@ -401,14 +400,37 @@ export const fightQueries = {
     if (!fight) return DONE;
     requireBegun(fight);
     requireActing(fight, context);
-    const isUndone = fight.actingUnit !== null;
+    const acting = fight.actingUnit;
     // A turn that is only taken up again goes on from where it ended.
-    const back = isUndone ? takeBack(fight) : { turn: fight.system.turn };
+    const back = acting ? takeBack(fight) : { turn: fight.system.turn, isKept: false };
     const { turn, rejected } = cancelTurn(back.turn, turnUnits(fight));
     if (rejected) refuse(rejected);
     const writes = new Writes();
     writes.add(back);
-    writes.move(fight, { turn, isUndone }, context.requestId);
+    writes.move(fight, { turn }, context.requestId);
+    writes.record(fight, acting ? "cancel" : "resume", acting?.id ?? turn.acting, context.requestId, !back.isKept);
+    await applyChanges(writes.changes, writes.others);
+    return DONE;
+  },
+
+  /**
+   * Back to a turn of this round, whose unit is acting again, just after its start (Q70). All that happened since is undone,
+   * but for what was changed by hand.
+   * @param {AtStep & { place: number }} data  `place` is that of the turn in `turn.acted`, as the asker sees it.
+   */
+  async rewindTurn(data, context) {
+    requireGM(context);
+    const fight = findFight(data, context);
+    if (!fight) return DONE;
+    requireBegun(fight);
+    const units = turnUnits(fight);
+    const blocker = rewindBlocker(fight.system, units, data.place);
+    if (blocker) refuse(`Rewind.${blocker}`);
+    const taken = turnsTaken(fight.system.timeline, fight.system.turn.acted)[data.place];
+    const { turn, ...back } = takeBackTo(fight, taken.start);
+    const writes = new Writes();
+    writes.add(back);
+    writes.move(fight, { turn: backTo(turn, units, taken) }, context.requestId);
     await applyChanges(writes.changes, writes.others);
     return DONE;
   },
@@ -494,14 +516,15 @@ export const fightQueries = {
     const update = { ...fight.mirrorOf({ round, turn }), ...rosterUpdate(roster), "system.turn": turn };
     // Who looks at the fight as it was may still end this turn, unless it is another one.
     if (settled !== before) update["system.step"] = context.requestId;
-    if (turn.acting !== before.acting) Object.assign(update, afterThisTurn(fight));
     const writes = new Writes();
     writes.add({ changes: [{ document: fight, update }] });
-    writes.add(poolsFor(beingsIn(fight).filter(({ id }) => roster.fresh.includes(id))));
     if (turn.acting !== before.acting) {
       endWithBoosts(writes, null, fight, context);
       endTheirTurns(writes, fight);
+      writes.record(fight, "end", before.acting, context.requestId);
     }
+    // After that: who comes in stays in when the turn is undone.
+    writes.add(poolsFor(beingsIn(fight).filter(({ id }) => roster.fresh.includes(id))));
     await applyChanges(writes.changes, writes.others);
     return DONE;
   },

@@ -6,12 +6,16 @@
  * combatant and would act twice.
  */
 const { TypeDataModel } = foundry.abstract;
-const { ArrayField, NumberField, SchemaField, StringField } = foundry.data.fields;
+const { ArrayField, BooleanField, NumberField, SchemaField, StringField, TypedObjectField } = foundry.data.fields;
 
 const count = () => new NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 0 });
 /** Text, for Foundry would take the paths and numbers in it for its own. */
 const json = (initial) => new StringField({ required: true, blank: false, initial });
 const id = () => new StringField({ required: true, blank: false });
+/** Left out of the data when there is none. */
+const optional = (options) => new StringField({ required: false, blank: false, initial: undefined, ...options });
+const numbered = (entry) =>
+  new TypedObjectField(new SchemaField(entry), { validateKey: (key) => /^[1-9]\d{0,8}$/.test(key) });
 
 export class FightModel extends TypeDataModel {
   static defineSchema() {
@@ -40,16 +44,22 @@ export class FightModel extends TypeDataModel {
       /** One for each unit that has a boost armed: `ArmedBoost` in src/net/turn-gate.mjs. */
       boosts: new ArrayField(new SchemaField({ id: id(), unit: id(), item: id(), charge: count(), round: count() })),
       /**
-       * What the cards of the turn in progress did, for cancelling it, and the dice that come again: `Entry` in
-       * src/net/turn-log.mjs and `KnownCard` in rules/known-dice.mjs. Nothing in it is a secret: every die was on a card.
+       * What happened in this round, for cancelling a turn and going back to one, and all dice of it, which come again:
+       * `Entry` in src/net/turn-log.mjs and `KnownCard` in rules/known-dice.mjs. By running number, so that a card sends its
+       * own entry and not the whole round. Nothing in it is a secret: every die was on a card.
        */
-      log: new ArrayField(new SchemaField({ card: id(), steps: json("[]") })),
-      dice: new ArrayField(
-        new SchemaField({
-          ...{ unit: id(), item: id(), rolls: json("{}") },
-          card: new StringField({ required: true, blank: true, initial: "" }),
-        }),
-      ),
+      timeline: numbered({
+        card: id(),
+        steps: json("[]"),
+        late: new BooleanField({ required: false, initial: undefined }),
+        write: optional(),
+        mark: optional({ choices: ["start", "end", "cancel", "resume"] }),
+        turn: optional(),
+      }),
+      rolls: numbered({
+        ...{ unit: id(), item: id(), rolls: json("{}") },
+        card: new StringField({ required: true, blank: true, initial: "" }),
+      }),
       /**
        * The request that last changed the turn order. A repeat of it is recognised, and one made while looking at an older
        * state is refused.

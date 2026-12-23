@@ -164,6 +164,14 @@ Observed for WP-016 with the installed client classes of 14.371 in Node, without
 - The hooks `create…`, `update…` and `deleteActiveEffect` run before the token of the actor has its new values, `disposition` for one. Both happen without a pause, so a microtask later all is up to date.
 - Deleting a Combat refreshes `combatEnd` by itself. Effects deleted before it in the same `modifyBatch` are gone by then.
 
+Records that grow, seen in Node with the client and the server classes of 14.371 together, not in a running Foundry (WP-029b):
+
+- An update of one key of a `TypedObjectField`, `{ "system.timeline.12": entry }`, sends that entry only, and the server stores it beside the others. An `ArrayField` is sent whole each time.
+- `new foundry.data.operators.ForcedDeletion()` as the value of a key takes it out, and `new foundry.data.operators.ForcedReplacement({})` empties the whole field. Both work inside `system` too, though the server has no model of a system's types, and in schema fields of messages.
+- A batch that deletes a document and creates one with the same id is refused, whole: "The _id […] already exists within the parent collection". Update the one that is there instead.
+- A field that a new version no longer has is dropped by the client when it loads the document, but stays in the stored document until that is deleted. Harmless for a fight.
+- The server refuses a player's update of `system` of a Combat ("lacks permission to update Combat"). `round` and `turn` are what it lets players write.
+
 ### 3.3 ChatMessage sub-types ✔ obs
 
 One sub-type per card kind (`skill`, `maneuver`, `strike`, `achievement`, `action`), each with a small schema: actor and item UUIDs, choices made, die faces, computed outcome, commit state. Kills D2 and makes cards re-renderable in a new visual identity without touching stored messages.

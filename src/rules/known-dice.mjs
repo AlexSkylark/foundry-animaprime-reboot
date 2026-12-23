@@ -1,36 +1,43 @@
 /**
- * The dice of a cancelled turn come again (rules-spec Q55), so that cancelling is no way to better ones. Pure.
+ * The dice of a turn that is undone come again (rules-spec Q55 and Q70), so that cancelling is no way to better ones. Pure.
  *
  * Only dice that were rolled are in here, and so were on a card for all to see: a repeat that needs more of them gets new
- * ones for the rest.
+ * ones for the rest. All are kept until the round is over, for the GM may go back to any turn of it.
  *
- * @typedef {object} KnownCard  The dice of one use of a card.
+ * @typedef {object} KnownCard  The dice of one use of a card, or of one start of a turn.
  * @property {string} unit
  * @property {string} item
- * @property {string} card   Id of its card in the chat. "" once its turn was cancelled: they wait for the same card.
+ * @property {string} card   Id of its card in the chat. "" once its use was undone: they wait for the same card.
  * @property {Rolls} rolls
+ *
+ * @typedef {Record<string, KnownCard>} KnownDice  By running number, in the order in which the cards were first used.
  *
  * @typedef {Record<string, { faces: number[], used: number }>} Rolls  By what the dice are for, each in the order they were
  *   rolled in. `used` tells how many this use of the card has had so far.
  */
+import { nextNumber } from "./turn-record.mjs";
 
-/** Where the dice of this use are: its own, or the first that wait for the same card. -1 when there are none. */
-function placeOf(list, { unit, item, card }) {
-  const own = list.findIndex((one) => one.card === card);
-  return own < 0 ? list.findIndex((one) => !one.card && one.unit === unit && one.item === item) : own;
+/** Where the dice of this use are: its own, or if it had none yet the first that wait for the same card. */
+function placeOf(dice, { unit, item, card, isOfRound }) {
+  const all = Object.keys(dice);
+  const isWaiting = (one) => !one.card && one.unit === unit && one.item === item;
+  return (
+    all.find((key) => dice[key].card === card) ?? (isOfRound ? all.find((key) => isWaiting(dice[key])) : undefined)
+  );
 }
 
 /**
- * @param {KnownCard[]} list
- * @param {{ unit: string, item: string, card: string }} use
+ * @param {KnownDice} dice
+ * @param {{ unit: string, item: string, card: string, isOfRound?: boolean }} use  `isOfRound`: it began in this round. What
+ *   follows on a card of an earlier one is not the same card again.
  * @returns {Rolls}  What is known for it.
  */
-export const rollsFor = (list, use) => list[placeOf(list, use)]?.rolls ?? {};
+export const rollsFor = (dice, use) => dice[placeOf(dice, use)]?.rolls ?? {};
 
-/** The list with the dice of this use as they are now. @returns {KnownCard[]} */
-export function withRolls(list, use, rolls) {
-  const place = placeOf(list, use);
-  return place < 0 ? [...list, { ...use, rolls }] : list.with(place, { ...use, rolls });
+/** What changes when the dice of this use are as they are now. @returns {KnownDice} */
+export function withRolls(dice, use, rolls) {
+  const { unit, item, card } = use;
+  return { [placeOf(dice, use) ?? nextNumber(dice)]: { unit, item, card, rolls } };
 }
 
 /**
@@ -42,17 +49,41 @@ export function withRolls(list, use, rolls) {
  * @returns {{ faces: number[], rolls: Rolls }}
  */
 export function draw(rolls, purpose, count, roll) {
+  if (!count) return { faces: [], rolls };
   const { faces: known, used } = rolls[purpose] ?? { faces: [], used: 0 };
   const end = used + count;
   const faces = end > known.length ? [...known, ...roll(end - known.length)] : known;
   return { faces: faces.slice(used, end), rolls: { ...rolls, [purpose]: { faces, used: end } } };
 }
 
-/** After cancelling: the dice of these cards wait for the same cards. @param {string[]} cards  @returns {KnownCard[]} */
-export function afterCancel(list, cards) {
-  const rewound = (rolls) => Object.fromEntries(Object.entries(rolls).map(([id, one]) => [id, { ...one, used: 0 }]));
-  return list.map((one) => (cards.includes(one.card) ? { ...one, card: "", rolls: rewound(one.rolls) } : one));
-}
+/** How many dice were drawn for each purpose between two states. @returns {Record<string, number>} */
+export const drawnBetween = (before, after) =>
+  Object.fromEntries(
+    Object.entries(after)
+      .map(([purpose, { used }]) => [purpose, used - (before[purpose]?.used ?? 0)])
+      .filter(([, count]) => count > 0),
+  );
 
-/** After a turn has ended: what was used in it is over, and whatever still waited for its unit. @returns {KnownCard[]} */
-export const afterTurn = (list, unit) => list.filter((one) => !one.card && one.unit !== unit);
+/**
+ * What changes when uses of cards are undone.
+ * @param {KnownDice} dice
+ * @param {string[]} cards  Used no more: their dice wait for the same cards.
+ * @param {{ card: string, drawn: Record<string, number> }[]} [later]  What was only drawn for cards that stay: it comes again
+ *   for them.
+ * @returns {KnownDice}
+ */
+export function afterUndoing(dice, cards, later = []) {
+  const changed = {};
+  for (const [key, one] of Object.entries(dice)) {
+    const isUndone = one.card !== "" && cards.includes(one.card);
+    const own = later.filter(({ card }) => card === one.card);
+    if (!isUndone && !own.length) continue;
+    const left = (purpose, used) => own.reduce((rest, { drawn }) => rest - (drawn[purpose] ?? 0), used);
+    const rolls = Object.entries(one.rolls).map(([purpose, { faces, used }]) => [
+      purpose,
+      { faces, used: isUndone ? 0 : Math.max(0, left(purpose, used)) },
+    ]);
+    changed[key] = { ...one, card: isUndone ? "" : one.card, rolls: Object.fromEntries(rolls) };
+  }
+  return changed;
+}
