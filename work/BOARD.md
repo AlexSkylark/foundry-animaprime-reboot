@@ -82,7 +82,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 038 | Chat cards | interface | gate | [WP-038](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
 | 038b | Dialogs and chat after the second Foundry round | interface | done | [WP-038b](packages/WP-038b-round-two.md); built; P28–P34 pass in Foundry; the windows of a player have 0.2 kB of styles left |
 | 038c | Chat and windows after the fourth Foundry round | interface | done | [WP-038c](packages/WP-038c-round-four.md); passes in Foundry (round 5); two wrong notices go with WP-038d |
-| 038d | Notices when a unit is gone | interface | in progress | two notices of round 5 that say the wrong thing; the marked option of the question dialog to be checked |
+| 038d | Notices when a unit is gone | interface | gate | [WP-038d](packages/WP-038d-notices.md); built; P30 (extended) and P36 left |
 | 039 | Cards on the hotbar, row of basic actions | interface | done | [WP-039](packages/WP-039-hotbar-actions.md); M1–M10 observed in Foundry; not seen: a second player, a cancelled turn of a character |
 | 040 | GM tools | interface | blocked: 014 |  |
 | 041 | Settings and localization completion | interface | blocked: Phase 3 |  |
