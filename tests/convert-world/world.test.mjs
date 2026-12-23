@@ -259,8 +259,8 @@ describe("basic cards", () => {
   const scene = { _id: id("S"), name: "S", flags: {}, tokens: [token] };
   beforeEach(() => writeWorld(from, { documents: { actors: [archer, guard], scenes: [scene] } }));
 
-  it("stay as they are, and the GM is told of units with several sets", async () => {
-    const { world, notes } = await convertWorld({ from, to });
+  it("stay as they are when asked, and the GM is told of units with several sets", async () => {
+    const { world, notes } = await convertWorld({ from, to, keepBasics: true });
     const actors = await readDatabase(path.join(world, "data", "actors"));
     expect(actors.get(`!actors!${id("Archer")}`).items).toHaveLength(15);
     expect(notes.of("tooManyBasics")).toEqual([{ where: ["Archer"], was: 14, is: 7 }]);
@@ -268,8 +268,8 @@ describe("basic cards", () => {
     expect(notes.counts).not.toHaveProperty("basicsRenewed");
   });
 
-  it("become one present set when asked, only where there were several", async () => {
-    const { world, notes } = await convertWorld({ from, to, renewBasics: true });
+  it("become one present set, only where there were several", async () => {
+    const { world, notes } = await convertWorld({ from, to });
     expect(notes.of("basicsRenewed")).toEqual([{ where: ["Archer"], was: 14, is: 7 }]);
     const actors = await readDatabase(path.join(world, "data", "actors"));
     const unit = actors.get(`!actors!${id("Archer")}`);
@@ -296,14 +296,17 @@ it("gives a new basic card another id when the unit has something with its own",
     ...{ system: { basic: true }, effects: [], flags: {}, _stats: {} },
   }));
   const own = card("Own", "power", { basic: false }, { _id: id("One") });
-  const copies = ["A", "B", "C"].map((name) => card(name, "maneuver", { basic: true }));
+  const copies = ["A", "B", "Two"].map((name) => card(name, "maneuver", { basic: true }));
   const actor = { _id: id("Unit"), name: "Unit", type: "ally", items: [own, ...copies].map(({ _id }) => _id) };
   const keyOf = (one) => `!actors.items!${actor._id}.${one}`;
+  const notes = new Notes();
   const records = new Map([[`!actors!${actor._id}`, actor], ...[own, ...copies].map((one) => [keyOf(one._id), one])]);
-  settleBasics(records, { basicCards, renew: true, notes: new Notes() });
+  settleBasics(records, { basicCards, keep: false, notes });
   const { items } = records.get(`!actors!${actor._id}`);
   expect(new Set(items).size).toBe(3);
   expect(items.map((one) => records.get(keyOf(one)).name).sort()).toEqual(["One", "Own", "Two"]);
+  // A copy of a present card is replaced. Whatever has no successor is named.
+  expect(notes.of("basicsGone")).toEqual([{ where: ["Unit"], cards: ["A", "B"] }]);
 });
 
 it("takes the actor of a token from the world, not one of a compendium that has the same id", async () => {
@@ -347,6 +350,7 @@ describe("the report", () => {
     expect(en).toContain("Conversion of “Old &lt;World&gt;”");
     expect(en).toContain("<b>Hero › Volley</b>: <span>targets: “3 targets” became “99”</span>");
     expect(pt).toContain("<b>Hero › Volley</b>: <span>alvos: “3 targets” virou “99”</span>");
+    expect(pt).toContain("<b>Hero</b>: <span>“Heir of a drowned city”</span>");
     for (const text of [en, pt]) expect(text).not.toMatch(/undefined|\[object|\{\w+\}<|<World>/);
   });
 

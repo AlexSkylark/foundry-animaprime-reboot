@@ -305,13 +305,6 @@
       "CardGone": "The card this was made with no longer exists."
     },
     "Action": {
-      "Use": "Use",
-      "Cost": "Costs {cost} charge dice.",
-      "Budget": "To share among all targets: up to {strike} strike dice and {focus} focus dice.",
-      "StrikeDice": "Strike dice",
-      "FocusDice": "Focus dice",
-      "BonusDice": "Bonus dice",
-      "Modifier": "Extra successes",
       "Damage": "Damage type",
       "Weakness": "The target is weak to it",
       "Style": "Style",
@@ -334,6 +327,118 @@
       "ChainCut": "{name} was about to fire, but {count} cards had already set each other off, so the chain ends here.",
       "TooLate": "{name} was cancelled: its fight is over, or its unit was knocked out."
     },
+    "Dialog": {
+      "Title": {
+        "action": "Use an action",
+        "skill": "Check"
+      },
+      "Cancel": "Cancel",
+      "Free": "No cost",
+      "Paid": "Charge already paid",
+      "Cost": "Costs {cost} charge",
+      "Rolls": "rolls {dice}d",
+      "RollsEach": "rolls {dice}d at each target",
+      "Dice": {
+        "one": "{count} die",
+        "other": "{count} dice"
+      },
+      "Roll": {
+        "strike": "Roll the strike",
+        "achievement": "Roll the achievement",
+        "maneuver": "Roll the maneuver",
+        "other": "Use",
+        "dice": {
+          "one": "Roll {count} die",
+          "other": "Roll {count} dice"
+        }
+      },
+      "Left": {
+        "strikeDice": "of {most} strike dice left",
+        "focusDice": "of {most} focus left"
+      },
+      "Counter": {
+        "strikeDice": "Strike",
+        "focusDice": "Focus",
+        "bonusDice": "Bonus",
+        "modifier": "Extra successes"
+      },
+      "Of": "{name}, {target}",
+      "Count": "{name}: {count}",
+      "Wounds": "Wounds {wounds} / {max}",
+      "Threat": "Threat {count}",
+      "Defense": "Defense {defense}",
+      "Goal": {
+        "friendly": "Goal of the group",
+        "hostile": "Goal of the enemies"
+      },
+      "Hampering": "You hamper it: it loses progress",
+      "ToHit": {
+        "one": "Hits with {count} success",
+        "other": "Hits with {count} successes"
+      },
+      "ToComplete": {
+        "one": "Completed with {count} success",
+        "other": "Completed with {count} successes"
+      },
+      "Scale": {
+        "more": "(each counts ×{factor})",
+        "less": "(each counts ÷{factor})"
+      },
+      "Added": "Added by themselves: {list}.",
+      "Adds": {
+        "threat": {
+          "one": "the target's threat",
+          "other": "the threat of each target"
+        },
+        "progress": "the progress of the goal",
+        "edge": {
+          "one": "{count} edge die",
+          "other": "{count} edge dice"
+        },
+        "condition": {
+          "one": "{count} die from Empowered",
+          "other": "{count} dice from Empowered"
+        },
+        "bonus": {
+          "one": "{count} die from Supported",
+          "other": "{count} dice from Supported"
+        }
+      },
+      "Aimed": "Marked: {names}",
+      "Mark": {
+        "cunning": "Mark one enemy",
+        "methodical": "Mark one goal",
+        "supportive": "Mark one ally"
+      },
+      "Style": {
+        "regular": "No further effect.",
+        "aggressive": "Gains 1 strike die more.",
+        "cunning": "The target gains 1 threat.",
+        "defensive": "Loses 1 threat, and one strike die gained does not count.",
+        "methodical": "A goal advances by 1, or loses 1 if it is the enemies'.",
+        "reckless": "Rolls 2 dice more and gains 1 threat.",
+        "supportive": "An ally gains 1 strike die."
+      },
+      "Difficulty": {
+        "3": "Regular",
+        "4": "Hard",
+        "5": "Very hard",
+        "6": "Near impossible"
+      }
+    },
+    "Delete": {
+      "Title": {
+        "card": "Delete card",
+        "skill": "Delete trait",
+        "resistance": "Delete resistance"
+      },
+      "Question": "Delete {name}?",
+      "Text": {
+        "card": "The card leaves the sheet of {name}. This cannot be undone.",
+        "skill": "The trait leaves the sheet of {name}. This cannot be undone.",
+        "resistance": "The resistance leaves the sheet of {name}. This cannot be undone."
+      }
+    },
     "Card": {
       "NotByGM": "Not shown: only a GM can make a card.",
       "Broken": "This card cannot be shown. The details are in the browser console.",
@@ -349,11 +454,10 @@
       },
       "Action": {
         "choose": "Choose dice and roll",
-        "reroll": "Roll again",
+        "reroll": "Roll again ({left} left)",
         "commit": "Accept",
         "retract": "Take the boost back"
       },
-      "Difficulty": "Difficulty: {difficulty}",
       "SkillDifficulty": {
         "3": "regular (3+)",
         "4": "hard (4+)",
@@ -371,11 +475,14 @@
         "negative": "Negative",
         "positive": "Positive"
       },
-      "Successes": "Successes: {successes}",
-      "Modifier": "From the action: +{modifier}",
-      "DamageChosen": "Damage type chosen: {damage}",
-      "DamageNone": "Damage type chosen: none",
-      "ScaleBonus": "Of these, from power scale: {scaleBonus}",
+      "Successes": {
+        "one": "{count} success",
+        "other": "{count} successes"
+      },
+      "Modifier": "Includes {modifier} from the action",
+      "DamageChosen": "Damage type: {damage}",
+      "DamageNone": "No damage type",
+      "ScaleBonus": "Includes {scaleBonus} from power scale",
       "Style": "Style: {style}",
       "StyleName": {
         "regular": "regular",
@@ -386,10 +493,19 @@
         "reckless": "reckless",
         "supportive": "supportive"
       },
-      "BonusStrike": "From the style: +{count} strike",
-      "GainStrike": "Strike dice: +{count}",
-      "GainCharge": "Charge dice: +{count}",
-      "GainNothing": "No dice gained.",
+      "BonusStrike": {
+        "one": "The style adds {count} strike die",
+        "other": "The style adds {count} strike dice"
+      },
+      "GainStrike": {
+        "one": "+{count} strike die",
+        "other": "+{count} strike dice"
+      },
+      "GainCharge": {
+        "one": "+{count} charge die",
+        "other": "+{count} charge dice"
+      },
+      "GainNothing": "No dice gained",
       "OwnThreat": {
         "more": "Own threat: +1",
         "less": "Own threat: −1"
@@ -400,24 +516,24 @@
         "hampering": "{target}: −1 progress",
         "supportive": "{target}: +1 strike die"
       },
-      "Hit": "Critical hit! {target} takes a wound.",
-      "HitMany": "Obliterating hit! {target} takes {count} wounds.",
-      "HitSeveral": "Obliterating hit! {target} takes several wounds.",
-      "Threat": "{target} gains {count} threat.",
-      "Held": "{target} withstands the strike.",
-      "Missed": "The strike misses {target}.",
-      "Completed": "{target} is completed!",
-      "Progress": "{target}: +{count} progress",
-      "NoProgress": "{target}: no progress",
-      "Hampered": "{target}: −{count} progress",
-      "NotHampered": "{target} was not hampered.",
+      "Hit": "Hit",
+      "HitMany": "Hit: {count} wounds",
+      "HitSeveral": "Hit: several wounds",
+      "Threat": "+{count} threat",
+      "Held": "Withstood",
+      "Missed": "Missed",
+      "Completed": "Completed",
+      "Progress": "+{count} progress",
+      "NoProgress": "No progress",
+      "Hampered": "−{count} progress",
+      "NotHampered": "Not hampered",
       "Skipped": {
         "fallen": "{target} was knocked out in the meantime: nothing was applied.",
         "gone": "{target} is no longer there: nothing was applied.",
         "completed": "{target} was completed in the meantime: nothing was applied.",
         "owner": "The unit that rolled is no longer there: it gained nothing."
       },
-      "ConditionEnded": "It ends.",
+      "ConditionEnded": "It ends",
       "ConditionThreat": "+{count} threat",
       "Die": {
         "ability": "Ability die",
@@ -451,7 +567,44 @@
         "dazed": "lost, dazed",
         "defensive": "given up, defensive style"
       },
-      "ScriptDie": "Die of the card, d{sides}: {face}"
+      "ScriptDie": "Die of the card, d{sides}: {face}",
+      "Joined": "{left} · {right}",
+      "Text": "Text of the card",
+      "Aimed": {
+        "one": "Target: {names}",
+        "other": "Targets: {names}"
+      },
+      "Gives": {
+        "strike": "gives a strike die",
+        "charge": "gives a charge die"
+      },
+      "Lost": {
+        "resistance": {
+          "one": "Resistance: {count} die not rolled",
+          "other": "Resistance: {count} dice not rolled"
+        },
+        "guard": {
+          "one": "Guard: {count} die not rolled",
+          "other": "Guard: {count} dice not rolled"
+        },
+        "weakened": {
+          "one": "Weakened: {count} success lost",
+          "other": "Weakened: {count} successes lost"
+        },
+        "scale": {
+          "one": "Lower power scale: {count} success lost",
+          "other": "Lower power scale: {count} successes lost"
+        },
+        "dazed": {
+          "one": "Dazed: {count} die lost",
+          "other": "Dazed: {count} dice lost"
+        },
+        "defensive": {
+          "one": "Defensive style: {count} strike die given up",
+          "other": "Defensive style: {count} strike dice given up"
+        }
+      },
+      "ScriptDice": "{count}d{sides}"
     },
     "Condition": {
       "burning": "Burning",
@@ -1155,8 +1308,6 @@
       "Plain": "Plain",
       "AboveMax": "Above the maximum",
       "ReadOnly": "Read-only",
-      "Result": "{first} · {second}",
-      "RollAgain": "Roll again ({left} left)",
       "Teal": "Generic Roll",
       "Gold": "Roll Luck",
       "Disabled": "Disabled",
