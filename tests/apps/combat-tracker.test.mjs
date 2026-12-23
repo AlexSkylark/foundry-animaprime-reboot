@@ -714,13 +714,19 @@ it("has a tooltip only for a text that is cut", async () => {
   const heard = {};
   tracker.element = { addEventListener: (event, fn) => (heard[event] = fn) };
   tracker._attachFrameListeners();
-  const name = { dataset: { ifCut: "" }, textContent: " Benedita of the Seven Tides ", clientWidth: 90 };
+  // The button of a name and the text in it. Foundry's styles let the pointer through to the button, so that is what it
+  // points at, and where Foundry looks for a tooltip.
+  const text = { textContent: " Benedita of the Seven Tides ", clientWidth: 90 };
+  const button = {
+    dataset: {},
+    closest: (selector) => (selector === "[data-if-cut]" ? button : null),
+    matches: () => true,
+    querySelector: (selector) => (selector === "span" ? text : null),
+  };
   const over = (scrollWidth) => {
-    const target = {
-      closest: (selector) => (selector === "[data-if-cut]" ? Object.assign(name, { scrollWidth }) : null),
-    };
-    heard.pointerover({ target });
-    return name.dataset.tooltipText;
+    Object.assign(text, { scrollWidth });
+    heard.pointerover({ target: button });
+    return button.dataset.tooltipText;
   };
   expect([over(90), over(180), over(90)]).toEqual([undefined, "Benedita of the Seven Tides", undefined]);
   heard.pointerover({ target: { closest: () => null } });
@@ -728,25 +734,33 @@ it("has a tooltip only for a text that is cut", async () => {
   // Foundry shows none to who comes by keyboard.
   const tooltip = { activate: vi.fn(), deactivate: vi.fn() };
   globalThis.game.tooltip = tooltip;
-  const focus = (scrollWidth, isByKeyboard = true) => {
-    Object.assign(name, { scrollWidth });
-    heard.focusin({ target: { matches: () => isByKeyboard, querySelector: () => name } });
+  const focus = (scrollWidth, target = button) => {
+    Object.assign(text, { scrollWidth });
+    heard.focusin({ target });
     return tooltip.activate.mock.calls.length;
   };
-  expect([focus(90), focus(180, false), focus(180)]).toEqual([0, 0, 1]);
-  expect(tooltip.activate).toHaveBeenLastCalledWith(name);
+  const byMouse = { ...button, matches: (selector) => selector !== ":focus-visible" };
+  expect([focus(90), focus(180, byMouse), focus(180)]).toEqual([0, 0, 1]);
+  // The line on top, which has the focus as a whole, and a button without a name.
+  const line = { matches: (selector) => selector === ":focus-visible", querySelector: () => button };
+  expect([focus(180, line), focus(180, { ...line, querySelector: () => null })]).toEqual([2, 2]);
+  expect(tooltip.activate).toHaveBeenLastCalledWith(button);
   tooltip.deactivate.mockClear();
   heard.focusout();
   expect(tooltip.deactivate).toHaveBeenCalledOnce();
 
   const row = readFileSync(new URL("../../templates/combat/row.hbs", import.meta.url), "utf8");
-  // Beside the list: below or above it, it would lie on somebody's threat.
-  expect(row).toMatch(/<span data-if-cut data-tooltip-direction="LEFT">\{\{name\}\}<\/span>/);
+  // On the button itself, and beside the list: below or above it, it would lie on somebody's threat.
+  expect(row).toMatch(
+    /<button [^>]*ap-unit__name[^>]* data-if-cut data-tooltip-direction="LEFT"><span>\{\{name\}\}<\/span>/,
+  );
 });
 
 it("cuts of the line on top only the name, and never takes the word of the threat away", () => {
   const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
-  expect(read("templates/combat/now.hbs")).toContain("{{before}}<span data-if-cut>{{text}}</span>{{after}}</p>");
+  expect(read("templates/combat/now.hbs")).toMatch(
+    /data-if-cut>.*\{\{before\}\}<span>\{\{text\}\}<\/span>\{\{after\}\}<\/p>/,
+  );
   // The buttons stand in the first line, the word in the second, where nothing is hidden for them.
   const [first, second] = read("templates/combat/row.hbs").split('<div class="ap-unit__line">').slice(1);
   expect([first.includes("ap-unit__controls"), second.includes("ap-unit__stage")]).toEqual([true, true]);

@@ -9,7 +9,7 @@
   {{/if}}
   <div class="ap-unit__body">
     <div class="ap-unit__line">
-      <button type="button" class="ap-bare ap-unit__name" data-action="activateCombatant" name="name.{{id}}" data-keyboard-focus><span data-if-cut data-tooltip-direction="LEFT">{{name}}</span>{{#if isGoal}}<span class="ap-sr">, {{team}}</span>{{/if}}</button>
+      <button type="button" class="ap-bare ap-unit__name" data-action="activateCombatant" name="name.{{id}}" data-keyboard-focus data-if-cut data-tooltip-direction="LEFT"><span>{{name}}</span>{{#if isGoal}}<span class="ap-sr">, {{team}}</span>{{/if}}</button>
       {{#if progress}}<span data-tooltip-text="{{progress.label}}"><span class="ap-sr">{{progress.label}}</span><span aria-hidden="true">{{progress.value}}</span></span>{{/if}}
       {{#if countdown}}<strong class="ap-unit__countdown" data-tooltip-text="{{countdown.label}}"><span class="ap-sr">{{countdown.label}}</span><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> <span aria-hidden="true">{{countdown.value}}</span></strong>{{/if}}
       {{#each conditions}}<img class="ap-chip__icon" src="{{icon}}" alt="{{name}}" data-tooltip-text="{{name}}">{{/each}}

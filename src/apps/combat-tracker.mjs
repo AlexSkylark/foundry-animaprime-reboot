@@ -331,18 +331,20 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
     this.element.addEventListener("mousedown", (event) => {
       if (event.target.closest("button")) event.preventDefault();
     });
-    // Only what is cut needs a tooltip.
-    const isCut = (text) => {
+    // Only a name that is cut needs a tooltip. Its button has it: Foundry lets the pointer through all that is in one.
+    const isCut = (holder) => {
+      const text = holder?.querySelector("span");
       if (!text) return false;
-      if (text.scrollWidth > text.clientWidth) text.dataset.tooltipText = text.textContent.trim();
-      else delete text.dataset.tooltipText;
-      return "tooltipText" in text.dataset;
+      if (text.scrollWidth > text.clientWidth) holder.dataset.tooltipText = text.textContent.trim();
+      else delete holder.dataset.tooltipText;
+      return "tooltipText" in holder.dataset;
     };
     // Foundry looks for one with the `pointerenter` that comes right after this, but not for the keyboard.
     this.element.addEventListener("pointerover", ({ target }) => isCut(target.closest("[data-if-cut]")));
     this.element.addEventListener("focusin", ({ target }) => {
-      const text = target.matches(":focus-visible") && target.querySelector("[data-if-cut]");
-      if (isCut(text)) game.tooltip.activate(text);
+      // The line on top has the focus as a whole.
+      const holder = target.matches("[data-if-cut]") ? target : target.querySelector("[data-if-cut]");
+      if (target.matches(":focus-visible") && isCut(holder)) game.tooltip.activate(holder);
       else game.tooltip.deactivate();
     });
     this.element.addEventListener("focusout", () => game.tooltip.deactivate());

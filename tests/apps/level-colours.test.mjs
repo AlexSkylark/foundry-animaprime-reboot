@@ -36,13 +36,15 @@ function distance(...pair) {
 
 const levels = [0, 1, 2, 3, 4, 5].map((level) => colour(`level-${level}`));
 
+const share = Number(tracker.match(/var\(--ap-selection\) (\d+)%, var\(--ap-surface-base\)/)[1]) / 100;
+/** What a row of the tracker can stand on. */
+const grounds = {
+  panel: colour("surface-panel"),
+  hover: colour("wound-empty"),
+  acting: mix(colour("selection"), colour("surface-base"), share),
+};
+
 it("can read a name in the colour of its threat on every ground a row of the tracker has", () => {
-  const share = Number(tracker.match(/var\(--ap-selection\) (\d+)%, var\(--ap-surface-base\)/)[1]) / 100;
-  const grounds = {
-    panel: colour("surface-panel"),
-    hover: colour("wound-empty"),
-    acting: mix(colour("selection"), colour("surface-base"), share),
-  };
   for (const [name, ground] of Object.entries(grounds))
     levels.forEach((level, i) => expect(contrast(level, ground), `level ${i} on ${name}`).toBeGreaterThanOrEqual(4.5));
   expect(contrast(levels[5], colour("surface-base")), "the box of the worst").toBeGreaterThanOrEqual(4.5);
@@ -51,4 +53,16 @@ it("can read a name in the colour of its threat on every ground a row of the tra
 it("keeps the three worst levels clearly apart", () => {
   expect(distance(levels[3], levels[4])).toBeGreaterThan(9);
   expect(distance(levels[4], levels[5])).toBeGreaterThan(9);
+});
+
+it("can read the numbers and the small grey text of a row, and see its signs, which alone are faded", () => {
+  const [, faded] = tracker.match(/font-size: var\(--ap-box-sign\);\s+opacity: ([\d.]+);/);
+  const text = { numbers: colour("text-on-dark"), grey: colour("text-on-dark-muted") };
+  for (const [name, ground] of Object.entries(grounds)) {
+    for (const [kind, one] of Object.entries(text))
+      expect(contrast(one, ground), `${kind} on ${name}`).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(mix(text.grey, ground, Number(faded)), ground), `signs on ${name}`).toBeGreaterThanOrEqual(3);
+  }
+  // The line between two rows is quieter than all of them.
+  expect(contrast(colour("line-on-dark"), grounds.panel)).toBeLessThan(3);
 });

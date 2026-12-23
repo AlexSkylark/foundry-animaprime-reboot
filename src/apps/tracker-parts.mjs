@@ -239,13 +239,14 @@ export function unitRow(unit, reader, say) {
   // In the second line scale and turns have the room that the button or the numbers of the GM leave.
   const isAbove = canTake || (reader.isGM && (band === "fatalOpening" || context.length > 1));
   const isFull = isAbove && scaled && turns.length > 0;
-  // The ground of the row and the line on top tell who acts, so the name has the room of the word. Where scale and turns
-  // both stand in the first line, the picture has to tell alone who has acted.
-  const isSpare = (state) => state === "acting" || (isFull && state === "acted");
   // The button says that the unit may act.
   const told = states.filter((state) => state !== "free" || !canTake);
-  const inWords = (chosen) =>
-    joined(chosen.map((state) => brief(say(`${KEY}Short.${state}`), say(`${KEY}State.${state}`))));
+  // The ground of the row and the line on top tell who acts, so the name has the room of the word. Beside another word, or
+  // scale and turns, the picture has to tell alone who has acted.
+  const isSpare = (state) =>
+    state === "acting" || (state === "acted" && (isFull || told.length > 1)) || (state === "again" && isFull);
+  const inWords = (chosen) => chosen.map((state) => brief(say(`${KEY}Short.${state}`), say(`${KEY}State.${state}`)));
+  const spare = inWords(told.filter(isSpare));
   const icons = conditions.map((one) => conditionView(one, say));
   const most = isFull ? 2 : MOST_ICONS;
   const rest = icons.length > most ? icons.splice(most - 1) : [];
@@ -263,11 +264,15 @@ export function unitRow(unit, reader, say) {
             { isGM: reader.isGM, isSecret },
             say,
           ),
-    above: isAbove && context.length ? { ...joined(context), ...shortened(scaled, turns) } : null,
+    // With what has no room beside it, for the tooltip.
+    above:
+      isAbove && context.length
+        ? { ...joined([...context, ...(isFull ? spare : [])]), ...shortened(scaled, turns) }
+        : null,
     below: !isAbove && context.length ? { ...joined(context), notes: context } : null,
-    standing: inWords(told.filter((state) => !isSpare(state))),
+    standing: joined(inWords(told.filter((state) => !isSpare(state)))),
     // Only spoken.
-    spare: inWords(told.filter(isSpare))?.label ?? "",
+    spare: (!isFull && joined(spare)?.label) || "",
     conditions: icons,
     more: rest.length ? brief(`+${rest.length}`, rest.map((one) => one.name).join(" · ")) : null,
     controls: controlsOf(unit, reader, say),

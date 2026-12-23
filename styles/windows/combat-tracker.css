@@ -142,20 +142,25 @@
     font-size: var(--ap-size-note);
   }
 
-  /* Two lines, 43 px; a goal has one, 26. Three levels: the name, the numbers, and the rest, small and muted. The one colour
-     of a row is that of its threat. */
+  /* Two lines of 24 px, as high as a button, and a line between two rows: 53 px, a goal 29. Three levels: the name, the
+     numbers, and the rest, small and grey, its signs fainter still. The one colour of a row is that of its threat, and that is never faded. */
   .ap-unit {
     display: flex;
     align-items: center;
     gap: var(--ap-space-2);
     margin: 0;
-    padding: var(--ap-line-width) var(--ap-box-mark);
+    padding: var(--ap-line-width-glyph) var(--ap-box-mark);
     border: 0;
     border-radius: 0;
     color: var(--ap-muted);
     font-size: var(--ap-size-note);
     line-height: var(--ap-leading-body);
     cursor: var(--cursor-pointer);
+
+    /* Also above the heading of the allies, but not below it, nor beside a band. */
+    + li {
+      border-block-start: var(--ap-line-width) solid var(--ap-line-on-dark);
+    }
 
     &:is(:hover, .hover) {
       background: var(--ap-hover);
@@ -193,7 +198,7 @@
 
   .ap-unit__divider {
     margin: 0;
-    padding-inline: var(--ap-box-mark);
+    padding: var(--ap-space-1) var(--ap-box-mark) 0;
     color: var(--ap-label);
     font-size: var(--ap-size-note);
     font-weight: 700;
@@ -224,11 +229,11 @@
     display: flex;
     align-items: center;
     gap: var(--ap-box-mark);
+    min-block-size: var(--ap-box-chip);
     white-space: nowrap;
 
-    /* The numbers, or a goal: as high as a button. */
-    &:last-child {
-      min-block-size: var(--ap-box-chip);
+    + .ap-unit__line {
+      gap: var(--ap-space-1);
     }
   }
 
@@ -236,16 +241,15 @@
   .ap-unit__name {
     flex: 1 1e4 auto;
     justify-content: flex-start;
-    min-inline-size: 5em;
+    min-inline-size: 4.5em;
     color: var(--level, var(--ap-text-on-dark));
     font-family: var(--ap-font-display);
     font-size: var(--ap-size-speaker);
     font-weight: 700;
 
-    /* Room for what hangs below the line, which takes none. */
+    /* Room for what hangs below the line. */
     > span {
-      margin-block: calc(-1 * var(--ap-space-1));
-      line-height: 1.3;
+      line-height: var(--ap-box-chip);
     }
 
     :is([data-acted], [data-fallen]):not([data-band]) & {
@@ -267,8 +271,9 @@
 
     > i {
       align-self: center;
-      margin-inline-end: var(--ap-space-1);
+      margin-inline-end: 3px;
       font-size: var(--ap-box-sign);
+      opacity: 0.7;
     }
 
     > b {
@@ -283,33 +288,25 @@
     }
 
     .ap-unit__line > &:has(> :nth-child(4)) {
-      min-inline-size: 3.5em;
+      min-inline-size: 3.4em;
     }
 
     .ap-unit__threat > &:has(> :nth-child(3)) {
-      min-inline-size: 4.7em;
+      min-inline-size: 4.2em;
     }
   }
 
   .ap-unit__threat {
     display: flex;
-    align-items: center;
+    align-items: baseline;
+    gap: var(--ap-space-1);
   }
 
   /* Always there and whole (rules-spec Q69): with the longest numbers and the sign of the button the longest word fills the
-     line. The font has its italic in one weight, so a stroke makes it stronger, which takes no room. */
+     line. In the plain face, so that it goes with the numbers, and only its colour with the name. */
   .ap-unit__stage {
     color: var(--level);
-    font-family: var(--ap-font-display);
-    font-size: var(--ap-size-limit);
-    font-style: italic;
-    line-height: 1.3;
-    -webkit-text-stroke: 0.02em;
-
-    [data-band="fatalOpening"] & {
-      text-decoration: underline var(--ap-line-width);
-      text-underline-offset: 0.18em;
-    }
+    font-weight: 500;
   }
 
   /* It gives way before the word for the threat. Of its own words none is cut: what has no room becomes an ellipsis. */
@@ -333,9 +330,6 @@
 
   .ap-unit__controls {
     display: none;
-    /* Higher than its line by what the lines leave free, so that the row keeps its height and the button below its place. */
-    margin-block: -5px -3px;
-
     > .ap-bare {
       inline-size: var(--ap-box-chip);
       block-size: var(--ap-box-chip);
@@ -357,6 +351,11 @@
     min-block-size: var(--ap-box-chip);
     margin-inline-start: auto;
     font-size: var(--ap-size-note);
+
+    /* The sign of the GM: a square. */
+    &:has(i) {
+      inline-size: var(--ap-box-chip);
+    }
   }
 
   /* The buttons take the place of the words beside the name while the row is used. */

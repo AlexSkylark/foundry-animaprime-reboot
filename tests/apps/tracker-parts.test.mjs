@@ -107,11 +107,17 @@ describe("the row of a unit", () => {
 
   it("leaves to the ground who acts, and to the picture who has acted when the first line is full, but says both", () => {
     const turns = { left: 0, extra: 1, lost: 0, more: 0 };
-    const of = (states) => unitRow(unit("a", { states, turns }), GM, say);
-    expect(of(["acted"])).toMatchObject({ standing: null, spare: "has acted", hasActed: true });
-    expect(of(["acting"])).toMatchObject({ standing: null, spare: "acting", isActing: true });
+    const of = (states, more) => unitRow(unit("a", { states, turns, ...more }), GM, say);
+    const label = (word) => ({ label: `Scale +2 · extra turns: 1 · ${word}` });
+    expect(of(["acted"])).toMatchObject({ standing: null, spare: "", above: label("has acted"), hasActed: true });
+    expect(of(["acting"])).toMatchObject({ standing: null, spare: "", above: label("acting"), isActing: true });
     expect(unitRow(unit("a", { states: ["acting"] }), PLAYER, say)).toMatchObject({ standing: null, spare: "acting" });
-    expect(of(["again"])).toMatchObject({ standing: { value: "acts again" }, spare: "" });
+    // Its place would only show half of it.
+    expect(of(["again"])).toMatchObject({ standing: null, spare: "", above: label("acts again this round") });
+    expect(of(["again"], { scale: 0 })).toMatchObject({ standing: { value: "acts again" }, spare: "" });
+    // Beside another word the picture is enough.
+    const two = of(["acted", "unseen"], { scale: 0 });
+    expect(two).toMatchObject({ standing: { value: "hidden on the map" }, spare: "has acted", hasActed: true });
     expect(unitRow(unit("a", { states: ["acted"] }), GM, say).standing.value).toBe("has acted");
   });
 
@@ -162,7 +168,7 @@ describe("the row of a unit", () => {
       expect(Object.keys(Tracker.State).sort()).toEqual(states.toSorted());
       const row = unitRow(unit("a", { states, scale: 0 }), GM, sayIn(language));
       expect(said(row)).toHaveLength(states.length);
-      expect(seen(row)).toHaveLength(states.length - 1);
+      expect(seen(row)).toHaveLength(states.length - 2);
       expect(row.standing.value).not.toContain("ANIMAPRIME");
     }
   });
