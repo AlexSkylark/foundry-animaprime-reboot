@@ -115,7 +115,7 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 | Measure | Budget | Legacy |
 | --- | --- | --- |
 | What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (51.1 kB on 2026-12-22, with WP-027, 029, 035, 037 and 038) | ~180 kB unminified, 27 requests |
-| `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (24.7 kB on 2026-12-22; beside it `gm-fights.mjs` 20.4 and `waiting-cards.mjs` 12.0, both with what a turn is cancelled with, `gm-actors.mjs` 11.6 and, for cards that fire, 5.7 kB) | in the above |
+| `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (24.7 kB on 2026-12-22; beside it `gm-fights.mjs` 20.4 and `waiting-cards.mjs` 12.0, both with what a turn is cancelled with, `gm-actors.mjs` 12.1 and, for cards that fire, 5.7 kB) | in the above |
 | `scripted-action.mjs`: the interpreter and what runs scripts in an action, loaded on demand by the GM's client | ≤ 35 kB (30.6 kB on 2026-12-22, with the choices of WP-027. Raised that day from 30: only a GM's client loads it, when a card with a script is used, and choices and turns have come in since the limit was set) | in the above |
 | The recommended cost (`src/scripting/cost`), a file of its own, loaded when a GM edits a card | ≤ 30 kB (26.5 kB on 2026-12-22) | not there |
 | `animaprime.css`, production build | ≤ 40 kB (38.6 kB on 2026-12-22) | 88 kB |

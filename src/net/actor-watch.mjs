@@ -9,6 +9,7 @@ import { watchGMOnly } from "./gm-only-watch.mjs";
 import { mayLackMark, needsSettling } from "./basic-actions.mjs";
 import { watchNumbers } from "./number-notice.mjs";
 import { askGM } from "./queries.mjs";
+import { watchDeltas } from "./token-deltas.mjs";
 
 /**
  * Only the active GM asks, or each would. Nobody waits for this. When `settleActor` fails, `settleAll` asks again later.
@@ -63,6 +64,7 @@ function watchNames() {
 
 /** Call once `src/gm.mjs` is loaded. */
 export function watchActors() {
+  watchDeltas();
   watchNames();
   watchNumbers();
   watchGMOnly();

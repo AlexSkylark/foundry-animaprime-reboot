@@ -10,6 +10,7 @@ vi.mock("../../src/net/queries.mjs", () => ({
 }));
 const watchNumbers = vi.hoisted(() => vi.fn());
 vi.mock("../../src/net/gm-only-watch.mjs", () => ({ watchGMOnly: () => {} }));
+vi.mock("../../src/net/token-deltas.mjs", () => ({ watchDeltas: () => asked.list.push(["deltas"]) }));
 vi.mock("../../src/net/number-notice.mjs", () => ({ watchNumbers }));
 const { watchActors } = await import("../../src/net/actor-watch.mjs");
 
@@ -37,6 +38,8 @@ async function watch({ actors = [], tokens = [] } = {}) {
   vi.stubGlobal("game", { user, actors, scenes: { contents: [{ tokens }] } });
   watchActors();
   await settled();
+  // Whatever it asks for may change an actor, and the first change is the one that would be lost.
+  expect(asked.list.shift()).toEqual(["deltas"]);
   return asked.list.splice(0);
 }
 
