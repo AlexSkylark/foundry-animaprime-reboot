@@ -194,8 +194,21 @@ export function addFight(id, tokens) {
   return fight;
 }
 
-/** Writes all, as the server does. */
+/** The server refuses a whole batch when one of its documents is there already, also when the batch deletes that one. */
+function refuseTwice({ action, documentName, parent, data, keepId }) {
+  if (action !== "create" || (documentName === "ActiveEffect" && !keepId)) return;
+  const ids = data.map(({ _id }) => _id).filter(Boolean);
+  const isThere = (id) =>
+    documentName === "ActiveEffect"
+      ? parent.effects.some((effect) => effect.id === id)
+      : documents.has(`${documentName}.${id}`);
+  const twice = ids.find((id, i) => isThere(id) || ids.indexOf(id) !== i);
+  if (twice) throw new Error(`The _id [${twice}] already exists within the parent collection`);
+}
+
+/** Writes all or nothing, as the server does. */
 async function modifyBatch(operations) {
+  operations.forEach(refuseTwice);
   written.push(operations);
   return operations.map(({ action, documentName, parent, updates, data, ids, keepId }) => {
     if (action === "create")

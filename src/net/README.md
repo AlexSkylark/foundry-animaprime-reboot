@@ -146,6 +146,8 @@ A new query for the GM's client goes into `gmQueries()` of `src/gm.mjs`, and its
 
 A step that moves the turn within a round must be on record too: `writes.record(…)` in `fight.mjs`, or `followStart` for a start, whose dice come again. `turnsTaken` in `rules/turn-record.mjs` replays these marks; where it does not arrive at the turn order there is, it knows no turn and going back is refused.
 
+An effect may have ended and come back with its old id before a turn is undone. It is then updated, not deleted and created: the server refuses both in one batch. When another fight of the unit has on record that an effect ended whose card is now undone, `forgetLosses` takes that out there.
+
 **For the button "back to this turn"**, on the GM's page:
 
 - `fight.rewindBlocker(place)` answers `null` when the turn can be chosen, else the key of a text that says why not. `place` is the index in `fight.system.turn.acted`. It only reads what is stored, takes well below a millisecond for all places of a long round, and answers with a reason for a fight without a record.

@@ -7,16 +7,20 @@
  * - a yes or no, or a word, goes back only if it still is as the card left it;
  * - turns that cards gave or took in another fight stay once that fight has another round;
  * - a condition that a card gave goes, also when a GM has changed its strength since;
- * - a condition that a card ended comes back unless the unit is under it again.
+ * - a condition that a card ended comes back unless the unit is under it again;
+ * - one that is back already, for the turn in which it ended was cancelled, is as it was then once more, unless a GM has
+ *   ended it since.
  *
  * @typedef {import("./turn-log.mjs").Changes} Changes
  * @typedef {import("./turn-log.mjs").Step} Step
  */
+import { SYSTEM_ID } from "../config/constants.mjs";
 import { afterUndoing } from "../rules/known-dice.mjs";
 import {
   TURN,
   TURN_LISTS,
   forgetEntries,
+  forgetLosses,
   isSame,
   openEntries,
   plain,
@@ -94,6 +98,7 @@ function undo(fight, undone, isKept = false) {
     const isMeant = ({ number, write }) => (one === fight ? numbers.includes(number) : writes.includes(write));
     const update = writeDice(afterUndoing(readDice(one), cards, later));
     changes.push(...forgetEntries(one, isMeant), { document: one, update });
+    if (one !== fight) changes.push(...forgetLosses(one, back.neverGiven, isMeant));
   }
   return { turn, changes, others };
 }
@@ -103,9 +108,13 @@ class Reversal {
   #cards = new Set();
   /** By uuid: the document, and the fields that change. */
   #fields = new Map();
-  /** By uuid of the effect. Those that come back, and those that go. */
+  /** By uuid of the effect. Those that come back, and those that go; who is in both was away in between, and stays. */
   #restored = new Map();
   #removed = new Map();
+  /** Uuids of effects that somebody else has ended since they were given. */
+  #endedSince = new Set();
+  /** Uuids of the effects that were not there yet. */
+  neverGiven = new Set();
 
   /** @param {Step} step */
   undo(step) {
@@ -119,15 +128,21 @@ class Reversal {
     const actor = find(at);
     for (const id of made) {
       const uuid = `${at}.ActiveEffect.${id}`;
-      this.#restored.delete(uuid);
+      const effect = actor?.effects.find((one) => one.id === id);
+      this.neverGiven.add(uuid);
       this.#fields.delete(uuid);
-      if (actor?.effects.some((effect) => effect.id === id)) this.#removed.set(uuid, { actor, id });
+      if (!this.#restored.delete(uuid) && !effect) this.#endedSince.add(uuid);
+      if (effect) this.#removed.set(uuid, { actor, id, effect });
     }
   }
 
   #restore({ at, lost }) {
     const actor = find(at);
-    if (actor) for (const source of lost) this.#restored.set(`${at}.ActiveEffect.${source._id}`, { actor, source });
+    for (const source of lost) {
+      const uuid = `${at}.ActiveEffect.${source._id}`;
+      this.neverGiven.delete(uuid);
+      if (actor && !this.#endedSince.has(uuid)) this.#restored.set(uuid, { actor, source });
+    }
   }
 
   #change({ at, path, by, added, removed, old, now, round }) {
@@ -148,7 +163,9 @@ class Reversal {
 
   writes() {
     const changes = [];
-    for (const { document, fields } of this.#fields.values()) {
+    // The server refuses to delete and create the same document in one go.
+    const staying = [...this.#removed.keys()].filter((uuid) => this.#restored.has(uuid));
+    for (const { document, fields } of [...this.#fields.values(), ...staying.map((uuid) => this.#asItWas(uuid))]) {
       if (document.documentName === "ChatMessage" && this.#cards.has(document.id)) continue;
       const update = Object.fromEntries(
         Object.entries(fields)
@@ -163,12 +180,20 @@ class Reversal {
       if (document) changes.push({ document, update: { "system.state": "cancelled" } });
     }
     const others = [];
-    for (const { actor, id } of this.#removed.values())
-      others.push({ action: "delete", documentName: "ActiveEffect", parent: actor, ids: [id] });
-    for (const { actor, source } of this.#restored.values())
-      if (!this.#isThere(actor, source))
+    for (const [uuid, { actor, id }] of this.#removed)
+      if (!staying.includes(uuid))
+        others.push({ action: "delete", documentName: "ActiveEffect", parent: actor, ids: [id] });
+    for (const [uuid, { actor, source }] of this.#restored)
+      if (!staying.includes(uuid) && !this.#isThere(actor, source))
         others.push({ action: "create", documentName: "ActiveEffect", parent: actor, data: [source], keepId: true });
     return { changes, others };
+  }
+
+  /** What steps change of an effect, as it was. */
+  #asItWas(uuid) {
+    const { statuses, flags } = this.#restored.get(uuid).source;
+    const fields = { statuses, [`flags.${SYSTEM_ID}`]: flags?.[SYSTEM_ID] };
+    return { document: this.#removed.get(uuid).effect, fields };
   }
 
   /** Whether somebody has given the unit the same again. */

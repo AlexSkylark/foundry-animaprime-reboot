@@ -293,6 +293,80 @@ describe("going back to a turn", () => {
     expect(cardOf(answer).system.state).toBe("pending");
   });
 
+  describe("past a turn that was cancelled around a card of an earlier one", () => {
+    const EARLIER = { flags: { "animaprime-reboot": { strength: 2, lasts: { turns: 3 } } } };
+    let supported;
+    let answer;
+    let before;
+    /** The hero's strike is accepted in the turn of a1, in which a card also ended what the hero was under. */
+    beforeEach(async () => {
+      hero.type = "vehicle";
+      hero.system.reroll = 1;
+      supported = addEffect(hero, "supported");
+      Object.assign(supported.flags, copy(EARLIER.flags));
+      before = state();
+      answer = await use(slash, { targets: [tokens.a1] });
+      await end();
+      await take(tokens.a1);
+      const drop = { slots: { after: [t.condition("target", "remove", "supported")] } };
+      await strike(tokens.a1, addItem(tokens.a1.actor, "Drop", "extra", drop), tokens.h1);
+      expect(hero.effects).toEqual([]);
+      await ask("commitCard", { message: answer.message, rerolls: 0 }, { as: GM });
+      await step("cancelTurn");
+      expect(hero.effects.map(({ id }) => id)).toEqual([supported.id]);
+    });
+
+    it("keeps the condition that came back with the cancelling, as it was then", async () => {
+      // The end of the hero's own turn has made it shorter.
+      expect(hero.effects[0].flags["animaprime-reboot"].lasts).toMatchObject({ turns: 2 });
+      const [effect] = hero.effects;
+      await rewind(0);
+      expect(state()).toEqual(before);
+      expect(hero.effects).toEqual([effect]);
+      expect(cardOf(answer).system.state).toBe("cancelled");
+    });
+
+    it("goes back turn by turn, too", async () => {
+      await take(tokens.a1);
+      await end();
+      await take(tokens.m1);
+      for (const place of [2, 1, 0]) await rewind(place);
+      expect(state()).toEqual(before);
+    });
+
+    it("does not give a condition again that a GM has ended after it came back", async () => {
+      hero.effects = [];
+      await rewind(0);
+      expect(hero.effects).toEqual([]);
+    });
+  });
+
+  it.each([
+    ["taken out", false],
+    ["deleted with its token", true],
+  ])("undoes what a card did whose unit was %s before this round began", async (_how, isGone) => {
+    const { actor, baseActor } = tokens.a2;
+    for (const one of [baseActor, tokens.a1.actor, actor]) one.type = "vehicle";
+    actor.system.reroll = 1;
+    const hit = addItem(actor, "Hit", "strike", { slots: { after: [t.pool("self", "add", 1, "guard")] } });
+    await end();
+    await take(tokens.a2);
+    const answer = await strike(tokens.a2, hit, tokens.m1);
+    await step("nextRound");
+    const place = fight.combatants.findIndex(({ token }) => token === tokens.a2);
+    fight.combatants.splice(place, 1);
+    await settle([actor.uuid]);
+    if (isGone) for (const uuid of [...documents.keys()]) if (uuid.startsWith(tokens.a2.uuid)) documents.delete(uuid);
+    await take(tokens.m1);
+    const then = state();
+    faces.push(6, 6);
+    await ask("commitCard", { message: answer.message, rerolls: 0 }, { as: GM });
+    expect(mate.system.health.value).toBeGreaterThan(0);
+    await rewind(0);
+    expect(state()).toEqual(then);
+    expect(cardOf(answer).system.state).toBe("pending");
+  });
+
   it("leaves a skill check as it is, whenever it was made and accepted", async () => {
     hero.type = "vehicle";
     hero.system.reroll = 1;
@@ -501,6 +575,47 @@ describe("going back to a turn", () => {
       await rewind(0, { of: second });
       expect(cardOf(answer).system.state).toBe("cancelled");
     });
+
+    it("gives back no condition whose card was undone in the other, though only one knows that it ended", async () => {
+      const lasting = { slots: { after: [t.condition("self", "add", "shielded")] } };
+      const before = [state(), state(second)];
+      const calmly = addEffect(hero, "supported");
+      await use(addItem(hero, "Guard", "power", lasting));
+      const given = hero.effects.at(-1);
+      expect([...given.statuses]).toEqual(["shielded"]);
+      given.flags["animaprime-reboot"] = { lasts: { turns: 1 } };
+      calmly.flags["animaprime-reboot"] = { lasts: { turns: 1 } };
+      await end();
+      expect(hero.effects).toEqual([]);
+      await rewind(0, { of: second });
+      expect(hero.effects).toEqual([]);
+      await rewind(0);
+      // What was there before the card is there again.
+      expect([...hero.statuses]).toEqual(["supported"]);
+      hero.effects = [];
+      expect([state(), state(second)]).toEqual(before);
+    });
+
+    it("gives back a condition from before the round that a turn of the other has ended", async () => {
+      hero.type = "vehicle";
+      hero.system.reroll = 1;
+      const supported = addEffect(hero, "supported");
+      const answer = await use(slash, { targets: [tokens.a1] });
+      await end();
+      await take(tokens.a1);
+      const drop = { slots: { after: [t.condition("target", "remove", "supported")] } };
+      await strike(tokens.a1, addItem(tokens.a1.actor, "Drop", "extra", drop), tokens.h1);
+      await ask("commitCard", { message: answer.message, rerolls: 0 }, { as: GM });
+      // It comes back, and that is on record in this fight only.
+      await step("cancelTurn");
+      hero.effects[0].flags["animaprime-reboot"] = { lasts: { turns: 1 } };
+      await step("endTurn", second);
+      expect(hero.effects).toEqual([]);
+      await rewind(0);
+      expect(hero.effects).toEqual([]);
+      await rewind(0, { of: second });
+      expect(hero.effects.map(({ id }) => id)).toEqual([supported.id]);
+    });
   });
 
   it("sends of the round no more than its own entry and its own dice with each card", async () => {
@@ -541,6 +656,18 @@ describe("going back to a turn", () => {
     expect(asked).toHaveLength(1);
     expect(globalThis.ui.notifications.warn.mock.calls.map(([key]) => key)).toEqual(["ANIMAPRIME.Turn.Rewind.unknown"]);
   });
+});
+
+it("tells the GM when the question cannot be loaded, and asks for nothing", async () => {
+  await step("endTurn");
+  vi.doMock("../../src/documents/going-back.mjs", () => Promise.reject(new Error("Failed to fetch")));
+  const error = vi.fn();
+  vi.stubGlobal("ui", { notifications: { error } });
+  const { length } = written;
+  await fight.rewindTo(0);
+  vi.doUnmock("../../src/documents/going-back.mjs");
+  expect(error.mock.calls.map(([key]) => key)).toEqual(["ANIMAPRIME.Window.NotLoaded"]);
+  expect(written).toHaveLength(length);
 });
 
 describe("random rounds", () => {

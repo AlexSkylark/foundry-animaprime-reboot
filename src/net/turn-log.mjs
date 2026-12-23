@@ -195,16 +195,22 @@ function followUse(fights, use, roll, mark = {}) {
  * @param {boolean} [use.isNew]  It is being used now. Else it is there already, and may be from another turn.
  * @param {string} use.item   Uuid.
  * @param {(count: number, sides?: number) => number[]} use.roll  Real dice.
+ * @param {{ unit: string, actor: string|null }} [use.owner]  How a card that is there already names its unit.
  */
-export function followCard({ card, unit, item, isNew = false, roll }) {
+export function followCard({ card, unit, item, isNew = false, roll, owner }) {
   const began = isNew ? [] : game.combats.contents.filter((fight) => hasBegun(fight, card));
-  const fights = [...new Set([...(unit ? fightsOf(unit) : []), ...began])];
+  let fights = [...new Set([...(unit ? fightsOf(unit) : []), ...began])];
+  // Of an earlier round, and a GM has taken the unit out since.
+  if (!fights.length && owner) fights = game.combats.contents.filter((fight) => hasTakenPart(fight, owner));
   const isOfRound = isNew || began.length > 0;
   return followUse(fights, { unit: unit?.id ?? NOBODY, item, card, isNew, isOfRound }, roll);
 }
 
 /** Whether a card that is there was used in this round of the fight. */
 const hasBegun = ({ system }, card) => Object.values(system.timeline).some((one) => one.card === card && !one.late);
+/** Whether a unit was ever in a running fight, also when it is gone by now: the uuid of a copy begins with its token's. */
+const hasTakenPart = ({ system }, { unit, actor }) =>
+  system.hasBegun && system.entered.some((id) => id === actor || id === unit || id.startsWith(`${unit}.`));
 /** Stands for a unit that is gone: a GM may still end its card, for which nothing is rolled. */
 const NOBODY = "none";
 
@@ -262,6 +268,28 @@ export function forgetEntries(fight, isMeant) {
   if (!meant.length) return [];
   const gone = new foundry.data.operators.ForcedDeletion();
   return [{ document: fight, update: Object.fromEntries(meant.map(([key]) => [`system.timeline.${key}`, gone])) }];
+}
+
+/**
+ * What to write when effects turn out never to have been given: that they ended is not to be undone any more. A fight knows
+ * nothing of what a turn of another one ended.
+ * @param {Combat} fight
+ * @param {Set<string>} neverGiven  Uuids.
+ * @param {(entry: Entry & { number: string }) => boolean} isGone  Entries that are forgotten anyway.
+ * @returns {Changes}
+ */
+export function forgetLosses(fight, neverGiven, isGone) {
+  if (!neverGiven.size) return [];
+  const update = {};
+  for (const [number, entry] of Object.entries(fight.system.timeline)) {
+    if (isGone({ number, ...entry })) continue;
+    const steps = JSON.parse(entry.steps);
+    const left = steps.map(({ lost, ...step }) =>
+      lost ? { ...step, lost: lost.filter(({ _id }) => !neverGiven.has(`${step.at}.ActiveEffect.${_id}`)) } : step,
+    );
+    if (!isSame(left, steps)) update[`system.timeline.${number}.steps`] = json(left);
+  }
+  return [{ document: fight, update }];
 }
 
 /**

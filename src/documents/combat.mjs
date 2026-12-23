@@ -166,25 +166,11 @@ export class AnimaPrimeCombat extends foundry.documents.Combat {
     if (blocker) return void ui.notifications.warn(blocker, { localize: true, console: false });
     // Before the question: the fight may move on while it is open, and is refused then.
     const { step, turn } = this.system;
-    const say = (key, data) => game.i18n.localize(`ANIMAPRIME.Turn.Rewind.${key}`, data);
-    const nameOfUnit = (id) => {
-      const unit = this.findUnit(id);
-      return unit ? nameOf(unit) : game.i18n.localize("ANIMAPRIME.Card.Unknown");
-    };
-    const turns = turnsUndone(this.system, place).map(nameOfUnit);
-    const { escapeHTML } = foundry.utils;
-    const list = game.i18n.getListFormatter().format(turns);
-    const texts = [
-      say("Text", { name: nameOfUnit(turn.acted[place]) }),
-      say("Turns", { count: turns.length, names: list }),
-      say("Stays"),
-    ];
-    const isSure = await foundry.applications.api.DialogV2.confirm({
-      window: { icon: "fa-solid fa-clock-rotate-left", title: "ANIMAPRIME.Turn.Rewind.Title" },
-      content: texts.map((text) => `<p>${escapeHTML(text)}</p>`).join(""),
-      modal: true,
-    });
-    if (isSure) await this.constructor.ask("rewindTurn", { combat: this.uuid, step, place });
+    const units = [turn.acted[place], ...turnsUndone(this.system, place)].map((id) => this.findUnit(id));
+    const question = await import("./going-back.mjs").catch(() => null);
+    if (!question) return void ui.notifications.error("ANIMAPRIME.Window.NotLoaded", { localize: true });
+    if (await question.isSure(units, nameOf))
+      await this.constructor.ask("rewindTurn", { combat: this.uuid, step, place });
   }
 
   /** @override */

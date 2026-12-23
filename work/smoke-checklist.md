@@ -293,6 +293,8 @@ The script, the exact steps and the expected output are in `work/packages/WP-022
 | N44 | As a player: `await game.combat.rewindTo(0)`, and `await game.combat.update({ "system.timeline": {} })` | Both refused, nothing changes | WP-029b |
 | N45 | Of three units that have acted, hide one and take one out of the fight. `game.combat.rewindBlocker(0)`, `(1)`, `(2)`; then back to the first turn | A text key for the hidden one and for the one taken out, `null` for the other. Going back past both works, and what their cards did to others is undone | WP-029b |
 | N46 | Start a fight and play two turns before the update, update, load the world; then play one more turn | The fight loads and goes on. The two old places give `ANIMAPRIME.Turn.Rewind.unknown`, the third `null`. In the next round every place can be gone back to | WP-029b |
+| N47 | Characters with a reroll left, no script. Give H1 "supported". H1 strikes A1 and leaves the strike waiting; end the turn. A1 takes its turn and uses a card on H1 that ends "supported"; accept H1's strike. Cancel A1's turn: "supported" is back. Now `await game.combat.rewindTo(0)` and confirm; F5 | H1 acts again with nothing used and has "supported" once; no error in the GM's console; the strike says "Cancelled"; the same after F5. Once more with A1 taking and ending a turn before going back, turn by turn | WP-029b |
+| N48 | H1 strikes A1 and leaves the strike waiting. Next round; as GM take H1 out of the fight; M1 takes its turn; the GM accepts the strike, which wounds A1. Go back to M1's turn | A1's wound is gone and the strike waits again | WP-029b |
 
 ## O. Sheets of the other actors (WP-033 and WP-034 now)
 
