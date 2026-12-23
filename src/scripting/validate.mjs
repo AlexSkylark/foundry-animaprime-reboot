@@ -1,6 +1,6 @@
 /** Finds everything that is wrong with a stored script. Reads the registry; knows no block by name. */
 import { findLateChoice } from "./questions.mjs";
-import { BLOCKS, LIMITS, SLOTS, TESTS, VALUES, isOffered, triggerProblem } from "./registry.mjs";
+import { BLOCKS, LIMITS, SLOTS, TESTS, VALUES, isOffered, matters, triggerProblem } from "./registry.mjs";
 
 /**
  * @typedef {object} Problem
@@ -33,7 +33,7 @@ export function validateScript(script, { actionType, fires } = {}) {
     return size <= LIMITS.size;
   };
 
-  /** Checks the fields of a node or branch, and that it has no others. */
+  /** Checks the fields of a node or branch, and that it has no others. What one that does not matter holds is never read. */
   const checkFields = (record, fields, path, depth, place, allowed = []) => {
     for (const key of Object.keys(record)) {
       if (allowed.includes(key) || fields.some(({ name }) => name === key)) continue;
@@ -41,6 +41,7 @@ export function validateScript(script, { actionType, fires } = {}) {
       report([...path, key], "unknownField");
     }
     for (const field of fields) {
+      if (!matters(field, record)) continue;
       const at = [...path, field.name];
       if (Object.hasOwn(record, field.name)) checkField(record[field.name], field, at, depth, place);
       else if (!field.optional) report(at, "missingField");

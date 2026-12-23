@@ -1,17 +1,23 @@
 /**
  * How long a condition lasts that a card gave for a time (rules-spec §6). Without a time it lasts until something ends it.
+ * One that ends by a roll has none, whatever is stored.
  *
  * @typedef {{ turns: number, last?: string } | { rounds: number }} Lasts  How many turns of its bearer, or rounds of the fight,
  *   have yet to end. `last` is the turn that does not count any more: the one it was given in, or the last that was counted.
  *   So a turn that is cancelled and ends again counts once.
  */
+import { endsByRoll } from "./conditions.mjs";
 
 const isCount = (number) => Number.isSafeInteger(number) && number > 0;
 
-/** @param {unknown} value  As stored.  @returns {Lasts|null}  null also for anything damaged. */
-export function readLasts(value) {
-  if (isCount(value?.turns)) return value;
-  return isCount(value?.rounds) ? value : null;
+/**
+ * The time of an effect. It is one for all the conditions of the effect, so there is none when a roll ends one of them.
+ * @param {{ statuses: Iterable<string>, lasts?: unknown }} source  As stored.
+ * @returns {Lasts|null}  null also for anything damaged.
+ */
+export function readLasts({ statuses, lasts }) {
+  if (!(isCount(lasts?.turns) || isCount(lasts?.rounds)) || [...statuses].some(endsByRoll)) return null;
+  return lasts;
 }
 
 /**
@@ -22,9 +28,9 @@ export function readLasts(value) {
 export function lastingOf(sources) {
   const found = {};
   const endless = new Set();
-  for (const { statuses, lasts } of sources) {
-    const time = readLasts(lasts);
-    for (const id of statuses) {
+  for (const source of sources) {
+    const time = readLasts(source);
+    for (const id of source.statuses) {
       if (time) found[id] = time;
       else endless.add(id);
     }

@@ -869,7 +869,8 @@
           "summary": "the {who}'s conditions: {change} {condition}{strength}{lasts}{length}",
           "strength": " (strength: {strength})",
           "length": ": {length})",
-          "lasts": " (ends after {lasts}"
+          "lasts": " (ends after {lasts}",
+          "byRoll": " (no time: it ends by the roll at the start of the turn)"
         },
         "note": {
           "label": "Show a note on the card",
@@ -1295,7 +1296,7 @@
           "changePool": "Gives, takes or sets somebody's strike, charge, threat and focus dice, wounds and other numbers. Healing is losing wounds.",
           "addDice": "Gives the card's roll bonus dice, adds a fixed number or ignores resistance. Inside “For each target”, it is for the roll against that target.",
           "rollDice": "Rolls dice apart, which do not count for the card's roll. Then use their total in a test or an amount.",
-          "changeCondition": "Gives or takes a condition, such as Marked or Burning. One that is given can end by itself after some rounds or turns.",
+          "changeCondition": "Gives or takes a condition, such as Marked or Burning. One that is given can end by itself after some rounds or turns. Burning, Bleeding and Poisoned have no time: they end by the roll at the start of the turn.",
           "disarmBoost": "The boost the unit had ready for its next action is lost.",
           "note": "Shows a text of yours on the chat card, for what the table settles by talking.",
           "choose": "Asks whoever uses the card which of the options counts, at the moment of use. Give each option a name: it is what the question shows and, afterwards, the card in the chat. “At least” and “at most” say how many may be chosen. It must come before “Roll dice”. A card that goes off by itself cannot ask anything.",

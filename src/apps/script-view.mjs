@@ -124,8 +124,8 @@ export function scriptView({ script, card, canEdit }, say) {
       });
 
   const control = (field, record, outer, trail) => {
-    const { name, kind, clause, optional, initial, options } = field;
-    if (!matters(field, record)) return [];
+    const { name, kind, clause, optional, initial, options, instead } = field;
+    if (!matters(field, record)) return instead && matters(instead, record) ? [{ text: say(instead.text) }] : [];
     const path = [...outer, name];
     const word = say(field.label);
     const label = trail ? `${trail}, ${word}` : word;
