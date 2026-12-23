@@ -20,6 +20,7 @@ import {
   answerFor,
   createCards,
   isCard,
+  isHiddenFrom,
   loadAftermath,
   loadScripting,
   roll,
@@ -113,8 +114,13 @@ function findCard(data, user) {
     throw new QueryRefusal(`ANIMAPRIME.${why}`);
   }
 
-  const targets = targetsOf(type, system).map(unitOfCard);
-  const aimed = (system.aimed ?? []).map(unitOfCard);
+  // For who has yet to choose, a target that is hidden from them by now is gone (Q58), and the card tells nothing of it.
+  const present = (named) => {
+    const target = unitOfCard(named);
+    return target && system.state === "choosing" && isHiddenFrom(user, target.token) ? null : target;
+  };
+  const targets = targetsOf(type, system).map(present);
+  const aimed = (system.aimed ?? []).map(present);
   const item = type === "skill" ? null : itemOf(system);
   const isScripted = Boolean(system.scripted) || system.state === "choosing";
   if (isScripted && unit && item && system.state !== "committed") requireTrustedCards(unit, item, system.boost);

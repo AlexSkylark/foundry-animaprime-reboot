@@ -135,6 +135,18 @@ describe("finishCard", () => {
       expect([...said(), ...drawn()]).toEqual([null, null, null, null]);
   });
 
+  it("has the card rolled whoever is hidden: only the GM's client says what comes of it (Q58)", async () => {
+    unitOfCard.mockImplementation(({ unit }) => ({ id: unit, card: unit === "hero" ? {} : { isHidden: true } }));
+    request.mockResolvedValue({ ...ANSWER, state: "cancelled" });
+    message.system.aimed = [{ unit: "foe", name: "foe" }];
+    const targets = [{ strikeDice: 1 }];
+    chooseOptions.mockResolvedValue({ targets });
+    expect(await finishCard(message)).toMatchObject({ state: "cancelled" });
+    expect(chooseOptions.mock.lastCall[1]({ targets })).toBeNull();
+    expect(request).toHaveBeenCalledExactlyOnceWith("useAction", expect.objectContaining({ targets }));
+    expect(told).toEqual([]);
+  });
+
   it("takes the choices of a macro in the order of the card, those of the gone included", async () => {
     const targets = [{ strikeDice: 1 }, { strikeDice: 0 }, { strikeDice: 2 }];
     await finishCard(message, { choices: { targets } });
