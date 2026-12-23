@@ -216,6 +216,18 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
   /*  Drawing                                     */
   /* -------------------------------------------- */
 
+  /**
+   * Looks at another fight as soon as it is asked to, and draws when its turn comes. Foundry does both when the drawing in
+   * progress is done, but its Combat goes on with `viewed` right after asking: of a fight that is deleted while its last
+   * changes are drawn, it would activate the deleted one. @override
+   */
+  async render(options, more) {
+    if (this.isPopout || options?.combat === undefined) return super.render(options, more);
+    const { combat, ...rest } = options;
+    this._configureRenderOptions({ combat });
+    return super.render(rest, more);
+  }
+
   /** @inheritDoc */
   async _preFirstRender(context, options) {
     await Promise.all([super._preFirstRender(context, options), loadComponents()]);
