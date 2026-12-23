@@ -247,8 +247,11 @@
   }
 
   :is(#chat-notifications, .chat-popout) .ap-message {
+    /* Newer messages push a card out at the top, but for its head and the × in it. */
     > .message-header {
-      flex: none;
+      position: sticky;
+      z-index: 1;
+      inset-block-start: 0;
     }
 
     > .message-content {
@@ -270,9 +273,10 @@
 
   /*
    * Foundry lets all that stands beside a closed sidebar fade, as one. While a card there waits for this user, the others
-   * fade one by one and it does not. By a filter, for Foundry's animation of a message holds its opacity.
+   * fade one by one and it does not. By a filter, for Foundry's animation of a message holds its opacity. "card.c" are
+   * `choose` and `commit`, the next steps of chat-cards.mjs.
    */
-  #chat-notifications:has([data-action="card.choose"], [data-action="card.commit"]) {
+  #chat-notifications:has([data-action^="card.c"]) {
     --others: var(--ui-fade-opacity);
 
     opacity: 1;
@@ -281,7 +285,7 @@
       --others: 1;
     }
 
-    :is(.message, .chat-input, #chat-controls):not(:has([data-action="card.choose"], [data-action="card.commit"])) {
+    :is(.message, .chat-input, #chat-controls):not(:has([data-action^="card.c"])) {
       filter: opacity(var(--others));
       transition: filter var(--ui-fade-delay) var(--ui-fade-duration);
     }

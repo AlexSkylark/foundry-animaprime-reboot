@@ -392,7 +392,7 @@ describe("the buttons of a card that waits", () => {
       expect(cardActions({ ...card, state: "choosing", isGM: true })).toEqual(["end"]);
       expect(cardActions({ ...card, state: "pending", isGM: true })).toContain("commit");
     }
-    expect(cardActions({ ...gone[0], state: "choosing", isGM: false })).toEqual([]);
+    for (const card of gone) expect(cardActions({ ...card, state: "choosing", isGM: false })).toEqual([]);
   });
 
   const owner = { type: "character", reroll: 1 };

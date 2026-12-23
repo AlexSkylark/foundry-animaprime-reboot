@@ -228,6 +228,9 @@ function dressed({ dice = [], legend = [], ...section }, look, say) {
   };
 }
 
+/** Whether nobody can choose for a card any more, without its unit or its item. @param {object} card  As below. */
+export const isStuck = ({ state, owner, hasItem = true }) => state === "choosing" && !(owner && hasItem);
+
 /**
  * What this user may do with a card. Buttons only: the GM's client checks it again.
  * @param {object} card
@@ -240,9 +243,8 @@ function dressed({ dice = [], legend = [], ...section }, look, say) {
  * @returns {("choose"|"end"|"retract"|"reroll"|"commit")[]}
  */
 export function cardActions({ type, state, owner, isOwner, isGM, hasItem = true }) {
-  // Without its unit or its item nobody can choose any more.
-  if (state === "choosing" && isGM && !(owner && hasItem)) return ["end"];
-  if (state === "choosing") return owner && isOwner ? ["choose"] : [];
+  if (isStuck({ state, owner, hasItem })) return isGM ? ["end"] : [];
+  if (state === "choosing") return isOwner ? ["choose"] : [];
   if (state !== "pending" || !(owner ? isOwner : isGM)) return [];
   if (type === "action") return ["retract"];
   return owner && mayReroll(owner) ? ["reroll", "commit"] : ["commit"];
@@ -252,10 +254,10 @@ export function cardActions({ type, state, owner, isOwner, isGM, hasItem = true 
 const MAIN_ACTIONS = ["choose", "commit"];
 
 /** What the card waits for, and its buttons. Buttons also stand on a card that does not wait. */
-function footOf(type, { state, charge }, actions, rerollsLeft, say) {
+function footOf(type, { state, charge }, { actions = [], rerollsLeft = 0, isStuck = false }, say) {
   const isWaiting = state === "choosing" || state === "pending";
   if (!isWaiting && !actions.length) return null;
-  const words = type === "action" && state === "pending" ? "armed" : state;
+  const words = type === "action" && state === "pending" ? "armed" : isStuck ? "stuck" : state;
   return {
     text: isWaiting ? say(`${KEY}State.${words}`, { charge }) : "",
     actions: actions.map((id) => ({
@@ -272,9 +274,9 @@ function footOf(type, { state, charge }, actions, rerollsLeft, say) {
  * @param {{ description?: string, effect?: string, additionalEffect?: string }|null} texts  Of the card played, if it is
  *   still there.
  * @param {Reader} reader
- * @param {{ actions?: string[], rerollsLeft?: number }} [may]  From `cardActions`.
+ * @param {{ actions?: string[], rerollsLeft?: number, isStuck?: boolean }} [may]  From `cardActions` and `isStuck`.
  */
-export function cardContext(type, system, texts, reader, { actions = [], rerollsLeft = 0 } = {}) {
+export function cardContext(type, system, texts, reader, may = {}) {
   const { say } = reader;
   const { description, effect, additionalEffect } = texts ?? {};
   const isCancelled = system.state === "cancelled";
@@ -318,7 +320,7 @@ export function cardContext(type, system, texts, reader, { actions = [], rerolls
       textsLabel: cardTexts.length && type !== "action" && !isUnrolled ? say(`${KEY}Text`) : "",
       aimed: view.aimed ?? "",
       sections,
-      waiting: footOf(type, system, actions, rerollsLeft, say),
+      waiting: footOf(type, system, may, say),
       isCancelled,
     }),
     problem,

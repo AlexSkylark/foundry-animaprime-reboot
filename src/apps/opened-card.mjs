@@ -17,10 +17,22 @@ function tell(type, key, data) {
   return null;
 }
 
-/** Says that a card was paid and is still there, unless it was rolled after all. */
-function sayItWaits(uuid) {
+/** Why nobody can choose for a card any more, or null. */
+function lossOf(system) {
+  if (!unitOfCard(system)) return "Refusal.OwnerGone";
+  return foundry.utils.fromUuidSync(system.item) ? null : "Refusal.CardGone";
+}
+
+/**
+ * Says that a card was paid and is still there, unless it was rolled after all, or cannot be any more.
+ * @param {string} uuid
+ * @param {boolean} isRefused  Then the user has been told why.
+ */
+function sayItWaits(uuid, isRefused) {
   const message = foundry.utils.fromUuidSync(uuid);
   if (message && message.system.state !== "choosing") return null;
+  const loss = message && lossOf(message.system);
+  if (loss) return isRefused ? null : tell("warn", loss);
   // A blind one is for the GM to finish.
   return tell("info", message?.visible === false ? "Action.Blind" : "Action.Waits");
 }
@@ -65,11 +77,11 @@ export async function rollOpened({ uuid, item, unit, targets, known = [], choice
   // The pools may have changed while the dialog was open.
   const checkNow = (some) => checkChoices(describe(), some);
   const chosen = choices ?? (isToAsk(options) ? await chooseOptions(options, checkNow) : {});
-  if (!chosen) return sayItWaits(uuid);
+  if (!chosen) return sayItWaits(uuid, false);
   // Who chose by hand saw only those that are left.
   const forAll = choices ? choices.targets : targets.map((target) => chosen.targets?.[left.indexOf(target)]);
   const answer = await requestWithChoices("useAction", { message: uuid, style: chosen.style, targets: forAll });
-  return answer ? goOnWith(answer) : sayItWaits(uuid);
+  return answer ? goOnWith(answer) : sayItWaits(uuid, true);
 }
 
 /**
@@ -79,9 +91,9 @@ export async function rollOpened({ uuid, item, unit, targets, known = [], choice
  */
 export async function finishCard({ uuid, system }, { choices } = {}) {
   if (system.state !== "choosing") return tell("warn", "Refusal.NotPending");
-  const [unit, item] = [unitOfCard(system), foundry.utils.fromUuidSync(system.item)];
-  if (!unit || !item) {
-    tell("warn", unit ? "Refusal.CardGone" : "Refusal.OwnerGone");
+  const loss = lossOf(system);
+  if (loss) {
+    tell("warn", loss);
     return game.user.isGM ? request("commitCard", { message: uuid, rerolls: system.rerolls }) : null;
   }
   const targets = system.aimed.map(unitOfCard);
@@ -89,5 +101,6 @@ export async function finishCard({ uuid, system }, { choices } = {}) {
     name: nameOnCard(being),
     isUnknown: !being.name && !targets[i]?.actor.isOwner,
   }));
-  return rollOpened({ uuid, item, unit, targets, known, choices });
+  const item = foundry.utils.fromUuidSync(system.item);
+  return rollOpened({ uuid, item, unit: unitOfCard(system), targets, known, choices });
 }

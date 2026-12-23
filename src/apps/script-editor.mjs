@@ -503,7 +503,8 @@ export class ScriptEditor {
         this.#all(".script-grip, .script-add")[0]
       );
     });
-    const places = [...new Set(found)];
+    // As they are read: the lines of a block stand below all that is in it.
+    const places = this.#all("[data-path]").filter((place) => found.includes(place));
     this.#visited = places[(places.indexOf(this.#visited) + 1) % places.length];
     this.#visited?.focus();
   }
