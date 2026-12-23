@@ -272,11 +272,23 @@ describe("what scripts add to a card", () => {
 });
 
 describe("the buttons of a card that waits", () => {
-  it("is one for the choice while a card is open, for whoever owns the unit, and for nobody without it", () => {
+  it("is one for the choice while a card is open, for whoever owns the unit", () => {
     const owner = { type: "adversity", reroll: 0 };
-    const actions = (isOwner, isGM, by = owner) => cardActions({ state: "choosing", owner: by, isOwner, isGM });
-    expect(actions(true, false)).toEqual(["choose"]);
-    expect([actions(false, false), actions(false, true, null)]).toEqual([[], []]);
+    const actions = (isOwner, isGM) => cardActions({ state: "choosing", owner, isOwner, isGM });
+    expect([actions(true, false), actions(true, true), actions(false, false)]).toEqual([["choose"], ["choose"], []]);
+  });
+
+  it("is one to end it, for a GM alone, once its unit or its item is gone", () => {
+    const owner = { type: "character", reroll: 1 };
+    const gone = [
+      { owner: null, isOwner: false },
+      { owner, isOwner: true, hasItem: false },
+    ];
+    for (const card of gone) {
+      expect(cardActions({ ...card, state: "choosing", isGM: true })).toEqual(["end"]);
+      expect(cardActions({ ...card, state: "pending", isGM: true })).toContain("commit");
+    }
+    expect(cardActions({ ...gone[0], state: "choosing", isGM: false })).toEqual([]);
   });
 
   const owner = { type: "character", reroll: 1 };

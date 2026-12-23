@@ -20,10 +20,11 @@ function actionsOf(system) {
   if (state !== "pending" && state !== "choosing") return [];
   const actor = unitOfCard(system)?.actor;
   const owner = actor ? { type: actor.type, reroll: actor.system.reroll } : null;
-  return cardActions({ state, owner, isOwner: Boolean(actor?.isOwner), isGM: game.user.isGM });
+  const hasItem = Boolean(textsOf(system.item));
+  return cardActions({ state, owner, isOwner: Boolean(actor?.isOwner), isGM: game.user.isGM, hasItem });
 }
 
-const QUERIES = { reroll: "rerollCard", commit: "commitCard" };
+const QUERIES = { end: "commitCard", reroll: "rerollCard", commit: "commitCard" };
 
 /** Each button names the roll on this card, so nobody commits another one than they saw. */
 function activateButtons(card, message) {

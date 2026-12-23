@@ -29,8 +29,8 @@ Every block, value and test is `{ type, …fields }`, and `type` is its id in th
 
 ## What a script means
 
-- "The target" is the one at hand inside `forEachTarget`, elsewhere the first one. Without one, the run is `refused`.
-- The requirements refuse a card without targets when `before` or `after` is certain to need one, whatever way it takes. Only typed-in numbers and the number of targets are known by then. If it depends on a unit's numbers, conditions or type, or on the roll, the requirements let it pass and `before` or `after` answers `refused` if it gets there, which may be when the cost is spent. So may a target needed in every case but by tests that only exclude each other ("if marked" and later "if not marked"). A GM who writes such a card adds a `require`.
+- "The target" is the one at hand inside `forEachTarget`, elsewhere the first one. Without one, a requirement refuses. Later nothing does, or a player could try a card again until its die is good: a block that needs a target and finds none does nothing, the rest goes on, and `lacksTarget` is true. An `if` or a repeat whose test or number needs one is left out whole. The card says that a part was left out.
+- The requirements refuse a card without targets when `before` or `after` is certain to need one, whatever way it takes. Only typed-in numbers and the number of targets are known by then. If it depends on a unit's numbers, conditions or type, or on the roll, the requirements let it pass, and the part that needs a target is left out. So is a target needed in every case but by tests that only exclude each other ("if marked" and later "if not marked"). A GM who writes such a card adds a `require`.
 - Later blocks see what earlier ones changed. The same unit id is the same unit, even as self and target.
 - Pools never go below 0. There is no upper limit, not even the focus maximum.
 - A number the unit does not have (focus of an adversity) makes a comparison false, and a pool change is `skipped`.
@@ -43,7 +43,7 @@ Every block, value and test is `{ type, …fields }`, and `type` is its id in th
 - The `counter` is one number for each unit. The GM names it on the unit's sheet; scripts do not know the name.
 - `rollDice` rolls dice of its own and `dice` is the total of the last ones, so that several branches can look at one roll.
 - `stop` ends the slot; what was done before it stays, and in the requirements the action is allowed.
-- `refused` and `failed` runs return no changes at all.
+- `refused` and `failed` runs return no changes at all. Only the requirements refuse. A script that fails after it has rolled a die of its own (a limit) stops nothing: the card goes on as if the script were empty, keeps those dice, and the GM is told.
 
 ## Using it
 
@@ -87,7 +87,7 @@ What `docs/recommended-cost.md` describes: advice beside a card's cost, never a 
 - **Whatever it is given, it answers** with a whole number of 0 or more. A script that would not run is left out and said so (`badScript`).
 - `recommended` is before the category discount, `cost` after it. Show both. `points` is the exact number.
 - **Lines** come in the order they count: gains, the free points of a turn, the factors of the whole card with the `total` after each, drawbacks. A gain has its own factors in it already. `isTypical` marks an amount only known in play, which deserves the GM's look. `isCounted: false` is a gain of which another one happens instead.
-- **What the GM says** is in `costing`: `added` lines, `corrected` ones, `ticked` enhancements and limitations (offer those with `isTicked` that fit the type), the `moment` of a reaction, and `targets` for a card whose field and requirements do not tell. Unknown ids are ignored, so an old card stays readable.
+- **What the GM says** is in `costing`, stored as `system.costing` of every card (`src/data/item-models.mjs`): `added` lines, `corrected` ones, `ticked` enhancements and limitations (offer those with `isTicked` that fit the type), the `moment` of a reaction, and `targets` for a card whose field and requirements do not tell. Unknown ids are ignored and kept, so an old card stays readable. The category is `system.category` of an adversity. Only a GM can write the two (`gmOnlyFields`); they are hidden from players, but not secret.
 - **A correction names a line by what it says**, `target.threat` or `needs.self.marked`, not by its place, so moving blocks does not matter. If two lines are about the same thing the second is `target.threat#2`, and adding another before it does shift them. A correction that fits nothing any more is advice (`unused`), and is never dropped.
 - Amounts have the sign of the change: `self.threat` at −3 loses three. For a condition the amount is its strength.
 

@@ -16,7 +16,7 @@ Target design of the reboot. Decisions with lasting consequences have an ADR in 
 src/
   animaprime.mjs      entry point: registration only
   gm.mjs              second entry point: what only the GM's client runs, loaded on demand
-  gm-fights.mjs, gm-actors.mjs   parts of it: fights and turns; new and renamed actors
+  gm-later.mjs, gm-fights.mjs, gm-actors.mjs   parts of it: rerolls, commits and checks; fights and turns; new and renamed actors
   rules/              pure game rules. No Foundry, no DOM. Numbers and plain objects in, plain objects out.
   config/             constants, status-effect and setting registration
   data/               TypeDataModels: the only definition of stored data; migrations
@@ -109,13 +109,13 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 
 | Measure | Budget | Legacy |
 | --- | --- | --- |
-| What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (53.1 kB on 2026-12-22, with WP-039 and WP-022) | ~180 kB unminified, 27 requests |
-| `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (24.9 kB on 2026-12-22; beside it `gm-fights.mjs` 8.4 and `gm-actors.mjs` 5.6 kB) | in the above |
-| `scripted-action.mjs`: the interpreter and what runs scripts in an action, loaded on demand by the GM's client | ≤ 30 kB (24.4 kB on 2026-12-22) | in the above |
-| The recommended cost (`src/scripting/cost`), a file of its own, loaded when a GM edits a card | ≤ 30 kB (25.9 kB on 2026-12-22) | not there |
+| What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (54.3 kB on 2026-12-22, with WP-035 and WP-036) | ~180 kB unminified, 27 requests |
+| `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (23.2 kB on 2026-12-22; beside it `gm-fights.mjs` 8.4, `gm-actors.mjs` 5.6 and `gm-later.mjs` 2.6 kB) | in the above |
+| `scripted-action.mjs`: the interpreter and what runs scripts in an action, loaded on demand by the GM's client | ≤ 30 kB (24.7 kB on 2026-12-22) | in the above |
+| The recommended cost (`src/scripting/cost`), a file of its own, loaded when a GM edits a card | ≤ 30 kB (25.3 kB on 2026-12-22) | not there |
 | `animaprime.css`, production build | ≤ 40 kB (38.0 kB on 2026-12-22) | 88 kB |
-| Windows a player can open, each a file loaded at its first opening (ADR-0009), all together | ≤ 60 kB code, ≤ 25 kB styles (35.5 and 11.6 kB on 2026-12-22: character sheet, playing a card with its dialog, row on the hotbar, placeholders) | in the above |
-| Back office and gallery, the same way, without scripting and cost | ≤ 60 kB code, ≤ 15 kB styles (8.6 and 0.9 kB on 2026-12-22: the gallery) | in the above |
+| Windows a player can open, each a file loaded at its first opening (ADR-0009), all together | ≤ 60 kB code, ≤ 25 kB styles (46.6 and 15.9 kB on 2026-12-22: character sheet, combat tracker, playing a card with its dialog, row on the hotbar, placeholders) | in the above |
+| Back office and gallery, the same way, without scripting and cost | ≤ 60 kB code, ≤ 15 kB styles (26.3 and 7.8 kB on 2026-12-22: the gallery, the windows of cards and traits) | in the above |
 | Runtime npm dependencies | 0 | 0 (plus 2 modules) |
 | External network requests | 0 | Google Fonts |
 | Database writes to resolve one action | ≤ 1 per affected document + 1 message | 4–10 sequential |
@@ -128,6 +128,8 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 **Scripting is a file of its own** (2026-12-22). With all of `src/scripting` in it, the entry measured 61.9 kB before there was a pipeline, a sheet or a tracker; without it, 37.8 kB. Scripts run on the GM's client only (ADR-0008) and only the GM edits them, so players never need this code. `src/net/use-action.mjs` loads it with a dynamic `import()` when a card with a script is used, and nothing the entry imports may import `src/scripting` statically.
 
 **Playing a card is loaded on demand too** (2026-12-22, WP-022). `src/apps/playing.mjs` holds the checks before a card is used, its dialog and what goes on with a card that waits for a choice. With scripts and the hotbar the entry measured 60.6 kB with it, 52.8 without. What it shares with the GM's client then counts for `gm.mjs`, which had no room for it, so fights and their turns became `gm-fights.mjs`, as actors became `gm-actors.mjs`. Both are loaded with `gm.mjs`, and nothing waits for them.
+
+**So is what happens to a card later** (2026-12-22, WP-035). Each window that shares code with the GM's client makes esbuild cut that code into more chunks, which alone brought `gm.mjs` to 25.1 kB. Rolling again, the commit, skill checks and luck went into `gm-later.mjs`: a card has to be played before it can wait, so no card is slower for it. `gm.mjs` loads the file by itself and hands it to `src/net/action-logic.mjs` (`bindLater`), so that `use-action.mjs` calls all of it as before. Only a request for one of the four waits, if it comes before the file.
 
 The converter of old scripts stays out of all of these, and is loaded only when a world is converted (WP-053).
 

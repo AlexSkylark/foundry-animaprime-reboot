@@ -48,18 +48,21 @@ const FIELDS = {
 };
 const NUMBERS = ["cost", "sdl", "targets"];
 
-it("lets only a GM say which card is the basic maneuver, which can bring back the knocked out, and write scripts", () => {
+it("lets only a GM mark the basic maneuver and what brings back the knocked out, write scripts and speak about the cost", () => {
   const manifest = JSON.parse(fs.readFileSync(new URL("../../system.json", import.meta.url), "utf8"));
   for (const type of ACTION_TYPES) {
     const marks = type === "maneuver" ? ["basicManeuver", "raisesFallen"] : ["raisesFallen"];
-    const scripts = ["script", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"];
+    const scripts = ["script", "costing", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"];
     expect(manifest.documentTypes.Item[type].gmOnlyFields, type).toEqual([...marks, ...scripts]);
   }
 });
 
-it("lets only a GM open the padlock of a unit's sheet", () => {
+it("lets only a GM open the padlock of a unit's sheet and say what an adversity is", () => {
   const manifest = JSON.parse(fs.readFileSync(new URL("../../system.json", import.meta.url), "utf8"));
-  for (const type of UNIT_TYPES) expect(manifest.documentTypes.Actor[type].gmOnlyFields, type).toEqual(["enableEdit"]);
+  for (const type of UNIT_TYPES) {
+    const fields = type === "adversity" ? ["enableEdit", "category"] : ["enableEdit"];
+    expect(manifest.documentTypes.Actor[type].gmOnlyFields, type).toEqual(fields);
+  }
 });
 
 it("finds the shipped cards", () => {

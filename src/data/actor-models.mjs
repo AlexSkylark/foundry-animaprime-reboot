@@ -100,7 +100,28 @@ export class CharacterModel extends UnitModel {
   }
 }
 
-export class AdversityModel extends UnitModel {}
+export class AdversityModel extends UnitModel {
+  static defineSchema() {
+    return {
+      ...unitSchema(),
+      /**
+       * How big a foe it is, which makes its cards cheaper in the recommended cost (docs/recommended-cost.md, 4). Only a GM
+       * can write it: see system.json. No page shows it to a player, but like every field it reaches their browsers.
+       */
+      category: new StringField({
+        required: true,
+        blank: false,
+        choices: {
+          common: "ANIMAPRIME.Cost.Category.common",
+          subBoss: "ANIMAPRIME.Cost.Category.subBoss",
+          boss: "ANIMAPRIME.Cost.Category.boss",
+          majorBoss: "ANIMAPRIME.Cost.Category.majorBoss",
+        },
+        initial: "common",
+      }),
+    };
+  }
+}
 
 export class AllyModel extends UnitModel {}
 

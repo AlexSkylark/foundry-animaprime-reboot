@@ -14,6 +14,13 @@ const fields = new Proxy({}, { get: () => AnyField });
 vi.stubGlobal("foundry", { abstract: { TypeDataModel }, data: { fields } });
 const { actionQueries } = await import("../../src/net/use-action.mjs");
 
+/** What src/gm.mjs does before it lets anybody roll again, commit or check a skill. */
+async function loadLater() {
+  const { bindLater } = await import("../../src/net/action-logic.mjs");
+  bindLater(await import("../../src/gm-later.mjs"));
+}
+await loadLater();
+
 const en = JSON.parse(fs.readFileSync(new URL("../../lang/en.json", import.meta.url), "utf8"));
 const TEXTS = en.ANIMAPRIME;
 
@@ -233,6 +240,7 @@ async function reloadGM(gates) {
   vi.resetModules();
   const channel = await import("../../src/net/queries.mjs");
   const { actionQueries: freshQueries } = await import("../../src/net/use-action.mjs");
+  await loadLater();
   vi.stubGlobal("CONFIG", config());
   channel.registerQueries(freshQueries(gates));
   await channel.startAnswering();
@@ -911,12 +919,27 @@ describe("a card with a script", () => {
         });
     });
 
-    it("waits for ever when its item is gone, and says so", async () => {
+    it.each([
+      ["its item", () => [slash], "CardGone"],
+      ["its unit", () => [heroToken, hero], "OwnerGone"],
+    ])("can no longer be rolled when %s is gone, and a GM ends it", async (_what, gone, why) => {
       const answer = await open();
       writes = [];
-      documents.delete(slash.uuid);
-      await expectRefusal(roll(answer), TEXTS.Refusal.CardGone);
-      expect(message(answer).system.state).toBe("choosing");
+      asker = GM;
+      const end = (more) => ask("commitCard", { message: answer.message, rerolls: 0, ...more });
+      await expectRefusal(end(), TEXTS.Refusal.NotPending);
+      for (const { uuid } of gone()) documents.delete(uuid);
+      await expectRefusal(roll(answer), TEXTS.Refusal[why]);
+      asker = PLAYER;
+      await expect(end()).rejects.toMatchObject({ code: "refused" });
+      expect([message(answer).system.state, writes]).toEqual(["choosing", []]);
+      asker = GM;
+      const before = copy(hero.system);
+      expect(await end()).toEqual({ message: answer.message, state: "cancelled", notices: [] });
+      // Which the model fills in.
+      message(answer).system.targets = [];
+      await expect(end()).rejects.toMatchObject({ message: TEXTS.Refusal.NotPending });
+      expect([message(answer).system.state, writes.length, copy(hero.system)]).toEqual(["cancelled", 1, before]);
     });
 
     it("is not opened with what it cannot be used for", async () => {

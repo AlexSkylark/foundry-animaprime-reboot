@@ -232,7 +232,7 @@ export class StrikeCardModel extends ActionCardModel {
           scale: new NumberField({ required: true, nullable: false, positive: true, initial: 1 }),
           /** How many successes weakened takes. */
           weakened: optional({ min: 0 }),
-          /** From scripts, if it hits. */
+          /** From scripts, if it hits. Only while it may be rolled again: see `settleStrike`. */
           extraWounds: optional({ min: 0 }),
           /** What conditions added to the target's defense. Only while it may be rolled again: see `settleStrike`. */
           defenseChange: optional(),

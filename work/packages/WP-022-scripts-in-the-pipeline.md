@@ -139,6 +139,14 @@ Built in the plainest way and pinned with tests:
 - A card that waits for its choice while its item is deleted stays as it is; only deleting the message ends it.
 - If `scripted-action.mjs` fails to load, Firefox may remember that until the page is reloaded. The other files use a new address for the next try.
 
+### After the gate
+
+Built with the engine's half of WP-035, not seen in Foundry.
+
+- **No refusal after a die.** What can be known before is refused before, as it was. Once a script has started, a part that needs a target and finds none does nothing; the card goes on, is paid, and carries the note "Part of this needed a target …". The same leak had a second way: a script that ran into a limit after a die of its own. Now its card goes on without what the script would have done, shows its dice, and the GM reads why. A limit reached without a die still refuses.
+- **A card that waits for its choice and has lost its unit or its item** has a button "End without rolling", for a GM only (`commitCard`). `restoreBasics` refuses while a basic action of that actor waits.
+- **A defense in the message data.** `given` (while a card waits) and `extraWounds` (while it may be rolled again) can hold a number a script read from the defense of a target, and every client receives every message. Foundry has no place in a world that only GMs receive: whispers, actors, settings and flags reach all clients. Keeping it from players would take encryption with a key that only GMs hold, or keeping it in the memory of one GM's page, where a reload loses it and the card with it. Neither was done. `extraWounds` now leaves the message with the last roll, like `defenseChange`; what a hit did stays, as it always has. No page of ours shows either.
+
 ### Outside my list
 
 `src/animaprime.mjs` and `tools/build.mjs` (allowed later) · new `src/apps/playing.mjs`, `opened-card.mjs`, `request.mjs`; one import in `src/apps/unit-sheet.mjs` and in `chat-cards.mjs`, since `request` moved out of `play.mjs` · `src/net/fight.mjs` of WP-016: two import lines, `writesFor` is in `writes.mjs` now · docs: rules-spec, architecture, card-effects, foundry-migration, ADR-0005, the READMEs of `src/net` and `src/scripting`, smoke checklist (section N).
@@ -148,7 +156,7 @@ Built in the plainest way and pinned with tests:
 1. Paste the script into the console of every page: a GM, a second page of the same GM, the player. Fixed ids, so each page finds what the first one makes. No scene or fight of the world is changed, but the scene "WP022" becomes the active one.
 2. **N1.** GM: `await wp022.setup(game.users.getName("<player>").id)`, `wp022.face(3)`, `console.log(await wp022.run())`, `console.log(await wp022.raise())`. Expect the output below. Conditions may stand in another order. Then compare `wp022.all()` on every page.
 3. **N2 to N5, N7.** GM: `await wp022.end()`, `setup` again, `face(3)`. Player: use the cards from the sheet of "WP022 hero", with A1 and A2 marked. After each step `wp022.all()` on all pages and `wp022.last().state`. The charge falls by 1 when "before" is used and not again.
-4. **N6.** Player: `console.log(await wp022.rights())`. Expect 0 blocks and 0 letters in every line, or "refused" with 0 blocks. Any line with 1 block is a hole.
+4. **N6.** Player: `console.log(await wp022.rights())`. Expect 0 blocks and 0 letters in every line, or "refused" with 0 blocks. Any line with 1 block is a hole. The four lines "erase …" try to take the GM's script off a card: expect the same number of blocks before and after, and a refusal. Reload the player's page and compare again, since a page can show what the server refused. Do this step last: a hole leaves cards without a script. The server looks only at the fields an update names (`dist/database/sanitization.mjs`), so by its code the last one, made by hand, may well erase the script. A player can delete a card of theirs in any case, and cannot put a script on one.
 5. **N8, N9** as in the checklist.
 6. GM: `await wp022.end()`. On no page an error of ours, except the one for the file taken away in N8.
 
@@ -454,6 +462,39 @@ globalThis.wp022 = {
         result = `refused, ${error.message.split("\n")[0]}; ${await mine("plain")}`;
       }
       rows.push(`${name}: ${result}`);
+    }
+    // The other way round: the GM's script on a card of theirs. Expected: as many blocks after as before.
+    const { ForcedDeletion, ForcedReplacement } = foundry.data.operators;
+    const bare = (item) => {
+      const { script: _gone, ...system } = item.toObject().system;
+      return system;
+    };
+    const erasing = {
+      "erase by replacing system": ["cond", (item) => item.update({ system: ForcedReplacement.create(bare(item)) })],
+      "erase without recursion": ["raise", (item) => item.update({ system: bare(item) }, { recursive: false })],
+      "erase by deletion": ["all", (item) => item.update({ "system.script": new ForcedDeletion() })],
+      // As a page would that leaves Foundry's own classes out: the server alone decides.
+      "erase by a request made by hand": [
+        "after",
+        (item) =>
+          foundry.helpers.SocketInterface.dispatch("modifyDocument", {
+            ...{ type: "Item", action: "update" },
+            operation: {
+              parentUuid: actor.uuid,
+              updates: [{ _id: item.id, system: ForcedReplacement.create(bare(item)) }],
+            },
+          }),
+      ],
+    };
+    for (const [name, [card, run]] of Object.entries(erasing)) {
+      const item = this.item(card);
+      const before = blocks(item);
+      const refused = await run(item).then(
+        () => "",
+        (error) => `refused, ${error.message.split("\n")[0]}; `,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      rows.push(`${name}: ${refused}${before}, then ${blocks(this.item(card))}`);
     }
     return rows.join("\n");
   },

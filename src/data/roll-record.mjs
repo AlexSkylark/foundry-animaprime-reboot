@@ -102,11 +102,13 @@ export function rerollStrike(record, faces, defense) {
 
 /**
  * The record of a strike that will not be rolled again: committed, cancelled, or of a unit without rerolls left. It leaves
- * out what conditions had changed in the target's defense, which only a reroll needs.
+ * out what only a reroll needs: what conditions had changed in the target's defense, and what scripts would add to a hit,
+ * which a script may have read from a defense.
  */
 export function settleStrike(record) {
   const settled = { ...record };
   delete settled.defenseChange;
+  delete settled.extraWounds;
   return settled;
 }
 

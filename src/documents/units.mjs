@@ -187,16 +187,21 @@ export function turnUnits(combat) {
 }
 
 /**
- * The goals on the scenes where the combatants are, each once.
+ * The goals on the scenes where the combatants are, each with all its tokens there: one goal may stand for its players on
+ * several scenes, and be hidden on some.
  * @param {Combat} combat
- * @returns {Unit[]}
+ * @returns {Unit[][]} for each goal the same being by each of its tokens
  */
-export function goalsInFight(combat) {
+export function goalTokensInFight(combat) {
   const scenes = new Set(Array.from(combat.combatants, (combatant) => combatant.token?.parent).filter(Boolean));
   const tokens = [...scenes].flatMap((scene) => [...scene.tokens]);
   // Asking the base actor first spares Foundry building the actor of every unlinked token on the map.
-  return distinctUnits(tokens.filter((token) => token.baseActor?.type === "goal").map(unitOfToken));
+  const units = tokens.filter((token) => token.baseActor?.type === "goal").map(unitOfToken);
+  return distinctUnits(units).map(({ id }) => units.filter((unit) => unit?.id === id));
 }
+
+/** The same goals, each once. @param {Combat} combat  @returns {Unit[]} */
+export const goalsInFight = (combat) => goalTokensInFight(combat).map(([first]) => first);
 
 /** The tokens of this very being, on every scene. */
 const tokensOf = (actor) => actor.getDependentTokens({ linked: true, concreteOnly: true });

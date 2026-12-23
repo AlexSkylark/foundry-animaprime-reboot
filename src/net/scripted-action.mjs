@@ -22,7 +22,8 @@
  * @property {Given|null} given
  * @property {{ text: string, target: number|null }[]} notes  `target` is a place among the targets.
  * @property {{ sides: number, faces: number[] }[]} scriptDice
- * @property {Notice} [refused]   A script stopped, and did nothing at all.
+ * @property {Notice} [refused]   A script stopped, and did nothing at all. With `scriptDice` the card goes on all the same:
+ *   refused after a die, it could be tried until the die is good.
  * @property {Notice[]} forGM
  *
  * @typedef {ReturnType<typeof scriptsOf>} Scripts
@@ -38,6 +39,7 @@ import {
 } from "../data/roll-record.mjs";
 import { CONDITIONS, chargeCost } from "../rules/conditions.mjs";
 import { runScript } from "../scripting/interpret.mjs";
+import { emptyScript } from "../scripting/registry.mjs";
 import { refusal } from "./action-checks.mjs";
 import {
   ACTION,
@@ -45,6 +47,7 @@ import {
   SKIPPED,
   diceOf,
   finishRoll,
+  leftOut,
   named,
   openFor,
   played,
@@ -110,6 +113,9 @@ const OUTCOMES = {
 /*  Running a script                            */
 /* -------------------------------------------- */
 
+/** The note on a card of which something needed a target and found none. */
+const NO_TARGET = "ANIMAPRIME.Card.NoTarget";
+
 const POOL_AT = Object.fromEntries(Object.entries(POOL_PATHS).map(([pool, path]) => [`system.${path}`, pool]));
 
 /**
@@ -167,10 +173,12 @@ function runSlot(ledger, { parts, roll, fighters, round }, slot, { self, targets
       told.refused ??= refusalOf(name, result);
       // The GM is told of what is wrong with a script, and of one that did not do its part after the roll.
       if (result.status === "failed" || slot === "after") told.forGM.push(stoppedNotice(name, result));
-      continue;
+      // Whatever dice it rolled are on the card, and that is all it did.
+      result = runScript(emptyScript(), slot, context);
     }
     apply(ledger, result);
     told.given = addUp(told.given, result);
+    if (result.lacksTarget) told.notes.push({ text: NO_TARGET, target: null });
     told.notes.push(...result.notes);
     told.scriptDice.push(...dice);
     for (const id of new Set(result.skipped.map(({ unit }) => unit)))
@@ -201,7 +209,9 @@ const stoppedNotice = (name, { message, path }) => ({
 
 /** Notes and dice of scripts added to those on the card, as many as it holds. */
 function addToCard({ notes = [], scriptDice = [] }, told) {
-  const all = [...notes, ...told.notes];
+  const all = [...notes, ...told.notes].filter(
+    ({ text }, i, list) => text !== NO_TARGET || list.findIndex((note) => note.text === NO_TARGET) === i,
+  );
   let length = 0;
   const kept = all.filter(({ text }, i) => i < MOST_NOTES && (length += text.length) <= LONGEST_NOTES);
   return {
@@ -225,7 +235,7 @@ export function openCard(action) {
   const ledger = openFor(action);
   ledger.change(owner, { chargeDice: owner.pools.chargeDice - charge });
   const told = scripts.runBefore(ledger, owner, targets);
-  if (told.refused) return told;
+  if (told.refused && !told.scriptDice.length) return told;
   const kept = addToCard({}, told);
   return {
     type: card.type,
@@ -234,7 +244,7 @@ export function openCard(action) {
       ...{ aimed: targets.map(named), given: told.given, ...kept.system },
     },
     changes: ledger.changes(),
-    notices: [],
+    notices: told.refused ? [leftOut(card)] : [],
     forGM: [...told.forGM, ...kept.forGM],
   };
 }

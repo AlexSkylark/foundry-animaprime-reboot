@@ -122,6 +122,10 @@ A card whose script does something _before_ the roll is paid, used up and applie
 
 A script that says no, or has a mistake in it, stops the whole action before anything is spent. After a roll the roll stands, and only what the script would have done _after_ it is left out.
 
+Nothing is refused after a die, whatever the reason, the dice of scripts included: refused and unpaid, a card could be tried until the die is good. What can be known before is refused before. After that, a part of a script that needs a target and finds none does nothing; the card goes on, is paid and says so.
+
+A card that waits for its choice can no longer be rolled once its unit or its item is gone. A GM can end it. The basic actions of an actor are not restored while one of them waits.
+
 **An enemy's defense is always secret** (owner, 2026-12-22). No player ever sees the defense of a hostile unit, nor the total needed to hit it: not in dialogs, chat cards, tooltips, the tracker or a sheet, and it is not stored in the chat message. The GM may see both. It goes by the side alone (Q34): an adversity that turned friendly shows its defense, an ally or vehicle that turned hostile hides it. While a defense is secret, health and threat stay coarse readouts too: exact threat next to a coarse readout would give it away. One exception (owner, 2026-12-22): a strike card shows every die rolled, the target's threat dice among them, though they can be counted. Chat cards also go on telling the threat a unit gains, from a strike or a condition, and the dice its guard or resistance removed, for enemies too. Known limit: a player's browser still receives the number, and the console can show it (ADR-0008).
 
 Players see neither an enemy's **power scale** nor how strong _shielded_ or _unguarded_ is on it (owner, 2026-12-22; Q46). The card of a strike goes on saying that scale changed its result.
@@ -204,7 +208,7 @@ What players see of **hostile** units is a coarse readout, not numbers:
 - Health by wounds remaining: untouched; then grazed / injured (3 left) / wounded (2) / critical (1), compressed for units with only 2 or 3 wounds.
 - Hostile goals show progress as a percentage of difficulty only. The progress dice a roll adds to one or takes from it stay visible on the chat card, one by one (owner, 2026-12-22; Q45), though both together give the difficulty away.
 
-## 9. Rerolls ✅ `rerolls.mjs`, `src/net/action-logic.mjs`
+## 9. Rerolls ✅ `rerolls.mjs`, `src/net/waiting-logic.mjs`
 
 - A character or vehicle with `reroll > 0` resolves rolls in two steps: the roll is shown, then the player either **commits** it or spends a reroll to roll again with the same choices. No result is applied before the commit; what the roll cost is paid already (§4).
 - A reroll rolls the same pool again, as it was fixed at the first roll, against the defense or difficulty of now (§4, step 4). The dice in it stay paid and are not paid again (§4, Q9).

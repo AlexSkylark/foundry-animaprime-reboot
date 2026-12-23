@@ -3,9 +3,11 @@
  * demand. Nothing that a player's client needs may be imported from here, and nothing here may hold state: after a
  * failed or slow load it is loaded again, as a second copy.
  *
- * Playing cards is in this file. What looks after fights and actors are two more, loaded with it but not waited for.
+ * Playing cards is in this file. What comes after a card is played, and what looks after fights and actors, are three
+ * more, loaded with it but not waited for.
  */
 import { SYSTEM_ID } from "./config/constants.mjs";
+import { bindLater } from "./net/action-logic.mjs";
 import { onDemand } from "./net/on-demand.mjs";
 import { mayActNow, recordUse } from "./net/turn-gate.mjs";
 import { actionQueries } from "./net/use-action.mjs";
@@ -15,6 +17,7 @@ const fileOf = (name) => (attempt) =>
   import(new URL(`./${name}.mjs${attempt ? `?attempt=${attempt}` : ""}`, import.meta.url).href);
 const loadFights = fileOf("gm-fights");
 const loadActors = fileOf("gm-actors");
+const loadLater = fileOf("gm-later");
 
 const onFights = onDemand(
   ["startFight", "takeTurn", "endTurn", "cancelTurn", "nextRound", "endFight", "settleFight"],
@@ -33,8 +36,12 @@ async function start(watch, load) {
 export const watchActors = () => start("watchActors", loadActors);
 export const watchTurns = () => start("watchTurns", loadFights);
 
-export const gmQueries = () => ({
-  ...actionQueries({ mayActNow, recordUse }),
-  ...onFights.handlers,
-  ...onActors.handlers,
-});
+export function gmQueries() {
+  const { useAction, ...others } = actionQueries({ mayActNow, recordUse });
+  const later = onDemand(Object.keys(others), async (attempt) => {
+    bindLater(await loadLater(attempt));
+    return others;
+  });
+  later.preload();
+  return { useAction, ...later.handlers, ...onFights.handlers, ...onActors.handlers };
+}

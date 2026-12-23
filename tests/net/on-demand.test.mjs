@@ -81,7 +81,7 @@ describe("the files beside gm.mjs", () => {
     for (const name of [...names, "watchTurns", "watchActors"]) expect(beside[name]).toBeTypeOf("function");
     // Imported from gm.mjs, their code would count for it.
     const code = readFileSync(new URL("../../src/gm.mjs", import.meta.url), "utf8");
-    expect(code).not.toMatch(/from "\.\/net\/(fight|turn-watch|actor-|basic-)/);
+    expect(code).not.toMatch(/from "\.\/(gm-|net\/(fight|turn-watch|actor-|basic-|check-|waiting-))/);
   });
 
   it("leave the page as it is when they do not come", async () => {
@@ -95,6 +95,44 @@ describe("the files beside gm.mjs", () => {
       expect(errors).toHaveBeenCalledTimes(2);
     } finally {
       vi.doUnmock("../../src/gm-fights.mjs");
+    }
+  });
+
+  // A page of their own for each, where nothing is loaded yet.
+  it("have what is rolled again, committed and checked, and hand it over before anybody asks", async () => {
+    vi.resetModules();
+    const files = ["action-logic", "waiting-logic", "check-logic"].map((name) => `../../src/net/${name}.mjs`);
+    const [playing, waiting, checking] = await Promise.all(files.map((file) => import(file)));
+    const { gmQueries } = await import("../../src/gm.mjs");
+    const owner = { type: "character", unit: "Token.a", pools: { reroll: 0 } };
+    expect(() => playing.prepareLuckRoll({ owner })).toThrow(TypeError);
+    gmQueries();
+    await vi.waitFor(() => expect(playing.prepareLuckRoll({ owner })).toHaveProperty("roll"));
+    const { roll } = playing.prepareSkillCheck({ owner, skill: null, difficulty: 3, help: true });
+    expect(roll.dice).toEqual(checking.prepareSkillCheck({ owner, skill: null, difficulty: 3, help: true }).roll.dice);
+    expect(playing.prepareReroll({ owner })).toEqual(waiting.prepareReroll({ owner }));
+    const card = { type: "skill", system: { state: "pending" }, owner: null, targets: [] };
+    expect(playing.commitCard(card)).toEqual(waiting.commitCard(card));
+  });
+
+  it("let a card be played while those for later do not come, and load them anew", async () => {
+    vi.resetModules();
+    vi.doMock("../../src/gm-later.mjs", () => {
+      throw new Error("No connection");
+    });
+    vi.stubGlobal("game", { messages: new Map(), documentIndex: null });
+    vi.stubGlobal("foundry", { ...globalThis.foundry, utils: { fromUuidSync: () => null, parseUuid: () => null } });
+    try {
+      const { gmQueries } = await import("../../src/gm.mjs");
+      const { useAction, rerollCard } = gmQueries();
+      const ask = (handler) => handler({}, { user: {}, requestId: "id" });
+      const both = await Promise.allSettled([ask(useAction), ask(rerollCard)]);
+      // The first got as far as looking for what was asked about.
+      expect(both.map(({ reason }) => reason.key)).toEqual(["ANIMAPRIME.Query.NotFound", NOT_LOADED.key]);
+      expect(errors).toHaveBeenCalledOnce();
+      await expect(ask(rerollCard)).rejects.toMatchObject({ key: "ANIMAPRIME.Query.NotFound" });
+    } finally {
+      vi.doUnmock("../../src/gm-later.mjs");
     }
   });
 });

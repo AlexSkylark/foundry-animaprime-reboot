@@ -114,8 +114,8 @@ describe("a draft", () => {
   });
 
   it("shows but does not store what the model has no field for", () => {
-    draft.type("system.costing", { moment: "rarely" });
-    expect(draft.applied(item._source).system.costing).toEqual({ moment: "rarely" });
+    draft.type("system.unknown", { moment: "rarely" });
+    expect(draft.applied(item._source).system.unknown).toEqual({ moment: "rarely" });
     expect(draft.changes()).toEqual({});
     expect(draft.isDirty).toBe(false);
   });

@@ -93,6 +93,7 @@ function bundleOptions() {
       // gm.mjs loads these on demand. Named here, so that they keep their names and are measured.
       { in: "src/gm-actors.mjs", out: "gm-actors" },
       { in: "src/gm-fights.mjs", out: "gm-fights" },
+      { in: "src/gm-later.mjs", out: "gm-later" },
       { in: "src/net/scripted-action.mjs", out: "scripted-action" },
       { in: "styles/animaprime.css", out: "animaprime" },
       ...Object.values(WINDOWS).flatMap(({ code, styles }) => [
@@ -151,6 +152,7 @@ function measure({ outputs }) {
   return {
     everyone: { js: sum(everyone), css: sum([`${rel(DIST)}/animaprime.css`]) },
     "the GM's queries": { js: sum(onGM) },
+    "checks, rerolls and commits": { js: sum(besides(["gm-later.mjs"], later)) },
     "what looks after fights": { js: sum(besides(["gm-fights.mjs"], later)) },
     "what looks after actors": { js: sum(besides(["gm-actors.mjs"], later)) },
     scripting: { js: sum(besides(["scripted-action.mjs"], later)) },

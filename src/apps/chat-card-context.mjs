@@ -176,9 +176,12 @@ function die({ kind, face, success, voidedBy = null, count }, say) {
  * @param {{ type: string, reroll: number }|null} card.owner  The unit that acted, null when it is gone.
  * @param {boolean} card.isOwner  The user owns it, as every GM does.
  * @param {boolean} card.isGM
- * @returns {("choose"|"reroll"|"commit")[]}
+ * @param {boolean} [card.hasItem]  The item it was made with is still there.
+ * @returns {("choose"|"end"|"reroll"|"commit")[]}
  */
-export function cardActions({ state, owner, isOwner, isGM }) {
+export function cardActions({ state, owner, isOwner, isGM, hasItem = true }) {
+  // Without its unit or its item nobody can choose any more.
+  if (state === "choosing" && isGM && !(owner && hasItem)) return ["end"];
   if (state === "choosing") return owner && isOwner ? ["choose"] : [];
   if (state !== "pending" || !(owner ? isOwner : isGM)) return [];
   return owner && mayReroll(owner) ? ["reroll", "commit"] : ["commit"];

@@ -32,7 +32,7 @@
         "gmOnlyFields": ["enableEdit"]
       },
       "adversity": {
-        "gmOnlyFields": ["enableEdit"]
+        "gmOnlyFields": ["enableEdit", "category"]
       },
       "ally": {
         "gmOnlyFields": ["enableEdit"]
@@ -46,25 +46,25 @@
       "skill": {},
       "resistance": {},
       "maneuver": {
-        "gmOnlyFields": ["basicManeuver", "raisesFallen", "script", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
+        "gmOnlyFields": ["basicManeuver", "raisesFallen", "script", "costing", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
       },
       "strike": {
-        "gmOnlyFields": ["raisesFallen", "script", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
+        "gmOnlyFields": ["raisesFallen", "script", "costing", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
       },
       "achievement": {
-        "gmOnlyFields": ["raisesFallen", "script", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
+        "gmOnlyFields": ["raisesFallen", "script", "costing", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
       },
       "power": {
-        "gmOnlyFields": ["raisesFallen", "script", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
+        "gmOnlyFields": ["raisesFallen", "script", "costing", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
       },
       "boost": {
-        "gmOnlyFields": ["raisesFallen", "script", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
+        "gmOnlyFields": ["raisesFallen", "script", "costing", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
       },
       "reaction": {
-        "gmOnlyFields": ["raisesFallen", "script", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
+        "gmOnlyFields": ["raisesFallen", "script", "costing", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
       },
       "extra": {
-        "gmOnlyFields": ["raisesFallen", "script", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
+        "gmOnlyFields": ["raisesFallen", "script", "costing", "scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"]
       }
     },
     "ChatMessage": {

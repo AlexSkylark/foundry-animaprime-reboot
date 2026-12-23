@@ -138,11 +138,13 @@ export function actionQueries({ mayActNow = () => null, recordUse = () => [], ar
 
     /**
      * @param {{ message: string, rerolls: number }} data  As for `rerollCard`: nobody commits a roll they have not seen.
+     *   Of a card that waits for its choice and has lost its unit or its item, a GM ends the wait.
      * @returns {Promise<ActionAnswer>}
      */
     async commitCard(data, { user }) {
-      const { message, waiting, units } = await readCard(data, user);
+      const { message, waiting, units, item } = await readCard(data, user);
       if (waiting.system.state === "committed") return answerFor(message);
+      if (waiting.system.state === "choosing" && user.isGM && !(waiting.owner && item)) return cancel(message);
       requirePending(waiting, data.rerolls);
       return update(message, commitCard(waiting), units);
     },
@@ -405,6 +407,9 @@ async function post(result, units, { user, requestId }, mode, extra, alongside =
   if (data.blind && !user.isGM) notices.push({ key: "ANIMAPRIME.Action.Blind" });
   return { message: `ChatMessage.${requestId}`, state: system.state, notices };
 }
+
+/** Ends the wait of a card nobody can choose for any more. What it took and did stays. */
+const cancel = (message) => update(message, { system: { state: "cancelled" }, changes: [], notices: [] }, []);
 
 /** Writes what changes in a card together with all it changes elsewhere. */
 async function update(message, { system, changes, notices, forGM }, units) {

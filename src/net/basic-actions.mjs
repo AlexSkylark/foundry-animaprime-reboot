@@ -98,6 +98,8 @@ export async function settleActor(data, { user }) {
  * Ask twice: without `replace` nothing is written, and the answer says what would be. Show it, and once it is confirmed
  * ask again, with a new request id and the ids of `replaced`. If the basic cards are no longer those, it is refused.
  * That also makes a repeat harmless: the cards it names are gone.
+ *
+ * Refused while one of them waits in the chat for a choice: without its item nobody could make it any more.
  * @param {{ actor: string, replace?: string[] }} data
  * @param {{ user: User }} context  A GM, or an owner while the sheet is unlocked for them.
  * @returns {Promise<{ replaced: { id: string, name: string }[], added: { name: string }[] }>}  In the order of the sheet.
@@ -107,6 +109,12 @@ export async function restoreBasics(data, { user }) {
   const actor = findActor(data.actor, user);
   if (!user.isGM && !actor.system.enableEdit) throw new QueryRefusal("ANIMAPRIME.Basics.Locked");
   if (!cards.length) throw new QueryRefusal("ANIMAPRIME.Basics.None");
+
+  const isWaiting = ({ author, system }) =>
+    author?.isGM &&
+    system?.state === "choosing" &&
+    actor.items.some((item) => item.system.basic && item.uuid === system.item);
+  if (game.messages.some(isWaiting)) throw new QueryRefusal("ANIMAPRIME.Basics.Waiting");
 
   const inOrder = (items) => items.toSorted((a, b) => a.sort - b.sort);
   const old = inOrder(actor.items.filter((item) => item.system.basic));
