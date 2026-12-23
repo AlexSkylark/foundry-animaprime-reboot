@@ -171,6 +171,32 @@
       "Changed": "The basic actions of this actor have changed in the meantime, so nothing was replaced. Look again.",
       "Waiting": "One of these actions is waiting in the chat for a choice of dice. Roll it before you restore them."
     },
+    "GMOnly": {
+      "Refused": "Nothing was done. Something in “{name}” that only a Gamemaster may set is not confirmed. The Gamemaster has been asked.",
+      "NotCopied": "“{name}” was not copied: decide first whether what it does is right.",
+      "Title": "Did a Gamemaster do this?",
+      "Doubt": "{name}, on the token {unit} (scene {scene}), is not as it is on the actor the token was made from: {fields}. Only a Gamemaster may change that, and nothing shows that one did. A player may have.",
+      "SavedBy": "Last saved by {user}. That can also have been a change of something else.",
+      "Decide": "Open it and have a look. Until you decide it cannot be used, and nothing is changed by itself.",
+      "SceneOpen": "A player is an owner of this scene, so your confirmation could not be kept safe there. Take that permission away first, or use what the actor has.",
+      "Button": {
+        "restore": "As on the actor",
+        "keep": "It is right, keep it",
+        "later": "Later"
+      },
+      "Field": {
+        "enableEdit": "the sheet is unlocked for its owner",
+        "category": "category",
+        "basicManeuver": "basic maneuver",
+        "fires": "when it fires by itself",
+        "raisesFallen": "reaches the knocked out",
+        "script": "script",
+        "costing": "notes on the cost",
+        "scriptValidations": "old script",
+        "scriptBeforeResolve": "old script",
+        "scriptAfterResolve": "old script"
+      }
+    },
     "NumbersChanged": "{player} changed {unit}: {changes}",
     "Range": {
       "short": "Short",

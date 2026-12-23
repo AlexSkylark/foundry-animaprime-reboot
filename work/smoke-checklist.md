@@ -214,6 +214,10 @@ The script, the exact steps and the expected output are in `work/packages/WP-022
 | N12 | As a player: arm Power Strike and press "Take the boost back" on its card, on two pages at once. Again in somebody else's turn. Look for the button as another player | The charge is back once; the other player has no button | WP-019 |
 | N13 | Arm Power Strike, then cancel the turn as GM. Arm it again, strike, then cancel | The charge is back the first time only | WP-019 |
 | N14 | `wp019.rights()` as a player with a boost armed | A refusal, or nothing changed, in every line | WP-019 |
+| N15 | The attack of WP-022b: `wp022b.attack()` as the player who owns an unlinked token, then use the card, arm a forged boost, let a forged card fire, ask for the basic actions. The script is in `work/packages/WP-022b-gm-only-fields-on-tokens.md` | Each is refused or does not fire, no number changes; the GM gets one question, naming token, card and what differs | WP-022b |
+| N16 | In that question: "Depois", use again, "Está certo, manter", use; forge again, use, "Como no ator", use | Asked again; works; refused; works as on the actor. The link opens the card. Nothing in the console | WP-022b |
+| N17 | As GM: change the script on one token, use it; F5, use it; copy and paste that token, use the copy; change the card of the actor, use an older copy | No question at any point | WP-022b |
+| N18 | As GM: drag a forged card from its token to another actor | Nothing is created, a warning and the question | WP-022b |
 
 ## O. Sheets of the other actors (WP-033 and WP-034 now)
 

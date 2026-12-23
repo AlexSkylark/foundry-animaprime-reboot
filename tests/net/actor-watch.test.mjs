@@ -9,6 +9,7 @@ vi.mock("../../src/net/queries.mjs", () => ({
   },
 }));
 const watchNumbers = vi.hoisted(() => vi.fn());
+vi.mock("../../src/net/gm-only-watch.mjs", () => ({ watchGMOnly: () => {} }));
 vi.mock("../../src/net/number-notice.mjs", () => ({ watchNumbers }));
 const { watchActors } = await import("../../src/net/actor-watch.mjs");
 

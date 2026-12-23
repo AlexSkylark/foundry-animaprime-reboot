@@ -19,6 +19,7 @@ import { distinctUnits, findActingUnit, findUnit, hasFiringCards, nameOf } from 
 import { checkUse, mustOpen, prepareAction } from "./action-logic.mjs";
 import { describeBeing, describeCard } from "./beings.mjs";
 import { applyChanges, findDocument, requireOwner } from "./documents.mjs";
+import { requireTrustedCards } from "./gm-only.mjs";
 import { withDeadline } from "./logic.mjs";
 import { QueryRefusal } from "./queries.mjs";
 import { armedBoostOf } from "./turn-gate.mjs";
@@ -60,6 +61,7 @@ export function actionQueries({ mayActNow = () => null, recordUse = () => [] } =
       refuseIf(mayActNow(unit, item));
 
       const armed = armedBoostOf(unit);
+      requireTrustedCards(unit, item, armed);
       const { scripts, fighters, boost = null } = scriptsOf(item, unit, armed);
       const action = {
         card: describeCard(item),

@@ -171,6 +171,32 @@
       "Changed": "As ações básicas deste ator mudaram nesse meio-tempo, por isso nada foi substituído. Confira de novo.",
       "Waiting": "Uma destas ações está esperando no chat pela escolha dos dados. Role-a antes de restaurar."
     },
+    "GMOnly": {
+      "Refused": "Nada foi feito. Algo em “{name}” que só um Mestre pode definir não está confirmado. O Mestre foi consultado.",
+      "NotCopied": "“{name}” não foi copiado: antes, decida se o que ele faz está certo.",
+      "Title": "Foi um Mestre que fez isto?",
+      "Doubt": "{name}, no token {unit} (cena {scene}), não está como no ator de que o token foi feito: {fields}. Só um Mestre pode mudar isso, e nada mostra que foi um. Pode ter sido um jogador.",
+      "SavedBy": "Salvo por último por {user}. Pode ter sido também uma mudança em outra coisa.",
+      "Decide": "Abra e dê uma olhada. Até você decidir, não pode ser usado, e nada muda sozinho.",
+      "SceneOpen": "Um jogador é dono desta cena, então sua confirmação não ficaria segura nela. Tire essa permissão primeiro, ou use o que está no ator.",
+      "Button": {
+        "restore": "Como no ator",
+        "keep": "Está certo, manter",
+        "later": "Depois"
+      },
+      "Field": {
+        "enableEdit": "ficha liberada para o dono",
+        "category": "categoria",
+        "basicManeuver": "manobra básica",
+        "fires": "quando dispara sozinho",
+        "raisesFallen": "alcança os nocauteados",
+        "script": "script",
+        "costing": "anotações do custo",
+        "scriptValidations": "script antigo",
+        "scriptBeforeResolve": "script antigo",
+        "scriptAfterResolve": "script antigo"
+      }
+    },
     "NumbersChanged": "{player} alterou {unit}: {changes}",
     "Range": {
       "short": "Curto",
