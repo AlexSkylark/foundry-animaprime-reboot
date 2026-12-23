@@ -143,8 +143,10 @@
     line-height: 1.1;
     text-shadow: none;
 
+    /* It gets the focus when a button on top is gone. A ring of the browser would hide this one. */
     &[data-choosing] {
       border-color: var(--ap-accent);
+      outline: 0;
     }
 
     > i {

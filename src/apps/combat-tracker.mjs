@@ -311,9 +311,9 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
 
     if (!focused || content.contains(page.activeElement)) return;
     // The step may be done and its button gone. Whoever uses the keyboard goes on from what happens now: the buttons on top,
-    // or else the unit that acts.
+    // or else the side that chooses or the unit that acts.
     const again = selectorOf(focused) && content.querySelector(selectorOf(focused));
-    (again || content.querySelector(".ap-now:not([hidden]), .ap-unit.active button"))?.focus();
+    (again || content.querySelector(".ap-now:not([hidden]), [data-choosing], .ap-unit.active button"))?.focus();
   }
 
   /** @inheritDoc */
@@ -361,7 +361,7 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
     super._attachFrameListeners();
     // With the focus in here after a click, the keys that move a token would do nothing.
     this.element.addEventListener("mousedown", (event) => {
-      if (event.target.closest("button")) event.preventDefault();
+      if (event.target.closest("button, [tabindex]")) event.preventDefault();
     });
     // Only a name that is cut needs a tooltip. Its button has it: Foundry lets the pointer through all that is in one.
     const isCut = (holder) => {
