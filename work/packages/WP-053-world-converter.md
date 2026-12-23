@@ -60,8 +60,8 @@ Asked for before building; written down only at the end, so it is what was done,
 
 ### What exists
 
-- `tools/convert-world/`: `node tools/convert-world/index.mjs <old world> <empty folder> [--id <id>] [--one-basic-set]`. Nothing in `src/`, `lang/` or `package.json` was changed.
-- `tests/convert-world/`: 129 tests on a made-up world.
+- `tools/convert-world/`: `node tools/convert-world/index.mjs <old world> <empty folder> [--id <id>] [--keep-basic-sets]`. It changes nothing in `src/` or `lang/`, but reads both, and `packs-src/` and the list of `assets/`; a package for GMs needs all four.
+- `tests/convert-world/`: 146 tests on a made-up world.
 - The report as a page in English and Portuguese, in three parts: have a look at these, not taken over, changed.
 
 What it does to each kind of document:
@@ -69,7 +69,10 @@ What it does to each kind of document:
 | Data | Conversion |
 | --- | --- |
 | Actors, cards, changes of unlinked tokens | Migrations and fields of `src/data`; every value that is lost or says something else afterwards is reported with its old text |
+| Passion (Q59) | The id of the list, known by its English or Portuguese name in `lang/`, whatever its capitals, accents, spaces and hyphens. Any other text stays and is reported |
+| Background (Q60) | Stays; one of more than two words is reported |
 | Scripts | Blocks, by `src/scripting/convert.mjs`. What it does not know is reported with its text; the old text stays on the card |
+| Several sets of basic cards | One present set instead, unless `--keep-basic-sets` is given. Every card marked as basic goes, as with the button on the sheet; the report names the units, and the cards that no present one replaces |
 | Basic maneuver | Marked, found by its source or its name. A basic maneuver that is neither is reported |
 | Shielded | Its change of `system.defense` goes, in both shapes; the condition stays. Conditions known only by name get their status |
 | Side (Q34) | The disposition stays; tokens and prototypes that change sides by it are reported, and linked actors with tokens on two sides |
@@ -84,47 +87,54 @@ What it does to each kind of document:
 
 | Check | Result |
 | --- | --- |
-| `node tools/test.mjs tests/convert-world` | 129 pass |
+| `node tools/test.mjs tests/convert-world` | 146 pass |
 | The same against `main` at `ed82ba0`, with WP-022's cards and scripts | 129 pass |
 | 54 safeguards, notes and conversions broken on purpose, one at a time, between two green runs | 47 noticed by the tests; for the other 7 six tests were added, and all 7 are noticed now |
-| `npm run check` in this copy | passes, 2,385 tests, build included |
+| `npm run check` in this copy | passes, 3,025 tests, build included |
 | The original, file by file, before and after a conversion | the same (test), write-protected too |
-| The fixture and the owner's world, converted, through the database classes of Foundry 14.371's server and then the strict models of `ed82ba0`, in Node | every document valid, all scripts valid, and Foundry changes no value on loading. The one refused document is the fixture's foreign type, which is reported |
+| The fixture and the owner's world, converted, through the database classes of Foundry 14.371's server and then the strict models, in Node; the owner's world again after the additions below, with and without `--keep-basic-sets` | every document valid, all scripts valid, and Foundry changes no value on loading. The one refused document is the fixture's foreign type, which is reported |
 
 ### Dry run on a copy of the owner's world
 
 Without `users`, `settings` and `journal`; about 3 seconds. Valid afterwards: 91 actors (77 in compendiums), 67 loose cards, 45 unlinked tokens with changes, 1,838 messages, 15 scenes, 1 fight, 13 folders, 3 macros.
 
-| To look at                                                                | Count                   |
-| ------------------------------------------------------------------------- | ----------------------- |
-| Values that say something else now, fields without a place, missing files | 0                       |
-| Scripts not understood                                                    | 0 (28 cards translated) |
-| Script parts that never ran, left out                                     | 1                       |
-| Two maximums of focus                                                     | 3                       |
-| Units with several sets of basic cards                                    | 54                      |
-| Units with one set that differs from the present cards                    | 11                      |
-| Tokens / prototypes that change sides                                     | 20 / 14                 |
-| Linked actors with tokens on two sides                                    | 0                       |
-| Fights that were on                                                       | 1                       |
-| Goals to check                                                            | 26                      |
-| Script macros                                                             | 1                       |
-| Tokens without an actor, as before                                        | 13                      |
-| Pictures on other websites                                                | 388                     |
+| To look at                                                                    | Count                   |
+| ----------------------------------------------------------------------------- | ----------------------- |
+| Values that say something else now, fields without a place, missing files     | 0                       |
+| Scripts not understood                                                        | 0 (28 cards translated) |
+| Script parts that never ran, left out                                         | 1                       |
+| Passions that are not on the list                                             | 1                       |
+| Backgrounds of more than two words                                            | 1                       |
+| Two maximums of focus                                                         | 3                       |
+| Units whose several sets of basic cards became one                            | 54                      |
+| Of these, units that lost basic cards under other names than the present ones | 54                      |
+| Units with one set that differs from the present cards                        | 11                      |
+| Tokens / prototypes that change sides                                         | 20 / 14                 |
+| Linked actors with tokens on two sides                                        | 0                       |
+| Fights that were on                                                           | 1                       |
+| Goals to check                                                                | 26                      |
+| Script macros                                                                 | 1                       |
+| Tokens without an actor, as before                                            | 13                      |
+| Pictures on other websites                                                    | 388                     |
 
-Changed without need to look: 171 basic maneuvers marked; 37 addresses of system files, 6 of the world's folder (thumbnails of scenes, not in WP-003's list), 3,336 of Foundry's own files from The Forge; 10,744 pieces of hidden data and 33 dead buttons in old chat cards; 933 leftovers. With `--one-basic-set` the 54 units get one present set, and all documents are valid as well.
+Of the 5 characters, 4 have a passion that was recognised by its name. Changed without need to look: 171 basic maneuvers marked; 37 addresses of system files, 6 of the world's folder (thumbnails of scenes, not in WP-003's list), 3,336 of Foundry's own files from The Forge; 10,744 pieces of hidden data and 33 dead buttons in old chat cards; 933 leftovers. With `--keep-basic-sets` the 54 units keep their cards, and all documents are valid as well.
 
 ### Questions for the owner (O10), each with a recommendation
 
 1. **Three characters have an older focus maximum of 3 beside the 2 the sheet shows.** Keep 2, what they played with. The report names them, so a 3 is quickly set. _Built so._
 2. **A card takes a strike die, by its script twice.** Take 1, as it always did: one of the two parts never ran. The report shows it. _Built so._
 3. **Cards that act on a target, used without one.** Settled by Q29: refused.
-4. **Units with several sets of basic cards.** Yes, one present set. The old wording and any change made to those cards are lost, so it only happens with `--one-basic-set`. If the owner agrees, that becomes the normal way.
+4. **Units with several sets of basic cards.** **Answered 2026-12-22:** one present set, by default. The old wording and any change made to those cards are lost; `--keep-basic-sets` keeps them. _Built so._
 5. **The old chat log.** Keep it to be read, without buttons. _Built so._
-6. **Pictures on The Forge.** Save them while the account exists. The tool only lists the addresses and downloads nothing. Fetching them into the new world could be a second, separate step, if the owner wants it.
+6. **Pictures on The Forge.** **Answered 2026-12-22:** not fetched; the owner's old world is a test world. The report still lists the addresses. _Built so._
 
 New, for the owner:
 
 7. **A boost whose list names no action** helped nothing in the old system; an empty list now means all actions, and there is no way to store "none". The tool stores that and reports the card. Names written with capitals, which the old system did not recognise, are read as meant and reported. Recommended: keep it; the owner's world has neither case.
+
+### Added after the first hand-back (2026-12-22)
+
+Passion (Q59), background (Q60), and the owner's answers to questions 4 and 6, all worked into the tables above. The report has four new entries: passions that are not on the list, backgrounds of more than two words, units that got one set (now among the things to look at), and basic cards under other names, which went with their sets. Broken on purpose, each part of it is noticed by the tests.
 
 ### Not verified
 
@@ -141,5 +151,5 @@ New, for the owner:
 - **`src/`:** no migration is missing. This branch started before WP-022's `script` field; the tool passes with it.
 - **Interface:** the report names "Restore basic actions" and choosing a side on the sheet. WP-033 and 034 must offer both on the sheets of all units.
 - **`docs/foundry-migration.md` §5**, proposed. Instead of "A v11/v13 world must be opened by Foundry v14 itself first": "Foundry 14's server updates its own part of a v11 world when it opens it, for each document by `_stats.coreVersion` (read, and run in Node with its own classes, WP-053). So a world is converted before v14 opens it, and `_stats` and the world's `coreVersion` stay. Opening a LevelDB, even to read, rewrites its files." V12: "In Node every document of a converted copy is valid; in Foundry still open."
-- **The rehearsal (lead-quality):** convert a copy that includes users, settings and journals. In it: the world is listed and opens, Foundry's own update runs, users can log in, scenes with thumbnails and tokens, a fight started again, a translated script, an old chat card, `--one-basic-set` on a copy of its own.
+- **The rehearsal (lead-quality):** convert a copy that includes users, settings and journals. In it: the world is listed and opens, Foundry's own update runs, users can log in, scenes with thumbnails and tokens, a fight started again, a translated script, an old chat card, a unit that got one set, and `--keep-basic-sets` on a copy of its own.
 - **Next packages:** packaging the tool for GMs without the project (ADR-0010, Consequences); the rehearsal; the guide for GMs.

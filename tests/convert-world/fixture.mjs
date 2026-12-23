@@ -69,6 +69,7 @@ export const ACTORS = [
     "character",
     {
       ...{ ...unit, ...pools, actionDice: 1, actionDiceMax: "2", race: "Fox", img: "x.webp" },
+      ...{ passion: "Glória", background: "Heir of a drowned city" },
       ...{ dice: { actionDiceMax: "3", strikeDice: 0 }, traits: { trait1: { name: "Brave" } }, skills: [], exp: 3 },
     },
     { items: CARDS, effects: [shielded], flags: { core: { sheetClass: "animaprime.AnimaPrimeActorSheet" } } },

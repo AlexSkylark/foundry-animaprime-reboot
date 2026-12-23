@@ -28,14 +28,15 @@ const isUpToDate = (item, card) =>
 
 /**
  * Notes the units with more than one set, and those whose cards are not as the new system has them.
- * @param {Map<string, object>} records  Of one database, converted. Changed when `renew` is set.
+ * @param {Map<string, object>} records  Of one database, converted. Changed unless `keep` is set.
  * @param {object} options
  * @param {object[]} options.basicCards
- * @param {boolean} options.renew  Units with more than one set get the present one instead. What was in the old ones is lost.
+ * @param {boolean} options.keep  Otherwise units with more than one set get the present one instead, and what was in the old
+ *   ones is lost. As the button on the sheet does, it takes every card marked as basic.
  * @param {import("./notes.mjs").Notes} options.notes
  * @returns {Map<string, Set<string>>} The ids of the cards that are gone, by the id of their actor.
  */
-export function settleBasics(records, { basicCards, renew, notes }) {
+export function settleBasics(records, { basicCards, keep, notes }) {
   const gone = new Map();
   for (const [key, actor] of [...records]) {
     if (!key.startsWith("!actors!")) continue;
@@ -45,8 +46,10 @@ export function settleBasics(records, { basicCards, renew, notes }) {
     const where = [actor.name];
 
     if (ids.length > cards.length && cards.length) {
-      notes.add(renew ? "basicsRenewed" : "tooManyBasics", { where, was: ids.length, is: cards.length });
-      if (!renew) continue;
+      notes.add(keep ? "tooManyBasics" : "basicsRenewed", { where, was: ids.length, is: cards.length });
+      if (keep) continue;
+      const others = ids.map(cardOf).filter((item) => !cards.some((card) => isCopyOf(item, card)));
+      if (others.length) notes.add("basicsGone", { where, cards: [...new Set(others.map(({ name }) => name))] });
       gone.set(actor._id, new Set(ids));
       removeCards(records, "actors", actor._id, gone.get(actor._id));
       const kept = actor.items.filter((id) => !gone.get(actor._id).has(id));
