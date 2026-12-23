@@ -358,6 +358,8 @@
       "Exposure": "Threat: {word}",
       "Threat": "Threat Dice: {count}",
       "TakeAs": "Take turn: {name}",
+      "Back": "Go back to this turn: {name}",
+      "Restart": "Start this turn over: {name}",
       "Control": {
         "Hide": "Hide from the players (takes no turn)",
         "Show": "Show to the players (takes turns again)",

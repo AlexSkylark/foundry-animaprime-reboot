@@ -17,6 +17,7 @@
       {{#with above}}<span class="ap-unit__above" data-tooltip-text="{{label}}"><span class="ap-sr">{{label}}</span><span aria-hidden="true">{{value}}{{#if icon}} <i class="fa-solid fa-{{icon}}"></i>{{/if}}</span></span>{{/with}}
       {{#if standing}}<span class="ap-unit__standing" data-tooltip-text="{{standing.label}}"><span class="ap-sr">{{standing.label}}</span><span aria-hidden="true">{{standing.value}}</span></span>{{/if}}{{#if spare}}<span class="ap-sr">{{spare}}</span>{{/if}}
       {{#if controls}}<span class="ap-unit__controls">{{#each controls}}<button type="button" class="ap-bare" data-action="{{action}}" name="{{name}}" data-keyboard-focus data-tooltip aria-label="{{label}}"{{#if isPressed}} aria-pressed="true"{{/if}}><i class="fa-solid fa-{{icon}}" inert></i></button>{{/each}}</span>{{/if}}
+      {{#with back}}<button type="button" class="ap-bare ap-unit__back" data-action="rewindTo" data-place="{{place}}" name="back.{{../key}}" data-keyboard-focus data-tooltip aria-label="{{label}}"{{#if isBlocked}} aria-disabled="true"{{/if}}><i class="fa-solid fa-clock-rotate-left" inert></i></button>{{/with}}
     </div>
     {{#unless isShort}}
     <div class="ap-unit__line">

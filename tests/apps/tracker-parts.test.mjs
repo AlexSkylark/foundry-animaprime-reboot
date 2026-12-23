@@ -352,7 +352,10 @@ it("gives a unit the colour of its side, however it stands, and a goal none", ()
 describe("the queue of the turns", () => {
   const turns = (left, extra = 0) => ({ left, extra, lost: 0, more: 0 });
   /** Took its turns at these places in the round. */
-  const took = (one, places, states, left = 0) => ({ ...one, places, states, turns: turns(left) });
+  const took = (one, places, states, left = 0) => ({
+    ...{ ...one, places, states, turns: turns(left) },
+    blockers: places.map(() => null),
+  });
   const keysOf = (units, reader = GM) => {
     const { turns: queue, friendly, hostile } = lists(units, [], reader, say);
     return [queue, friendly, hostile].map((rows) => rows.map(({ key }) => key));
@@ -403,6 +406,39 @@ describe("the queue of the turns", () => {
   it("has no number of a place, which would tell of somebody between", () => {
     const row = (place) => lists([took(foe(), [place], ["acted"])], [], PLAYER, say);
     expect(row(7)).toEqual(row(0));
+  });
+
+  it("has a way back to each turn for the GM, also to the beginning of the one in progress", () => {
+    const units = [took(unit("a"), [0, 2], ["acting"], 1), took(foe(), [1], ["acted", "fallen"]), unit("b")];
+    const { turns: queue, friendly, hostile } = lists(units, [], GM, say);
+    expect(queue.map(({ key, isShort = false, back }) => [key, isShort, back])).toEqual([
+      ["a#1", true, { place: 0, isBlocked: false, label: "Go back to this turn: Unit a" }],
+      ["foe", false, { place: 1, isBlocked: false, label: "Go back to this turn: Foe" }],
+      ["a", false, { place: 2, isBlocked: false, label: "Start this turn over: Unit a" }],
+    ]);
+    // A row in a list of the sides is no turn, not even the one of a unit that acts again.
+    expect(friendly.map(({ key }) => key)).toEqual(["a#0", "b"]);
+    for (const row of [...friendly, ...hostile]) expect(row).not.toHaveProperty("back");
+  });
+
+  it("says with the name of the button why there is no way back", () => {
+    const why = "ANIMAPRIME.Turn.Rewind.unknown";
+    const two = { ...took(unit("a"), [0, 1], ["acted"]), blockers: [why, null] };
+    const [first, second] = lists([two], [], GM, say).turns;
+    expect(first.back).toEqual({
+      ...{ place: 0, isBlocked: true },
+      label: `Go back to this turn: Unit a. ${say(why)}`,
+    });
+    expect(second.back.isBlocked).toBe(false);
+  });
+
+  it("has nothing of the way back for a player, whose own unit it may be", () => {
+    const why = "ANIMAPRIME.Turn.Rewind.unknown";
+    const units = [took(unit("a", { isOwner: true }), [0, 2], ["acting"], 1), took(foe(), [1], ["acted"])];
+    const blocked = units.map((one) => ({ ...one, blockers: one.places.map(() => why) }));
+    const seen = lists(units, [], PLAYER, say);
+    for (const row of Object.values(seen).flat()) expect(row).not.toHaveProperty("back");
+    expect(lists(blocked, [], PLAYER, say)).toEqual(seen);
   });
 
   it("leaves a band the name of who is still in its list", () => {

@@ -1,13 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { unitRow } from "../../src/apps/tracker-parts.mjs";
+import { lists, unitRow } from "../../src/apps/tracker-parts.mjs";
 import { languages, sayIn } from "./language.mjs";
 
 /*
- * There is no layout in these tests, so the widest lines are added up: every lower line that can occur in the tracker, against
- * the room beside a scroll bar. In WP-036j a line that was 6 px too long let a circle cover the "1" of "10 of 12".
+ * There is no layout in these tests, so the widest lines are added up: every line that can occur in the tracker, against the
+ * room beside a scroll bar. In WP-036j a line that was 6 px too long let a circle cover the "1" of "10 of 12".
  */
-const css = readFileSync(new URL("../../styles/windows/combat-tracker.css", import.meta.url), "utf8");
+const read = (file) => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
+const css = read("styles/windows/combat-tracker.css");
 const found = (pattern) => Number(css.match(pattern)[1]);
 
 /** Inter at 12 px, plain and bold, measured in a browser. Another letter in a word needs its width here. */
@@ -134,4 +135,53 @@ describe.each(Object.keys(languages))("the lower line of a unit in the tracker, 
 
 it("leaves the circles far enough apart to be counted", () => {
   expect(STEP).toBeGreaterThanOrEqual(7);
+});
+
+describe.each(Object.keys(languages))("the first line of a turn in the queue, in %s", (language) => {
+  const say = sayIn(language);
+  const [, size] = read("styles/tokens.css").match(/--ap-size-speaker: (\d+)px/);
+  const NAME = found(/\.ap-unit__name \{[^}]*min-inline-size: ([\d.]+)em/) * Number(size);
+  const GAP = 6;
+  const ICON = 16;
+  const SQUARE = 24;
+  /** With what stands in it beside the name: at rest, and while the row is used. */
+  function* firstLines(reader) {
+    const none = { left: 0, extra: 0, lost: 0, more: 0 };
+    for (const count of [0, 1, 2, 3, 4, 24])
+      for (const scale of [0, 2, -1, 10])
+        for (const turns of [none, ...["left", "extra", "more"].map((key) => ({ ...none, [key]: 3 }))])
+          for (const [wounds, threat] of [
+            [0, 0],
+            [9, 28],
+          ])
+            for (const states of [["acting"], ["acted"], ["again"], ["hidden", "acted"]]) {
+              const entry = {
+                ...{ id: "a", name: "A", img: "", side: "friendly", isAlly: false, isOwner: false, isOnScene: true },
+                ...{ wounds, maxWounds: 12, threat, defense: 5, scale, states, turns, places: [0], blockers: [null] },
+                conditions: Array.from({ length: count }, () => ({ id: "dazed", icon: "" })),
+              };
+              const [row] = lists([entry], [], reader, say).turns;
+              yield [[count, scale, turns, wounds, states], row];
+            }
+  }
+
+  it.each([
+    ["the GM", true],
+    ["a player", false],
+  ])("has room for a short name, all signs and the way back, for %s", (_, isGM) => {
+    let widest = [0];
+    for (const [what, { conditions = [], more, above, controls = [], back }] of firstLines({ isGM, canPing: true })) {
+      expect(Boolean(back)).toBe(isGM);
+      const always = [NAME, ...conditions.map(() => ICON), more && widthOf(more.value)];
+      // A word like "hidden" may end in an ellipsis; its room is what is left. Buttons stand 4 px in the padding.
+      const atRest = above && widthOf(above.value) + (above.icon ? 3.3 + 12 : 0);
+      const inUse = controls.length && controls.length * SQUARE - 4;
+      for (const between of [atRest, inUse]) {
+        const all = [...always, between, back && SQUARE - 4].filter(Boolean);
+        const width = all.reduce((sum, part) => sum + part, (all.length - 1) * GAP);
+        if (width > widest[0]) widest = [width, what];
+      }
+    }
+    expect(widest[0], JSON.stringify(widest[1])).toBeLessThanOrEqual(ROOM);
+  });
 });

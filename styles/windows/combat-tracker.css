@@ -289,7 +289,7 @@
   .ap-unit__name {
     flex: 1 1e4 auto;
     justify-content: flex-start;
-    min-inline-size: 4.5em;
+    min-inline-size: 3.2em;
     color: var(--ap-text-on-dark);
     font-family: var(--ap-font-display);
     font-size: var(--ap-size-speaker);
@@ -408,19 +408,33 @@
     color: var(--ap-outcome-failure-text);
   }
 
+  /* The last sign, not the place to click, ends where the words above it end. */
+  :is(.ap-unit__controls, .ap-unit__back) {
+    margin-inline-end: calc(-1 * var(--ap-space-1));
+  }
+
   .ap-unit__controls {
     display: none;
-    /* The last sign, not the place to click, ends where the words above it end. */
-    margin-inline-end: calc(-1 * var(--ap-space-1));
+  }
 
-    > .ap-bare {
-      inline-size: var(--ap-box-chip);
-      block-size: var(--ap-box-chip);
+  /* The way back to a turn is always there, as a touch screen has no pointer that rests on a row. */
+  :is(.ap-unit__controls > .ap-bare, .ap-unit__back) {
+    flex: none;
+    inline-size: var(--ap-box-chip);
+    block-size: var(--ap-box-chip);
 
-      &:is(:hover, [aria-pressed]) {
-        color: var(--ap-accent);
-      }
+    &:is(:hover:not([aria-disabled]), [aria-pressed]) {
+      color: var(--ap-accent);
     }
+  }
+
+  /* Not the button, whose focus is always seen in full. */
+  .ap-unit__back:not(:hover, :focus-visible) > i {
+    opacity: 0.7;
+  }
+
+  .ap-unit__back[aria-disabled] > i {
+    opacity: 0.35;
   }
 
   .ap-unit__line > .ap-button.ap-cut {

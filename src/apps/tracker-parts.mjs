@@ -22,7 +22,8 @@
  * @property {string[]} states    Keys of `ANIMAPRIME.Tracker.State`.
  * @property {Turns|null} [turns]  Null before the fight and for who takes no part.
  * @property {number[]} places    Of each turn it took in this round, the one in progress included: how many came before it. Not for
- *   the page, as a number left out would tell of a hidden unit.
+ *   the page of a player, as a number left out would tell of a hidden unit.
+ * @property {(string|null)[]} [blockers]  For a GM, of each of these: why there is no way back to it, as the key of a text.
  * @property {boolean} isHidden   It takes no turn. Only the GM and its owner know.
  * @property {boolean} isMarked   A GM has marked it as knocked out, whatever its wounds.
  * @property {number} wounds      Taken.
@@ -205,6 +206,16 @@ function controlsOf({ id, isHidden, isMarked, isOnScene }, { isGM, canPing }, sa
   ].filter(Boolean);
 }
 
+/**
+ * For a GM: the way back to a turn (rules-spec Q70), also to the beginning of the one in progress, which _Cancel_ would give
+ * back to the side. A reason why there is none is told with it.
+ */
+function backTo({ name, blockers }, i, { place, isActing }, say) {
+  const reason = blockers[i];
+  const label = say(`${KEY}${isActing ? "Restart" : "Back"}`, { name });
+  return { place, isBlocked: Boolean(reason), label: reason ? `${label}. ${say(reason)}` : label };
+}
+
 /** What there is room for, and all of it for the tooltip and the spoken name. */
 const brief = (value, label) => ({ value, label });
 
@@ -373,7 +384,9 @@ function queueOf(units, reader, rowOf, say) {
     const isElsewhere = isWaiting(reader, unit) && !unit.states.includes("acting");
     return unit.places.map((place, i, { length }) => {
       const isOwnRow = i === length - 1 && !isElsewhere;
-      return { place, row: isOwnRow ? rowOf(unit) : turnRow(unit, i + 1, say) };
+      const row = isOwnRow ? rowOf(unit) : turnRow(unit, i + 1, say);
+      if (reader.isGM) row.back = backTo(unit, i, { place, isActing: row.isActing }, say);
+      return { place, row };
     });
   });
   return turns.sort((a, b) => a.place - b.place).map(({ row }) => row);
