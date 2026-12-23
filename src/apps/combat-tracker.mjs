@@ -233,6 +233,7 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
     friendly: { template: template("band") },
     hostile: { template: template("band") },
     footer: { template: template("footer") },
+    below: { template: template("now") },
   };
 
   /** What each row was last drawn from, and its element, by its key. */
@@ -281,15 +282,18 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
     const reader = { isGM: game.user.isGM, canPing: game.user.hasPermission("PING_CANVAS") };
     const units = fight ? unitsIn(fight) : [];
     const view = fight && viewOf(fight);
+    const now = nowPart(view, units, reader, say);
     const fights = combats.map(({ id, name }, i) => ({ id, name, label: i + 1, isActive: id === fight?.id }));
     return {
       header: headerPart(view, fights, reader, say),
-      now: nowPart(view, units, reader, say),
+      now: now.isBelow ? {} : now,
+      below: now.isBelow ? now : {},
       queue: queuePart(view, reader, say),
       friendly: bandPart("friendly", units, reader, say),
       hostile: bandPart("hostile", units, reader, say),
       footer: footerPart(view, units, reader, say),
       // No parts of their own: see `_onRender` and `_renderHTML`.
+      spoken: now.spoken,
       turn: fight?.turnOf()?.mark,
       lists: lists(units, fight ? goalsOf(fight) : [], reader, say),
     };
@@ -331,21 +335,21 @@ export class AnimaPrimeCombatTracker extends DrawsChanges(CombatTracker) {
   }
 
   /**
-   * The step may be done and its button gone. Whoever uses the keyboard goes on from what happens now: the buttons on top, or
-   * else the side that chooses or the unit that acts. Where there is no further way back, the way forward is beside it.
+   * The step may be done and its button gone. Whoever uses the keyboard goes on from what happens now: the buttons for the turn,
+   * or else the side that chooses or the unit that acts. Where there is no further way back, the way forward is beside it.
    */
   #focusAgain(control) {
     const other = WAYS.includes(control.name) && ".ap-band button:enabled";
-    focusIn(this.element, selectorOf(control), other, ".ap-now:has(*), [data-choosing], .ap-unit.active button");
+    focusIn(this.element, selectorOf(control), other, ".ap-now:has(*)", "[data-choosing], .ap-unit.active button");
   }
 
   /** @inheritDoc */
   async _onRender(context, options) {
     await super._onRender(context, options);
-    const { now, turn } = context.described;
+    const { spoken, turn } = context.described;
     // Always the same element, or a change in it would not be spoken.
     const status = this.element.querySelector('[role="status"]');
-    if (status.textContent !== now.spoken) status.textContent = now.spoken;
+    if (status.textContent !== spoken) status.textContent = spoken;
     // Once for each turn: from then on the list is where its reader has scrolled it to.
     if (turn !== this.#turn) this.#showActing();
     this.#turn = turn;

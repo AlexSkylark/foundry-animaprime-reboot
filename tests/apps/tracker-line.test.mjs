@@ -62,11 +62,11 @@ const widthOf = (text, weight = PLAIN) =>
   }, 0) - (text.startsWith("To") ? 0.9 : 0);
 
 const GAP = 3;
-/** 300 px, less a scroll bar, the paddings, and the portrait with the gap beside it, which goes into both by a little. */
+/** 300 px, less the paddings, of which the one at the right has the room of a scroll bar in it, and the portrait with the gap beside it, which goes into both by a little. */
 const [, ...PORTRAIT] = css.match(
   /\.ap-unit__picture \{[^}]*inline-size: (\d+)px[^}]*margin-inline: (-\d+)px (-\d+)px/s,
 );
-const ROOM = 300 - 10 - 2 * 8 - PORTRAIT.reduce((sum, part) => sum + Number(part), 8);
+const ROOM = 300 - 8 - found(/--end: calc\((\d+)px/) - PORTRAIT.reduce((sum, part) => sum + Number(part), 8);
 const DROP = 13.3;
 const TRIANGLE = 12;
 /** The figures of the threat have one width: bold at 13 px, and plain at 12. */
@@ -75,8 +75,8 @@ const SMALL_DIGIT = 7.79;
 const CIRCLE = 11;
 /** Below 7 px from one to the next they cannot be counted. */
 const STEP = found(/inline-size: 0;\s+min-inline-size: ([\d.]+)px;/);
-/** Its square, or its word in each language. It stands 4 px in the padding. */
-const BUTTON = { sign: 24 - 4, en: 40 - 4, "pt-BR": 60.9 - 4 };
+/** Its square, or its word in each language. */
+const BUTTON = { sign: 24, en: 40, "pt-BR": 60.9 };
 
 const parts = ({ numbers: { wounds, threat }, below, take }, language) => ({
   wounds:

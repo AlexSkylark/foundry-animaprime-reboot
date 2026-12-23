@@ -98,6 +98,20 @@ it("has between the rows a line in the colour of the side, and quiet ones betwee
   }
 });
 
+it("has darker lines between the rows than around a block, which are still seen", () => {
+  const part = tracker.match(/border-block-end: [^;]*\bcolor-mix\([^;]*\) (\d+)%, transparent\);/)[1] / 100;
+  for (const [line, ground] of [
+    ...SIDES.map((side) => [`side-${side}-line`, side]),
+    ["side-none-line", "queue"],
+    ["line-on-dark", "goal"],
+  ]) {
+    const [whole, below] = [colour(line), grounds[ground]];
+    const row = contrast(mix(whole, below, part), below);
+    expect(row, line).toBeGreaterThan(1.3);
+    expect(row, line).toBeLessThan(contrast(whole, below) - 0.2);
+  }
+});
+
 it("has a queue on a grey that is no side's and not the blue-green of the window", () => {
   expect(Math.max(...queue) - Math.min(...queue)).toBeLessThan(0.03);
   for (const other of ["surface-panel", "surface-base", ...SIDES.map((side) => `side-${side}-rest`)])

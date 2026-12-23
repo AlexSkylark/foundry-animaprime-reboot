@@ -432,16 +432,18 @@ describe("who acts now", () => {
   const now = (units, reader = PLAYER, fight = running) => nowPart(fight, units, reader, say);
 
   it("says that there is no fight, or that it has not begun, and lets the GM begin it", () => {
-    expect(now([], GM, null)).toEqual({ text: "There is no fight.", buttons: [], spoken: "" });
+    expect(now([], GM, null)).toMatchObject({ text: "There is no fight.", buttons: [], spoken: "" });
     const waiting = { ...running, round: 0 };
     expect(actions(now([unit("a")], GM, waiting))).toEqual(["startCombat"]);
-    expect(now([unit("a")], PLAYER, waiting)).toMatchObject({ text: "The fight has not begun yet.", buttons: [] });
+    expect(now([unit("a")], PLAYER, waiting)).toMatchObject({
+      ...{ text: "The fight has not begun yet.", buttons: [], isBelow: false },
+    });
   });
 
   it("only speaks of the unit that acts, and gives its owner the end and the cancelling of the turn", () => {
     const acting = { states: ["acting"] };
     const spoken = "Unit a is acting";
-    expect(now([unit("a", acting)])).toEqual({ text: "", buttons: [], spoken });
+    expect(now([unit("a", acting)])).toMatchObject({ text: "", buttons: [], spoken });
     const own = now([unit("a", { ...acting, isOwner: true })]);
     expect(own).toMatchObject({ text: "", spoken });
     expect(own.buttons.map(({ label, isMain }) => [label, isMain])).toEqual([
@@ -450,12 +452,24 @@ describe("who acts now", () => {
     ]);
   });
 
-  it("only speaks of the side that chooses, and keeps the height of its buttons for the GM", () => {
+  it("only speaks of the side that chooses", () => {
     const units = [unit("a"), foe({ states: ["free"], isOwner: true })];
     const said = { text: "", buttons: [], spoken: "The adversaries choose who acts" };
-    expect(now(units)).toEqual({ ...said, isKept: false });
-    // Or the arrows below it would move, and a second click would meet something else.
-    expect(now(units, GM)).toEqual({ ...said, isKept: true });
+    for (const reader of [PLAYER, GM]) expect(now(units, reader)).toMatchObject(said);
+  });
+
+  it("is below the lists for a player, and keeps its place for whoever may ever have a button in it", () => {
+    const place = (units, reader, fight) => {
+      const { isBelow, isKept } = now(units, reader, fight);
+      return [isBelow, isKept];
+    };
+    // Or the arrows below it, or the buttons above it, would move, and a second click would meet something else.
+    for (const states of [["free"], ["acting"], ["acted"]]) {
+      expect(place([unit("a", { states })], GM)).toEqual([false, true]);
+      expect(place([unit("a", { states }), unit("b", { isOwner: true })], PLAYER)).toEqual([true, true]);
+      expect(place([unit("a", { states })], PLAYER)).toEqual([true, false]);
+    }
+    expect(place([unit("a", { isOwner: true })], PLAYER, { ...running, round: 0 })).toEqual([false, false]);
   });
 
   it("lets a player redo a turn that was cancelled, while it can be done, and never the GM, who has the arrows", () => {
@@ -483,7 +497,7 @@ describe("who acts now", () => {
 
   it("does not tell a player of somebody they do not see", () => {
     // An unseen unit acts, an unseen one may go, or nobody can act: the same words.
-    expect(now([unit("a", { states: ["acted"] })])).toEqual({
+    expect(now([unit("a", { states: ["acted"] })])).toMatchObject({
       ...{ text: "Waiting for the Gamemaster", buttons: [], spoken: "" },
     });
     expect(bandPart("hostile", [foe({ states: ["acted"] })], GM, say).note).toBe("");

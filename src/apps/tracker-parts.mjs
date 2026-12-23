@@ -105,10 +105,15 @@ export function headerPart(fight, fights, { isGM }, say) {
  *
  * A player reads the same words when a unit acts that they do not see, when only such units may go, and when nobody can act
  * any more: which of these it is would tell that there is somebody.
+ *
+ * During a fight a player has it below the lists (`isBelow`). There, as for the GM, it keeps its place when it is empty
+ * (`isKept`), or what is above or below it would move under the pointer. Who has no unit never has a button in it.
  */
 export function nowPart(fight, units, reader, say) {
   const { isGM } = reader;
-  const now = (text, buttons = [], spoken = "") => ({ text, buttons, spoken });
+  const isBelow = !isGM && fight?.round > 0;
+  const isKept = isGM || (isBelow && units.some(({ isOwner }) => isOwner));
+  const now = (text, buttons = [], spoken = "") => ({ text, buttons, spoken, isBelow, isKept });
   if (!fight) return now(say(`${KEY}Now.NoFight`));
   if (!fight.round)
     return now(say(`${KEY}Now.NotBegun`), isGM ? [stepButton(say, "startCombat", { isMain: true })] : []);
@@ -122,8 +127,7 @@ export function nowPart(fight, units, reader, say) {
   }
   const redo = !isGM && fight.canRedo ? [stepButton(say, "goForward", { label: "Redo" })] : [];
   const side = units.find(isFree)?.side;
-  // For the GM it is always as high, or the arrows below it would move under the pointer.
-  if (side) return { ...now("", redo, say(`${KEY}Now.Choosing.${teamOf(side, units, reader)}`)), isKept: isGM };
+  if (side) return now("", redo, say(`${KEY}Now.Choosing.${teamOf(side, units, reader)}`));
   if (!isGM) return now(say(`${KEY}Now.Waiting`), redo);
   return now("", [stepButton(say, "nextRound", { isMain: true })], say(`${KEY}Now.Over`));
 }

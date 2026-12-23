@@ -830,6 +830,14 @@ describe("the buttons", () => {
       const last = { '[name="goBack"]': { disabled: true }, [other]: {} };
       expect(await pressWith("goBack", last)).toEqual([other]);
     });
+
+    it("of a player are the last thing in the panel, and have the focus before the side that chooses", async () => {
+      expect(Object.keys(AnimaPrimeCombatTracker.PARTS).at(-1)).toBe("below");
+      const [strip, choice] = [".ap-now:has(*)", "[data-choosing], .ap-unit.active button"];
+      await open();
+      expect(await pressWith("previousTurn", { [strip]: {}, [choice]: {} })).toEqual([strip]);
+      expect(await pressWith("nextTurn", { [choice]: {} })).toEqual([choice]);
+    });
   });
 
   it("have the keyboard focus again only once the window of a question is gone", async () => {
@@ -1006,7 +1014,7 @@ describe("the unit that acts", () => {
     expect(status.said).toEqual(["", choice, "Foe 8 is acting", choice]);
   });
 
-  it("is not in the strip on top, which only has the buttons of the turn, and is not there without them", () => {
+  it("is not in the strip with the buttons of the turn, which is a gap or not there without them", () => {
     const strip = read("templates/combat/now.hbs");
     expect(strip).toMatch(
       /^<div [^>]*\{\{#unless text\}\}\{\{#unless buttons\}\}\{\{#if isKept\}\} data-empty\{\{else\}\} hidden\{\{\/if\}\}/,
@@ -1015,6 +1023,16 @@ describe("the unit that acts", () => {
     // What speaks is in the part that is never drawn again.
     expect(read("templates/combat/tracker.hbs")).toContain('<p class="ap-sr" role="status"></p>');
   });
+});
+
+it("ends all at the right at one edge, with a scroll bar or without", () => {
+  const styles = read(STYLES);
+  // The width of the panel less that of the row is the scroll bar, whatever its width is.
+  expect(styles).toMatch(/\.ap-tracker \{[^}]*--end: calc\(14px \+ 100% - 100cqi\);[^}]*container-type: inline-size;/);
+  for (const what of ["\\.ap-tracker \\.ap-label", "\\.ap-unit"])
+    expect(styles).toMatch(
+      new RegExp(`\\n {2}${what} \\{[^}]*padding: \\dpx var\\(--end\\) 5px var\\(--ap-space-2\\);`),
+    );
 });
 
 it("scrolls the queue and each side by itself, and leaves the goals their place", () => {

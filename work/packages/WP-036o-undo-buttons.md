@@ -59,3 +59,38 @@ The owner, 2026-12-23: the way back to a turn became too complex; "just a contro
 ## Not checked
 
 Nothing of this was run in Foundry, nor against the engine of WP-029e: C51, C52 and C55 to C60. Not tried: popped out, another browser than Edge, a touch screen, an interface scale other than 100%, a screen reader. A player who clicks "Cancelar turno" twice quickly may meet "Refazer turno" with the second click; the turn is then as it was before.
+
+## WP-036p · The player's buttons at the bottom, one right edge, borders
+
+Branch `wp/036p-player-strip-below`, on top of 7ad5145, with the engine of WP-029e. Five wishes of the owner on the pictures, 2026-12-23.
+
+| Wish | Now |
+| --- | --- |
+| The player's turn buttons at the bottom, with more padding | Below the goals, where the GM has the buttons of the fight. 8 px above and below instead of 4, the buttons 30 px high instead of 26. Nothing on top any more. The GM as before |
+| One right edge, with a scroll bar or without | All that stands at the right ends 14 px before the edge of the panel, in rows, headings and goals; nothing moves when a bar comes. It was 8 px, the buttons 4, and 10 more beside a bar |
+| The same space at both sides of "Aliados" | 10 px from the letters to both lines, in both languages. The word has not moved |
+| Darker lines between the rows, their colour as a border of the block | The lines at 60%; the full colour above and below each block |
+| A proof without gaps | Only pictures, see below; nothing of it is built |
+
+**Decisions**
+
+- **The player's strip keeps its 48 px free when it has no button,** as plain dark ground, for whoever has a unit in the fight. Else the lists of a full panel would shrink and grow with it, and "Assumir" would move under the pointer. In a fight that fits nothing of this is seen.
+- **"Aguardando o Mestre" went to the bottom too,** or it would push the lists down as it comes.
+- **The right edge follows the real scroll bar:** the inset of a row is worked out from its own width against that of the panel, so the edge is the same whatever width a browser gives the bar, up to 14 px.
+- **The friendly block begins in blue and ends in green** when allies stand last, without a border between "Principal" and "Aliados".
+- **The goals have borders in the colour of their own lines,** a grey-blue. Beside the golden heading it looks right: gold there would compete with the frame of the focus and the strip.
+- **The lit border of who acts covers the lower border** when it is the last row: one edge.
+- The heights are the same as before, as the borders take no room of their own.
+
+**The proof without gaps:** `prova-sem-espaco-mestre.png` and `prova-sem-espaco-escolhendo.png`. The four headings have 5 px more above. Where two blocks touch, only the upper border of the lower one is drawn: two colours on each other look like a mistake. A lit heading has its padding even, 7 px above and below, so its word stands 2 px higher than when quiet. It wins 34 px in a fight that fits, but no whole unit more: of 20 units 9 are whole at 900 px with gaps and without; each full list shows about a quarter of a row more.
+
+| `npm run build:prod`        | WP-036o joined | WP-036p | Limit  | Left  |
+| --------------------------- | -------------- | ------- | ------ | ----- |
+| Windows of a player, code   | 86,670         | 86,795  | 87,000 | 205   |
+| Windows of a player, styles | 32,692         | 32,967  | 33,000 | 33    |
+| Entry, code                 | 56,625         | 56,625  | 60,000 | 3,375 |
+| Entry, styles               | 39,789         | 39,789  | 40,000 | 211   |
+
+**Checked** in headless Edge on Foundry's own `CombatTracker`, with a stand-in for fight and server: the right edge at 900, 760 and 560 px, GM and player, with and without bars, to a tenth of a pixel; the places of the lists with the strip empty, with one and two buttons and with its words, the same in all four at 900 and 500 px; one whole unit in each list and three goals at 500 px; the arrows at one place in every state; all lines of the rows again, in both languages, with nothing cut or covered; the letters of "Aliados" and "Allies" to the lines beside them, in the picture.
+
+**Not checked:** nothing of this in Foundry, C25, C42, C52, C54, C56, C59, C60, C66, C69 and C70. Not tried: popped out, Firefox, touch, another interface scale, a screen reader.
