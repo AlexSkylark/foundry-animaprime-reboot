@@ -194,7 +194,7 @@
       "NobodyActs": "Ninguém assumiu o turno ainda. Uma unidade precisa assumi-lo primeiro.",
       "SomebodyElse": "É o turno de outra unidade. Agora só é possível usar reações.",
       "SeveralFights": "Esta unidade participa de mais de um combate em andamento e não pode fazer isso agora em todos eles. Um mestre pode encerrar o outro, ou adicionar a unidade a ele e retirá-la de novo.",
-      "NotLetIn": "{name} não participa do combate: um jogador mudou quem o token dela representa ou a adicionou enquanto ela está em outro combate. Para deixá-la participar, retire-a e adicione-a você mesmo.",
+      "NotLetIn": "{name} não participa do combate: um jogador mudou quem o token dela representa ou a adicionou enquanto ela está em outro combate ou outra unidade do mesmo ator já participa. Para deixá-la participar, retire-a e adicione-a você mesmo.",
       "UsedUp": {
         "turn": "{name} já foi usada neste turno tantas vezes quanto permitido: {times}.",
         "round": "{name} já foi usada nesta rodada tantas vezes quanto permitido: {times}.",
@@ -219,6 +219,12 @@
       "OnlyGM": "Agora só um mestre pode fazer isso.",
       "Looming": "O objetivo {name} é iminente. Rodadas restantes: {count}.",
       "Expired": "O prazo do objetivo iminente {name} se esgotou."
+    },
+    "Boost": {
+      "OnlyOne": "{name} já está armado. Uma unidade tem um reforço por vez: use-o ou retire-o primeiro.",
+      "NotFor": "{name} está armado, e a próxima ação desta unidade precisa ser uma das que ele reforça. Use uma delas ou retire o reforço.",
+      "CardGone": "O cartão do reforço armado foi apagado. Retire o reforço no chat ou cancele o turno.",
+      "NotArmed": "Este reforço não está mais armado."
     },
     "Tracker": {
       "Round": "Rodada {round}",
@@ -439,12 +445,14 @@
       "State": {
         "choosing": "Esperando a escolha dos dados. Carga paga: {charge}",
         "pending": "Em espera: nada foi aplicado ainda.",
+        "armed": "Armado para a próxima ação da unidade.",
         "cancelled": "Cancelado"
       },
       "Action": {
         "choose": "Escolher dados e rolar",
         "reroll": "Rolar de novo (restam {left})",
-        "commit": "Aceitar"
+        "commit": "Aceitar",
+        "retract": "Retirar o reforço"
       },
       "SkillDifficulty": {
         "3": "normal (3+)",

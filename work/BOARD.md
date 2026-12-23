@@ -42,7 +42,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 016 | Combat and Combatant documents | engine | gate | [WP-016](packages/WP-016-combat-documents.md); all of the owner's answers built (`7b4416f`), gate of the additions running; C1–C14 left |
 | 017 | Actor and token lifecycle | engine | gate | [WP-017](packages/WP-017-actor-token-lifecycle.md); built (`7b4416f`), gate of the additions running; L1–L8 left |
 | 018 | Script blocks: format, interpreter, converter | engine | done | [WP-018](packages/WP-018-script-blocks.md) |
-| 019 | Boosts and condition effects | engine | in progress | [WP-019](packages/WP-019-boosts.md) |
+| 019 | Boosts and condition effects | engine | gate | [WP-019](packages/WP-019-boosts.md); built, not yet seen in Foundry (N10–N14) |
 | 020 | Apply the owner's turn-order decisions | engine | done | [WP-020](packages/WP-020-owner-turn-order-decisions.md) |
 | 021 | Apply the owner's strike decisions | engine | done | [WP-021](packages/WP-021-owner-strike-decisions.md) |
 | 022 | Scripts in the action pipeline | engine | gate | [WP-022](packages/WP-022-scripts-in-the-pipeline.md); built (`7b4416f`); N1–N9 left |
@@ -52,6 +52,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 026 | Recovering from a lost connection | engine | done | [WP-026](packages/WP-026-connection-recovery.md); third gate passed; not tried on The Forge |
 | 027 | Cards that fire by themselves, last, ask, or change turns | engine | in progress | [WP-027](packages/WP-027-triggers-durations-choices-turns.md); merged after 019 |
 | 028 | Recommended cost | engine | done | [WP-028](packages/WP-028-recommended-cost.md); shown by WP-035 and 042; three open points in [the design](../docs/recommended-cost.md) §6 |
+| 029 | A cancelled turn is undone | engine | in progress | [WP-029](packages/WP-029-undo-a-turn.md); owner's decision Q55 |
 
 ## Phase 3 — Interface
 

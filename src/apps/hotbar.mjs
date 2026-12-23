@@ -3,7 +3,7 @@
  *
  * A shortcut is a chat macro, `/card <uuid>`: unlike a script it needs no permission that using the card does not need.
  */
-import { openWindow } from "./windows.mjs";
+import { loadWindow, openWindow } from "./windows.mjs";
 
 /** @returns {Item|null} null for one that is gone, or that belongs to nobody in the world. */
 function findCard(uuid) {
@@ -34,7 +34,12 @@ export function connectHotbar() {
     return !item;
   });
 
-  const showRow = () => game.combats.some(({ system }) => system.hasBegun) && act("startRow");
+  // While the world is being drawn, a slow computer may take too long to load it. Nobody would click to try again.
+  const showRow = async () => {
+    if (!game.combats.some(({ system }) => system.hasBegun)) return;
+    await loadWindow("hotbar-row").catch(() => {});
+    await act("startRow");
+  };
   Hooks.on("updateCombat", showRow);
   Hooks.once("ready", showRow);
 }

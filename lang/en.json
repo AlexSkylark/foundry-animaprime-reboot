@@ -194,7 +194,7 @@
       "NobodyActs": "Nobody has taken the turn yet. A unit has to take it first.",
       "SomebodyElse": "It is another unit's turn. Only reactions can be used now.",
       "SeveralFights": "This unit takes part in more than one running fight and cannot do this now in all of them. A Gamemaster can end the other one, or add the unit there and take it out again.",
-      "NotLetIn": "{name} takes no part in the fight: a player changed whom its token stands for, or added it while it is in another fight. To let it in, take it out and add it yourself.",
+      "NotLetIn": "{name} takes no part in the fight: a player changed whom its token stands for, or added it while it is in another fight or another unit of the same actor takes part. To let it in, take it out and add it yourself.",
       "UsedUp": {
         "turn": "{name} was already used in this turn as often as it may be: {times}.",
         "round": "{name} was already used in this round as often as it may be: {times}.",
@@ -219,6 +219,12 @@
       "OnlyGM": "Only a Gamemaster can do this now.",
       "Looming": "The goal {name} is looming. Rounds left: {count}.",
       "Expired": "The looming goal {name} has expired."
+    },
+    "Boost": {
+      "OnlyOne": "{name} is armed already. A unit has one boost at a time: use it, or take it back first.",
+      "NotFor": "{name} is armed, and this unit's next action must be one that it is for. Use one, or take the boost back.",
+      "CardGone": "The card of the armed boost was deleted. Take the boost back in the chat, or cancel the turn.",
+      "NotArmed": "This boost is no longer armed."
     },
     "Tracker": {
       "Round": "Round {round}",
@@ -439,12 +445,14 @@
       "State": {
         "choosing": "Waiting for the choice of dice. Charge paid: {charge}",
         "pending": "Waiting: nothing has been applied yet.",
+        "armed": "Armed for this unit's next action.",
         "cancelled": "Cancelled"
       },
       "Action": {
         "choose": "Choose dice and roll",
         "reroll": "Roll again ({left} left)",
-        "commit": "Accept"
+        "commit": "Accept",
+        "retract": "Take the boost back"
       },
       "SkillDifficulty": {
         "3": "regular (3+)",

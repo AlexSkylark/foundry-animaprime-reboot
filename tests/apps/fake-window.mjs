@@ -49,7 +49,10 @@ export class FakeWindow {
     return this;
   }
 
+  /** Resolves when the window has been drawn away, which takes Foundry a quarter of a second. */
+  closing = Promise.resolve();
   async close() {
+    await this.closing;
     if (!this.isOpen) return;
     this.isOpen = false;
     this._onClose({});

@@ -56,7 +56,7 @@ The script and exact steps are in `work/packages/WP-016-combat-documents.md`.
 | C11 | A player takes the own unit out of the fight (`wp016.leave()`) and uses cards; then a GM does | For the player nothing changes: out of turn is refused, limits count. After the GM the unit is out: no card at all | WP-016 |
 | C12 | A player unlinks the own token in a running fight (`actorLink: false`), takes its combatant out and adds it again, links it again; the same with another actor of theirs. Then the GM takes it out and adds it | No second turn, no card, no "Take turn", with the reason; the GM reads who takes no part. Linked again it is who it was. Whom the GM adds acts from the next round on | WP-016 |
 | C13 | A player adds the own unit to a second running fight and takes it out | Nothing changes in the first fight, where it can go on using cards. The GM reads that it takes no part in the second | WP-016 |
-| C14 | A player adds an own unit to a running fight, in the middle of a round; in both languages | Without a GM's doing it takes part: it can be aimed at, but takes no turn and uses no card, reactions included, with the reason. From the next round on it is like the others. A unit new to the fight has the dice of a beginning at once; taken out and added again, by a player or a GM, it gets none | WP-016 |
+| C14 | A player adds an own unit to a running fight, in the middle of a round; in both languages | Without a GM's doing it takes part: it can be aimed at, but takes no turn and uses no card, reactions included, with the reason. From the next round on it is like the others. A unit new to the fight has the dice of a beginning at once; taken out and added again, by a player or a GM, it gets none. Of two tokens of one actor, one of them unlinked, only the first joins, in either order, and the GM reads so; a GM can add the second | WP-016 |
 
 ## D. Conditions (WP-016, 019)
 
@@ -194,7 +194,7 @@ As GM and as a player, in both languages. What to measure is in `work/packages/W
 | M9 | Tab into the row, use a card, close its dialog | Ring, name and text; focus comes back; after a click with the mouse the number keys still work | WP-039 |
 | M10 | Change pages of the bar and drop a macro while the row is there; change other actors | The row stays; it is not drawn again | WP-039 |
 
-## N. Scripts (WP-022 now; then WP-019, 027, 042)
+## N. Scripts and boosts (WP-022, WP-019; then WP-027, 042)
 
 The script, the exact steps and the expected output are in `work/packages/WP-022-scripts-in-the-pipeline.md`.
 
@@ -209,6 +209,11 @@ The script, the exact steps and the expected output are in `work/packages/WP-022
 | N7 | As a player: use "broken", "all", and "before" with the chat set to blind | The GM reads the reason and the player only that it has a mistake; no page of a player names the hidden unit; the player may choose for the blind card but not see it | WP-022 |
 | N8 | Which page loads `scripted-action.mjs`, `gm-fights.mjs`, `gm-actors.mjs`, `windows/playing.mjs`; take the first away, reload the GM, use a card with a script and one without | The first three on the GM's page only, the first one with the first script; refused with nothing spent; the other card works | WP-022 |
 | N9 | The cards in both languages, at the width of the sidebar: one that waits for a choice, one with ten notes, one with 40 dice of a script | Readable, nothing cut; the notes show `<b>` as text | WP-022, 038 |
+| N10 | `wp019.run()` as GM, with fixed dice. The script and the output are in `work/packages/WP-019-boosts.md` | The package's table, line by line; every page shows the same cards | WP-019 |
+| N11 | As a player, through the interface: arm Power Strike, try a maneuver, reload, strike two targets | The refusal names the boost; after the reload it is still armed; one roll with two more dice against each target; the boost's card no longer waits | WP-019 |
+| N12 | As a player: arm Power Strike and press "Take the boost back" on its card, on two pages at once. Again in somebody else's turn. Look for the button as another player | The charge is back once; the other player has no button | WP-019 |
+| N13 | Arm Power Strike, then cancel the turn as GM. Arm it again, strike, then cancel | The charge is back the first time only | WP-019 |
+| N14 | `wp019.rights()` as a player with a boost armed | A refusal, or nothing changed, in every line | WP-019 |
 
 ## O. Sheets of the other actors (WP-033 and WP-034 now)
 
@@ -248,7 +253,7 @@ A fight with two characters of a player, an ally, five hostile adversities with 
 | P12 | The strike at five targets | Three sections open, two show name and result; a click, Enter or Space opens them, and they stay open when the card is rolled again | WP-038 |
 | P13 | As the player search the page of a hit with several wounds, `aria-label` and tooltips included | "vários ferimentos", no number of wounds, no defense | WP-038 |
 | P14 | A strike with rerolls left: "Rolar de novo", then "Aceitar"; look at it as somebody else | Gold frame while it waits; the number of rerolls falls; others see the text without buttons | WP-038 |
-| P15 | Collapse the sidebar; use a card with a reroll left, and a card that opens before the roll; wait 30 seconds; then accept. Hover and leave, change the card on another page | The card stays until it is accepted, then goes after 5 seconds; the X closes it at any time; cards without a button go after 5 seconds. Look whether it fades to half before (`--ui-fade-opacity`) | WP-038 (D4) |
+| P15 | Collapse the sidebar; use a card with a reroll left, and a card that opens before the roll; wait 30 seconds; then accept. Hover and leave, change the card on another page | The card stays until it is accepted, then goes after 5 seconds; the X closes it at any time; cards without a button go after 5 seconds. Look whether it fades to half before (`--ui-fade-opacity`). As GM: every waiting card of the players stays too; say whether that is in the way | WP-038 (D4) |
 | P16 | A card with a script before the roll, on the pages of GM and player, sound on | No dice sound when it opens, one on every page that sees it when it is rolled | WP-038 |
 | P17 | Reload with 100 messages in the log; look which files load, and how often a card is drawn when one message changes | `windows/chat-card.mjs` and `.css` once; one card is drawn | WP-038 |
 | P18 | Old messages of WP-014 to 022; one whose card and unit are deleted; a whisper, a blind roll, a message of a player with text only | All draw. "Para: …" stands in the head. The message with text is Foundry's own look | WP-038 |

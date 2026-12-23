@@ -107,7 +107,7 @@ describe("what the reader may know of a target", () => {
     });
   });
 
-  it("is nothing of a unit players do not see, its picture included", () => {
+  it("is nothing but the name it is given of a unit players do not see, no picture either", () => {
     const options = optionsOf(
       { card: strikeCard(), owner: hero, targets: [{ ...foe, isHidden: true }] },
       { images: ["foe.webp"] },

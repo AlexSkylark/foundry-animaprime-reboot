@@ -37,15 +37,13 @@ import {
   settleStrike,
 } from "../data/roll-record.mjs";
 import { CONDITIONS, chargeCost, conditionStrength } from "../rules/conditions.mjs";
-import { MAX_POOL_DICE } from "../rules/dice.mjs";
 import { isBarredByFallen } from "../rules/fallen.mjs";
 import { goalAfterAchievement } from "../rules/goals.mjs";
-import { resolveLuck } from "../rules/luck.mjs";
 import { STYLE_TARGETS, maneuverPool, ownerAfterManeuver, targetAfterManeuver } from "../rules/maneuver.mjs";
 import { ownerAfterRoll, targetAfterRoll } from "../rules/payment.mjs";
 import { mayReroll } from "../rules/rerolls.mjs";
 import { hasSecretDefense, isHampering } from "../rules/sides.mjs";
-import { SKILL_DIFFICULTIES, resolveSkillCheck, skillPoolSize } from "../rules/skill.mjs";
+import { resolveSkillCheck } from "../rules/skill.mjs";
 import { achievementPool, defenseChange, powerScaleFactor, resistanceAgainst, strikePool } from "../rules/strike.mjs";
 import { hasCompletedGoal } from "../rules/targets.mjs";
 import { addWounds, poolsAfterStrike } from "../rules/wounds.mjs";
@@ -53,7 +51,7 @@ import { asTarget, checkAction, checkAimed, checkStyle, readChoices, refusal } f
 import { openLedger } from "./ledger.mjs";
 
 /** The unit whose card it is; `name` is that of the item there. */
-const actedBy = ({ unit, actor }) => ({ unit, ...(actor && { actor }) });
+export const actedBy = ({ unit, actor }) => ({ unit, ...(actor && { actor }) });
 /** How a card names a being it is aimed at. No name goes to the players of one they do not see. */
 export const named = (being) => ({ ...actedBy(being), name: being.isHidden ? "" : being.name });
 
@@ -302,7 +300,7 @@ function settle(ledger, type, system, owner, { targets, aimed, scripts }) {
     },
     notices: [
       ...Object.entries(skipped).map(([i, why]) => SKIPPED[why](records[i].name)),
-      ...(after?.refused ? [{ key: `${ACTION}ScriptLeftOut`, data: { name: system.name } }] : []),
+      ...(after?.refused ? [{ key: `${ACTION}ScriptLeftOut`, data: { name: after.leftOut ?? system.name } }] : []),
     ],
     forGM: after?.forGM ?? [],
     refused: after?.refused,
@@ -332,7 +330,7 @@ export function finishRoll(ledger, type, system, update, owner, aim) {
 }
 
 /* -------------------------------------------- */
-/*  Using a card, or a trait                    */
+/*  Using a card                                */
 /* -------------------------------------------- */
 
 /** @typedef {{ card: Card, owner: Being, targets: Being[], scripts?: Scripts|null }} Action  Each target once. */
@@ -411,67 +409,6 @@ export const diceOf = (pools) => ({
 
 /** Those the outcome of a roll is for: a maneuver may do nothing to what it is aimed at. */
 export const struckBy = (type, { target }, targets) => (type === "maneuver" && !target ? [] : targets);
-
-/**
- * A skill check: no turn, no cost, and nothing to apply. It may be rerolled like any other roll.
- * @param {object} check
- * @param {Being} check.owner
- * @param {{ uuid: string, name: string, img: string, rating: number }|null} check.skill  null without a fitting trait.
- * @param {unknown} check.difficulty
- * @param {unknown} check.help
- * @returns {{ refused: Notice } | { roll: Roll }}
- */
-export function prepareSkillCheck({ owner, skill, difficulty, help = false }) {
-  if (owner.type === "goal") return { refused: refusal("GoalsDoNotAct") };
-  if (!Object.values(SKILL_DIFFICULTIES).includes(difficulty) || typeof help !== "boolean") {
-    return { refused: refusal("BadChoice") };
-  }
-  const size = skillPoolSize({ rating: skill?.rating, help });
-  const dice = Math.min(size, MAX_POOL_DICE);
-  return {
-    roll: {
-      dice: [dice],
-      cut: size - dice,
-      finish: ([faces]) => ({
-        type: "skill",
-        system: {
-          state: mayReroll({ type: owner.type, reroll: owner.pools.reroll }) ? "pending" : "committed",
-          ...actedBy(owner),
-          item: skill?.uuid ?? null,
-          name: skill?.name ?? "",
-          img: skill?.img ?? null,
-          help,
-          difficulty,
-          faces,
-          outcome: resolveSkillCheck(faces, difficulty).outcome,
-        },
-        changes: [],
-        notices: [],
-      }),
-    },
-  };
-}
-
-/**
- * A luck roll: no turn, no cost, no choice, no reroll, and nothing to apply.
- * @param {{ owner: Being }} luck
- * @returns {{ refused: Notice } | { roll: Roll }}
- */
-export function prepareLuckRoll({ owner }) {
-  if (owner.type === "goal") return { refused: refusal("GoalsDoNotAct") };
-  return {
-    roll: {
-      dice: [1],
-      cut: 0,
-      finish: ([[face]]) => ({
-        type: "luck",
-        system: { state: "committed", ...actedBy(owner), face, outcome: resolveLuck(face) },
-        changes: [],
-        notices: [],
-      }),
-    },
-  };
-}
 
 /* -------------------------------------------- */
 /*  A card that is waiting                      */

@@ -58,7 +58,9 @@ export class OptionsDialog extends Question {
 
   /** @inheritDoc */
   _firstControl() {
-    return this.element.querySelector('input:checked, [data-by="1"]') ?? super._firstControl();
+    return (
+      this.element.querySelector('input:checked, [data-by="1"]:not([aria-disabled="true"])') ?? super._firstControl()
+    );
   }
 
   /** @inheritDoc */

@@ -7,4 +7,4 @@ import { chooseOptions } from "./options-dialog.mjs";
 import { createPlay } from "./play.mjs";
 
 export { finishCard };
-export const { useItem, checkSkill, rollLuck } = createPlay(chooseOptions, rollOpened);
+export const { useItem, checkSkill, rollLuck, retractBoost } = createPlay(chooseOptions, rollOpened);

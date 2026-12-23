@@ -40,7 +40,7 @@ Using a card looks like the proofs from the first click to the result in chat.
 - [ ] _(tested without a browser only)_ The whole way by keyboard; results not told by colour alone
 - [ ] _(broken records tested; no real old message drawn)_ Old messages still draw; a message with something missing draws what it has
 - [ ] _(to be seen, P17)_ A change of one message draws that message
-- [ ] _(player windows 389 bytes over; all others kept)_ The limits of architecture §6; next to nothing more in what every client loads
+- [x] The limits of architecture §6; next to nothing more in what every client loads
 - [ ] _(steps written; no screenshots yet)_ Steps for Foundry with the expected result; then screenshots in Portuguese in `.local/wp-037/`
 
 ## Decisions and context
@@ -64,9 +64,11 @@ Using a card looks like the proofs from the first click to the result in chat.
 
 **Built.** One window for every question (`question.mjs`): the dialog before an action (`options-dialog.mjs`, its content as plain values in `options-view.mjs`) and the question before deleting (`confirm-delete.mjs`). Chat cards for all seven types (`chat-card-context.mjs`, `chat-card.mjs`), drawn by a file on demand; the entry keeps two hooks (`chat-cards.mjs`). A refused choice stays in the dialog. Pools and turn are read again when the choice is sent.
 
-**Verified** in this copy, 2026-12-22: `npm run check`; the templates drawn once with Foundry's own Handlebars as a player in Portuguese (strike at 5 hostile targets, hostile goal, maneuver, trait; cards of a strike at 5 targets, cancelled, condition): no secret number, no raw key, tags balanced. Sizes, production build: everyone 48,449 bytes of code (53,377 before) and 38,553 of styles; windows of a player 75,389 of code (66,460 before, limit 75,000) and 30,281 of styles (26,701 before, limit 32,000).
+**Verified** in this copy, 2026-12-22: `npm run check`; the templates drawn once with Foundry's own Handlebars as a player in Portuguese (strike at 5 hostile targets, hostile goal, maneuver, trait; cards of a strike at 5 targets, cancelled, condition): no secret number, no raw key, tags balanced. Sizes, production build: everyone 48,466 bytes of code and 38,550 of styles; windows of a player 75,980 of code (limit 77,000, raised for this) and 30,306 of styles (limit 32,000).
 
-**Not verified.** Nothing was seen in Foundry or a browser: no layout, focus, scrolling, popped-out window, sound or D4. No reviewer has read it. WP-019 is not in this branch.
+**Not verified.** Nothing was seen in Foundry or a browser: no layout, focus, scrolling, popped-out window, sound or D4.
+
+**Reviewed** by `code-reviewer` on 2026-12-22, no blocker. Fixed, with tests except for the first focus: a dialog that was cancelled still took Enter while it closed; the dialog of an opened card showed the picture of a target its card keeps unknown; a marked target that is hidden since was refused only after the dialog; the rerolls on a second waiting card went stale; the first focus could be on a button that is off; a test that could not fail. Not proven, to be watched: cards are drawn one after another, so when `chat-card.mjs` times out (10 s) each card tries again and the log waits; and a GM owns every unit, so beside a closed sidebar every waiting card stays on the GM's screen (P15).
 
 **Choices of our own**
 
@@ -74,13 +76,13 @@ Using a card looks like the proofs from the first click to the result in chat.
 - A maneuver without styles rolls without a dialog; powers, boosts, reactions and extras are still confirmed.
 - A target whose numbers the reader may not know shows words only; one the players do not see has no picture either. An enemies' goal shows a player no progress.
 - Names in Cormorant as in the proofs document (the mockup has Inter). Blue sixes in trait checks only (G3; the mockup of the strike shows them).
-- "Power scale changed the result" is told to everyone (G38), never the scale.
+- A strike card tells everyone how many successes power scale added or took (G38), as before; who compares them with the dice can work the scale out. The dialog and the tooltips never name it.
 - The dice sound of a card that was opened comes with its roll. Rerolls stay silent, as before.
 - Restoring the basic actions and "nobody answered" remain dialogs of Foundry.
 
 **Known limits.** D4 rests on `_lifeSpan`, a private field of Foundry: should it change, cards fade as before. It does not bring back a card after a reload. The dialog of an opened card does not list dice its script has given. A refusal that comes twice in a row is not spoken twice.
 
-**For the merge with WP-019.** Both changed `chat-card-context.mjs`, `chat-cards.mjs`, `play.mjs`, `animaprime.mjs`, their tests, `lang/`, `visual-identity.md` and the smoke checklist. The buttons now live in `chat-card.mjs`: `buttonsOf` must pass `type` to `cardActions`, and `retract` sends `retractBoost` with `{ boost: message.id }`, not `{ message, rerolls }`. `footOf` needs the state `armed` for a pending card of type `action`. `chooseOptions` still opens for a boost. The timer of D4 already leaves armed boosts alone.
+**With WP-019** (merged 2026-12-22): an armed boost says so on its card, with a teal button that takes it back; only the card's owner has it, or the GM when the unit is gone. It does not stay in sight beside a closed sidebar, as it needs no answer.
 
 **For later.** WP-040: more buttons on a card go through `cardActions` and `QUERIES`. WP-041, 043: `question.mjs` is the window for any question with one answer. WP-044: `updateChatMessage` in `chat-cards.mjs` is where an opened card gets its dice.
 

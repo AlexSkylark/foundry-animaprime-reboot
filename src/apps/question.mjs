@@ -1,6 +1,6 @@
 /**
  * A window that asks one thing and answers once. Its body scrolls, its buttons and what speaks against an answer stay in
- * sight. Enter is the gold button; Escape and closing are "no answer".
+ * sight. Enter in a field is the gold button, on a button it presses that one; Escape and closing are "no answer".
  *
  * Foundry's DialogV2 is not used: it draws its own frame and buttons, and cannot draw one part again.
  */
@@ -51,13 +51,24 @@ export class Question extends DrawsChanges(HandlebarsApplicationMixin(Applicatio
   }
 
   static async #submit() {
-    // A second Enter while the window closes.
     if (this.#isAnswered) return;
     const answer = this._answer();
     if (answer === undefined) return;
+    this.#settle(answer);
+    await this.close();
+  }
+
+  /** The first answer counts. */
+  #settle(answer) {
     this.#isAnswered = true;
     this.#answered.resolve(answer);
-    await this.close();
+  }
+
+  /** Foundry takes a quarter of a second to close a window: nothing in it may be pressed any more. @inheritDoc */
+  close(options) {
+    this.#settle(null);
+    if (this.element) this.element.inert = true;
+    return super.close(options);
   }
 
   static #cancel() {
@@ -96,7 +107,6 @@ export class Question extends DrawsChanges(HandlebarsApplicationMixin(Applicatio
   _onClose(options) {
     super._onClose(options);
     this.#view?.removeEventListener("resize", this.#stayInView);
-    this.#answered.resolve(null);
     // Only when nobody has taken it by now.
     const from = this.#cameFrom;
     if (from?.isConnected && from.ownerDocument.activeElement === from.ownerDocument.body) from.focus();

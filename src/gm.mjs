@@ -3,7 +3,8 @@
  * demand. Nothing that a player's client needs may be imported from here, and nothing here may hold state: after a
  * failed or slow load it is loaded again, as a second copy.
  *
- * Playing cards is in this file. What looks after fights and actors are two more, loaded with it but not waited for.
+ * Playing cards is in this file. What looks after fights and actors, checks without a card included, are two more, loaded
+ * with it but not waited for.
  */
 import { SYSTEM_ID } from "./config/constants.mjs";
 import { onDemand } from "./net/on-demand.mjs";
@@ -17,10 +18,10 @@ const loadFights = fileOf("gm-fights");
 const loadActors = fileOf("gm-actors");
 
 const onFights = onDemand(
-  ["startFight", "takeTurn", "endTurn", "cancelTurn", "nextRound", "endFight", "settleFight"],
+  ["startFight", "takeTurn", "endTurn", "cancelTurn", "nextRound", "endFight", "settleFight", "retractBoost"],
   loadFights,
 );
-const onActors = onDemand(["settleActor", "restoreBasics", "renameTokens"], loadActors);
+const onActors = onDemand(["checkSkill", "rollLuck", "settleActor", "restoreBasics", "renameTokens"], loadActors);
 
 /** Without a watch, what is left to do is done when a GM's page is loaded the next time. */
 async function start(watch, load) {

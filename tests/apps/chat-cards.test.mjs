@@ -12,6 +12,9 @@ vi.stubGlobal("foundry", {
   abstract: { TypeDataModel: class {} },
   data: { fields: new Proxy({}, { get: () => class {} }) },
 });
+/** What the file of the cards hangs onto the hooks when it is loaded. */
+const onLoad = {};
+vi.stubGlobal("Hooks", { on: (name, listener) => (onLoad[name] = listener) });
 const { cardRenderers, connectCards } = await import("../../src/apps/chat-cards.mjs");
 const { drawCard } = await import("../../src/apps/chat-card.mjs");
 const { unitOfCard } = await import("../../src/documents/units.mjs");
@@ -127,11 +130,12 @@ describe("in the log", () => {
 describe("a card", () => {
   const power = { actionType: "power", name: "Focus", img: "", targets: [], notes: [], scriptDice: [], rerolls: 3 };
   const message = (system) => ({ uuid: "ChatMessage.a", type: "action", system: { ...power, ...system } });
+  const rolled = (system) => ({ ...message({ outcomes: [], ...system }), type: "strike" });
   const mine = { actor: { type: "character", isOwner: true, system: { reroll: 2 } } };
 
   it("asks for what its buttons say, names the roll that was seen, and once at a time", async () => {
     unitOfCard.mockReturnValue(mine);
-    await drawCard(message({ state: "pending" }));
+    await drawCard(rolled({ state: "pending" }));
     const [reroll, commit] = drawn.buttons;
     const pressed = reroll.press();
     expect([reroll.disabled, commit.disabled]).toEqual([true, true]);
@@ -148,12 +152,45 @@ describe("a card", () => {
     const page = { body: {}, activeElement: null };
     page.activeElement = page.body;
     list = { ownerDocument: page, querySelector: vi.fn(() => ({ focus })) };
-    await drawCard({ ...message({ state: "pending" }), id: "a" });
+    await drawCard({ ...rolled({ state: "pending" }), id: "a" });
     await drawn.buttons[0].press({ detail: 1 });
     expect(focus).not.toHaveBeenCalled();
     await drawn.buttons[0].press({ detail: 0 });
     expect(focus).toHaveBeenCalledOnce();
     expect(list.querySelector.mock.calls[0][0]).toContain('[data-message-id="a"]');
+  });
+
+  it("of an armed boost is taken back by the id of its card, not by a roll", async () => {
+    unitOfCard.mockReturnValue(mine);
+    await drawCard({ ...message({ state: "pending" }), id: "a" });
+    expect(drawn.buttons).toHaveLength(1);
+    await drawn.buttons[0].press();
+    expect(request).toHaveBeenCalledExactlyOnceWith("retractBoost", { boost: "a" });
+  });
+
+  it("that waits is drawn again when its unit has other rerolls left, but not while its own button works", async () => {
+    unitOfCard.mockReturnValue(mine);
+    const updateMessage = vi.fn();
+    const inLog = { querySelector: (selector) => (selector.includes("old") ? null : {}) };
+    vi.stubGlobal("ui", { chat: { element: inLog, updateMessage } });
+    const [a, b] = ["a", "b"].map((id) => ({ ...rolled({ state: "pending" }), id }));
+    const others = [
+      { ...rolled({ state: "committed" }), id: "c" },
+      { ...a, id: "old" },
+      { id: "d", type: "base" },
+    ];
+    globalThis.game.messages = [a, b, ...others];
+    const drawnAgain = () => updateMessage.mock.calls.map(([{ id }]) => id);
+    onLoad.updateActor(mine.actor, { system: { strikeDice: 1 } });
+    onLoad.updateActor({}, { system: { reroll: 1 } });
+    onLoad.updateActor(mine.actor, { name: "Hero" });
+    expect(drawnAgain()).toEqual([]);
+    await drawCard(a);
+    request.mockImplementationOnce(async () => onLoad.updateActor(mine.actor, { system: { reroll: 1 } }));
+    await drawn.buttons[0].press();
+    expect(drawnAgain()).toEqual(["b"]);
+    onLoad.updateActor(mine.actor, { system: { reroll: 0 } });
+    expect(drawnAgain()).toEqual(["b", "a", "b"]);
   });
 
   it("that was opened goes back to the dialog", async () => {

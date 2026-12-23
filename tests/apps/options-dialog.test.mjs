@@ -38,7 +38,8 @@ describe("the dialog before an action", () => {
 
   it("does nothing at a button that is off, which keeps the focus", async () => {
     const { dialog } = await opened(strike);
-    await dialog.click("step", { name: "step.strikeDice.0.-1", getAttribute: () => "true" });
+    // One that would do something, were it not off.
+    await dialog.click("step", { ...more("strikeDice.0"), getAttribute: () => "true" });
     expect(dialog.drawn.body.targets[0].counters[0].value).toBe(0);
   });
 
@@ -95,6 +96,20 @@ describe("a window that asks", () => {
       await leave(dialog);
       expect(await answer).toBeNull();
     }
+  });
+
+  it.each(["Escape", "cancel"])("takes no answer any more after %s, while Foundry draws it away", async (way) => {
+    const { answer, dialog } = await opened(skillOptions("Atletismo", { rating: 3 }));
+    let drawnAway;
+    dialog.closing = new Promise((resolve) => (drawnAway = resolve));
+    if (way === "Escape") dialog.press(way);
+    else await dialog.click(way);
+    expect([dialog.isOpen, dialog.element.inert]).toEqual([true, true]);
+    await dialog.submit();
+    expect(await answer).toBeNull();
+    drawnAway();
+    await settled();
+    expect(dialog.isOpen).toBe(false);
   });
 
   it("keeps Escape from Foundry, which would close all windows, and leaves the other keys alone", async () => {

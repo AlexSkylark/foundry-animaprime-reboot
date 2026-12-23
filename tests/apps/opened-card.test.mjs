@@ -37,7 +37,7 @@ beforeEach(() => {
   nameOnCard.mockImplementation(({ unit }) => `The ${unit}`);
   unitOfCard.mockImplementation(({ unit }) => (unit === "gone" ? null : { id: unit }));
   item = { name: "Slash", cost: 3, roll: ROLL };
-  const aimed = ["foe", "gone", "other"].map((unit) => ({ unit }));
+  const aimed = ["foe", "gone", "other"].map((unit) => ({ unit, name: unit }));
   message = {
     uuid: "ChatMessage.a",
     visible: true,
@@ -60,6 +60,23 @@ describe("finishCard", () => {
       targets: [{ strikeDice: 1 }, undefined, { strikeDice: 2 }],
     });
     expect(told).toEqual([]);
+  });
+
+  it("keeps unknown who had no name on the card, though it is seen by now, except for its owner and the GM", async () => {
+    const seen = async (isOwner, isGM = false) => {
+      globalThis.game.user.isGM = isGM;
+      unitOfCard.mockImplementation(({ unit }) => ({ id: unit, actor: { isOwner, img: "foe.webp" } }));
+      message.system.aimed = [{ unit: "foe", name: "" }];
+      await finishCard(message);
+      return chooseOptions.mock.lastCall[0].targets[0];
+    };
+    expect(await seen(false)).toMatchObject({ image: "", seen: null });
+    expect(await seen(true)).toMatchObject({ image: "foe.webp", seen: { kind: "unit" } });
+    expect(await seen(true, true)).toMatchObject({ image: "foe.webp" });
+    message.system.aimed = [{ unit: "foe", name: "Foe" }];
+    unitOfCard.mockImplementation(({ unit }) => ({ id: unit, actor: { isOwner: false, img: "foe.webp" } }));
+    await finishCard(message);
+    expect(chooseOptions.mock.lastCall[0].targets[0]).toMatchObject({ image: "foe.webp" });
   });
 
   it("does not ask for the charge again, which is paid", async () => {
@@ -121,5 +138,5 @@ describe("rollOpened", () => {
 it("is what playing.mjs offers, with the dialog", async () => {
   vi.stubGlobal("foundry", fakeFoundry());
   const playing = await import("../../src/apps/playing.mjs");
-  expect(Object.keys(playing).sort()).toEqual(["checkSkill", "finishCard", "rollLuck", "useItem"]);
+  expect(Object.keys(playing).sort()).toEqual(["checkSkill", "finishCard", "retractBoost", "rollLuck", "useItem"]);
 });

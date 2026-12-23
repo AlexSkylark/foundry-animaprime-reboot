@@ -146,7 +146,7 @@ function addFight(id = "f") {
   });
   const turn = { side: "friendly", acting: null, acted: [], started: [], joined: [] };
   const system = {
-    ...{ round: 0, turn, uses: [], step: "", members: [], tokens: [], entered: [] },
+    ...{ round: 0, turn, uses: [], boosts: [], step: "", members: [], tokens: [], entered: [] },
     get hasBegun() {
       return this.round > 0;
     },
@@ -576,6 +576,31 @@ describe("a change by the GM", () => {
     expect(fight.system.members).toContain(copied.uuid);
     for (const one of [late, copied]) expect(one.system).toMatchObject({ strikeDice: 3, actionDice: 0 });
   });
+
+  it.each([[[true, false]], [[false, true]], [[true, true]]])(
+    "gives a player one unit of an actor that comes late, the rest when a GM adds them: unlinked %o",
+    async (unlinked) => {
+      const late = addActor("late", "character", { owners: ["player"], system: { actionDice: 0, actionDiceMax: 2 } });
+      const [first, second] = unlinked.map((isUnlinked) => {
+        const combatant = addCombatant(late);
+        if (isUnlinked) unlink(combatant);
+        return combatant;
+      });
+      await settle();
+      const [one, other] = [first, second].map(({ token }) => token.actor);
+      expect(fight.system.turn.joined).toEqual([one.uuid]);
+      expect([one.system.actionDice, other.system.actionDice, needsSettling(fight)]).toEqual([2, 0, false]);
+      await ask("nextRound");
+      await take(first, PLAYER);
+      await ask("endTurn");
+      await take(foeIn);
+      await ask("endTurn");
+      await expect(take(second, PLAYER)).rejects.toMatchObject(refusal("Blocked.unknownCombatant"));
+
+      await settle([other.uuid]);
+      expect(fight.system.turn.joined).toEqual([other.uuid]);
+    },
+  );
 
   it("lets in a combatant without a token", async () => {
     const late = addActor("late", "character", { system: { actionDice: 0, actionDiceMax: 2 } });

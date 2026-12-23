@@ -31,19 +31,24 @@ function sayItWaits(uuid) {
  * @param {Item} card.item
  * @param {import("../documents/units.mjs").Unit} card.unit
  * @param {(import("../documents/units.mjs").Unit|null)[]} card.targets  In the order of the card; null who is gone.
- * @param {string[]} [card.names]  Of the targets, when the user may not know them by those of the units.
+ * @param {{ name: string, isUnknown: boolean }[]} [card.known]  What the card tells this user of each target. Who had no
+ *   name on it stays unknown, whatever is seen of it by now (rules-spec §4).
  * @param {{ style?: string, targets?: object[] }} [card.choices]  Instead of asking; `targets` in the order of the card.
  * @returns {Promise<import("./request.mjs").ActionAnswer|null>} null when nothing came of it; the user knows why
  */
-export async function rollOpened({ uuid, item, unit, targets, names = [], choices }) {
+export async function rollOpened({ uuid, item, unit, targets, known = [], choices }) {
   // Who is gone while the dialog is open keeps its place in it; the GM's client leaves it out.
   const left = targets.filter(Boolean);
-  const nameOf = (target, being) => names[targets.indexOf(target)] ?? being.name;
+  const seen = (target) => {
+    const being = describeBeing(target);
+    const { name, isUnknown } = known[targets.indexOf(target)] ?? being;
+    return { ...being, name, isHidden: being.isHidden || Boolean(isUnknown) };
+  };
   const describe = () => ({
     // The charge is paid.
     card: { ...describeCard(item), cost: 0 },
     owner: describeBeing(unit),
-    targets: left.map(describeBeing).map((being, i) => ({ ...being, name: nameOf(left[i], being) })),
+    targets: left.map(seen),
   });
   const action = describe();
   if (!action.card.roll) return tell("warn", "Refusal.BadRoll", { name: item.name });
@@ -68,6 +73,10 @@ export async function finishCard({ uuid, system }, { choices } = {}) {
   const [unit, item] = [unitOfCard(system), foundry.utils.fromUuidSync(system.item)];
   if (!unit) return tell("warn", "Refusal.OwnerGone");
   if (!item) return tell("warn", "Refusal.CardGone");
-  const { aimed } = system;
-  return rollOpened({ uuid, item, unit, targets: aimed.map(unitOfCard), names: aimed.map(nameOnCard), choices });
+  const targets = system.aimed.map(unitOfCard);
+  const known = system.aimed.map((being, i) => ({
+    name: nameOnCard(being),
+    isUnknown: !being.name && !targets[i]?.actor.isOwner,
+  }));
+  return rollOpened({ uuid, item, unit, targets, known, choices });
 }

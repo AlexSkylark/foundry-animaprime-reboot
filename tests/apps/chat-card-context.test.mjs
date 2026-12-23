@@ -95,7 +95,7 @@ describe("a strike", () => {
     expect(seen({ defense: 1, scale: 2 })).toBe(seen({ defense: 3, scale: 2 }));
   });
 
-  it("says that power scale changed the result, but not the scale (G38)", () => {
+  it("says by how much power scale changed the result, as the owner wants it (G38)", () => {
     const facts = (scale) => factsOf(show("strike", strikeCard({ scale, defense: 9 })));
     expect(facts(2)).toEqual(["Includes 4 from power scale"]);
     expect(facts(1 / 2)).toEqual(["Lower power scale: 2 successes lost"]);
@@ -191,6 +191,16 @@ describe("any card", () => {
     expect(view.problem.message).toBe("5 faces for 4 dice");
     expect([view.name, view.sections.length, Boolean(view.waiting)]).toEqual(["Laser", 1, true]);
     expect(show("strike", strikeCard({})).problem).toBeNull();
+  });
+
+  it("of an armed boost says so, which is paid and waits for no roll, and has a button that is no step forward", () => {
+    const boost = { ...card, actionType: "boost", targets: [], state: "pending" };
+    const reader = { say: sayIn("en"), isGM: false, nameOf };
+    const { waiting } = cardContext("action", boost, null, reader, { actions: ["retract"] });
+    expect(waiting.text).toMatch(/^Armed/);
+    expect(waiting.actions).toMatchObject([{ action: "card.retract", isMain: false }]);
+    // Others read it too.
+    expect(show("action", boost).waiting).toMatchObject({ text: waiting.text, actions: [] });
   });
 });
 
@@ -373,6 +383,15 @@ describe("the buttons of a card that waits", () => {
     expect(cardActions({ ...waiting, isOwner: false })).toEqual([]);
   });
 
+  it("is one to take an armed boost back, for its owner, or for the GM when the unit is gone", () => {
+    const armed = { ...waiting, type: "action" };
+    expect(cardActions(armed)).toEqual(["retract"]);
+    expect(cardActions({ ...armed, isOwner: false })).toEqual([]);
+    expect(cardActions({ ...armed, owner: null, isOwner: false })).toEqual([]);
+    expect(cardActions({ ...armed, owner: null, isOwner: false, isGM: true })).toEqual(["retract"]);
+    for (const state of ["committed", "cancelled"]) expect(cardActions({ ...armed, state })).toEqual([]);
+  });
+
   it("are for the GM alone when the unit is gone", () => {
     expect(cardActions({ ...waiting, owner: null, isOwner: false })).toEqual([]);
     expect(cardActions({ ...waiting, owner: null, isOwner: false, isGM: true })).toEqual(["commit"]);
@@ -386,14 +405,16 @@ describe("the buttons of a card that waits", () => {
 describe.each(["en", "pt-BR"])("in %s", (language) => {
   it("has a name for every button", () => {
     const reader = { say: sayIn(language), isGM: false, nameOf };
-    const may = { actions: ["choose", "reroll", "commit"], rerollsLeft: 2 };
+    const may = { actions: ["choose", "retract", "reroll", "commit"], rerollsLeft: 2 };
     const { actions } = cardContext("maneuver", maneuverCard({}), null, reader, may).waiting;
     expect(actions.map(({ action, isMain }) => [action, isMain])).toEqual([
       ["card.choose", true],
+      ["card.retract", false],
       ["card.reroll", false],
       ["card.commit", true],
     ]);
-    expect(actions[1].label).toContain("2");
+    expect(actions[2].label).toContain("2");
+    expect(actions.every(({ label }) => label && !label.startsWith("ANIMAPRIME."))).toBe(true);
     expect(sayIn(language)("ANIMAPRIME.Card.State.choosing", { charge: 2 })).toMatch(/2/);
   });
 

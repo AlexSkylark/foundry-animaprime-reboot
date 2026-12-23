@@ -232,15 +232,17 @@ function dressed({ dice = [], legend = [], ...section }, look, say) {
 /**
  * What this user may do with a card. Buttons only: the GM's client checks it again.
  * @param {object} card
+ * @param {string} [card.type]   Of the message. Without a roll only an armed boost waits.
  * @param {string} card.state
  * @param {{ type: string, reroll: number }|null} card.owner  The unit that acted, null when it is gone.
  * @param {boolean} card.isOwner  The user owns it, as every GM does.
  * @param {boolean} card.isGM
- * @returns {("choose"|"reroll"|"commit")[]}
+ * @returns {("choose"|"retract"|"reroll"|"commit")[]}
  */
-export function cardActions({ state, owner, isOwner, isGM }) {
+export function cardActions({ type, state, owner, isOwner, isGM }) {
   if (state === "choosing") return owner && isOwner ? ["choose"] : [];
   if (state !== "pending" || !(owner ? isOwner : isGM)) return [];
+  if (type === "action") return ["retract"];
   return owner && mayReroll(owner) ? ["reroll", "commit"] : ["commit"];
 }
 
@@ -248,11 +250,12 @@ export function cardActions({ state, owner, isOwner, isGM }) {
 const MAIN_ACTIONS = ["choose", "commit"];
 
 /** What the card waits for, and its buttons. Buttons also stand on a card that does not wait. */
-function footOf({ state, charge }, actions, rerollsLeft, say) {
+function footOf(type, { state, charge }, actions, rerollsLeft, say) {
   const isWaiting = state === "choosing" || state === "pending";
   if (!isWaiting && !actions.length) return null;
+  const words = type === "action" && state === "pending" ? "armed" : state;
   return {
-    text: isWaiting ? say(`${KEY}State.${state}`, { charge }) : "",
+    text: isWaiting ? say(`${KEY}State.${words}`, { charge }) : "",
     actions: actions.map((id) => ({
       action: `card.${id}`,
       label: say(`${KEY}Action.${id}`, { left: rerollsLeft }),
@@ -312,7 +315,7 @@ export function cardContext(type, system, texts, reader, { actions = [], rerolls
       textsLabel: cardTexts.length && type !== "action" && !isUnrolled ? say(`${KEY}Text`) : "",
       aimed: view.aimed ?? "",
       sections,
-      waiting: footOf(system, actions, rerollsLeft, say),
+      waiting: footOf(type, system, actions, rerollsLeft, say),
       isCancelled,
     }),
     problem,

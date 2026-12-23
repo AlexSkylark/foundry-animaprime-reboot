@@ -17,15 +17,29 @@ function textsOf(uuid) {
   }
 }
 
-function buttonsOf(system) {
+function buttonsOf(type, system) {
   const { state } = system;
   // Spares Foundry building the actors of all the copies in the log.
   if (state !== "pending" && state !== "choosing") return {};
   const actor = unitOfCard(system)?.actor;
   const owner = actor ? { type: actor.type, reroll: actor.system.reroll } : null;
-  const actions = cardActions({ state, owner, isOwner: Boolean(actor?.isOwner), isGM: game.user.isGM });
+  const actions = cardActions({ type, state, owner, isOwner: Boolean(actor?.isOwner), isGM: game.user.isGM });
   return { actions, rerollsLeft: owner?.reroll };
 }
+
+/** Cards whose button this user has just pressed. */
+const busy = new Set();
+
+// The number of rerolls on a button is the unit's, which may have another card that waits.
+Hooks.on("updateActor", (actor, { system }) => {
+  if (system?.reroll === undefined) return;
+  for (const message of game.messages) {
+    if (message.system?.state !== "pending" || busy.has(message.id)) continue;
+    // Foundry would put one that is not in the log into it.
+    if (!ui.chat.element?.querySelector(`[data-message-id="${message.id}"]`)) continue;
+    if (unitOfCard(message.system)?.actor === actor) ui.chat.updateMessage(message);
+  }
+});
 
 const QUERIES = { reroll: "rerollCard", commit: "commitCard" };
 
@@ -50,14 +64,18 @@ function activateButtons(card, message) {
     button.addEventListener("click", async ({ detail }) => {
       const list = detail === 0 ? card.closest("[data-message-id]")?.parentElement : null;
       setDisabled(true);
+      busy.add(message.id);
       try {
         const action = button.dataset.action.slice("card.".length);
         // It opens a dialog, which the entry point has given to the public functions.
         if (action === "choose") await game[SYSTEM_ID].finishCard(message);
+        // The boost is named by its card, see `ArmedBoost`.
+        else if (action === "retract") await request("retractBoost", { boost: message.id });
         else await request(QUERIES[action], { message: uuid, rerolls });
       } finally {
         // When something came of it, the card has been drawn anew by now, without them or with new ones.
         setDisabled(false);
+        busy.delete(message.id);
         if (list) goOn(list, message);
       }
     });
@@ -77,7 +95,7 @@ export async function drawCard(message) {
   const { type, system, uuid } = message;
   await loadComponents();
   const reader = { say: (key, values) => game.i18n.localize(key, values), isGM: game.user.isGM, nameOf: nameOnCard };
-  const { problem, ...context } = cardContext(type, system, textsOf(system.item), reader, buttonsOf(system));
+  const { problem, ...context } = cardContext(type, system, textsOf(system.item), reader, buttonsOf(type, system));
   if (problem) console.error(`${uuid} could not be drawn whole`, problem);
   const html = await foundry.applications.handlebars.renderTemplate(COMPONENTS["ap-chat-frame"], context);
   const card = foundry.utils.parseHTML(html);

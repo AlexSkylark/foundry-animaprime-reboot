@@ -8,7 +8,7 @@
 import { actingUnitOf, distinctUnits, unitOfToken, uuidOfUnit } from "../documents/units.mjs";
 import { checkAction, checkChoices } from "../net/action-checks.mjs";
 import { describeBeing, describeCard } from "../net/beings.mjs";
-import { mayActNow } from "../net/turn-gate.mjs";
+import { armedBoostOf, mayActNow } from "../net/turn-gate.mjs";
 import { isToAsk, optionsOf, skillOptions } from "./action-options.mjs";
 import { readerOf } from "./target-reader.mjs";
 import { request } from "./request.mjs";
@@ -81,12 +81,16 @@ export function createPlay(chooseOptions, rollOpened) {
     const describe = () => ({
       ...{ card: describeCard(item), owner: describeBeing(unit), targets: units.map(describeBeing) },
     });
+    // Who was marked and is hidden since. The GM's client refuses it in the same words, but only after the dialog.
+    const checkAim = () =>
+      !game.user.isGM && tokens.some(({ hidden }) => hidden) ? { key: "ANIMAPRIME.Query.NotFound" } : null;
     const action = describe();
-    const refused = mayActNow(unit, item) ?? checkAction(action);
+    const refused = mayActNow(unit, item) ?? checkAim() ?? checkAction(action);
     if (refused) return warn(refused);
 
-    if (item.system.hasScripts) {
-      // Only the GM's client runs scripts: whether this one lets the card be used, and what it does before the roll.
+    if (item.system.hasScripts || armedBoostOf(unit)) {
+      // Only the GM's client runs scripts, the armed boost's too: whether the card may be used, and what they do before the
+      // roll.
       const opened = await request("useAction", {
         ...{ open: true, unit: uuidOfUnit(unit), item: item.uuid, mode: chatMode() },
         targets: units.map((target) => ({ unit: uuidOfUnit(target) })),
@@ -101,7 +105,7 @@ export function createPlay(chooseOptions, rollOpened) {
     /** Pools and turn may have changed while the dialog was open. */
     const checkNow = (some) => {
       const now = describe();
-      return mayActNow(unit, item) ?? checkAction(now) ?? checkChoices(now, some);
+      return mayActNow(unit, item) ?? checkAim() ?? checkAction(now) ?? checkChoices(now, some);
     };
     const options = optionsOf(action, readerOf(units));
     const chosen = choices ?? (isToAsk(options) ? await chooseOptions(options, checkNow) : {});
@@ -129,5 +133,18 @@ export function createPlay(chooseOptions, rollOpened) {
     return request("rollLuck", { unit: uuidOfUnit(unit), mode: chatMode() });
   }
 
-  return { useItem, checkSkill, rollLuck };
+  /**
+   * Take back the boost that an actor has armed. Its charge comes back.
+   * @param {Actor} actor
+   * @param {{ token?: TokenDocument }} [options]  Which of the actor's tokens has it.
+   * @returns {Promise<object|null>} null when nothing came of it; the user knows why
+   */
+  async function retractBoost(actor, { token } = {}) {
+    const unit = token ? unitOfToken(token) : actingUnitOf(actor);
+    if (!unit) return warn({ key: "ANIMAPRIME.Refusal.NoUnit" });
+    const armed = armedBoostOf(unit);
+    return armed ? request("retractBoost", { boost: armed.id }) : warn({ key: "ANIMAPRIME.Boost.NotArmed" });
+  }
+
+  return { useItem, checkSkill, rollLuck, retractBoost };
 }
