@@ -44,16 +44,29 @@ function refusalIn(fight, unit, item, isInSeveral) {
 export const armedBoostOf = ({ id }) =>
   game.combats.contents.flatMap(({ system }) => system.boosts).find(({ unit }) => unit === id) ?? null;
 
-/** Until its next action a unit may use only what its armed boost is for, and no second boost. */
+const isFor = ({ system: { actionTypes } }, type) => !actionTypes.size || actionTypes.has(type);
+
+/**
+ * The boost that using this card would use up. A reaction it is not for leaves it armed (Q62).
+ * @param {import("../documents/units.mjs").Unit} unit
+ * @param {Item|null} item
+ * @returns {ArmedBoost|null}
+ */
+export function armedBoostFor(unit, item) {
+  const armed = armedBoostOf(unit);
+  const boost = item?.type === "reaction" && armed && unit.actor.items.find(({ uuid }) => uuid === armed.item);
+  return boost && !isFor(boost, item.type) ? null : armed;
+}
+
+/** Until its next action a unit may use only what its armed boost is for, and reactions, but no second boost. */
 function boostRefusal(unit, { type }) {
   const armed = armedBoostOf(unit);
   if (!armed) return null;
   const boost = unit.actor.items.find(({ uuid }) => uuid === armed.item);
   if (!boost) return { key: `${BOOST}CardGone` };
-  const { name, system } = boost;
+  const { name } = boost;
   if (type === "boost") return { key: `${BOOST}OnlyOne`, data: { name } };
-  const { actionTypes } = system;
-  return !actionTypes.size || actionTypes.has(type) ? null : { key: `${BOOST}NotFor`, data: { name } };
+  return isFor(boost, type) || type === "reaction" ? null : { key: `${BOOST}NotFor`, data: { name } };
 }
 
 /**
@@ -64,6 +77,8 @@ function boostRefusal(unit, { type }) {
  * @returns {import("./action-checks.mjs").Notice|null} why not
  */
 export function mayActNow(unit, item) {
+  // Otherwise one without a cost could be used without end between two events.
+  if (item.system.fires) return { key: `${TURN}FiresAlone`, data: { name: item.name } };
   const fights = fightsOf(unit);
   if (!fights.length) {
     const isWaiting = game.combats.contents.some((fight) => fight.system.hasBegun && fight.findUnit(unit.id));

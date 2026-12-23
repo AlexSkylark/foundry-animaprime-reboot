@@ -144,7 +144,9 @@ export function followCard({ card, unit, item, isNew = false, roll }) {
      */
     log(changes, others) {
       if (!fights.length) return [];
-      const entry = { card, steps: json(stepsOf(card, changes, others)) };
+      const steps = stepsOf(card, changes, others);
+      if (!steps.length && rolls === start) return [];
+      const entry = { card, steps: json(steps) };
       return fights.map((fight, i) => ({
         document: fight,
         update: {

@@ -15,6 +15,7 @@
  * @property {string} actionType  Type of the card.
  * @property {boolean} [raisesFallen]  Of the card.
  * @property {string} [boosted]   Of an armed boost: the type of the card it is used with.
+ * @property {string} [fires]     What set it off, of a card that fires by itself (fired-cards.mjs).
  *
  * @typedef {Record<typeof GIVEN[number], number[]>} Given  What scripts give the roll, a number for each target; a maneuver
  *   has one.
@@ -39,6 +40,7 @@ import {
   readStrike,
 } from "../data/roll-record.mjs";
 import { CONDITIONS, chargeCost } from "../rules/conditions.mjs";
+import { lastingOf } from "../rules/durations.mjs";
 import { runScript } from "../scripting/interpret.mjs";
 import { refusal } from "./action-checks.mjs";
 import {
@@ -72,10 +74,11 @@ export const gatherScripts = (action) => partsOf({ ...action, scriptsOf });
  * @param {(dice: number, sides: number) => number[]} what.roll
  * @param {Being[]} what.fighters  Everybody in the fight, no goals.
  * @param {number} [what.round]
+ * @param {{ unit: string, mark: string }|null} [what.turn]  `turnOf` the fight.
  */
-export function scriptsOf({ parts, gone = null, roll, fighters, round }) {
+export function scriptsOf({ parts, gone = null, roll, fighters, round, turn }) {
   const run = (ledger, slot, action, some = parts) =>
-    runSlot(ledger, { parts: some, roll, fighters, round }, slot, action);
+    runSlot(ledger, { parts: some, roll, fighters, round, turn }, slot, action);
   // Without a roll there is nothing to choose between the two. Only a boost has something to do before one that is none.
   const isRolled = Object.hasOwn(PREPARE, parts[0]?.boosted ?? parts[0]?.actionType);
   const slotsFor = { requirements: ["requirements"], ...(isRolled ? AROUND_ROLL : AT_ONCE) };
@@ -154,7 +157,7 @@ const POOL_AT = Object.fromEntries(Object.entries(POOL_PATHS).map(([pool, path])
  * @param {import("./ledger.mjs").Entry} entry
  * @returns {import("../scripting/interpret.mjs").Unit}
  */
-function unitOf({ being, pools, held, raised }) {
+function unitOf({ being, pools, held, renewed, raised }) {
   const { id, type, side, isFallen, defense, difficulty, maxFocus, maxWounds } = being;
   const system = { defense, difficulty, actionDiceMax: maxFocus, health: { max: maxWounds }, counter: {} };
   for (const [pool, value] of Object.entries(pools)) {
@@ -163,35 +166,55 @@ function unitOf({ being, pools, held, raised }) {
     else system[key] = value;
   }
   const conditions = CONDITIONS.map((condition) => condition.id).filter((condition) => held[condition]);
-  return { id, type, side, system, conditions, strengths: held, isFallen: Boolean(isFallen) && !raised };
+  const lasting = { ...lastingOf(being.sources ?? []), ...renewed };
+  return { id, type, side, system, conditions, strengths: held, lasting, isFallen: Boolean(isFallen) && !raised };
 }
 
 /** Takes over what a script did. @param {import("../scripting/interpret.mjs").RunResult} result */
 function apply(ledger, { changes, conditions, raised, disarmed }) {
   for (const { unit, path, value } of changes) ledger.entry(unit).pools[POOL_AT[path]] = value;
-  for (const { unit, condition, active, strength } of conditions) {
-    const { held } = ledger.entry(unit);
-    if (active) held[condition] = strength ?? true;
-    else delete held[condition];
+  for (const { unit, condition, active, strength, lasts = null } of conditions) {
+    const entry = ledger.entry(unit);
+    if (!active) {
+      delete entry.held[condition];
+      continue;
+    }
+    entry.held[condition] = strength ?? true;
+    const { [condition]: before = null } = { ...lastingOf(entry.being.sources ?? []), ...entry.renewed };
+    if (lasts !== before) entry.renewed = { ...entry.renewed, [condition]: lasts };
   }
   for (const id of raised) ledger.entry(id).raised = true;
   for (const id of disarmed) ledger.entry(id).disarmed = true;
 }
 
 /**
+ * Those of these units that a unit's cards reach and count (Q56). What a player's card did to hidden ones, or how much it
+ * did because of them, would tell that they are there. A unit always finds itself.
+ * @param {Being} self
+ * @param {Being[]} beings
+ */
+export const withinReach = (self, beings) =>
+  self.isPlayers ? beings.filter(({ id, isHidden }) => !isHidden || id === self.id) : beings;
+
+/**
  * Runs one slot of every part. One that stops does nothing, and the others go on; whoever asks decides what it means.
+ * @param {{ parts: Part[], roll: Function, fighters: Being[], round?: number, turn?: object|null,
+ *   event?: import("../rules/chain.mjs").Event }} what  `event` is what set the card off.
  * @param {{ self: Being, targets: Being[], rolls?: object[] }} action  `rolls` as the interpreter wants them.
  * @returns {Told}
  */
-function runSlot(ledger, { parts, roll, fighters, round }, slot, { self, targets, rolls }) {
+export function runSlot(ledger, { parts, roll, fighters, round, turn, event }, slot, { self, targets, rolls }) {
   const told = { given: null, notes: [], scriptDice: [], forGM: [] };
   const units = (beings) => beings.map(({ id }) => unitOf(ledger.entry(id)));
-  for (const { name, script, actionType, raisesFallen, boosted } of parts) {
+  const cause = event?.cause ? withinReach(self, [ledger.entry(event.cause)?.being].filter(Boolean)) : [];
+  for (const { name, script, actionType, raisesFallen, boosted, fires = "" } of parts) {
     const faces = [];
     const dice = [];
+    const [causing = null] = units(cause);
     const context = {
-      ...{ actionType, boosted, raisesFallen, round, rolls, faces },
-      ...{ self: units([self])[0], targets: units(targets), units: units(fighters) },
+      ...{ actionType, boosted, raisesFallen, round, turn, rolls, faces },
+      ...{ self: units([self])[0], targets: units(targets), units: units(withinReach(self, fighters)) },
+      ...{ fires, cause: causing, eventWounds: event?.wounds },
     };
     let result;
     while ((result = runScript(script, slot, context)).status === "needsRoll") {
@@ -243,7 +266,7 @@ function withoutCard(name) {
 }
 
 /** Notes and dice of scripts added to those on the card, as many as it holds. */
-function addToCard({ notes = [], scriptDice = [] }, told) {
+export function addToCard({ notes = [], scriptDice = [] }, told) {
   const all = [...notes, ...told.notes];
   let length = 0;
   const kept = all.filter(({ text }, i) => i < MOST_NOTES && (length += text.length) <= LONGEST_NOTES);
@@ -284,7 +307,7 @@ export function openCard(action) {
 
 /**
  * Rolls a card that `openCard` made, with the choices of its player. Its charge is paid. Who is gone by now is left out;
- * who was knocked out, and a goal that was completed, stay on the card, and settling it says that they took nothing.
+ * with nobody left it is cancelled and its charge comes back (Q58); who was knocked out, and a goal that was completed, stay on the card, and settling it says that they took nothing.
  * @param {import("./action-logic.mjs").Waiting} waiting  `targets` are all it is aimed at.
  * @param {{ card: import("./action-checks.mjs").Card, choices: { style?: string, targets: unknown[] } }} chosen  The choices
  *   in the order of `aimed` on the card.
@@ -298,7 +321,11 @@ export function prepareChosen({ type, system, owner, targets: aimed, scripts }, 
   const gone = system.aimed.filter((_named, i) => !aimed[i]).map(({ name }) => SKIPPED.gone(name));
   const isManeuver = type === "maneuver";
   if (!targets.length && !isManeuver) {
-    const finish = () => ({ system: { state: "cancelled" }, changes: [], notices: gone });
+    const finish = () => {
+      const ledger = openFor({ owner, targets: [], scripts: null });
+      if (system.charge) ledger.change(owner, { chargeDice: owner.pools.chargeDice + system.charge });
+      return { system: { state: "cancelled" }, changes: ledger.changes(), notices: gone };
+    };
     return { roll: { dice: [], cut: 0, finish } };
   }
 

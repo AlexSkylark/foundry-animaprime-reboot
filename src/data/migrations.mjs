@@ -8,7 +8,7 @@
  * Keys the models do not declare (`originalValues`, `gainText`, `system.img`, …) need no repair: Foundry drops them.
  * The shapes found in a real world are listed in work/packages/WP-003-legacy-world-survey.md §2.
  */
-import { ACTION_TYPES } from "../config/constants.mjs";
+import { ACTION_TYPES, PASSIONS } from "../config/constants.mjs";
 import { GAIN } from "../rules/maneuver.mjs";
 
 /** The target limit that means "all". */
@@ -28,6 +28,11 @@ export function migrateUnit(source) {
 }
 
 export function migrateCharacter(source) {
+  // It was free text. Only what names one of the list is taken for it; anything else stays as it was written.
+  if (typeof source.passion === "string") {
+    const id = source.passion.trim().toLowerCase().replaceAll(/\s+/g, "-");
+    if (PASSIONS.includes(id)) source.passion = id;
+  }
   return migrateNumbers(migrateUnit(source), { actionDiceMax: 2 });
 }
 

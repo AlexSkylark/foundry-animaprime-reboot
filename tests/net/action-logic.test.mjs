@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkAction, checkChoices } from "../../src/net/action-checks.mjs";
-import { commitCard, prepareAction, prepareReroll, targetsOf } from "../../src/net/action-logic.mjs";
+import { prepareAction, targetsOf } from "../../src/net/action-logic.mjs";
+import { commitCard, prepareReroll } from "../../src/net/waiting-logic.mjs";
 import { prepareLuckRoll, prepareSkillCheck } from "../../src/net/check-logic.mjs";
 import { CONDITIONS } from "../../src/rules/conditions.mjs";
 import { MANEUVER_STYLES } from "../../src/rules/maneuver.mjs";

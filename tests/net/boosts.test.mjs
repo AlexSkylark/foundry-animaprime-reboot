@@ -121,12 +121,29 @@ describe("while a boost is armed", () => {
   beforeEach(() => use(power));
 
   it("only what it is for can be used, and the refusal names it", async () => {
-    for (const type of ["maneuver", "achievement", "power", "reaction", "extra"]) {
+    for (const type of ["maneuver", "achievement", "power", "extra"]) {
       const item = addItem(hero, type, type);
       await expectRefusal(use(item), "Boost.NotFor", { name: "Power Strike" });
       await expectRefusal(use(item, { open: true }), "Boost.NotFor", { name: "Power Strike" });
     }
     expect(fight.system.boosts).toHaveLength(1);
+  });
+
+  // Q62.
+  it("a reaction it is not for can be used, and leaves it armed and out of the reaction", async () => {
+    const dodge = addItem(hero, "Dodge", "reaction", { slots: { after: [t.pool("self", "add", 1, "strike")] } });
+    const armed = fight.system.boosts;
+    const [{ id }] = armed;
+    for (const open of [undefined, true]) await use(dodge, { open });
+    const { system } = cardOf(await use(dodge));
+    expect(system.boost ?? null).toBeNull();
+    expect(system.state).toBe("committed");
+    expect(fight.system.boosts).toEqual(armed);
+    expect(documents.get(`ChatMessage.${id}`).system.state).toBe("pending");
+    // The action it is for has it still.
+    faces.push(1, 1, 1, 1);
+    expect(cardOf(await play(slash, { targets: [tokens.a1] })).system.boost.name).toBe("Power Strike");
+    expect(fight.system.boosts).toEqual([]);
   });
 
   it("anything can be used when it names no type, but never a second boost", async () => {
@@ -155,6 +172,8 @@ describe("while a boost is armed", () => {
     hero.items.splice(hero.items.indexOf(power), 1);
     documents.delete(power.uuid);
     await expectRefusal(use(slash, { targets: [tokens.a1] }), "Boost.CardGone");
+    // Nobody knows any more whether it was for reactions.
+    await expectRefusal(use(addItem(hero, "Dodge", "reaction")), "Boost.CardGone");
     await retract(armedId());
     expect(hero.system.chargeDice).toBe(6);
     expect((await use(slash, { targets: [tokens.a1] })).state).toBe("committed");

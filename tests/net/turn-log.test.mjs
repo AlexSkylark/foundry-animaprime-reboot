@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SYSTEM_ID } from "../../src/config/constants.mjs";
+import { CAUSED_TRIGGERS } from "../../src/rules/triggers.mjs";
 import * as t from "../scripting/helpers.mjs";
 import {
   GM,
@@ -61,6 +63,7 @@ const facesOf = (answer) => {
   const { targets, target, faces: own } = cardOf(answer).system;
   return own ?? targets?.map((one) => one.faces) ?? target.faces;
 };
+const lasting = (who, id, lasts, length) => ({ ...t.condition(who, "add", id), lasts, length: t.n(length) });
 /** Cancels the hero's turn and takes it again. */
 async function again() {
   await cancel();
@@ -231,6 +234,70 @@ describe("cancelling a turn takes back", () => {
     await isUndone();
   });
 
+  it("the cards that fired because of it, with their dice, uses and what they set off in turn", async () => {
+    const [guard, strikeBack, rescue] = [
+      addItem(tokens.a1.actor, "Guard up", "reaction", {
+        ...{ fires: "struck", cost: 1, useLimit: { times: 2, per: "turn" } },
+        slots: { after: [t.rollDice(2, 6), t.pool("self", "add", t.total, "guard")] },
+      }),
+      addItem(tokens.a1.actor, "Strike back", "reaction", {
+        ...{ fires: "wounded", slots: { after: [t.forEach(t.pool("target", "add", 1, "wounds"))] } },
+      }),
+      addItem(mate, "To the rescue", "reaction", {
+        fires: "allyWounded",
+        slots: { after: [t.forEach(lasting("target", "shielded", "turns", 2), t.rollDice(1, 8))] },
+      }),
+    ];
+    before = state();
+    const run = async () => {
+      const answer = await use(slash, { targets: [tokens.a1] });
+      const fired = messages().filter(({ type, system }) => type === "action" && system.state === "committed");
+      expect(fired.map(({ system }) => system.item).sort()).toEqual(
+        [guard, strikeBack, rescue].map(({ uuid }) => uuid).sort(),
+      );
+      return [facesOf(answer), ...fired.map(({ system }) => system.scriptDice)];
+    };
+    faces.push(6, 6, 1, 1, 1, 2, 5, 7);
+    const first = await run();
+    expect(first).toContainEqual([expect.objectContaining({ sides: 8, faces: [7] })]);
+    expect(fight.system.uses).toHaveLength(1);
+    await isUndone();
+    expect(messages().filter(({ system }) => system.state !== "cancelled")).toEqual([]);
+    await take(tokens.h1);
+    await loadGM();
+    faces.push(1, 1, 1, 1, 1, 1);
+    expect(await run()).toEqual(first);
+  });
+
+  it("the choice that somebody waited for whom the turn knocked out", async () => {
+    const wound = { before: [t.pool("self", "add", 1, "edge")] };
+    const counter = addItem(tokens.a1.actor, "Counter", "strike", { slots: wound });
+    await step("endTurn");
+    await take(tokens.a1);
+    const choosing = await use(counter, { unit: tokens.a1, targets: [tokens.h1], open: true, as: GM });
+    await step("endTurn");
+    await take(tokens.m1);
+    tokens.a1.actor.system.health.value = 2;
+    before = state();
+    faces.push(6, 6);
+    await use(addItem(mate, "Slash", "strike"), { unit: tokens.m1, targets: [tokens.a1], as: GM });
+    expect(cardOf(choosing).system.state).toBe("cancelled");
+    await isUndone();
+    expect(cardOf(choosing).system.state).toBe("choosing");
+  });
+
+  it("conditions for a time, new or renewed, as long as they had left", async () => {
+    addEffectFrom(hero, { _id: newId(), statuses: ["quickened"], flags: { [SYSTEM_ID]: { lasts: { turns: 1 } } } });
+    before = state();
+    const slots = { after: [lasting("self", "quickened", "turns", 3), lasting("self", "shielded", "rounds", 1)] };
+    await use(addItem(hero, "Haste", "extra", { slots }));
+    await isUndone();
+    // The cancelled turn does not count, the one that ends does.
+    await take(tokens.h1);
+    await step("endTurn");
+    expect(hero.effects.some(({ statuses }) => statuses.has("quickened"))).toBe(false);
+  });
+
   it("nothing of the start of the turn, which happens once a round (Q22)", async () => {
     await step("endTurn");
     await take(tokens.a1);
@@ -365,16 +432,44 @@ describe("the log", () => {
   });
 
   it("refuses every card, with nothing spent, when it cannot be loaded", async () => {
+    await loadGM();
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.doMock("../../src/net/turn-log.mjs", () => {
       throw new Error("Failed to fetch");
     });
-    await loadGM();
+    vi.resetModules();
     await expectRefusal(use(slash, { targets: [tokens.a1] }), "Query.NotLoaded");
     vi.doUnmock("../../src/net/turn-log.mjs");
     await loadGM();
     await use(slash, { targets: [tokens.a1] });
     expect(fight.system.log).toHaveLength(1);
+  });
+});
+
+describe("a fight in two scenes, with another GM", () => {
+  it("is taken back on both, and the dice come again", async () => {
+    const far = { ...scene, id: "far", tokens: [] };
+    const there = addToken("x1", addActor("beast", "adversity"));
+    scene.tokens.splice(scene.tokens.indexOf(there), 1);
+    far.tokens.push(there);
+    there.parent = far;
+    const wide = addFight("w", [tokens.h1, there]);
+    globalThis.game.combats.contents = [wide];
+    await ask("startFight", { combat: wide.uuid, step: "" }, { as: GM });
+    hero.system.strikeDice = 5;
+    await take(tokens.h1, wide);
+    const before = state();
+    faces.push(6, 6, 1, 2, 3);
+    const first = facesOf(await use(slash, { targets: [there], as: GM }));
+    expect(there.actor.system.health.value).toBeGreaterThan(0);
+
+    await loadGM();
+    const other = { ...GM, id: "gm2" };
+    await step("cancelTurn", wide, other);
+    expect(state()).toEqual(before);
+    await take(tokens.h1, wide);
+    faces.push(4, 4, 4, 4, 4);
+    expect(facesOf(await use(slash, { targets: [there], as: GM }))).toEqual(first);
   });
 });
 
@@ -581,7 +676,9 @@ describe("random turns", () => {
     const block = (who) =>
       random(2)
         ? t.pool(who, one(["add", "remove", "set"]), random(4), one(NAMES))
-        : t.condition(who, one(["add", "remove"]), one(IDS), one([null, t.n(2), t.n(3)]));
+        : random(2)
+          ? t.condition(who, one(["add", "remove"]), one(IDS), one([null, t.n(2), t.n(3)]))
+          : lasting(who, one(IDS), one(["turns", "rounds"]), 1 + random(2));
     const slots = () => ({
       before: random(3) ? [] : [block("self"), t.changeRoll("dice", random(3)), t.rollDice(1, 6)],
       after: random(3) ? [t.forEach(block("target"), block("self")), t.forEachUnit("everyone", block("unit"))] : [],
@@ -590,7 +687,13 @@ describe("random turns", () => {
     const targets = [tokens.a1, tokens.a2, tokens.m1];
     for (const { actor } of [...targets, tokens.h1]) {
       Object.assign(actor.system, { threatDice: random(5), edgeDice: random(3), guardDice: random(3), chargeDice: 20 });
-      actor.system.health.max = 30;
+      // In every other turn somebody may fall, the acting unit too.
+      actor.system.health.max = seed % 2 ? 30 : 3;
+      const passive = { fires: one(CAUSED_TRIGGERS), cost: random(2), raisesFallen: random(2) > 0 };
+      const useLimit = { times: one([null, 1, 2]), per: one(["turn", "round", "fight"]) };
+      const { after } = slots();
+      if (random(3))
+        addItem(actor, "Passive", "reaction", { ...passive, useLimit, slots: { after: [...after, t.rollDice(1, 6)] } });
       for (const id of IDS) if (!random(3)) addEffect(actor, id, random(3));
     }
     hero.system.strikeDice = 30;
@@ -619,6 +722,7 @@ describe("random turns", () => {
     for (const { place } of plan) seen.add(cards[place].type);
     for (let i = 0; i < 300; i += 1) faces.push(1 + random(6));
     const first = await turn(plan);
+    for (const { type, system } of messages()) if (type === "action" && system.fired) seen.add("fired");
     const after = state();
     expect(after).not.toEqual(before);
     await cancel();
@@ -633,6 +737,6 @@ describe("random turns", () => {
   });
 
   it("used every type of card that was dealt", () => {
-    expect([...seen].sort()).toEqual(["boost", "extra", "maneuver", "power", "reaction", "strike"]);
+    expect([...seen].sort()).toEqual(["boost", "extra", "fired", "maneuver", "power", "reaction", "strike"]);
   });
 });

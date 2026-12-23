@@ -16,6 +16,7 @@ import {
 import { BLOCKS, TESTS, VALUES, createNode, emptyScript, isOffered } from "../../src/scripting/registry.mjs";
 import { runScript } from "../../src/scripting/interpret.mjs";
 import { threatReadout } from "../../src/rules/readouts.mjs";
+import { CAUSED_TRIGGERS, TRIGGERS } from "../../src/rules/triggers.mjs";
 import { maneuverPool, resolveManeuver } from "../../src/rules/maneuver.mjs";
 import { achievementPool, resolveAchievement, resolveStrike, strikePool } from "../../src/rules/strike.mjs";
 import { validateScript } from "../../src/scripting/validate.mjs";
@@ -53,7 +54,7 @@ describe("registry", () => {
     ]);
     expect(Object.keys(VALUES)).toEqual([
       ...["number", "stat", "targetCount", "unitCount", "round", "conditionStrength"],
-      ...["roll", "rollFaces", "dice", "math", "divide", "pick"],
+      ...["roll", "rollFaces", "dice", "eventWounds", "math", "divide", "pick"],
     ]);
     expect(Object.keys(TESTS)).toEqual([
       ...["compare", "hasCondition", "isType", "isOnSide", "threatReads", "roll", "all", "any", "not"],
@@ -106,6 +107,18 @@ describe("registry", () => {
   it("keeps the choices of what a wound leaves, everything last (Q37)", () => {
     const { options } = BLOCKS.changePool.fields.find(({ name }) => name === "keep");
     expect(options.map(({ id }) => id)).toEqual(["nothing", "threat", "conditions", "both", "everything"]);
+  });
+
+  it("offers who set the card off only on one that somebody sets off, and a target on those and by hand", () => {
+    const { options } = BLOCKS.changePool.fields.find(({ name }) => name === "who");
+    const offeredAt = (fires) => options.filter((one) => isOffered(one, { fires, inside: [] })).map(({ id }) => id);
+    expect(offeredAt("")).toEqual(["self", "target"]);
+    for (const { id } of TRIGGERS) {
+      const isCaused = CAUSED_TRIGGERS.includes(id);
+      expect(offeredAt(id), id).toEqual(isCaused ? ["self", "target", "cause"] : ["self"]);
+      expect(isOffered(VALUES.eventWounds, { fires: id }), id).toBe(isCaused);
+    }
+    expect(isOffered(VALUES.eventWounds, { fires: "" })).toBe(false);
   });
 
   it("starts dice with six sides, and faces with a six", () => {

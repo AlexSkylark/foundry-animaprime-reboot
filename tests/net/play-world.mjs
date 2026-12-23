@@ -88,6 +88,7 @@ export function addActor(id, type, { uuid = `Actor.${id}`, owners = [], system, 
         return this.health.value >= this.health.max;
       },
     },
+    hasPlayerOwner: owners.length > 0,
     get appliedEffects() {
       return this.effects;
     },
@@ -184,6 +185,7 @@ async function modifyBatch(operations) {
       return data.map((source) => {
         if (documentName === "ActiveEffect") return addEffectFrom(parent, { flags: {}, _id: newId(), ...json(source) });
         const { _id, author, ...message } = source;
+        // What the model of a strike has from the start.
         const system = { rerolls: 0, ...(message.type === "strike" && { targets: [] }), ...json(message.system) };
         Object.defineProperty(system, "toObject", { value: () => json(system) });
         const user = [GM, PLAYER, OTHER].find(({ id }) => id === author);
@@ -254,8 +256,12 @@ export async function setUp() {
     user: { ...GM, isActiveGM: true, hasPermission: () => true, query: query(() => GM) },
     users: Object.assign([GM, PLAYER, OTHER], { activeGM: { query: query(() => asker) } }),
     i18n: { localize: say, format: say },
-    messages: { get: (id) => documents.get(`ChatMessage.${id}`) },
+    messages: {
+      get: (id) => documents.get(`ChatMessage.${id}`),
+      filter: (test) => [...documents.values()].filter((one) => one.documentName === "ChatMessage" && test(one)),
+    },
     combats: { contents: [] },
+    time: { serverTime: 1000 },
   });
   vi.stubGlobal("ui", { notifications: { warn: (text) => warnings.push(text) } });
   vi.stubGlobal("CONST", { ACTIVE_EFFECT_SHOW_ICON: { ALWAYS: 2 } });

@@ -1,4 +1,5 @@
 /** Units and cards as the plain values src/net/action-logic.mjs works with. Its answer goes back through writes.mjs. */
+import { SYSTEM_ID } from "../config/constants.mjs";
 import { conditionsOf } from "../data/actor-models.mjs";
 import { isFallen, nameOf, uuidOfUnit, worldActorOf } from "../documents/units.mjs";
 import { POOL_PATHS } from "./pools.mjs";
@@ -24,12 +25,14 @@ export function describeBeing(unit) {
     name: nameOf(unit),
     // Everybody knows the characters, seen or not.
     isHidden: type !== "character" && Boolean(token?.hidden),
+    isPlayers: actor.hasPlayerOwner,
     type,
     side,
     role,
     isFallen: isFallen(unit),
     pools: Object.fromEntries(stored.filter(([, value]) => value !== undefined)),
     conditions: conditionsOf(actor),
+    sources: actor.appliedEffects.map(({ statuses, flags }) => ({ statuses, lasts: flags[SYSTEM_ID]?.lasts })),
     ...{ defense, powerScale, maxWounds: system.health?.max, maxFocus: system.actionDiceMax, difficulty, repeatable },
     resistances: items
       .filter((item) => item.type === "resistance")

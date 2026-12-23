@@ -342,7 +342,7 @@ Sizes are those of the compact sheet, 1024 x 736, page 1. "Drawn" and "proposed"
 ### Info band
 
 - 75 high, three parts: passion 240, resistances 300, rerolls 188. Upright lines `--ap-line-on-dark`, 52 high. Labels on one line.
-- **Passion:** `--ap-size-passion`, italic. Long: wraps; the band grows. Empty: a dash in muted text (proposed).
+- **Passion:** `--ap-size-passion`, italic. Long: wraps; the band grows. Empty: a dash in muted text (proposed). It is one of a fixed list (rules-spec Q59): a select while editing; a small ⓘ at the right of the label shows what the passion is and its trigger, on hover, focus and press, or on touch (ours).
 - **Resistances:** two columns of 125 px, rows of 18 px, each with a 5.6 px diamond in `--ap-line` and `--ap-size-body` text. Own scroll, two rows visible; "1–4 of 6" at the right tells which are visible of how many (guide p3). **Long names use both columns.** Up to four: no scroll bar and no count (proposed).
 - **Rerolls:** centred over Threat Dice; − and + in accent, as far apart as in a pool; number `--ap-size-counter`. Adversities and allies have none.
 
