@@ -23,6 +23,7 @@
 import { templatePath } from "../config/constants.mjs";
 import { conditionStrength } from "../rules/conditions.mjs";
 import { threatReadout } from "../rules/readouts.mjs";
+import { UNTRAINED_DICE } from "../rules/skill.mjs";
 
 const KEY = "ANIMAPRIME.Component.";
 const PARTIALS =
@@ -49,6 +50,9 @@ export const counted = (key, count, say) => say(`${key}.${count === 1 ? "one" : 
 
 /** A power scale, "+1" or "−1", and nothing for the ordinary one. */
 export const signedScale = (scale) => (scale ? (scale > 0 ? `+${scale}` : `−${-scale}`) : "");
+
+/** What a trait adds to the dice of a generic roll, "+1" for three dice. */
+export const traitLevel = (rating) => signedScale(rating - UNTRAINED_DICE) || "+0";
 
 /** "a, b, c", and no rule for each language: the parts stand side by side. */
 export const listed = (parts, say) => parts.reduce((left, right) => say(`${KEY}List`, { left, right }));
@@ -343,8 +347,10 @@ export function dieView({ kind, face, result, label, type, isCancelled }) {
   else if (result === "voided") tone = "lost";
   else if (gain) tone = gain;
   else if (type === "skill" && Number(face) === 6) tone = "six";
-  else if (result === "success" || result === "positive") tone = "success";
-  return { kind, face, label, tone, gain, sign: SIGNS[kind] ?? "" };
+  else if (["success", "positive", "threat", "noThreat"].includes(result)) tone = "success";
+  // Of a success in a strike that did not hit: whether it gives threat.
+  const threat = isCancelled ? "" : ({ threat: "some", noThreat: "none" }[result] ?? "");
+  return { kind, face, label, tone, threat, gain, sign: SIGNS[kind] ?? "" };
 }
 
 /** The dice rolled, in words by kind, when there is more than one kind: "▲ 3 strike  ◆ 1 focus". */

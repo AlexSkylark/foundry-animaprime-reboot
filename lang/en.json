@@ -687,6 +687,8 @@
       "DieResult": {
         "none": "nothing",
         "success": "success",
+        "threat": "success, gives threat",
+        "noThreat": "success, gives no threat",
         "strike": "strike",
         "charge": "charge",
         "negative": "negative",
@@ -1542,6 +1544,7 @@
         "name": "Name",
         "cost": "Charge cost",
         "rating": "Rating",
+        "dice": "Dice rolled (2 + level)",
         "trigger": "Trigger",
         "actionTypes": "Boosts these actions",
         "description": "Card text",

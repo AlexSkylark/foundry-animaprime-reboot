@@ -30,7 +30,8 @@
       --ledge: var(--ap-die-ledge-success);
     }
 
-    .ap-die[data-tone="six"] {
+    /* A die that gives a charge die differs from a six in its face alone; they never stand on one card. */
+    .ap-die:is([data-tone="six"], [data-tone="charge"]) {
       --face: var(--ap-die-face-six);
       --outline: var(--ap-die-line-six);
       --ledge: var(--ap-die-ledge-six);
@@ -41,6 +42,16 @@
       --width: calc(3 * var(--ap-line-width));
     }
 
+    /* In a strike that did not hit: the success that gives threat, and the one that does not. */
+    .ap-die[data-threat="some"] {
+      --outline: var(--ap-die-line-threat);
+      --ledge: var(--outline);
+    }
+
+    .ap-die[data-threat="none"] {
+      --width: var(--ap-line-width);
+    }
+
     .ap-die[data-tone="strike"] {
       --face: var(--ap-pool-strike);
       --outline: var(--ap-die-line-strike);
@@ -49,8 +60,6 @@
 
     .ap-die[data-tone="charge"] {
       --face: var(--ap-pool-charge);
-      --outline: var(--ap-die-line-charge);
-      --ledge: var(--ap-die-ledge-charge);
     }
 
     .ap-die:is([data-tone="lost"], [data-tone="unrolled"]) {

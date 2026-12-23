@@ -5,6 +5,7 @@ import {
   VOID_REASONS,
   achievementPool,
   diceBudget,
+  diceOfThreat,
   effectiveDefense,
   isWithinBudget,
   powerScaleFactor,
@@ -621,6 +622,19 @@ describe("resolveStrike, over every small pool", () => {
   it("voids exactly the successes it does not count, up to equal scale", () => {
     const unvoided = ({ dice }) => dice.filter((die) => die.success && !die.voidedBy).length;
     expect(failing((result, { scale }) => scale > 1 || unvoided(result) === result.successes)).toEqual([]);
+  });
+
+  it("tells which dice its threat comes from: natural successes, no more than the cap lets count, none after a hit", () => {
+    const giving = (input, faces, more = {}) => {
+      const result = resolveStrike({ pool: strikePool(input), faces, defense: 99, ...more });
+      const dice = diceOfThreat(result, more.scale);
+      return [result.threatGain, result.dice.map((die) => dice.has(die))];
+    };
+    expect(giving({ abilityDice: 1, threatDice: 2 }, [4, 3, 1])).toEqual([1, [true, false, false]]);
+    expect(giving({ abilityDice: 1, strikeDice: 3 }, [6, 6, 1, 6])).toEqual([2, [true, true, false, false]]);
+    expect(giving({ abilityDice: 3 }, [6, 6, 1], { scale: 2 })).toEqual([4, [true, true, false]]);
+    expect(giving({ abilityDice: 3 }, [6, 6, 1], { scale: 1 / 2 })).toEqual([1, [true, false, false]]);
+    expect(giving({ abilityDice: 2 }, [6, 6], { defense: 1 })).toEqual([0, [false, false]]);
   });
 
   it("gains only from unvoided successes on natural dice", () => {

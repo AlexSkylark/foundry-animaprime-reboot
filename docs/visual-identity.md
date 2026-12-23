@@ -92,7 +92,7 @@
 | `--ap-surface-panel` | #172F40 | window body, chat card | stated p2 "Painéis" |
 | `--ap-surface-paper` | #F3EDDF | card body, dice area | stated p2 "Papel" |
 | `--ap-surface-cells` | #E9DFC9 | foot of a card | drawn p1, p2 |
-| `--ap-surface-rating` | #E8DDC5 | rating diamond | drawn p1, p3 |
+| `--ap-surface-rating` | #E8DDC5 | rating hexagon | drawn p1, p3 |
 | `--ap-selection` | #134C50 | open tab, defense diamond, start of the selected row | stated p2 "Seleção" |
 | `--ap-accent` | #E6C689 | labels on dark, icon frames, marks, active controls | stated p2 "Ouro" |
 | `--ap-text-on-paper` | #172D37 | all text on paper, gold and dice | stated p2 "Tinta" |
@@ -141,7 +141,7 @@
 | `--ap-die-line-success` `--ap-die-ledge-success` | #2F7D68 #5FAE98 | the same, success | as above |
 | `--ap-die-line-six` `--ap-die-ledge-six` | #2F6F92 #66A3C2 | the same, 6 | as above |
 | `--ap-die-line-strike` `--ap-die-ledge-strike` | #A3483C #CF7F70 | the same, a die that gives a strike die | as above |
-| `--ap-die-line-charge` `--ap-die-ledge-charge` | #2F6F92 #66A3C2, those of a six | the same, a die that gives a charge die | as above |
+| `--ap-die-line-threat` | #AD441C | outline and lower edge of a success that gives threat | ours, asked by the owner (2026-12-23) |
 | `--ap-die-strike` `--ap-die-charge` `--ap-die-focus` `--ap-die-threat` | the `-top` colour of the pool | mark of the kind of a die | values drawn, use ours (G2) |
 | `--ap-die-progress` `--ap-die-other` | #174F4C #876537 | mark of a progress die; of bonus, edge and condition dice | ours, G2 |
 | `--ap-hover-on-dark` `--ap-hover-on-paper` | #243B48 #E8DDC5 | fill under the mouse | ours, G22 |
@@ -214,7 +214,7 @@ Larger sizes on pages 2 to 4 (12 to 55 px texts of the guide itself) belong to t
 | `--ap-box-band` | 31.5 px | title band of a card | drawn p1 |
 | `--ap-box-cells` | 29 px | foot of a card | drawn p1 |
 | `--ap-box-step` | 26 px | − and + buttons | drawn p1 |
-| `--ap-box-rating` | 25 px | rating diamond, corner to corner | drawn p1 |
+| `--ap-box-rating` | 38 px | rating hexagon, corner to corner | owner, 2026-12-23 (drawn p1: a diamond of 25) |
 | `--ap-box-wound` | 16 px | wound circle | drawn p1 |
 | `--ap-box-mark` | 6 px | small ornamental diamond (drawn 5.6, 6 and 6.8: **merged**) | drawn |
 | `--ap-box-scrollbar` | 3 px | scroll thumb (drawn 2.8 to 3.4: **merged**) | drawn |
@@ -294,7 +294,7 @@ WCAG ratios. Text needs 4.5. For a gradient: the worst point under the text, the
 
 | Part | Ratio | Does it matter? |
 | --- | --- | --- |
-| Line #B79B67 on paper; on the rating diamond | 2.28; 1.97 | No, ornament. The number carries the rating |
+| Line #B79B67 on paper; on the rating hexagon | 2.28; 1.97 | No, ornament. The number carries the rating |
 | Rating diamond #E8DDC5 on paper | 1.15 | No, same reason |
 | Lines between traits and cells #C9BA9D on paper / cells | 1.64 / 1.44 | No, spacing separates them too |
 | Lines #48606A on panel | 2.08 | No, ornament. **Not enough for the outline of a field**: use `--ap-line-soft` on base (3.59) |
@@ -381,11 +381,11 @@ Asked by the owner on 2026-12-23: "there is no division between the sidebar and 
 - Row 31 high above a line `--ap-line-soft`. Two tabs of 348. Closed: display regular, muted. Open: a shape in `--ap-selection`, 13 px narrower on each side at the top, display bold, a 6 px accent diamond at both sides, an accent line of 2 px below.
 - Open and closed drawn. Long ("Ações do Personagem", 172 of 300 px) fits. More than two: G37.
 
-### Trait row and rating diamond
+### Trait row and rating hexagon
 
-- Row at least 31 high; **each extra line adds 17** (guide p3). Text 37 px from the edge of the column, at most 185 wide (proposed; the breaks drawn agree). Line `--ap-line-on-paper` between rows, 236 wide.
-- **Rating:** 25 px diamond at the right, `--ap-surface-rating` with `--ap-line`, bold `--ap-size-body`, **centred on the height of the name**.
-- **Selected:** `--ap-fill-selection`, 264 wide (254 beside a scroll bar), over the whole item with all its lines; bold text on dark; a 6 px accent diamond before it; rating diamond in accent. It hides the lines above and below it.
+- Row at least 35 high (31 drawn; 4 more for air around the rating: owner, 2026-12-23); **each extra line adds 17** (guide p3). Text 37 px from the edge of the column, at most 185 wide (proposed; the breaks drawn agree). Line `--ap-line-on-paper` between rows, 236 wide.
+- **Rating:** the level, which is what the trait adds to the 2 dice of a generic roll ("+1" for three dice: owner, 2026-12-23; the stored `rating` stays the number of dice) in a long hexagon of 38 × 21 px (drawn as a diamond of 25; the owner asked for the hexagon on 2026-12-23) at the right, `--ap-surface-rating` with `--ap-line`, bold `--ap-size-body`, **centred on the height of the name**.
+- **Selected:** `--ap-fill-selection`, 264 wide (254 beside a scroll bar), over the whole item with all its lines; bold text on dark; a 6 px accent diamond before it; rating hexagon in accent. It hides the lines above and below it.
 - Default, selected and long drawn. Clicking a row rolls it. Hover: `--ap-surface-rating` behind the row (proposed). Editing G19, empty list G20.
 
 ### Buttons
@@ -421,6 +421,8 @@ Asked by the owner on 2026-12-23: "there is no division between the sidebar and 
 
 - 32 x 32, `--ap-radius`, face colour by result. **Outline and lower edge (2 px) are darker tones of the face, never grey** (owner, 2026-12-22): `--ap-die-line…` and `--ap-die-ledge…` of the result. Number `--ap-size-die`, bold.
 - Drawn: white = failed, green = success, blue = 6. Kind of die, lost dice, dice not rolled: G2.
+- A die that gives a charge die has the outline and edge of a six.
+- **In a strike that did not hit, a success tells whether it gives threat** (owner, 2026-12-23): the thick outline and the edge are orange when it does, the outline is thin and green when it does not, and the tooltip says it in words. Only natural dice give threat, and no more are marked than the cap lets count. A hit gives none, so there all successes look as usual; so do they in achievements.
 
 ### Condition chip (proposed, G15)
 
@@ -555,7 +557,7 @@ Asked by the owner on 2026-12-23: no strip that says who acts, a maximum height 
 | G25 | Full sheets of adversity, ally and vehicle | The GM uses them all the time | The character sheet without what they do not have: no focus, passion and background; the three pools share the row. **Adversity: the GM sees its traits and skills**, in the paper column as on the character sheet, and rolls them there, as the GM is the one who plays it (owner, 2026-12-22); its resistances stand above the pools. Players never see them (G26). Ally and vehicle: resistances in the paper column. **Vehicle:** charge with its maximum as "4 / 10", no diamonds, and rerolls. The GM's category of an adversity (common, boss...) as a label beside the name | ours |
 | G26 | The same for players who do not own them | They should see little, and no secret | A window of 420 px: portrait, name, conditions. Friendly: the wounds as circles, the empty ones too, with their number beside them (from 10 on "3 / 12" alone), without a box; below them the threat dice, ▼ and number, in the box the sheet has for the wounds, which ends under the diamond of the defense (owner, 2026-12-23), as **threat is measured by defense, not by wounds** (owner, 2026-12-23). Hostile: its power scale, the wounds suffered as circles and number, the word of G24 for the threat, conditions by name and time | ours |
 | G27 | Goal sheet | Goals are half of the game | 420 px: name header; a bar 16 high, cut 5, track `--ap-surface-base` with the line `--ap-line-soft`, fill `--ap-outcome-success-text`; beside it, not on it, "7 / 12" (enemy goals, for players: only "58%"); progress with − and + for the GM; "2 rounds left" in the colours of a failure for a looming goal; "Completed" on a bar `--ap-outcome-success` with its text colour, with _Reopen_ for the GM; "Repeatable, completed 2 times" in words | ours |
-| G28 | Roll dialogs, and which button is the main one | Used for every strike | **Gold = the step forward, one in each window; teal = the rest.** (_Generic Roll_ stays teal, as drawn.) **Strike:** on top "▲ 3 left ◆ 1 left"; below, one block for each target, its layout under "Dialog" in section 3: − number + for strike, focus and bonus dice and for extra successes, the damage type to write in, and a box to tick when the target is weak to it. Threat, edge and condition dice are named as "added by themselves", an enemy's threat only in the words of G24. The total needed only where the player may know it; what power scale makes of each success, where it differs, for every target. **Maneuver:** styles as a list with their effect in words. **Trait check:** four difficulties as buttons, _with help_ as a box to tick. **Deleting:** the button in `--ap-outcome-failure`, text and lines `--ap-outcome-failure-text` | ours |
+| G28 | Roll dialogs, and which button is the main one | Used for every strike | **Gold = the step forward, one in each window; teal = the rest.** (_Generic Roll_ stays teal, as drawn.) **Strike:** on top "▲ 3 left ◆ 1 left"; below, one block for each target, its layout under "Dialog" in section 3: − number + for strike, focus and bonus dice and for extra successes, the damage type to write in, and a box to tick when the target is weak to it. Threat, edge and condition dice are named as "added by themselves", an enemy's threat only in the words of G24. The total needed only where the player may know it; what power scale makes of each success, where it differs, for every target. **Maneuver:** styles as a list with their effect in words. Between two of them stands the divider of the theme, a line with a small diamond, with 8 px inside each row (owner, 2026-12-23). **Trait check:** four difficulties as buttons, _with help_ as a box to tick. **Deleting:** the button in `--ap-outcome-failure`, text and lines `--ap-outcome-failure-text` | ours |
 | G29 | Action HUD on the map | The acting player's quick list | **Foundry's hotbar** (owner, 2026-12-22): cards are dragged onto its slots; the basic actions of the acting unit stand in a second row above it, only during its turn, with the same slots, so that both read as one bar. It keeps Foundry's colours and sizes. Name and text of the card on hover. A card that cannot be used now is grey and half gone, with the reason above its text (ours). No colour of the card's type: it would break the one bar (ours). Where the bar has five slots in a line, so has the row. WP-039 | owner |
 | G30 | GM panel for a quick roll, and the GM's one-use changes | Asked for in the old system | A small window, 320 px, on navy: name, ability, dice with − and +, difficulty, a gold _Roll_. One-use changes: right-click on a cell opens − and + for that cell; it looks as in G10 | ours |
 | G31 | Item sheets | Where the GM makes cards | 560 px: title band in the colour of the type with the icon, as on the card; fields on paper, labels above; the result of each face of a maneuver as six dice, a click changes nothing, strike, charge; recommended cost beside the cost, for the GM. Skill and resistance: the same, 360 px, name and rating | ours |

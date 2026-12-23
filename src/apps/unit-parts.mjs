@@ -28,7 +28,15 @@
  * @property {boolean} [isSecret]       The reader may not know its numbers. Only in the reduced window.
  */
 import { ADVERSITY_CATEGORIES, PASSIONS } from "../config/constants.mjs";
-import { conditionChip, countChip, actionCard, poolCounter, signedScale, woundTrack } from "./components.mjs";
+import {
+  conditionChip,
+  countChip,
+  actionCard,
+  poolCounter,
+  signedScale,
+  traitLevel,
+  woundTrack,
+} from "./components.mjs";
 
 const KEY = "ANIMAPRIME.Sheet.";
 
@@ -170,7 +178,7 @@ const rated = ({ id, name, system }) => ({ id, name, rating: system.rating });
 export const traitsPart = ({ items, isEditing, asking }) => ({
   traits: items
     .filter(({ type }) => type === "skill")
-    .map((item) => ({ ...rated(item), isAsking: asking.has(item.id) })),
+    .map((item) => ({ ...rated(item), level: traitLevel(item.system.rating), isAsking: asking.has(item.id) })),
   isEditing,
 });
 

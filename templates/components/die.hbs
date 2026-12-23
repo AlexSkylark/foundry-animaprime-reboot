@@ -1,4 +1,4 @@
-<span class="ap-die" data-tone="{{tone}}" data-kind="{{kind}}" role="img" aria-label="{{label}}" data-tooltip-text="{{label}}">
+<span class="ap-die" data-tone="{{tone}}"{{#if threat}} data-threat="{{threat}}"{{/if}} data-kind="{{kind}}" role="img" aria-label="{{label}}" data-tooltip-text="{{label}}">
   {{#if sign}}<span class="ap-die__kind">{{> ap-sign sign=sign}}</span>{{/if}}
   <b class="ap-die__face">{{face}}</b>
   {{#if gain}}<span class="ap-die__gain">{{> ap-sign sign=gain}}</span>{{/if}}

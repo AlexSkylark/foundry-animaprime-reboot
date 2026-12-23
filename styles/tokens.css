@@ -142,8 +142,7 @@
     --ap-die-ledge-six: #66a3c2;
     --ap-die-line-strike: #a3483c;
     --ap-die-ledge-strike: #cf7f70;
-    --ap-die-line-charge: var(--ap-die-line-six);
-    --ap-die-ledge-charge: var(--ap-die-ledge-six);
+    --ap-die-line-threat: #ad441c;
     --ap-die-strike: var(--ap-pool-strike-top);
     --ap-die-charge: var(--ap-pool-charge-top);
     --ap-die-focus: var(--ap-pool-focus-top);
@@ -223,7 +222,7 @@
     --ap-box-band: 31.5px;
     --ap-box-cells: 29px;
     --ap-box-step: 26px;
-    --ap-box-rating: 25px;
+    --ap-box-rating: 38px;
     --ap-box-wound: 16px;
     --ap-box-mark: 6px;
     --ap-box-scrollbar: 3px;
