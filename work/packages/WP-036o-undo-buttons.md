@@ -115,10 +115,20 @@ The cut corners stay. Mirrored left to right and top to bottom, the new buttons 
 - The first cause is in none: portrait, wound box, card, icon, chat card and field each have the right inner cut. Two are off by less than half a pixel: the bar of a goal in the small sheet (0.4) and the portrait in the tracker (0.2).
 - The second is in all of them, wherever they stand at a fraction of a pixel. It is little seen, as few have two lines close together. The same mend would make them round in a browser without `corner-shape`, which changes the drawn identity; to keep the cut there it takes about 190 B of styles in the entry, where 39 are left. That is for the owner.
 
+**More room in the tight buttons** (owner, on the pictures, the same day: "just more vertical padding", then "not in all, only in those without padding"). Only these have changed:
+
+- **"Assumir"**: 28 high instead of 24, and 8 px beside its word instead of 4. Type and inner line stay as they are: the button uses the 2 px between the two lines and 2 of the 5 below, so the row keeps its 61 px. In the fullest line, that of an adversary who belongs to a player, in Portuguese, beside a scroll bar, the word has 5 px instead of 8.
+- **The GM's four buttons**: 30 high with 8 px around them, as those of a player, by one rule for all. The kept empty strip is therefore 48 high instead of 36.
+- The sign ▶ of the GM stays 24 x 24: it has room, and in a full line none is left for more.
+- No other button of the picture is as tight as "Assumir" was.
+- In a window below 527 px both strips shrink, to 26 and 4 px at 500, that of a player too, where it had 30 and 8. For the GM it is needed for one whole unit in each list and three goals.
+- Whole units seen at 900 px: 9 of 9, and 9 of 20, for GM and player, as before.
+- **For the owner:** the empty strip of the GM, while a side chooses, is now seen as a hole below the title. Proposed, not built: the GM's buttons of the turn at the bottom too, right above "Encerrar combate", as for a player. Then "Turnos" begins right below the title for all, and the arrows still never move.
+
 | `npm run build:prod`        | WP-036p | WP-036q | Limit  | Left  |
 | --------------------------- | ------- | ------- | ------ | ----- |
 | Windows of a player, code   | 86,795  | 86,795  | 87,000 | 205   |
-| Windows of a player, styles | 32,967  | 32,977  | 33,000 | 23    |
+| Windows of a player, styles | 32,967  | 32,980  | 33,000 | 20    |
 | Entry, code                 | 56,680  | 56,680  | 60,000 | 3,320 |
 | Entry, styles               | 39,789  | 39,961  | 40,000 | 39    |
 
@@ -126,4 +136,4 @@ The code of the entry is that of the branch with the engine's fixes. Step 1 gave
 
 **Checked** in headless Edge on Foundry's own `CombatTracker`, with a stand-in for fight and server: the blocks at 900 and 500 px, GM and player, at rest, choosing and acting; one whole unit in each list and three goals at 500; the arrows at one place in every state; the right edge at 900, 760 and 560; the lower lines of 48,720 rows in each language; the keyboard on the arrows. The buttons on a page of their own, before and after, in all kinds and sizes, at 1x, 1.25x, 1.5x and 2x in browsers started at that scale; pressed with the mouse at 1x and 1.5x; and once with round corners, as a browser without `corner-shape` would draw them.
 
-**Not checked:** nothing of this in Foundry, C51, C52, C60, C66 and C71. The buttons of dialogs, sheets and card windows were seen only on that page, not in their windows. Not tried: popped out, a real Firefox, touch, another interface scale, a screen reader.
+**Not checked:** nothing of this in Foundry, C51, C52, C60, C66, C71 and C72. The buttons of dialogs, sheets and card windows were seen only on that page, not in their windows. Not tried: popped out, a real Firefox, touch, another interface scale, a screen reader.

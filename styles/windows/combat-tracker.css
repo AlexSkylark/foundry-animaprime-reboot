@@ -4,8 +4,8 @@
  */
 @layer system.animaprime.apps {
   .animaprime.combat-sidebar {
-    --step: var(--ap-box-step);
-    --pad: var(--ap-space-1);
+    /* The buttons of both strips, 30 px high. Less in a low window, where each list needs the room for a whole unit. */
+    --step: clamp(26px, 15vh - 49px, 30px);
 
     &:not(.sidebar-popout),
     > .window-content {
@@ -47,13 +47,14 @@
   .ap-now,
   .ap-tracker__steps {
     flex: none;
-    padding: var(--pad) var(--ap-space-2);
+    /* 8 px above and below, 4 in a low window. */
+    padding: calc(var(--step) - 22px) var(--ap-space-2);
     border-block-start: var(--ap-line-width) solid var(--ap-line);
   }
 
   .ap-now {
     /* As high without buttons as with them. */
-    min-block-size: calc(var(--step) + 2 * var(--pad) + 2px);
+    min-block-size: calc(3 * var(--step) - 42px);
     align-content: center;
     border-block-end: var(--ap-line-width) solid var(--ap-line);
     background: var(--ap-selection);
@@ -68,12 +69,6 @@
       border-color: transparent;
       background: var(--ap-surface-base);
     }
-  }
-
-  /* That of a player, at the bottom of the panel, with more room. */
-  .ap-tracker ~ .ap-now {
-    --step: 30px;
-    --pad: 8px;
   }
 
   :is(.ap-now, .ap-tracker .ap-label):focus-visible {
@@ -497,16 +492,28 @@
     }
   }
 
+  /* The word of a player: 2 px higher and lower than its line, with 8 px beside it. In a line that is full these are less, on
+     both sides alike. */
   .ap-unit__line > .ap-button[name] {
-    --step: var(--ap-box-chip);
+    --step: 28px;
 
-    flex: none;
-    margin-inline-start: auto;
+    margin: -2px 0 -2px auto;
     font-size: var(--ap-size-note);
+
+    > * {
+      min-inline-size: 0;
+      padding: 0 var(--ap-space-2);
+    }
 
     /* The sign of the GM: a square. */
     &:has(i) {
-      inline-size: var(--ap-box-chip);
+      --step: var(--ap-box-chip);
+
+      inline-size: var(--step);
+
+      > * {
+        padding: 0;
+      }
     }
   }
 
