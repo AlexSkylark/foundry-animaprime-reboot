@@ -72,3 +72,13 @@ What found defects on 2026-12-22, and what faked results. Basics are in [[drivin
 - **Tracker rows:** a flex line can hide a loss that no `scrollWidth` check of the text finds. Measure the width of each circle (`.ap-wound`), with a scroll bar, in Portuguese, in the side that chooses (its button takes room), with wounds and threat of two digits. In round 6 the GM read "0/12" for 10 of 12.
 - Deleting a scene also deletes its fight, so a waiting card of a linked character is cancelled as "the fight is over"; "the unit no longer exists" needs an unlinked token.
 - A film of the player's tracker (a MutationObserver that stores the rows, bands and the status line at each change) finds leaks of a hidden unit between two states, which pictures miss.
+
+**Round seven (2026-12-23, build 237b7ec)**
+
+- The browser with the extension is the owner's Brave, and it must be running. "Extension not connected" means it is closed: start it, not Chrome.
+- **Focus after a modal dialog:** the page is inert until the dialog is closed, about 250 ms after the answer. A `focus()` right after the answer is refused in silence. Look at `document.activeElement` a second later, with real keys.
+- **Turn on Foundry's light colour scheme** (client setting `core.uiConfig`, keep the raw value to restore it) and look at each text that is ours but stands on Foundry's own ground: without a colour of its own it takes the light one of `body`.
+- What a row draws from Foundry's derived data (`combatant.img`) stays old after a change of the token until the fight itself changes.
+- A comparison of everything (`toObject()` of actors, effects, cards and turn order) before a turn and after going back to it showed in one line that nothing was lost. Filter messages by `system.toObject`: plain chat messages have none.
+- With my fight inactive, a reload of the player's page shows the owner's fight with working buttons. Switch the view before clicking there.
+- To play a long round, let a loop on each page press the buttons of its own side, and wait with the Worker's timer.
