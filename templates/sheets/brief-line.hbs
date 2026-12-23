@@ -1,6 +1,7 @@
 <div class="small-sheet__line">
   <span class="small-sheet__label">{{label}}</span>
-  {{#if sign}}{{> ap-sign sign=sign}}{{/if}}
-  {{#if marks}}<b class="ap-sr">{{word}}</b>{{> ap-reading}}{{else if word}}<b>{{word}}</b>{{/if}}
-  {{#if track}}{{> ap-wounds track}}{{/if}}
+  {{#if band}}<b class="ap-sr">{{word}}</b>{{> ap-reading}}
+  {{else if defense}}<div class="ap-wounds ap-wounds--defense"><div class="ap-wounds__box"><span class="ap-wounds__total">{{> ap-sign sign="threat"}} {{word}}</span></div>{{> ap-defense}}</div>
+  {{else if word}}<b>{{word}}</b>{{/if}}
+  {{#if count}}<span class="ap-sr">{{spoken}}</span><span class="ap-wounds{{#if isSmall}} ap-wounds--small{{/if}}" aria-hidden="true">{{#each circles}}<span class="ap-wound"{{#if isTaken}} data-taken{{/if}}><span></span></span>{{/each}}<b>{{count}}</b></span>{{/if}}
 </div>

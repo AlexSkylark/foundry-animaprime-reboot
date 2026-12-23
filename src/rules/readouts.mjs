@@ -1,7 +1,7 @@
 /**
  * Coarse status readouts. Players see these instead of exact numbers for
- * hostile units (docs/rules-spec.md §8). `level` runs from 0 (fine) upward and
- * drives the colour of the indicator.
+ * hostile units (docs/rules-spec.md §8). `level` runs from 0 (fine) upward;
+ * scripts compare with it.
  */
 
 /**

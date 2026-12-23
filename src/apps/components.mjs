@@ -26,7 +26,9 @@ import { threatReadout } from "../rules/readouts.mjs";
 
 const KEY = "ANIMAPRIME.Component.";
 const PARTIALS =
-  "button card chat-frame chat-section chip choice die pool portrait reading readouts sign step tabs wounds".split(" ");
+  "button card chat-frame chat-section chip choice defense die pool portrait reading readouts sign step tabs wounds".split(
+    " ",
+  );
 
 /** Partial name to file. The partials name each other this way. */
 export const COMPONENTS = Object.fromEntries(PARTIALS.map((n) => [`ap-${n}`, templatePath(`components/${n}.hbs`)]));
@@ -106,7 +108,8 @@ export function poolCounter({ pool, value, max = null, canEdit }, say) {
 }
 
 /**
- * Wound circles and the defense diamond. Never for an enemy seen by a player: that is `readouts`.
+ * Wound circles and the defense diamond. Of an enemy seen by a player `max` has to be what it has suffered, and
+ * `label` is not shown (brief-parts.mjs).
  * @param {object} input
  * @param {number} input.wounds  Taken.
  * @param {number} input.max     That the unit can take.
@@ -151,21 +154,18 @@ export function sufferedText({ wounds, isFallen }, say) {
 }
 
 /**
- * What players see of an enemy instead of its numbers: the wounds it has suffered, and for its threat a word and marks.
+ * What players see of an enemy instead of its numbers: the wounds it has suffered, and for its threat a word.
  * `band` is the key of the word, and gives the colour.
  * @param {{ threat: number, defense: number, wounds: number, isFallen: boolean }} numbers
  * @param {Say} say
- * @returns {{ lines: { id: "health"|"threat", label: string, word: string, band?: string, marks?: boolean[] }[] }}
+ * @returns {{ lines: { id: "health"|"threat", label: string, word: string, band?: string }[] }}
  */
 export function readouts({ threat, defense, wounds, isFallen }, say) {
-  const { key, level } = threatReadout(threat, defense);
+  const { key } = threatReadout(threat, defense);
   return {
     lines: [
       { id: "health", label: say(`${KEY}Readout.health`), word: sufferedText({ wounds, isFallen }, say) },
-      {
-        ...{ id: "threat", label: say(`${KEY}Readout.threat`), word: say(`${KEY}Threat.${key}`), band: key },
-        marks: Array.from({ length: 5 }, (_, i) => i < level),
-      },
+      { id: "threat", label: say(`${KEY}Readout.threat`), word: say(`${KEY}Threat.${key}`), band: key },
     ],
   };
 }

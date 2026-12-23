@@ -134,7 +134,7 @@
         flex: 1;
       }
 
-      > .ap-sign {
+      .ap-wounds .ap-sign {
         color: var(--ap-pool-threat);
       }
     }

@@ -204,13 +204,10 @@ describe("what a player sees of an enemy", () => {
       expect(css).toContain(`[data-band="${key}"]`);
   });
 
-  it("is the wounds suffered in words, and for the threat a word and marks", () => {
+  it("is the wounds suffered in words, and for the threat a word and its colour", () => {
     const [health, threat] = lines(8, 3);
     expect(health).toEqual({ id: "health", label: "Wounds", word: "3 wounds" });
-    expect(threat).toEqual({
-      ...{ id: "threat", label: "Threat", word: "Vulnerable", band: "vulnerable" },
-      marks: [true, true, true, false, false],
-    });
+    expect(threat).toEqual({ id: "threat", label: "Threat", word: "Vulnerable", band: "vulnerable" });
   });
 
   it("counts none and one rightly in both languages", () => {

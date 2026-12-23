@@ -82,3 +82,11 @@ What found defects on 2026-12-22, and what faked results. Basics are in [[drivin
 - A comparison of everything (`toObject()` of actors, effects, cards and turn order) before a turn and after going back to it showed in one line that nothing was lost. Filter messages by `system.toObject`: plain chat messages have none.
 - With my fight inactive, a reload of the player's page shows the owner's fight with working buttons. Switch the view before clicking there.
 - To play a long round, let a loop on each page press the buttons of its own side, and wait with the Worker's timer.
+
+**Round eight (2026-12-23, build 7507326)**
+
+- **Undo and redo:** compare what is stored, on the page and on the server, after every step, and leave out only what must differ (states, dice, step). Random walks of 60 operations in the running world with linked and unlinked copies of one actor took minutes and found nothing; two of three alarms were my model's.
+- Leave room for the inherited: an unlinked token has the actor's effects too, and its wounds follow the actor until it has its own.
+- To look for a secret in the HTML give the enemy odd numbers (283 of 639, 4177 wounds) and search the whole page for them. Choose numbers that are not in it already: 371 is the build of Foundry.
+- Once a player's page kept the old picture of a token for three changes; four repetitions, two after a reload, were right. If it is seen again, look at `combatant.img` and at whether `combatant.token` is the updated token before touching anything.
+- A new tab of the pair must be shown first and used only in the next message, or the call is refused.

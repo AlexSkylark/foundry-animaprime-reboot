@@ -11,6 +11,6 @@
     {{#unless isEditable}}<span class="ap-sr">{{label}}</span>{{/unless}}
   </div>
   {{#if hasDefense}}
-  <span class="ap-defense" data-tooltip-text="{{defenseLabel}}"><span class="ap-sr">{{defenseLabel}}</span><span class="ap-defense__value" aria-hidden="true">{{defense}}</span></span>
+  {{> ap-defense}}
   {{/if}}
 </div>

@@ -2,9 +2,9 @@
  * What there is to choose before an action or a skill check, as plain values for whoever asks the player (`chooseOptions`,
  * see play.mjs). Pure.
  *
- * It leaves out what the reader may not know. Of a hostile unit a player gets the wounds suffered and the word of its threat, of a hostile goal
- * nothing: no defense, difficulty, total needed or power scale (rules-spec §4 and §8). That is left out here, before
- * anything is copied, so no window can show it by mistake.
+ * It leaves out what the reader may not know. Of a hostile unit a player gets the wounds suffered, the word of its threat
+ * and what its power scale does to a strike (rules-spec Q46), of a hostile goal nothing: no defense, difficulty or total
+ * needed (rules-spec §4 and §8). That is left out here, before anything is copied, so no window can show it by mistake.
  *
  * @typedef {object} Options
  * @property {string} name
@@ -33,12 +33,13 @@
  * @property {SeenBeing|null} seen  null when the reader does not even know who it is.
  *
  * @typedef {{ kind: "goal", isHostile: boolean, progress?: number, difficulty?: number, needed?: number }
- *   | { kind: "unit", wounds: number|null, threat: string }
- *   | { kind: "unit", wounds: number, maxWounds: number, threatDice: number, defense: number, needed: number,
- *       factor: number }} SeenBeing
+ *   | { kind: "unit", wounds: number|null, threat: string, factor?: number }
+ *   | { kind: "unit", wounds: number, maxWounds: number, threatDice: number, defense: number, needed?: number,
+ *       factor?: number }} SeenBeing
  *   With `threat`, a key of the readouts, it is an enemy of a player: `wounds` are those suffered, null once it is knocked
  *   out, when they would be all it can take. `needed` is the total with which it is hit or
- *   completed, only where there is one to reach; `factor` is what power scale makes of every success.
+ *   completed, only where there is one to reach. `factor`, only for a strike, is what the two power scales alone
+ *   make of every success, with no part of a condition, a boost or a script in it, so it may be told to everybody.
  */
 import { budgetOf, checkStyle } from "../net/action-checks.mjs";
 import { chargeCost } from "../rules/conditions.mjs";
@@ -77,14 +78,21 @@ function seenOf(target, { card, owner }, { isGM, isKnown }) {
   }
   const defense = effectiveDefense(target.defense ?? 0, target.conditions);
   const [wounds, threatDice] = [pools.wounds ?? 0, pools.threatDice ?? 0];
+  const isStrike = card.type === "strike";
+  const scaled = isStrike && { factor: powerScaleFactor(owner.powerScale ?? 0, target.powerScale ?? 0) };
   if (!isKnown) {
     const isFallen = target.isFallen || hasAllWounds({ wounds, maxWounds });
-    return { kind: "unit", wounds: isFallen ? null : wounds, threat: threatReadout(threatDice, defense).key };
+    return {
+      kind: "unit",
+      wounds: isFallen ? null : wounds,
+      threat: threatReadout(threatDice, defense).key,
+      ...scaled,
+    };
   }
-  const known = { kind: "unit", wounds, maxWounds, threatDice, defense };
-  if (card.type !== "strike") return known;
-  const factor = powerScaleFactor(owner.powerScale ?? 0, target.powerScale ?? 0);
-  return { ...known, needed: totalToHit(defense), factor };
+  return {
+    ...{ kind: "unit", wounds, maxWounds, threatDice, defense },
+    ...(isStrike && { needed: totalToHit(defense), ...scaled }),
+  };
 }
 
 /** The dice the owner itself adds to every target: those its pool would hold without any of the card or the player. */
