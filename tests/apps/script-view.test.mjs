@@ -242,6 +242,7 @@ describe("a script on the screen", () => {
     for (const type of ["power", "extra", "reaction", "boost"]) isOne(type);
     for (const type of ["maneuver", "strike", "achievement"])
       expect(labels(script({}), type)).toEqual(["Requisitos", "Antes da rolagem", "Depois da rolagem"]);
+    expect(draw(script({}), "boost").slots.map(({ as }) => as)).toEqual(["requirements", "effects"]);
     // Those of a boost run before the roll of the action it goes with.
     expect(view.slotsFor(script({}), { actionType: "boost" }).at(-1).id).toBe("before");
     // What is stored in the other part stays to be seen, and then both need their names.

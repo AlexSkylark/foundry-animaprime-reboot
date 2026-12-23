@@ -284,7 +284,7 @@ export const isSlotShown = (id, { actionType } = {}) =>
 /** A slot as this card calls it. With blocks before and after, each keeps its own name. @param {Slot} id */
 export function slotOf(id, script, { actionType } = {}) {
   const isSplit = id === "before" ? script?.after?.length : script?.before?.length;
-  return id === EFFECT_SLOTS[actionType] && !isSplit ? { ...SLOTS[id], ...EFFECTS, id } : SLOTS[id];
+  return id === EFFECT_SLOTS[actionType] && !isSplit ? { ...SLOTS[id], ...EFFECTS, id, as: EFFECTS.id } : SLOTS[id];
 }
 
 /** @type {Record<string, Entry>} */

@@ -1279,12 +1279,14 @@
       "SlotHint": {
         "requirements": "o que é preciso para usar a carta",
         "before": "muda os dados que serão rolados",
-        "after": "o que acontece com o resultado"
+        "after": "o que acontece com o resultado",
+        "effects": "o que a carta faz"
       },
       "SlotEmpty": {
         "requirements": "Nada é exigido.",
         "before": "Nada muda na rolagem.",
-        "after": "Nada acontece."
+        "after": "Nada acontece.",
+        "effects": "A carta não faz nada sozinha."
       },
       "Keys": {
         "title": "Usar só o teclado",

@@ -259,10 +259,10 @@ export function scriptView({ script, card, canEdit }, say) {
     };
   };
 
-  const slots = slotsFor(script, card).map(({ id, label }) => {
+  const slots = slotsFor(script, card).map(({ id, label, as = id }) => {
     const inside = list([id]);
     const told = take([id]);
-    return { id, label: say(label), list: { ...inside, said: spoken(told) }, problems: told };
+    return { id, as, label: say(label), list: { ...inside, said: spoken(told) }, problems: told };
   });
   return { slots, others: take([]), canEdit };
 }
