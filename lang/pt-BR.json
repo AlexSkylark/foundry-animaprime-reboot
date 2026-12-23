@@ -470,10 +470,7 @@
         "one": "Conclui com {count} sucesso",
         "other": "Conclui com {count} sucessos"
       },
-      "Scale": {
-        "more": "(cada um conta ×{factor})",
-        "less": "(cada um conta ÷{factor})"
-      },
+      "Scale": "Escala de poder: cada sucesso conta\u00a0{times}",
       "Added": "Entram sozinhos: {list}.",
       "Adds": {
         "threat": {

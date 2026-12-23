@@ -1,6 +1,7 @@
 /**
  * What the reduced window shows of a unit, as plain data (visual-identity.md, G24 and G26). No Foundry and no DOM in here.
- * Of a unit whose numbers are secret, no number is in what these functions return.
+ * Of a unit whose numbers are secret, no number is in what these functions return but those a player may know (rules-spec
+ * Q46, Q67 and Q69): its power scale, the wounds it has suffered and how long its conditions last.
  *
  * @typedef {(key: string, data?: object) => string} Say
  *
@@ -27,12 +28,12 @@ const linesOf = ({ stored, defense, isFallen }, say) =>
   readouts({ threat: stored.threatDice, defense, wounds: stored.health.value, isFallen }, say).lines;
 
 /** @param {BriefView} view */
-function headerPart({ name, img, type, system, isFallen, isSecret }, say) {
+function headerPart({ name, img, type, system, isFallen }, say) {
   return {
     name,
     img,
     label: say(`TYPES.Actor.${type}`),
-    scale: isSecret ? "" : scaleText(system, say),
+    scale: scaleText(system, say),
     isFallen,
   };
 }

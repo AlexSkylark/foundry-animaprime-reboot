@@ -66,8 +66,26 @@ describe("what is said of a target", () => {
     const facts = ["Ferimentos 0 / 3", "Ameaça 0", "Defesa 5"];
     expect(told(strike([foe("a")], { known: [true] }))).toEqual([[facts, "Acerta com 6 sucessos"]]);
     const need = (powerScale) => told(strike([foe("a", { powerScale })], { known: [true] }))[0][1];
-    expect(need(-1)).toBe("Acerta com 6 sucessos (cada um conta ×2)");
-    expect(need(2)).toBe("Acerta com 6 sucessos (cada um conta ÷4)");
+    expect(need(-1)).toBe("Acerta com 6 sucessos · Escala de poder: cada sucesso conta\u00a0×2");
+    expect(need(2)).toBe("Acerta com 6 sucessos · Escala de poder: cada sucesso conta\u00a0÷4");
+  });
+
+  it("of an enemy of another power scale, to a player: that too, in the same words, without the total (Q46)", () => {
+    const secret = {
+      defense: 4321,
+      maxWounds: 9191,
+      conditions: { shielded: 7171 },
+      pools: { wounds: 1, threatDice: 0 },
+    };
+    const at = (powerScale) => strike([foe("a", { ...secret, powerScale })]);
+    const need = (powerScale, language) => show(at(powerScale), { language }).body.targets[0].need;
+    expect([-1, 0, 2].map((powerScale) => need(powerScale))).toEqual([
+      "Escala de poder: cada sucesso conta\u00a0×2",
+      "",
+      "Escala de poder: cada sucesso conta\u00a0÷4",
+    ]);
+    expect(need(1, "en")).toBe("Power scale: each success counts\u00a0÷2");
+    expect(JSON.stringify(show(at(2)))).not.toMatch(/4321|11492|11493|9191|7171|Acerta/);
   });
 
   it("of a goal: how far it is, or that the roll hampers it", () => {

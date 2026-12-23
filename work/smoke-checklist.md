@@ -158,6 +158,7 @@ As a player, for hostile units and goals: only the wounds suffered and coarse re
 | F1 | As a player, before and after its first turn, search the page for the turns of an enemy that has 2 each round, in the tracker and in the reduced window | Neither the number nor the words "Turns each round" | WP-036c |
 | F2 | As a player, an enemy with _shielded_ at strength 4 for 2 rounds, in the tracker and in the reduced window | How long it lasts is there (an hourglass and 2 on the chip, in words in the tooltips); its strength is nowhere (Q46, Q67) | WP-036d |
 | F3 | As a player, an enemy with 0, 1, 2 and then all of its 7 wounds: tracker, reduced window and the dialog of a strike; search the page for 7 and for "ferimento" | "Nenhum ferimento", "1 ferimento", "2 ferimentos"; with all of them only that it is knocked out, or no number before it is marked so. The 7 and words such as "Ferido" or "Crítico" nowhere | WP-036f |
+| F4 | As a player with a character of scale 0, enemies of scale +1, −1 and 0, one of them _shielded_ and _unguarded_: open the reduced window of each, then strike at all three | Window: "Escala +1", "Escala −1", nothing. Dialog: "Escala de poder: cada sucesso conta ÷2", "×2", nothing; the two conditions change none of it. No defense, total needed, maximum of wounds, threat, edge or guard as a number, nor the strength of a condition, in the page | WP-036r |
 
 ## G. Multi-client and authority (WP-013, 014, 016)
 
@@ -344,7 +345,7 @@ A fight with two characters of a player, an ally, five hostile adversities with 
 | # | Step | Expect | From |
 | --- | --- | --- | --- |
 | P1 | As the player use a strike at one, three and five enemies | One dialog. + of strike and focus dice stops for all targets at once when they are used up. With five only the middle scrolls, the buttons stay | WP-037 |
-| P2 | In that dialog search the page for the enemies' defense, threat, wounds and scale, then the same as GM | Player: the number of wounds suffered and a word for the threat, no total, no maximum. GM: numbers and "Acerta com …", with the scale where it differs | WP-037 |
+| P2 | In that dialog search the page for the enemies' defense, threat, wounds and scale, then the same as GM | Player: the number of wounds suffered and a word for the threat, no total, no maximum; of the scale only "Escala de poder: cada sucesso conta …" where it differs. GM: numbers and "Acerta com …", with the scale where it differs | WP-037 |
 | P3 | The same at a friendly target, at the goal of the group and at the enemies' goal | Friendly: numbers and total; the group's goal "7 / 12" and "Conclui com …"; the enemies': whose it is and that it is hampered, no number | WP-037 |
 | P4 | Open a strike, choose all dice, let the GM take one from the sheet, press the gold button; correct it and press again | The reason above the buttons, all choices kept, the focus stays; then it rolls | WP-037 |
 | P5 | Use the basic maneuver without a target, with an enemy, an ally, a goal; then a maneuver of a card and one of a vehicle | Styles that need another target are off and say whom to mark; the others roll without a dialog | WP-037 |

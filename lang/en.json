@@ -470,10 +470,7 @@
         "one": "Completed with {count} success",
         "other": "Completed with {count} successes"
       },
-      "Scale": {
-        "more": "(each counts ×{factor})",
-        "less": "(each counts ÷{factor})"
-      },
+      "Scale": "Power scale: each success counts\u00a0{times}",
       "Added": "Added by themselves: {list}.",
       "Adds": {
         "threat": {

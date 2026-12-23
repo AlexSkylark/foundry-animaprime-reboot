@@ -193,9 +193,10 @@ describe("what the page never tells a player", () => {
       expect(page.match(/\d+/g)).toEqual(["24", "24"]);
       expect(page).toContain("24%");
     } else {
-      // The wounds it has suffered and how long a condition lasts they may know, but not how many it can take or how strong
-      // the condition is (rules-spec Q69, Q67, Q46).
-      expect(new Set(page.replace(/"icon":"[^"]*"/g, "").match(/\d+/g))).toEqual(new Set(["1711", "1871"]));
+      // The wounds it has suffered, how long a condition lasts and its power scale they may know, but not how many wounds it
+      // can take or how strong the condition is (rules-spec Q69, Q67, Q46).
+      expect(new Set(page.replace(/"icon":"[^"]*"/g, "").match(/\d+/g))).toEqual(new Set(["1711", "1871", "1777"]));
+      expect(page).toMatch(/"(Scale|Escala) \+1777"/);
       expect(page).toContain("Fury");
       // Its name without a number would tell that there is more than one.
       expect(page).not.toContain(globalThis.game.i18n.localize("ANIMAPRIME.Component.Chip.turns"));

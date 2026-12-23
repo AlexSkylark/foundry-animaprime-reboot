@@ -141,7 +141,7 @@ The cut corners stay. Mirrored left to right and top to bottom, the new buttons 
 - Tooltip of the portrait and spoken after the name: "Escala de poder +2". Nothing at 0; "−1" with a real minus sign.
 - The lines are free of it: the name has its room, "age de novo" is told in words again beside a scale, and three conditions stand there where there were two.
 
-**Players see an enemy's scale** (owner, the same day, who changed Q46). In the tracker the plate is the same for all. Defense, total needed, maximum of wounds, threat as a number and the strength of conditions stay secret, and a hidden unit is not in the page at all. Where the scale is still withheld from players, for the owner to decide:
+**Players see an enemy's scale** (owner, the same day, who changed Q46). In the tracker the plate is the same for all. Defense, total needed, maximum of wounds, threat as a number and the strength of conditions stay secret, and a hidden unit is not in the page at all. Where the scale was still withheld from players, for the owner to decide (opened in WP-036r):
 
 - the reduced window (`brief-parts.mjs`, `headerPart`): the condition `isSecret` goes, and its test; the label is there already;
 - the strike dialog (`action-options.mjs`): an enemy's factor is not given, and `options-view.mjs` tells it only behind the total needed, which stays secret; it needs a line of its own and probably a string;
@@ -161,3 +161,36 @@ The code of the entry is that of the branch with the engine's fixes. Step 1 gave
 **Checked** in headless Edge on Foundry's own `CombatTracker`, with a stand-in for fight and server: the blocks at 900 and 500 px, GM and player, at rest, choosing and acting; one whole unit in each list and three goals at 500; the arrows at one place in every state; the right edge at 900, 760 and 560; the lower lines of 48,720 rows in each language; the keyboard on the arrows. The buttons on a page of their own, before and after, in all kinds and sizes, at 1x, 1.25x, 1.5x and 2x in browsers started at that scale; pressed with the mouse at 1x and 1.5x; and once with round corners, as a browser without `corner-shape` would draw them.
 
 **Not checked:** nothing of this in Foundry, C51, C52, C60, C66 and C71 to C76. The buttons of dialogs, sheets and card windows were seen only on that page, not in their windows. Not tried: popped out, a real Firefox, touch, another interface scale, a screen reader.
+
+## WP-036r · The power scale is open everywhere
+
+Branch `wp/036r-scale-open`. The owner, asked about the reduced window and the dialog of a strike (2026-12-23): "yes, the power scale is not hidden or secret information".
+
+- **Reduced window** (`brief-parts.mjs`): the label "Escala +2" stands for an enemy too, where it stood for the others.
+- **Dialog of a strike** (`action-options.mjs`, `options-view.mjs`): at the right of an enemy a player reads "Escala de poder: cada sucesso conta ×2", or ÷2. Who may know the total needed reads "Acerta com 6 sucessos · " before it. One string instead of the two before, which did not stand alone. Nothing where the scales are equal; no new element, no change in template or styles.
+- **The factor holds only the two scales.** It is `powerScaleFactor` of attacker and target, without a condition, a boost or what a script multiplies. An enemy has it only for a strike, and a unit hidden from players has none.
+- **Still secret, and pinned by tests** beside the new behaviour: defense, difficulty, total needed, threat as a number, maximum of wounds, edge, guard and the strength of conditions, _shielded_ and _unguarded_ among them. A test changes these and the boost, and what a player gets of the scale stays the same.
+
+**Looked at for other places that withhold it**
+
+| Place | Found |
+| --- | --- |
+| Tracker | Open since WP-036q |
+| Reduced window, dialog of a strike | Opened here |
+| Dialogs of maneuver, achievement and the other cards, choices of a script, goals | Use no power scale |
+| Chat cards | Tell everyone already that scale changed a strike |
+| Full sheets | Tell it to whoever may open them |
+| Notice to the GM about changed numbers (`number-notice.mjs`) | For the GM alone, about changes, not about who may know them |
+| Values for the bars of tokens (`trackableAttributes`) | The scale is not offered to anyone, GM included; left so |
+| Comments in both files | Said that it is secret; corrected |
+
+| `npm run build:prod`        | WP-036q | WP-036r | Limit  | Left  |
+| --------------------------- | ------- | ------- | ------ | ----- |
+| Windows of a player, code   | 86,595  | 86,575  | 87,000 | 425   |
+| Windows of a player, styles | 32,976  | 32,976  | 33,000 | 24    |
+| Entry, code                 | 56,680  | 56,680  | 60,000 | 3,320 |
+| Entry, styles               | 39,983  | 39,983  | 40,000 | 17    |
+
+**Checked** on a static page in headless Edge with the real templates, styles and strings: both windows as a player in Portuguese, the dialog also as GM, in English with a long name, and 360 px wide. In the dialog the sentence takes two lines, as the total with the scale did before.
+
+**Not checked:** nothing of this in Foundry, F4 and the changed P2. Not tried: popped out, Firefox, a screen reader.

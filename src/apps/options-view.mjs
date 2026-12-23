@@ -97,13 +97,16 @@ function factsOf({ seen, isHampering }, say) {
   ];
 }
 
-/** The total that is enough, where the reader may know it. */
+/** The total that is enough, where the reader may know it, and what power scale makes of each success, which all may. */
 function needOf({ seen }, say) {
-  if (seen?.needed === undefined) return "";
-  const text = counted(KEY + (seen.kind === "goal" ? "ToComplete" : "ToHit"), seen.needed, say);
-  const { factor = 1 } = seen;
-  if (factor === 1) return text;
-  return `${text} ${say(`${KEY}Scale.${factor > 1 ? "more" : "less"}`, { factor: factor > 1 ? factor : 1 / factor })}`;
+  const { kind, needed, factor = 1 } = seen ?? {};
+  const times = factor > 1 ? `×${factor}` : `÷${1 / factor}`;
+  return [
+    needed === undefined ? "" : counted(KEY + (kind === "goal" ? "ToComplete" : "ToHit"), needed, say),
+    factor === 1 ? "" : say(`${KEY}Scale`, { times }),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /** What is added without being chosen. */

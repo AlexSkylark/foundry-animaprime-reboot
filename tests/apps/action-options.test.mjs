@@ -78,10 +78,37 @@ describe("what the reader may know of a target", () => {
   it("is the wounds an enemy has suffered and the word of its threat, and of its goal whose it is", () => {
     const enemyWith = (wounds, more) => unit("a", { type: "adversity", pools: { wounds, threatDice: 3 }, ...more });
     const seen = (target) => seenBy(false, strikeCard(), target);
-    expect(seen(enemyWith(1))).toEqual({ kind: "unit", wounds: 1, threat: "exposed" });
+    expect(seen(enemyWith(1))).toEqual({ kind: "unit", wounds: 1, threat: "exposed", factor: 1 });
     // They would be all it can take.
     for (const fallen of [enemyWith(3), enemyWith(1, { isFallen: true })]) expect(seen(fallen).wounds).toBeNull();
     expect(seenBy(false, achievementCard(), enemyGoal)).toEqual({ kind: "goal", isHostile: true });
+  });
+
+  it("is what the two power scales make of a strike at an enemy, and nothing else that changes one (Q46)", () => {
+    const strikeAt = (target, { from = {}, ...reader } = {}) =>
+      optionsOf(
+        { card: strikeCard(), owner: unit("hero", from), targets: [unit("a", { type: "adversity", ...target })] },
+        reader,
+      ).targets[0].seen;
+    const factors = [-2, -1, 0, 1, 3].map((powerScale) => strikeAt({ powerScale }).factor);
+    expect(factors).toEqual([4, 2, 1, 0.5, 0.125]);
+    expect(strikeAt({ powerScale: 3 }, { from: { powerScale: 2 } }).factor).toBe(0.5);
+    // With the same word for its threat an enemy reads the same, whatever else it has and whatever else helps or hinders.
+    const plain = { powerScale: 1, pools: { wounds: 1 } };
+    const others = [
+      { defense: 4321, maxWounds: 9191 },
+      { conditions: { shielded: 7 } },
+      { conditions: { unguarded: 3, weakened: 2 } },
+      { pools: { ...pools, wounds: 1, threatDice: 0 } },
+    ];
+    for (const other of others) expect(strikeAt({ ...plain, ...other })).toEqual(strikeAt(plain));
+    const from = { conditions: { empowered: 3, weakened: 2 }, pools: { edgeDice: 4 } };
+    const given = { dice: [2], abilityFactor: [3], modifier: [5] };
+    expect(strikeAt(plain, { from, given })).toEqual(strikeAt(plain));
+    // Nothing of it where the scale does nothing, or of a unit players do not see.
+    for (const card of cards.slice(1))
+      expect(seenBy(false, card, unit("a", { type: "adversity", ...plain }))).not.toHaveProperty("factor");
+    expect(strikeAt({ ...plain, isHidden: true })).toBeNull();
   });
 
   it("is no number unless it is said that the reader may know it", () => {
