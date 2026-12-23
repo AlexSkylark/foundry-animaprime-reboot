@@ -43,6 +43,23 @@ function convert(collection, doc, parents = []) {
 const cardNamed = (name) => CARDS.find((one) => one.name === name);
 const cardOf = (name) => convert("items", cardNamed(name));
 
+describe("folders", () => {
+  it.each([
+    ["#4d001799", "#4d0017"],
+    ["#00054d66", "#00054d"],
+    ["#292929", "#292929"],
+    ["", null],
+    ["red", null],
+    [null, null],
+  ])("turns the colour %j into %j, for Foundry 14 loads no page with another in a compendium", (color, now) => {
+    const folder = { _id: id("folder"), name: "Past", type: "Actor", color };
+    expect(convert("folders", folder).result).toEqual({ ...folder, color: now });
+    expect(
+      convert("adventures", { _id: id("adventure"), name: "All", folders: [folder] }).result.folders[0].color,
+    ).toBe(now);
+  });
+});
+
 describe("cards", () => {
   it("turns text into numbers and choices without a word when it says the same", () => {
     const { result, notes } = cardOf("Whirl");

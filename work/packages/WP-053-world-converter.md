@@ -169,3 +169,12 @@ Not covered: tokens made later in Foundry. That is WP-017's.
 - **`docs/foundry-migration.md` §5**, proposed. Instead of "A v11/v13 world must be opened by Foundry v14 itself first": "Foundry 14's server updates its own part of a v11 world when it opens it, for each document by `_stats.coreVersion` (read, and run in Node with its own classes, WP-053). So a world is converted before v14 opens it, and `_stats` and the world's `coreVersion` stay. Opening a LevelDB, even to read, rewrites its files." V12: "In Node every document of a converted copy is valid; in Foundry still open."
 - **The rehearsal (lead-quality):** convert a copy that includes users, settings and journals. In it: the world is listed and opens, Foundry's own update runs, users can log in, scenes with thumbnails and tokens, a fight started again, a translated script, an old chat card, a unit that got one set, and `--keep-basic-sets` on a copy of its own.
 - **Next packages:** packaging the tool for GMs without the project (ADR-0010, Consequences); the rehearsal; the guide for GMs.
+
+## First opening in Foundry (2026-12-23)
+
+A converted copy of the owner's world, with users, settings and journals, was opened in Foundry 14.371.
+
+- **Found and fixed:** the server started the world, but every page stayed blank after login. 14 compendium folders had a colour of eight digits (`#rrggbbaa`). Foundry 14 takes only `#rrggbb`; building such a folder throws in `Game#initializePacks`. The converter now cuts off the last two digits and turns any other text into no colour. The installed copy was mended by hand the same way, not converted again.
+- **Seen after that:** a GM logs in, the scene shows its tokens, all 14 actor sheets and 22 card sheets render, all 5 packs load every document, no document is invalid, and the console shows no warning or error.
+- **Once, not explained:** one start of the world stood still for about three minutes while the server opened the system's packs, then went on.
+- **Not done yet:** a player's login, a fight started again, a translated script, an old chat card looked at, `--keep-basic-sets`.
