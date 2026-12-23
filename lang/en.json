@@ -273,7 +273,6 @@
         "Choosing": {
           "friendly": "The main side chooses who acts",
           "allies": "The allies choose who acts",
-          "mixed": "The main side and allies choose who acts",
           "hostile": "The adversaries choose who acts"
         },
         "Over": "Nobody is left to act in this round.",
@@ -317,7 +316,6 @@
         "lost": "turns it will lose: {count}"
       },
       "Short": {
-        "free": "may act",
         "again": "acts again",
         "joined": "next round",
         "out": "takes no part",

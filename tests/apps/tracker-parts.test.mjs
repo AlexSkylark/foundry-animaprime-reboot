@@ -128,6 +128,8 @@ describe("the row of a unit", () => {
     const statesOf = (states, more) => unitRow(unit("a", { states, ...more }), PLAYER, say);
     expect(said(statesOf(["free"]))).toEqual(["may act"]);
     expect(statesOf(["free"]).take).toBeNull();
+    // Only for who listens: the lit heading above the row shows it, and long names need the room.
+    expect(seen(statesOf(["free"]))).toEqual([]);
     expect(statesOf(["free"], { isOwner: true })).toMatchObject({
       ...{ standing: null, above: null, below: null },
       take: { label: "Take", spoken: "Take turn: Unit a" },
@@ -248,8 +250,8 @@ describe("the row of a unit", () => {
       expect(Object.keys(Tracker.State).sort()).toEqual(states.toSorted());
       const row = unitRow(unit("a", { states }), GM, sayIn(language));
       expect(said(row)).toHaveLength(states.length);
-      // Who acts and who has acted is only spoken.
-      expect(seen(row)).toHaveLength(states.length - 2);
+      // Who may act, who acts and who has acted is only spoken.
+      expect(seen(row)).toHaveLength(states.length - 3);
       expect(row.standing.value).not.toContain("ANIMAPRIME");
     }
   });
@@ -266,7 +268,7 @@ describe("the row of a unit", () => {
     });
 
     it("counts those left, and during a turn those after it", () => {
-      expect(words(["free"], { left: 2 })).toEqual(["may act", "turns left: 2"]);
+      expect(words(["free"], { left: 2 })).toEqual(["turns left: 2", "may act"]);
       expect(words(["acting"], { left: 1 })).toEqual(["turns after this one: 1", "acting"]);
       expect(words(["again"], { left: 1 })).toEqual(["acts again this round"]);
     });
@@ -498,12 +500,21 @@ describe("who acts now", () => {
     expect(actions(now(acting, PLAYER, { ...fight, canRedo: true }))).toEqual(["nextTurn", "previousTurn"]);
   });
 
-  it("calls the side of the players by who is in it", () => {
+  it("names of the side of the players only those who may go, like the lit heading", () => {
     const [main, ally] = [unit("a", { states: ["free"] }), unit("b", { isAlly: true, states: ["free"] })];
     const spoken = (units) => now([...units, foe({ isAlly: true })]).spoken;
     expect(spoken([main])).toBe("The main side chooses who acts");
     expect(spoken([ally])).toBe("The allies choose who acts");
-    expect(spoken([main, ally])).toBe("The main side and allies choose who acts");
+    // An ally waits until no character can act any more (rules-spec Q24).
+    for (const units of [
+      [main, unit("b", { isAlly: true })],
+      [unit("b", { isAlly: true }), main],
+    ]) {
+      expect(spoken(units)).toBe("The main side chooses who acts");
+      expect(bandPart("friendly", units, PLAYER, say)).toMatchObject({ name: "Main", note: "choosing who acts" });
+    }
+    // A character that acts only in the next round is still in the list.
+    expect(spoken([unit("a", { states: ["joined"] }), ally])).toBe("The allies choose who acts");
     const { spoken: ofBoth } = now([main, foe({ isAlly: true, states: ["free"] })].reverse());
     expect(ofBoth).toBe("The adversaries choose who acts");
   });

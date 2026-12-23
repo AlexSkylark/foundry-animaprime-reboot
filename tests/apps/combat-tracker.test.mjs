@@ -127,7 +127,11 @@ class FakeTracker {
     }
   }
   _replaceHTML() {}
-  async _getCombatantThumbnail() {}
+  /** Makes the still of a video once. */
+  async _getCombatantThumbnail(one) {
+    if (!one._videoSrc) return one.img;
+    return (one._thumb ??= await makeStill(one._videoSrc));
+  }
   _getEntryContextOptions() {
     return ["Update", "Clear", "Reroll", "Remove"].map((name) => ({ label: `COMBATANT.ACTIONS.${name}` }));
   }
@@ -145,6 +149,7 @@ class FakeTracker {
     hover(combatant, isOver);
   }
 }
+let makeStill = async (video) => `still of ${video}`;
 const [hover, pan, mouseDown] = [vi.fn(), vi.fn(), vi.fn()];
 let drawn = [];
 let pageText = "";
@@ -665,8 +670,8 @@ describe("drawing again", () => {
     fight.combatants.splice(fight.combatants.indexOf(combatant), 1);
     await tracker.render();
     expect(names("friendly")).toEqual(["Hero"]);
-    // The side that chooses is called by who is in it.
-    expect(look()).toEqual({ drawn: ["below"], moves: 0 });
+    // Who may go is the same with the ally and without it.
+    expect(look()).toEqual({ drawn: [], moves: 0 });
     fight.combatants.push(combatant);
     await tracker.render();
     expect(names("friendly")).toEqual(["Hero", "Allies", "Third"]);
@@ -691,19 +696,20 @@ describe("drawing again", () => {
     expect(render).toHaveBeenCalledOnce();
   });
 
-  it("shows the new picture of a token at once, also the still of a video, and that of who has none", async () => {
-    // As Foundry's: written once, until the document is made ready anew.
+  /** As Foundry's: written once, until the document is made ready anew. */
+  const keepPictures = () => {
     for (const one of fight.combatants) {
       one.reset = vi.fn(function () {
-        const src = this.token.texture?.src;
-        Object.assign(
-          this,
-          src?.endsWith(".webm") ? { img: undefined, isVideo: true } : { img: src ?? this.actor.img },
-        );
+        const src = this.token?.texture?.src;
+        const isVideo = src?.endsWith(".webm");
+        Object.assign(this, { img: isVideo ? undefined : (src ?? this.actor.img), _videoSrc: isVideo ? src : null });
       });
     }
+  };
+
+  it("shows the new picture of a token at once, also the still of a video, and that of who has none", async () => {
+    keepPictures();
     await open(fight, GM);
-    tracker._getCombatantThumbnail = async (one) => one.isVideo && (one._thumb ??= `still of ${one.token.texture.src}`);
     const pictures = () => [...rows("friendly"), ...rows("hostile")].map(({ img }) => img);
     const change = async (event, document, changed) => {
       run(event, Object.assign(document, changed), changed);
@@ -716,9 +722,79 @@ describe("drawing again", () => {
     expect(await change("updateToken", hero, { texture: { src: "a.webm" } })).toEqual(["still of a.webm", ...foes]);
     expect(await change("updateToken", hero, { texture: { src: "b.webm" } })).toEqual(["still of b.webm", ...foes]);
     hero.texture = null;
-    fight.combatants[0].isVideo = false;
     expect(await change("updateActor", hero.actor, { img: "face.webp" })).toEqual(["face.webp", ...foes]);
     expect(fight.combatants[1].reset).not.toHaveBeenCalled();
+  });
+
+  it("shows the last of several pictures given quickly, not the still of a video that was still being made", async () => {
+    keepPictures();
+    await open(fight, GM);
+    const waiting = {};
+    const before = makeStill;
+    makeStill = (video) => new Promise((resolve) => (waiting[video] = () => resolve(`still of ${video}`)));
+    const give = async (src) => {
+      hero.texture = { src };
+      run("updateToken", hero, { texture: hero.texture });
+      await new Promise((resolve) => setTimeout(resolve));
+    };
+    const finish = async (video) => {
+      waiting[video]();
+      await new Promise((resolve) => setTimeout(resolve));
+    };
+    await give("a.webm");
+    await give("b.webm");
+    await finish("a.webm");
+    await finish("b.webm");
+    await tracker.render();
+    expect(rows("friendly")[0].img).toBe("still of b.webm");
+    // And a picture after a video.
+    await give("c.webm");
+    await give("face.webp");
+    await finish("c.webm");
+    await tracker.render();
+    expect(rows("friendly")[0].img).toBe("face.webp");
+    makeStill = before;
+  });
+
+  it("draws the usual picture for a video of which no still can be made, and the next picture at once", async () => {
+    keepPictures();
+    await open(fight, GM);
+    const before = makeStill;
+    makeStill = vi.fn(async () => {
+      throw new Error("no such file");
+    });
+    const give = async (src) => {
+      hero.texture = { src };
+      run("updateToken", hero, { texture: hero.texture });
+      await new Promise((resolve) => setTimeout(resolve));
+      await tracker.render();
+      return rows("friendly")[0].img;
+    };
+    expect(await give("gone.webm")).toBe("token.svg");
+    await tracker.render();
+    expect(makeStill).toHaveBeenCalledOnce();
+    makeStill = before;
+    expect(await give("b.webm")).toBe("still of b.webm");
+  });
+
+  it("follows at once who fights without a token, also when its actor has one outside the fight", async () => {
+    const { actor } = hero;
+    Object.assign(fight.combatants[0], { token: null, tokenId: null });
+    expect(actor.getDependentTokens()).toEqual([hero]);
+    keepPictures();
+    await open(fight, GM);
+    const now = async (changed) => {
+      run("updateActor", Object.assign(actor, changed), changed);
+      await new Promise((resolve) => setTimeout(resolve));
+      const [{ name, img }] = rows("friendly");
+      return [name, img];
+    };
+    expect(await now({ img: "face.webp" })).toEqual(["Hero", "face.webp"]);
+    expect(await now({ name: "Heroine" })).toEqual(["Heroine", "face.webp"]);
+    const render = vi.spyOn(tracker, "render").mockResolvedValue(tracker);
+    run("createActiveEffect", { target: actor });
+    await Promise.resolve();
+    expect(render).toHaveBeenCalledOnce();
   });
 
   it("shows the other of two fights when that one is looked at", async () => {

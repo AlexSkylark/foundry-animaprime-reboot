@@ -205,3 +205,27 @@ The scale alone gave 20 B of code back, the circles below took 170, and the squa
 **Checked** on a static page in headless Edge with the real templates, styles and strings: the reduced window with 0, 1, 5, 6, 9 and 14 wounds, knocked out, of friends of all four kinds with 0, 2 of 6, 6 of 6 and 3 of 12, knocked out with 3, 9 and 12, threat 0, 4, 14 and 104, defense 0, 5, 12 and 15, in both languages, at 420 px and at its least width of 320; both windows as a player in Portuguese, the dialog also as GM, in English with a long name, and 360 px wide. In the dialog the sentence takes two lines, as the total with the scale did before.
 
 **Not checked:** nothing of this in Foundry, F4 and the changed C22, F3 and P2. Not tried: popped out, Firefox, a screen reader.
+
+## WP-036s · Three findings of the eighth round
+
+Branch `wp/036s-round-eight`. Small faults seen in Foundry on 2026-12-23, all in the tracker.
+
+- **The spoken line names only who may be chosen.** It looked at who was waiting, not at who may go, so it said "Main and allies choose" while an ally would have been refused (Q24). It now names the heading under which a free unit stands, the one that is lit. Characters and allies are never free together, so the text for both is gone.
+- **"May act" is no longer visible in a row**, only spoken: on a player's page it cut "Carrasco dos Sete Espelhos". Nothing is lost: a unit that may act always stands under a lit heading, which stays in sight while its list scrolls, and a unit there that may not go has its own words ("next round", "takes no part"). For the player who may take the turn the button said it already.
+- **Who fights without a token is followed by its combatant.** The tracker asked whether the actor has any token, so one on another scene hid the change. The name and the conditions had the same fault and are mended with it. The hidden state had not: that change comes from the combatant or the token, not from the actor.
+- **The picture that stayed old** (seen once, after picture, video, video in quick succession): Foundry makes a still of a video and writes it into the combatant when it is ready. The still of the first video could be ready after the second change and take its place, and Foundry then keeps it for good. `_getCombatantThumbnail` now asks again when the picture has changed meanwhile. The cause was found by reading and is repeated in a test; whether it is what was seen in Foundry cannot be proved.
+
+**Seen, not mended:** when no still can be made of a video, as its file is missing, the drawing of the whole tracker fails. By reading only; Foundry's own tracker does the same.
+
+| `npm run build:prod`        | WP-036r | WP-036s | Limit  | Left  |
+| --------------------------- | ------- | ------- | ------ | ----- |
+| Windows of a player, code   | 86,645  | 86,766  | 87,000 | 234   |
+| Windows of a player, styles | 32,986  | 32,986  | 33,000 | 14    |
+| Entry, code                 | 56,680  | 56,680  | 60,000 | 3,320 |
+| Entry, styles               | 39,891  | 39,891  | 40,000 | 109   |
+
+**Checked** in headless Edge on Foundry's own `CombatTracker`, with a stand-in for fight and server: a player's page in Portuguese, 300 px wide, while the adversaries, the characters and the allies choose; the lit heading and the spoken line agree each time. Each fix has a test that fails without it.
+
+A token whose video cannot be read (a file that is gone) kept the whole tracker from being drawn. It gets the usual picture of a token now.
+
+**Not checked:** nothing of this in Foundry, C17, C25, C63, C67 and C77. Not tried: popped out, Firefox, a screen reader.
