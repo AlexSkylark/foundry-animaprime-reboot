@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeWindow, fakeFoundry, settled } from "./fake-window.mjs";
 import { languages, sayIn } from "./language.mjs";
@@ -53,6 +54,15 @@ describe("what is asked", () => {
       typeof value === "string" ? [] : Object.entries(value).flatMap(([k, v]) => [k, ...keys(v)]);
     expect(keys(languages["pt-BR"].ANIMAPRIME.Choice)).toEqual(keys(languages.en.ANIMAPRIME.Choice));
   });
+});
+
+it("marks every option as one that can be picked, by a sign and not for who listens", () => {
+  const template = readFileSync(new URL("../../templates/dialogs/choice.hbs", import.meta.url), "utf8");
+  const row = /<label class="question__row">.*<\/label>/.exec(template)[0];
+  // Styles fill it once the control right before it is chosen.
+  expect(row).toMatch(/<input [^>]*name="choice"[^>]*><i class="ap-diamond" aria-hidden="true"><\/i>/);
+  const styles = readFileSync(new URL("../../styles/windows/options-dialog.css", import.meta.url), "utf8");
+  expect(styles).toMatch(/:is\(\.question__check, \.question__row\)[^}]*[^]*?> :checked \+ \.ap-diamond/);
 });
 
 it("takes only what the card offers", () => {

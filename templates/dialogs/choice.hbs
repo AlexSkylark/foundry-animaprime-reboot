@@ -10,7 +10,7 @@
     </div>
     {{/if}}
     {{#each rows}}
-    <label class="question__row"><input type="{{#if ../isOne}}radio{{else}}checkbox{{/if}}" name="choice" value="{{value}}"><span>{{name}}</span></label>
+    <label class="question__row"><input type="{{#if ../isOne}}radio{{else}}checkbox{{/if}}" name="choice" value="{{value}}"><i class="ap-diamond" aria-hidden="true"></i><span>{{name}}</span></label>
     {{/each}}
     {{#if written}}
     <span class="ap-field ap-cut"><input type="number" name="choice" min="{{written.least}}" max="{{written.most}}" step="1" aria-labelledby="{{@root.rootId}}-rule"></span>

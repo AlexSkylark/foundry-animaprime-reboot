@@ -148,7 +148,7 @@ it("tells as many dice as are rolled, with those of scripts and an armed boost",
   }
 });
 
-it("asks about everything but a maneuver without styles", () => {
+it("asks about everything but a maneuver without styles, and what its script asks at once", () => {
   const options = (card, owner = hero) => optionsOf({ card, owner, targets: [] });
   expect([strikeCard(), otherCard("power"), maneuverCard()].map((card) => isToAsk(options(card)))).toEqual([
     ...[true, true, true],
@@ -156,6 +156,7 @@ it("asks about everything but a maneuver without styles", () => {
   expect(isToAsk(options(maneuverCard({ isBasicManeuver: false })))).toBe(false);
   expect(isToAsk(options(maneuverCard(), unit("car", { type: "vehicle" })))).toBe(false);
   expect(isToAsk(skillOptions("Stealth"))).toBe(true);
+  expect([otherCard("power"), maneuverCard()].map((card) => isToAsk(options(card), true))).toEqual([false, true]);
 });
 
 describe("readOptions", () => {

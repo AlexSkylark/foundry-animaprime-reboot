@@ -4,3 +4,4 @@
 - [Foundry windows in Node](foundry-windows-in-node.md) — run windows on the real ApplicationV2 in jsdom before the browser is free
 - [Testing width and drag](testing-width-and-drag.md) — pretended widths, late clicks, missed drags, tall pictures
 - [Trimming windows](trimming-windows.md) — where bytes go (files, not code) and how to prove the same output
+- [Static page of Foundry](static-page-of-foundry.md) — judge chat and dialog styles in headless Chrome; how the chat strip fades

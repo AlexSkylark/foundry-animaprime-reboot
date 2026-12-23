@@ -227,15 +227,23 @@
     &:hover:not(:has(:checked, :disabled)) {
       background: var(--ap-hover);
     }
+
+    /* At the middle of the first line. */
+    > .ap-diamond {
+      translate: 0 var(--ap-line-width-glyph);
+    }
   }
 
   .animaprime .question__check {
-    --mark: var(--ap-accent);
-
     align-self: start;
     display: flex;
     align-items: center;
     gap: var(--ap-space-2);
+  }
+
+  /* What can be picked says so: hollow, and filled once it is. */
+  .animaprime :is(.question__check, .question__row) {
+    --mark: var(--ap-accent);
 
     > .ap-diamond {
       inline-size: var(--ap-box-glyph);

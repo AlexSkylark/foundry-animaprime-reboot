@@ -32,6 +32,16 @@ const ones = () => faces.splice(0, Infinity, ...Array(20).fill(1));
 const roll = ({ message }, targets = [{}]) => ask("useAction", { message, targets });
 const stateOf = (answer) => cardOf(answer).system.state;
 
+it("what looks after waiting cards is loaded once: a page that is busy later refuses nothing for it", async () => {
+  const aim = addItem(hero, "Aim", "strike", { slots: { before: [forEach(changeRoll("dice", 1))] } });
+  const opened = await use(aim, { targets: [tokens.a1], open: true });
+  const { setTimeout: later } = globalThis;
+  // The page was held up for longer than the limit, and its timers come before everything else.
+  vi.spyOn(globalThis, "setTimeout").mockImplementation((run, ms) => (ms === 5_000 ? void run() : later(run, ms)));
+  ones();
+  await expect(roll(opened)).resolves.toMatchObject({ message: opened.message, state: "committed" });
+});
+
 describe("a card that waits for its player's choice", () => {
   let aim;
   let opened;
