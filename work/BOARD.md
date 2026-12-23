@@ -80,7 +80,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 041 | Settings and localization completion | interface | blocked: Phase 3 |  |
 | 042 | Visual script editor | interface | gate | built, doubts of the reading gate fixed; section Q of the smoke checklist left |
 | 042d | Turns and warnings in the script editor | interface | gate | [WP-042d](packages/WP-042d-turns-and-warnings.md); built; the editor has 340 B left; not seen in Foundry (Q19–Q24) |
-| 042e | Editor: arrows beside numbers, words for places | interface | in progress | findings 4, 7 and 10 of the second Foundry round |
+| 042e | Editor: arrows beside numbers, words for places | interface | gate | [WP-042e](packages/WP-042e-round-two.md); built; Q27–Q29 left; the editor has 74 B of styles left |
 | 043 | Multi-language support | interface | blocked: 015, 041 | Owner's request, 2026-12-22 |
 
 ## Phase 4 — Release
