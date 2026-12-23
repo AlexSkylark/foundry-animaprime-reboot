@@ -1,0 +1,47 @@
+<div class="item-sheet__fields">
+  {{#each rows}}
+  <div class="office__row">
+    {{#each fields}}
+    <div class="office__field{{#if isWide}} office__field--wide{{/if}}" data-field="{{path}}"{{#if is.set}} data-several role="group" aria-label="{{label}}"{{/if}}{{#if is.faces}} role="group" aria-label="{{label}}"{{/if}}>
+      {{#if is.tick}}
+      <label class="office__tick"><input type="checkbox" name="{{path}}"><span>{{label}}</span></label>
+      {{else if is.set}}
+      <span class="office__label">{{label}}</span>
+      <div class="office__ticks">
+        {{#each options}}<label class="office__tick"><input type="checkbox" name="{{../path}}.{{value}}" value="{{value}}"><span>{{label}}</span></label>{{/each}}
+      </div>
+      {{else if is.faces}}
+      <span class="office__label">{{label}}</span>
+      <div class="item-sheet__faces">
+        {{#each faces}}
+        <button type="button" class="ap-bare item-sheet__face" data-action="turnFace" data-face="{{this}}" name="{{../path}}.r{{this}}"><b>{{this}}</b><span class="item-sheet__gain"><i class="ap-sign" aria-hidden="true"></i><span></span></span></button>
+        {{/each}}
+      </div>
+      {{else}}
+      <label>
+        <span class="office__label">{{label}}</span>
+        {{#if is.long}}
+        <textarea class="office__box" name="{{path}}" rows="2" aria-describedby="{{../../id}}-{{id}}"></textarea>
+        {{else if is.choice}}
+        <select class="office__box" name="{{path}}">{{#each options}}<option value="{{value}}">{{label}}</option>{{/each}}</select>
+        {{else}}
+        <input class="office__box" type="text" name="{{path}}"{{#if is.number}} inputmode="numeric"{{/if}} autocomplete="off" aria-describedby="{{../../id}}-{{id}}">
+        {{/if}}
+      </label>
+      {{/if}}
+      <div id="{{../../id}}-{{id}}">
+        {{#if hint}}<p class="office__hint">{{hint}}</p>{{/if}}
+        <p class="office__problem" role="alert" hidden></p>
+      </div>
+      <p class="office__theirs" role="status" hidden><span></span> <button type="button" class="ap-bare office__link" data-action="takeStored" name="takeStored.{{path}}">{{localize "ANIMAPRIME.Item.Theirs.Take"}}</button></p>
+    </div>
+    {{/each}}
+  </div>
+  {{/each}}
+  {{#if facts}}
+  <dl class="item-sheet__facts">
+    {{#each facts}}<div>{{#if label}}<dt class="office__label">{{label}}</dt>{{/if}}<dd>{{text}}</dd></div>{{/each}}
+  </dl>
+  {{/if}}
+  {{#each marks}}<p class="office__mark">{{this}}</p>{{/each}}
+</div>

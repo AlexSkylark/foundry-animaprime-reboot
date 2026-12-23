@@ -236,8 +236,9 @@
         white-space: pre-line;
       }
 
-      p:has(b) {
-        margin-block-start: var(--ap-space-1);
+      /* Air between the fields of the card. */
+      p + p {
+        margin-block-start: var(--ap-space-gap);
       }
 
       b {

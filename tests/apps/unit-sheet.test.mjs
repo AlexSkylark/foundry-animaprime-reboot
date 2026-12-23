@@ -1,110 +1,41 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { sayIn } from "./language.mjs";
+import {
+  actionsOf,
+  browse,
+  create,
+  drawnBy,
+  hooks,
+  makeActor,
+  settled,
+  stubFoundry,
+  stubGame,
+  targetOf,
+} from "./sheet-fakes.mjs";
 
-// The sheet without a page: who may do what, what is written, and which parts are drawn again. Foundry's classes are
-// replaced by the little they do for that.
+// The sheet of whoever plays a unit, without a page: who may do what, and which parts are drawn again. What the types
+// differ in, and who gets another window, is in actor-windows.test.mjs.
 
-class FakeSheet {
-  tabGroups = {};
-  rendered = true;
-  render = vi.fn();
-  changeTab = vi.fn();
-  constructor({ document }) {
-    this.actor = document;
-  }
-  get isEditable() {
-    return this.actor.isOwner;
-  }
-  async _prepareContext() {
-    return {};
-  }
-  async _preRender() {}
-  async _onRender() {
-    if (!this.isEditable) this._toggleDisabled(true);
-  }
-  _toggleDisabled(disabled) {
-    this.areControlsOff = disabled;
-  }
-  _onDropItem() {
-    return "sorted";
-  }
-  _onSortItem() {
-    return "sorted";
-  }
-}
-const create = vi.fn(async (data) => ({ ...data }));
-vi.stubGlobal("CONST", { DOCUMENT_OWNERSHIP_LEVELS: { OBSERVER: 2 }, SORT_INTEGER_DENSITY: 100000 });
-vi.stubGlobal("CONFIG", { specialStatusEffects: { DEFEATED: "dead" } });
-const onError = vi.fn();
-vi.stubGlobal("Hooks", { onError });
-vi.stubGlobal("foundry", {
-  abstract: { TypeDataModel: class {} },
-  data: { fields: new Proxy({}, { get: () => class {} }) },
-  applications: {
-    api: { DialogV2: {}, HandlebarsApplicationMixin: (Base) => class extends Base {} },
-    sheets: { ActorSheetV2: FakeSheet },
-  },
-  documents: { Item: { implementation: { create } } },
-  utils: { fromUuidSync: () => null },
-});
+stubFoundry();
 const { CharacterSheet } = await import("../../src/apps/character-sheet.mjs");
-const { SYSTEM_ID } = await import("../../src/config/constants.mjs");
-const { actions } = Object.getPrototypeOf(CharacterSheet).DEFAULT_OPTIONS;
+const actions = actionsOf(CharacterSheet);
 
 let actor;
 let sheet;
 let user;
 const useItem = vi.fn();
 
-const click = (action, dataset = {}) =>
-  actions[action].call(sheet, {}, { dataset, closest: () => ({ dataset }), getAttribute: () => null, focus() {} });
-/** Until the queue of changes is empty. */
-const settled = () => new Promise((resolve) => setTimeout(resolve));
-
-const itemsOf = (list) =>
-  Object.assign(new Map(list.map((item) => [item.id, item])), {
-    contents: list,
-    some: (test) => list.some(test),
-    map: (make) => list.map(make),
-  });
+const click = (action, dataset = {}) => actions[action].call(sheet, {}, targetOf(dataset));
 
 beforeEach(() => {
-  const system = {
-    ...{ health: { value: 1, max: 3 }, defense: 4, effectiveDefense: 4, powerScale: 0, enableEdit: false },
-    ...{ actionDice: 1, actionDiceMax: 2, strikeDice: 3, chargeDice: 0, threatDice: 1, reroll: 2 },
-    ...{ edgeDice: 0, guardDice: 0, counter: { value: 0, name: "" }, isDefeated: false },
-    ...{ race: "", profession: "", passion: "", background: "" },
-    traits: { trait1: { name: "" }, trait2: { name: "" }, trait3: { name: "" } },
-  };
-  system._source = system;
-  const own = { id: "s", name: "Strike", type: "strike", img: "", sort: 5 };
+  const own = { id: "s", name: "Strike", type: "strike", img: "", sort: 5, deleteDialog: vi.fn() };
   own.system = { basic: false, cost: 0, description: "", hasScripts: false };
   const trait = { id: "t", name: "Driving", type: "skill", img: "", sort: 9, system: { rating: 3 } };
-  actor = {
-    // In a compendium, so that no unit in play has to be made up.
-    ...{ name: "Hero", img: "", type: "character", uuid: "Actor.hero", pack: "a.pack", isOwner: true, isToken: false },
-    ...{ system, items: itemsOf([own, trait]), appliedEffects: [], statuses: new Set() },
-    getDependentTokens: () => [],
-    toggleStatusEffect: vi.fn(),
-    update: vi.fn(async (changes) => {
-      for (const [path, value] of Object.entries(changes)) {
-        const keys = path.split(".");
-        const last = keys.pop();
-        keys.reduce((node, key) => node[key], actor)[last] = value;
-      }
-    }),
-  };
-  for (const item of actor.items.contents) item.parent = actor;
-  user = { isGM: false };
-  vi.stubGlobal("game", {
-    user,
-    combats: { contents: [] },
-    i18n: { localize: sayIn("en") },
-    [SYSTEM_ID]: { useItem },
-  });
-  create.mockClear();
-  onError.mockClear();
+  // In a compendium, so that no unit in play has to be made up.
+  actor = makeActor({ type: "character", items: [own, trait], tokens: "none", pack: "a.pack" });
   useItem.mockReset().mockResolvedValue(null);
+  stubGame({ useItem });
+  ({ user } = globalThis.game);
+  for (const fake of [create, browse, hooks.onError]) fake.mockClear();
   sheet = new CharacterSheet({ document: actor });
   sheet.element = { ownerDocument: { activeElement: {}, body: null } };
 });
@@ -117,12 +48,16 @@ describe("a locked sheet", () => {
     click("stepCount", { kind: "edge", by: "1" });
     click("toggleLock");
     click("toggleCondition", { condition: "burning" });
+    click("editPortrait");
     await click("addItem", { type: "skill" });
+    await click("deleteItem", { itemId: "s" });
     await sheet._onDropItem({}, { id: "x" });
     await settled();
     expect(actor.update).not.toHaveBeenCalled();
     expect(actor.toggleStatusEffect).not.toHaveBeenCalled();
     expect(create).not.toHaveBeenCalled();
+    expect(browse).not.toHaveBeenCalled();
+    expect(actor.items.get("s").deleteDialog).not.toHaveBeenCalled();
     expect(sheet.isEditable).toBe(false);
   });
 
@@ -134,7 +69,7 @@ describe("a locked sheet", () => {
   });
 
   it("lets nobody else use them", async () => {
-    actor.isOwner = false;
+    actor.level = 2;
     await click("useCard", { itemId: "s" });
     expect(useItem).not.toHaveBeenCalled();
   });
@@ -142,7 +77,7 @@ describe("a locked sheet", () => {
   it("switches the buttons on again for somebody who becomes its owner while it is open", async () => {
     sheet.element = { ...sheet.element, querySelector: () => null, querySelectorAll: () => [] };
     const drawAs = async (isOwner, enableEdit) => {
-      Object.assign(actor, { isOwner });
+      actor.level = isOwner ? 3 : 2;
       Object.assign(actor.system, { enableEdit });
       await sheet._onRender({}, {});
       return sheet.areControlsOff;
@@ -172,6 +107,16 @@ describe("an open sheet", () => {
     expect(actor.system.strikeDice).toBe(6);
   });
 
+  it("lets its owner change the picture and delete, and puts the focus back", async () => {
+    const focus = vi.fn();
+    sheet.element = { ownerDocument: { activeElement: null, body: null }, querySelector: () => ({ focus }) };
+    click("editPortrait");
+    expect(browse).toHaveBeenCalledOnce();
+    await click("deleteItem", { itemId: "s", action: "deleteItem" });
+    expect(actor.items.get("s").deleteDialog).toHaveBeenCalledOnce();
+    expect(focus).toHaveBeenCalledOnce();
+  });
+
   it("does nothing for a button at its limit, which stays there for the keyboard", async () => {
     const target = { dataset: { pool: "strike", by: "1" }, getAttribute: () => "true" };
     actions.stepPool.call(sheet, {}, target);
@@ -184,7 +129,7 @@ describe("an open sheet", () => {
     click("stepPool", { pool: "strike", by: "1" });
     click("stepPool", { pool: "strike", by: "1" });
     await settled();
-    expect(onError).toHaveBeenCalledOnce();
+    expect(hooks.onError).toHaveBeenCalledOnce();
     expect(actor.system.strikeDice).toBe(4);
   });
 
@@ -200,8 +145,8 @@ describe("an open sheet", () => {
   });
 
   it("puts what is dropped behind the others and shows its list", async () => {
-    const toObject = () => ({ name: "Kick", type: "strike", system: { basic: true }, sort: 0 });
-    await sheet._onDropItem({}, { id: "x", toObject });
+    const kick = { name: "Kick", type: "strike", system: { basic: true }, sort: 0 };
+    await sheet._onDropItem({}, { id: "x", ...kick, toObject: () => kick });
     expect(create.mock.calls[0][0]).toMatchObject({ name: "Kick", sort: 100009 });
     expect(sheet.changeTab).toHaveBeenCalledWith("basic", "primary");
   });
@@ -215,11 +160,7 @@ describe("an open sheet", () => {
 
 describe("what is drawn again", () => {
   const all = Object.keys(CharacterSheet.PARTS);
-  async function drawn(isFirstRender = false) {
-    const options = { isFirstRender, parts: [...all] };
-    await sheet._preRender(await sheet._prepareContext(options), options);
-    return options.parts;
-  }
+  const drawn = (isFirstRender) => drawnBy(sheet, isFirstRender);
 
   it("is everything at first, then nothing", async () => {
     expect(await drawn(true)).toEqual(all);

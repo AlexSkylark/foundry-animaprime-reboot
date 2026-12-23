@@ -110,7 +110,7 @@ Built the plainest way, each pinned by a test.
 7. **Does a wound take an armed boost?** Built: no, because it is not in the list of Q37. Recommended: keep.
 8. **When may it be taken back?** Built: at any time until it is used, in somebody else's turn too, also by who is knocked out. Its limited use comes back as well. Recommended: keep.
 9. **The end of the fight:** the boost ends without a refund, since the pools are emptied anyway. Only a unit that goes on in another running fight keeps it or gets the charge back. Recommended: keep.
-10. **_Supercharge Engine_ has no script**, though its text promises 2 bonus dice, so it is paid, armed and adds nothing. Recommended: give it the same block as Power Strike. `packs-src` was not in this package.
+10. _Supercharge Engine_ promised 2 bonus dice without a script. Fixed by the orchestrator at the merge: it has the block of _Power Strike_.
 
 Not a decision, but good to know: a boost whose card is deleted from the sheet while armed blocks the unit until it is taken back, and the refusal says so. If a fight is deleted other than by ending it, its boosts are lost and the button only closes their card.
 

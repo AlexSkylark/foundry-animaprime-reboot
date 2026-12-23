@@ -3,7 +3,7 @@
   "_key": "!items!uuZofZJ9NRRlnLhK",
   "name": "Supercharge Engine",
   "type": "boost",
-  "img": "icons/magic/movement/trail-streak-zigzag-teal.webp",
+  "img": "systems/animaprime-reboot/assets/actions/supercharge-engine.webp",
   "system": {
     "description": "Spend extra fuel to overpower the vehicle main systems.",
     "additionalEffect": "",

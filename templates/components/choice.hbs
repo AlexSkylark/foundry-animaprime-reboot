@@ -1,0 +1,3 @@
+<div class="ap-choice" role="group" aria-label="{{label}}">
+  {{#each options}}<button type="button" class="ap-bare ap-choice__option ap-cut" data-action="{{../action}}" data-value="{{value}}" name="{{../action}}.{{value}}" aria-pressed="{{#if isPressed}}true{{else}}false{{/if}}">{{#if isPressed}}<i class="ap-tab__mark" aria-hidden="true"></i>{{/if}}<span>{{label}}</span></button>{{/each}}
+</div>

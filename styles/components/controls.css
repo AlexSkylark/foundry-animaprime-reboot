@@ -1,4 +1,4 @@
-/* Step button, buttons and tabs (docs/visual-identity.md, section 3; G22, G37). */
+/* Step button, buttons, choice and tabs (docs/visual-identity.md, section 3; G22, G37). */
 @layer animaprime.components {
   .animaprime {
     /* What holds the step sets --step (the colour of what it changes) and may set --step-size. */
@@ -104,6 +104,42 @@
 
       > .ap-button {
         flex: 1 1 0;
+      }
+    }
+
+    /* One of a few. The pressed one is filled and has a diamond. */
+    .ap-choice {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ap-box-mark);
+    }
+
+    .ap-choice__option {
+      --cut: var(--ap-cut-step);
+      --line: var(--ap-line-on-dark);
+      --fill: var(--ap-surface-base);
+
+      flex: 1 1 auto;
+      gap: var(--ap-space-2);
+      min-block-size: var(--ap-box-chip);
+      padding: var(--ap-line-width-glyph) var(--ap-space-3);
+      color: var(--ap-text-on-dark);
+      overflow-wrap: anywhere;
+
+      &:hover {
+        --line: var(--ap-accent);
+        --fill: var(--ap-hover-on-dark);
+      }
+
+      &[aria-pressed="true"] {
+        --line: var(--ap-accent);
+        --fill: var(--ap-selection);
+
+        font-weight: 700;
+      }
+
+      > .ap-tab__mark {
+        display: block;
       }
     }
 

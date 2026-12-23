@@ -1,0 +1,9 @@
+<section class="office__panel item-sheet__summary">
+  <div class="item-sheet__total">
+    <h3 class="office__title">{{localize "ANIMAPRIME.Item.Cost.Title"}}</h3>
+    {{#if isMissing}}{{#unless hasFailed}}<span>…</span>{{/unless}}{{else}}{{> ap-sign sign="charge"}}<b>{{cost}}</b>{{/if}}
+    <button type="button" class="ap-bare office__link" data-action="openCost" name="openCost">{{localize "ANIMAPRIME.Item.Cost.Show"}}</button>
+  </div>
+  {{#if before}}<p>{{before}}</p>{{/if}}
+  {{#each warnings}}<p class="item-sheet__guess">{{this}}</p>{{/each}}
+</section>
