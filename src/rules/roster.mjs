@@ -9,16 +9,18 @@
  * @property {string[]} entered  Units that have ever taken part. Coming back gives nobody new dice.
  *
  * @typedef {object} Present   A unit with a combatant, once for each of them. No goals.
- * @property {string} id
+ * @property {string} id   That of a copy ends with a dot and the id of `copyOf`, as uuids do.
  * @property {string|null} token
  * @property {string|null} copyOf   For a copy, the actor it was made from: a unit too, that of the linked tokens.
  * @property {string|null} copy     The other way round: the unit that its token would be, unlinked. Of no use for a copy.
  * @property {boolean} isElsewhere  It takes part in another running fight.
  */
 
+const hasUnitOf = (actor, members) => [...members].some((id) => id === actor || id.endsWith(`.${actor}`));
+
 /**
- * Lets in who has come, whoever added them. Not by a player's doing alone: a token that stood for another unit, the copy of
- * one that takes part, and a unit of another fight, whose player would lock it out of its turn there.
+ * Lets in who has come, whoever added them. Not by a player's doing alone: a token that stood for another unit, a second
+ * unit of one actor, linked or a copy, and a unit of another fight, whose player would lock it out of its turn there.
  * @param {Roster} roster
  * @param {Present[]} present
  * @param {string[]} [touched]  Units of which a GM has added or taken out a combatant, or that a GM has made a token stand
@@ -40,7 +42,7 @@ export function updateRoster(roster, present, touched = []) {
     const isByGM = touched.includes(id);
     if (!members.has(id)) {
       const isOther = (units.get(token) ?? id) !== id;
-      if (!isByGM && (isOther || members.has(copyOf) || isElsewhere)) continue;
+      if (!isByGM && (isOther || isElsewhere || hasUnitOf(copyOf ?? id, members))) continue;
       members.add(id);
       newcomers.push(id);
       if (!isElsewhere && ![id, copyOf, copy].some((one) => roster.entered.includes(one))) fresh.push(id);
