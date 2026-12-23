@@ -27,6 +27,7 @@ The one channel through which a client asks the GM's client to act (ADR-0004, AD
 | `gm-only.mjs` | Whether a value that only a GM may write, a script for instance, was written by one, on an unlinked token. Ask before going by one: `requireTrustedCards`, `requireTrusted`, `isTrusted`. GM's client only |
 | `gm-only-watch.mjs` | Puts on record what a GM writes on an unlinked token, and shows the GM what is in doubt. GM's client only |
 | `actor-watch.mjs` | Asks for `settleActor` and `renameTokens` after a change, and at the start. It notes the names of all actors, which a second copy of it does as well |
+| `token-deltas.mjs` | Gives an empty delta to an unlinked token without one, or Foundry's server loses the first change of its actor. GM's client only |
 | `window.mjs` | Picks one window when a GM has Foundry open more than once |
 | `connection.mjs` | Notices a lost connection, gets it back, reloads the page. The only file that may use `game.socket` (a test guards it) |
 | `logic.mjs` | Queue, repeat guard, deadline, heartbeat, grouping of updates: no Foundry, unit-tested |

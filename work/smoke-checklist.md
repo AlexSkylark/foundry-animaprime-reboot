@@ -218,6 +218,7 @@ The script, the exact steps and the expected output are in `work/packages/WP-022
 | N16 | In that question: "Depois", use again, "Está certo, manter", use; forge again, use, "Como no ator", use | Asked again; works; refused; works as on the actor. The link opens the card. Nothing in the console | WP-022b |
 | N17 | As GM: change the script on one token, use it; F5, use it; copy and paste that token, use the copy; change the card of the actor, use an older copy | No question at any point | WP-022b |
 | N18 | As GM: drag a forged card from its token to another actor | Nothing is created, a warning and the question | WP-022b |
+| N18b | As GM, three tokens of one adversity: one placed linked and then unlinked, one on a duplicated scene, one on a scene imported from a compendium. For each: `token.actor.update({"system.strikeDice": 0})`, then `({"system.guardDice": 0})`, F5. Then a fight: start it, strike an unlinked enemy, F5 | Both numbers are 0 after the reload; the fight's numbers are those from before it. `token._source.delta` is an object before the first change. A second F5 sends no update of tokens. Nothing in the console | WP-022c |
 
 ## O. Sheets of the other actors (WP-033 and WP-034 now)
 
