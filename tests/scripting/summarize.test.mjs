@@ -19,6 +19,20 @@ const after = (...blocks) =>
   summarize(script({ after: blocks }), "after", formatIn("en")).replace("After the roll: ", "");
 const saved = (name) => read("saved-v1.json").find((card) => card.name === name).script;
 
+it("a choice, in English and Portuguese", () => {
+  const value = script({
+    after: [
+      t.choose({ Tribute: [pool("target", "remove", 2, "strike")], Wrath: [] }, { text: "Your answer?" }),
+      t.chooseNumber(0, stat("self", "charge")),
+      pool("self", "remove", t.chosen, "charge"),
+    ],
+  });
+  expect(both(value, "after")).toEqual([
+    "After the roll: the user chooses \"Your answer?\" (at least 1, at most 1): [Tribute] the target's strike dice: lose 2; [Wrath] do nothing; the user chooses a number from 0 to the user's charge dice; the user's charge dice: lose the number chosen",
+    'Depois da rolagem: o usuário escolhe "Your answer?" (no mínimo 1, no máximo 1): [Tribute] dados de golpe do alvo: perder 2; [Wrath] não fazer nada; o usuário escolhe um número de 0 a dados de carga do usuário; dados de carga do usuário: perder número escolhido',
+  ]);
+});
+
 describe("the surveyed cards, in English and Portuguese", () => {
   it("Tactical Assist", () => {
     expect(both(saved("Tactical Assist"), "requirements")).toEqual([

@@ -35,6 +35,11 @@ function afterBlock(block) {
       return GOES_ON;
     case "if":
       return afterBranches(block);
+    case "choose": {
+      const ends = block.branches.map(({ blocks }) => afterBlocks(blocks));
+      if (block.least < 1) ends.push(GOES_ON);
+      return together(ends);
+    }
     case "forEachUnit":
       return afterRounds(block.blocks);
     case "repeat":
@@ -69,6 +74,11 @@ function afterBranches({ branches, else: otherwise }) {
     }
   }
   if (!isSettled) ends.push(afterBlocks(otherwise));
+  return together(ends);
+}
+
+/** Of ways of which any may be taken. */
+function together(ends) {
   if (ends.includes(MAY_STOP)) return MAY_STOP;
   return ends.includes(GOES_ON) ? GOES_ON : NEEDS;
 }

@@ -7,16 +7,19 @@ The one channel through which a client asks the GM's client to act (ADR-0004, AD
 | `queries.mjs` | `registerQueries`, `startAnswering`, `askGM`, `QueryRefusal`, `QueryError` |
 | `documents.mjs` | For handlers: `findDocument`, `mayActFor`, `requireOwner`, `applyChanges` |
 | `on-demand.mjs` | Handlers that are registered in `init` and loaded when first used |
-| `use-action.mjs` | The queries `useAction`, `rerollCard`, `commitCard`: fetch, ask the logic, write once. The last two pass on to `waiting-cards.mjs`. GM's client only |
+| `use-action.mjs` | The query `useAction`: fetch, ask the logic, write once. Passes `rerollCard`, `commitCard` and a card that was opened on. GM's client only |
+| `waiting-cards.mjs`, `waiting-logic.mjs` | A card that waits: rolled with its choice, rolled again, committed, or ended by a GM when its unit or its item is gone; and the logic of it. Loaded by `use-action.mjs` with the first of them. GM's client only |
+| `aftermath.mjs`, `fired-cards.mjs` | The cards that fire because of a card or a step of the fight, worked out before anything is written so that all of it is one write. Loaded while somebody in a fight has such a card. `fired-cards.mjs` knows no Foundry. GM's client only |
+| `durations.mjs` | Counts down conditions that a card gave for a time, as a turn or round ends. GM's client only |
 | `action-logic.mjs` | What an action costs and does, from plain numbers and faces. No Foundry; the place for every such decision. GM's client only |
-| `waiting-cards.mjs`, `waiting-logic.mjs` | A card that waits: rolled with its choice, rolled again, committed, or ended by a GM when its unit or its item is gone; and the logic of it. Loaded by `use-action.mjs` when somebody asks for the first time |
 | `scripted-action.mjs` | What a card's script does in an action, with the interpreter: requirements, before, after, and a card that is opened before its roll. Loaded by `use-action.mjs` when it is needed. No Foundry; dice through a function it is given |
 | `boosts.mjs` | Armed boosts: what one adds to an action, and what is written when it is armed, used, lost or given back. Loaded with `scripted-action.mjs` and with `fight.mjs`. GM's client only |
 | `checks.mjs`, `check-logic.mjs` | The queries `checkSkill` and `rollLuck`, and their logic. GM's client only |
 | `ledger.mjs` | The numbers and conditions of everybody in an action while it is worked out. No Foundry |
 | `action-checks.mjs` | What speaks against an action before anything is chosen; asked on both clients. No Foundry |
 | `fight.mjs` | The queries `startFight`, `takeTurn`, `endTurn`, `cancelTurn`, `nextRound`, `endFight`, `settleFight`: one step of the turn order each, with all that follows from it. And `retractBoost`, which moves nothing. GM's client only |
-| `turn-gate.mjs` | Whether a unit may use a card now: in a fight, standing, by turn, use limit and armed boost; asked on both clients. And what to write down once it did |
+| `turn-log.mjs` | That a card was used, for its use limit and as the action of the turn. What the cards of the turn in progress did, written down with each of them; what is written when the turn is cancelled; and the dice that come again after that. Loaded by `use-action.mjs` with the first card, and with `waiting-cards.mjs` and `fight.mjs`. GM's client only |
+| `turn-gate.mjs` | Whether a unit may use a card now: in a fight, standing, by turn, use limit, action of the turn and armed boost; asked on both clients |
 | `turn-watch.mjs` | Asks for `settleFight` after a change that touches the turn order: a unit that joins, is hidden, deleted, on another side. GM's client only |
 | `beings.mjs`, `pools.mjs` | Units and cards as plain values; where each number is stored |
 | `writes.mjs` | What was worked out as updates, effects given and taken, and defeat marks. GM's client only |
@@ -86,9 +89,36 @@ What a handler must do:
 
 `game["animaprime-reboot"].useItem` does the first two steps by itself; `finishCard(message, { choices })` goes on with a card that waits, as the button on it does. Both are in `src/apps/playing.mjs`, loaded when somebody plays.
 
+### When a script asks for a choice
+
+A script may ask the user of the card to pick from a list or to name an amount (`choose`, `chooseNumber`). The GM's client never waits for a person: it answers with the question and forgets it. So the same request is sent again with the answers so far, until none is asked. This holds for all three forms and for `commitCard`.
+
+On our pages `requestWithChoices` of `src/apps/asking.mjs` does this, and `goOnWith` the commit at once. Whoever writes another page:
+
+```js
+/** `choose(ask)` shows the question and answers with a number, a list of places in `ask.options`, or null to stop. */
+async function requestWithChoices(name, data, choose) {
+  const answers = [];
+  for (;;) {
+    const answer = await request(name, { ...data, answers }); // a new id each time
+    if (!answer?.ask) return answer;
+    const chosen = await choose(answer.ask);
+    if (chosen === null) return null;
+    answers.splice(answer.ask.index, Infinity, { path: answer.ask.path, chosen });
+  }
+}
+```
+
+- While there is an `ask`, nothing was written, paid or told. Closing the dialog costs nothing.
+- `ask`: `name` of the card or boost that asks, `text` of the GM (may be empty), `about` the unit it asks about (null for none, "" for one that players do not see), `kind`, `least`, `most`. With `kind: "options"` pick `least` to `most` of `options`, each once. With `kind: "number"` a whole number. `isWrong`: the last answer was none that the card offers, or the numbers have changed since.
+- A card whose script may ask after the roll waits in the state `pending` even when its unit has no reroll left, because the dice that fell must be kept. Send `commitCard` with `answers: []` at once then, so that nobody has to press a button; if the outcome leaves nothing to ask, it is done.
+- No question comes after dice of a script that fell in the same step: they would fall anew with the answer, and whoever sends an answer that fits only good dice could go on until they are good. So an armed boost that rolls dice cannot be used with a card that would ask after them (`Refusal.ChoiceAfterDice`). That is refused before anything is rolled or paid. Dice of the step before are on the card and stay.
+- Of a card in the state `choosing` nothing is asked when a GM ends it (`commitCard` once its unit or its item is gone). A `pending` one whose item is gone is committed without its script, so without a question.
+- Without `answers`, or from a page that does not know them, a card that asks is refused (`Refusal.NeedsChoice`).
+
 ## An armed boost
 
-A card of the type `boost` is used like any other, and its answer has the state `pending`: it is armed. `armedBoostOf(unit)` of `turn-gate.mjs` finds it, on every client. While it is there, ask for the next card with `open: true`, or be refused with `Refusal.CardChanged` when the boost does something before the roll. Nothing in a request names the boost: the GM's client looks.
+A card of the type `boost` is used like any other, and its answer has the state `pending`: it is armed. `armedBoostOf(unit)` of `turn-gate.mjs` finds it, on every client; `armedBoostFor(unit, item)` says whether this card would use it up, which a reaction it is not for does not. It is armed for the turn in progress at most: whatever ends the turn gives it back. While it is there, ask for the next card with `open: true`, or be refused with `Refusal.CardChanged` when the boost does something before the roll. Nothing in a request names the boost: the GM's client looks.
 
 `retractBoost` takes `{ boost }`, the id of the armed boost, which is that of its message. The owner of the unit or a GM may ask at any time; a repeat does nothing. `game["animaprime-reboot"].retractBoost(actor, { token })` finds the id itself.
 
@@ -97,6 +127,10 @@ A card of the type `boost` is used like any other, and its answer has the state 
 A request names the fight and the `step` it was asked at (`combat.system.step`, the id of the request that moved it last). So a repeat is recognised after a reload too, and a click on an older state is refused (`ANIMAPRIME.Turn.MovedOn`) instead of ending the turn of somebody else. `takeTurn` names a combatant only: a unit that may not go is refused anyway. The interface asks through the methods of the Combat document (`startCombat`, `nextTurn`, `previousTurn` to cancel, `nextRound`, `endCombat`) and never writes `round`, `turn` or `system`.
 
 A new query for the GM's client goes into `gmQueries()` of `src/gm.mjs`, and its name into the list in `src/animaprime.mjs`; a test compares the two.
+
+## What a cancelled turn takes back
+
+`cancelTurn` during a turn undoes its cards (rules-spec §8). Whoever writes for a card must let `followCard(…)` see it: take the dice from its `dice(purpose)`, not from `rollDice`, and add what its `log(changes, others)` answers to the write. `post` in `use-action.mjs` and `update` in `waiting-cards.mjs` do both. What is written past them stays when the turn is cancelled. Of the fight itself only `uses`, `actions` and `boosts` are looked at: the turn order goes back by its own rules, so a card that changes it needs a line of its own there.
 
 ## Restoring the basic actions
 

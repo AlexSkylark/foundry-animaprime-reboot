@@ -171,7 +171,17 @@ function addFight(tokens, { round = 1 } = {}) {
     return new FakeDocument("Combatant", `${fight.uuid}.Combatant.${token.id}`, data);
   });
   const members = [...new Set(tokens.map(({ actor }) => actor.uuid))];
-  fight.system = { hasBegun: true, members, round, uses: [], boosts: [], turn: { acting: null, joined: [] } };
+  fight.system = {
+    hasBegun: true,
+    members,
+    round,
+    uses: [],
+    boosts: [],
+    actions: [],
+    log: [],
+    dice: [],
+    turn: { acting: null, joined: [] },
+  };
   // As AnimaPrimeCombat has it.
   fight.turnOf = () => fight.system.turn.acting && { unit: fight.system.turn.acting, mark: "this turn" };
   globalThis.game.combats.contents.push(fight);
@@ -229,7 +239,9 @@ async function reloadGM(gates) {
   const { actionQueries } = await import("../../src/net/use-action.mjs");
   const { checkQueries } = await import("../../src/net/checks.mjs");
   vi.stubGlobal("CONFIG", config());
-  channel.registerQueries({ ...actionQueries(gates), ...checkQueries });
+  // Nobody has a turn here, so there is none to write a use down for.
+  const all = { recordUse: () => [], ...gates };
+  channel.registerQueries({ ...actionQueries(all), ...checkQueries });
   await channel.startAnswering();
 }
 

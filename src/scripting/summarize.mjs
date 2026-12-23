@@ -1,5 +1,13 @@
 /** Writes out in plain language what a script does. Every word comes from the localization. */
-import { BLOCKS, PHRASES, SLOTS, TESTS, VALUES, completeBlocks, matters } from "./registry.mjs";
+import { BLOCKS, SLOTS, TESTS, VALUES, completeBlocks, matters } from "./registry.mjs";
+
+/** Localization keys that put sentences together. */
+export const PHRASES = Object.fromEntries(
+  ["nothing", "sequence", "group", "branch", "nextBranch", "option"].map((id) => [
+    id,
+    `ANIMAPRIME.Script.Phrase.${id}`,
+  ]),
+);
 
 /**
  * The sentence for one slot of a valid script, as plain text.
@@ -53,12 +61,11 @@ export function summarize(script, slot, format) {
       case "branches":
         return join(
           PHRASES.sequence,
-          value.map(({ test, blocks }, i) =>
-            format(i ? PHRASES.nextBranch : PHRASES.branch, {
-              test: sentence(TESTS, test),
-              blocks: phrase({ kind: "blocks" }, blocks),
-            }),
-          ),
+          value.map(({ test, name, blocks }, i) => {
+            const what = phrase({ kind: "blocks" }, blocks);
+            if (!test) return format(PHRASES.option, { name, blocks: what });
+            return format(i ? PHRASES.nextBranch : PHRASES.branch, { test: sentence(TESTS, test), blocks: what });
+          }),
         );
       default:
         return String(value);

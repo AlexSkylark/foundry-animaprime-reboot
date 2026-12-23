@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { readStrike } from "../../src/data/roll-record.mjs";
 import { checkUse, mustOpen, prepareAction } from "../../src/net/action-logic.mjs";
-import { commitCard, prepareReroll } from "../../src/net/waiting-logic.mjs";
+import { commitCard, prepareChosen, prepareReroll } from "../../src/net/waiting-logic.mjs";
 import { openLedger } from "../../src/net/ledger.mjs";
-import { openCard, prepareChosen, scriptsOf } from "../../src/net/scripted-action.mjs";
+import { openCard, scriptsOf } from "../../src/net/scripted-action.mjs";
 import { BLOCKS, TESTS, VALUES } from "../../src/scripting/registry.mjs";
 import * as t from "../scripting/helpers.mjs";
 import { achievementCard, goal, maneuverCard, otherCard, strikeCard, unit } from "./action-helpers.mjs";
@@ -120,7 +120,7 @@ describe("every block, value and test", () => {
   };
   const idOf = (name) => name.replace(/ .*/, "");
 
-  // What only a card that fires by itself has is in fired-cards.test.mjs.
+  // What only a card that fires by itself has is in fired-cards.test.mjs, what only one used by hand has in choices.test.mjs.
   it("has a case here", () => {
     const all = [BLOCKS, VALUES, TESTS].flatMap(Object.values);
     const known = all.filter(({ events }) => !events).map(({ id }) => id);

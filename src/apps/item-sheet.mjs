@@ -449,12 +449,14 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
     }
     this.#isSaving = true;
     const editor = this.#editor;
+    let changes;
     try {
       await editor?.receive(this.#storedScript);
-      const changes = this.#changes();
+      changes = this.#changes();
       if (Object.keys(changes).length) await this.document.update(changes);
       if (editor) {
         await editor.receive(this.#storedScript);
+        editor.finishTyping();
         this.#takeScript();
       }
       if (editor && (SCRIPT in changes || FIRES in changes) && !editor.isChanged && editor.problems.length)
@@ -468,8 +470,9 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
       this.element.querySelector('[data-action="takeTheirs"]')?.focus();
     }
     // A module may refuse a change without a word.
-    else if (draft.isDirty) ui.notifications.warn(`${KEY}Refused`, { localize: true });
-    else await this.close();
+    else if (isAnyLeft(changes, draft.changes())) ui.notifications.warn(`${KEY}Refused`, { localize: true });
+    // What was typed while it was being stored is not: the foot says so.
+    else if (!this.#hasTyped) await this.close();
   }
 
   /** @param {string} [path]  Of a field. Without one, it is a number in the tab for the cost. */
@@ -560,6 +563,10 @@ export class TraitSheet extends ItemWindow {
 }
 
 /* -------------------------------------------- */
+
+/** Whether something that was sent to be stored is still to be stored, just as it was. */
+const isAnyLeft = (sent, left) =>
+  Object.keys(sent).some((path) => path in left && JSON.stringify(left[path]) === JSON.stringify(sent[path]));
 
 /** Only when it says something else, so that nothing is spoken twice. */
 function write(element, text) {

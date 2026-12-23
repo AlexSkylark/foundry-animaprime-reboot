@@ -121,12 +121,29 @@ describe("while a boost is armed", () => {
   beforeEach(() => use(power));
 
   it("only what it is for can be used, and the refusal names it", async () => {
-    for (const type of ["maneuver", "achievement", "power", "reaction", "extra"]) {
+    for (const type of ["maneuver", "achievement", "power", "extra"]) {
       const item = addItem(hero, type, type);
       await expectRefusal(use(item), "Boost.NotFor", { name: "Power Strike" });
       await expectRefusal(use(item, { open: true }), "Boost.NotFor", { name: "Power Strike" });
     }
     expect(fight.system.boosts).toHaveLength(1);
+  });
+
+  // Q62.
+  it("a reaction it is not for can be used, and leaves it armed and out of the reaction", async () => {
+    const dodge = addItem(hero, "Dodge", "reaction", { slots: { after: [t.pool("self", "add", 1, "strike")] } });
+    const armed = fight.system.boosts;
+    const [{ id }] = armed;
+    for (const open of [undefined, true]) await use(dodge, { open });
+    const { system } = cardOf(await use(dodge));
+    expect(system.boost ?? null).toBeNull();
+    expect(system.state).toBe("committed");
+    expect(fight.system.boosts).toEqual(armed);
+    expect(documents.get(`ChatMessage.${id}`).system.state).toBe("pending");
+    // The action it is for has it still.
+    faces.push(1, 1, 1, 1);
+    expect(cardOf(await play(slash, { targets: [tokens.a1] })).system.boost.name).toBe("Power Strike");
+    expect(fight.system.boosts).toEqual([]);
   });
 
   it("anything can be used when it names no type, but never a second boost", async () => {
@@ -141,20 +158,22 @@ describe("while a boost is armed", () => {
     expect(fight.system.boosts).toEqual([]);
   });
 
-  it("a reaction of its own unit is an action like any other", async () => {
-    power.system.actionTypes = new Set(["reaction"]);
-    const dodge = addItem(hero, "Dodge", "reaction");
-    await step("endTurn");
-    await take(tokens.a1);
-    const { system } = cardOf(await use(dodge));
-    expect(system.boost.name).toBe("Power Strike");
-    expect(fight.system.boosts).toEqual([]);
+  it("goes with a reaction it is for, or that it does not exclude, and is used up by it (Q63)", async () => {
+    for (const types of [["reaction"], []]) {
+      power.system.actionTypes = new Set(types);
+      if (!fight.system.boosts.length) await use(power);
+      const { system } = cardOf(await use(addItem(hero, `Dodge ${types.length}`, "reaction")));
+      expect(system.boost.name).toBe("Power Strike");
+      expect(fight.system.boosts).toEqual([]);
+    }
   });
 
   it("nothing can be used once its card is deleted, until it is taken back", async () => {
     hero.items.splice(hero.items.indexOf(power), 1);
     documents.delete(power.uuid);
     await expectRefusal(use(slash, { targets: [tokens.a1] }), "Boost.CardGone");
+    // Nobody knows any more whether it was for reactions.
+    await expectRefusal(use(addItem(hero, "Dodge", "reaction")), "Boost.CardGone");
     await retract(armedId());
     expect(hero.system.chargeDice).toBe(6);
     expect((await use(slash, { targets: [tokens.a1] })).state).toBe("committed");
@@ -165,12 +184,88 @@ describe("while a boost is armed", () => {
     expect(fight.system.boosts).toHaveLength(1);
   });
 
-  it("outlives the turn and the round, a reload and a change of GM", async () => {
-    await step("endTurn");
-    await step("nextRound");
+  it("outlives a reload and a change of GM", async () => {
     await loadGM();
-    await take(tokens.h2);
     expect(poolOf(await play(slash, { targets: [tokens.a1] })).bonus).toBe(2);
+  });
+});
+
+// Q62: whatever ends the turn, what is still armed is taken back as if by hand.
+describe("the end of the turn", () => {
+  let card;
+  beforeEach(async () => {
+    power.system.useLimit = { times: 1, per: "round" };
+    card = cardOf(await use(power));
+    written.length = 0;
+  });
+  const isBack = (charge = 6) => {
+    expect([hero.system.chargeDice, fight.system.boosts, card.system.state]).toEqual([charge, [], "cancelled"]);
+    expect(fight.system.uses).toEqual([]);
+  };
+
+  it.each([
+    ["its player ends it", () => step("endTurn", fight, PLAYER)],
+    ["the GM ends it", () => step("endTurn")],
+    ["the round is closed", () => step("nextRound")],
+    ["it was the last of the round", () => ((fight.system.turn.acted = turnIds()), step("endTurn"))],
+    [
+      "its unit is hidden",
+      () => {
+        for (const one of fight.combatants) if (one.actor === hero) one.hidden = true;
+        return ask("settleFight", { combat: fight.uuid }, { as: GM });
+      },
+    ],
+    ["its unit was knocked out", () => ((hero.system.health.value = 3), step("endTurn"))],
+  ])("gives it back in one write when %s", async (_, end) => {
+    await end();
+    expect(fight.system.turn.acting).toBeNull();
+    expect(written).toHaveLength(1);
+    isBack();
+    // Neither by hand nor by taking the turn up again and cancelling it is there more.
+    await retract(card.id);
+    await step("cancelTurn").catch(() => {});
+    await step("cancelTurn").catch(() => {});
+    isBack();
+  });
+  const turnIds = () => [...new Set(fight.combatants.map(({ actor }) => actor.uuid))];
+
+  it("does so before the cards that fire as the round ends, which pay from what came back", async () => {
+    hero.system.chargeDice = 0;
+    addItem(hero, "Breath", "reaction", {
+      ...{ fires: "roundEnd", cost: 1, useLimit: { times: 1, per: "round" } },
+      slots: {
+        after: [t.pool("self", "add", 3, "charge"), t.forEachUnit("allies", { type: "disarmBoost", who: "unit" })],
+      },
+    });
+    await step("nextRound");
+    expect(written).toHaveLength(1);
+    expect(hero.system.chargeDice).toBe(4);
+    expect([fight.system.boosts, card.system.state]).toEqual([[], "cancelled"]);
+    expect(fight.system.uses.map(({ item }) => item)).toEqual([hero.items.at(-1).uuid]);
+  });
+
+  it("gives nothing back of one that is on a card, though that waits", async () => {
+    const opened = await use(slash, { open: true, targets: [tokens.a1] });
+    expect(opened.state).toBe("choosing");
+    await step("endTurn");
+    expect([hero.system.chargeDice, card.system.state]).toEqual([4, "committed"]);
+    // It goes with its card also after the turn.
+    const answer = await ask("useAction", { message: opened.message, targets: [{}] });
+    expect(poolOf(answer).bonus).toBe(2);
+  });
+
+  it("nor of one that is on a roll that waits for the commit", async () => {
+    hero.type = "vehicle";
+    hero.system.reroll = 1;
+    expect((await play(slash, { targets: [tokens.a1] })).state).toBe("pending");
+    await step("nextRound");
+    expect([hero.system.chargeDice, card.system.state, fight.system.uses.length]).toEqual([4, "committed", 1]);
+  });
+
+  it("pays nobody who is gone", async () => {
+    for (const { uuid } of [tokens.h1, tokens.h2, hero]) documents.delete(uuid);
+    await step("endTurn");
+    expect([fight.system.boosts, card.system.state]).toEqual([[], "cancelled"]);
   });
 });
 
@@ -335,39 +430,35 @@ describe("the next action", () => {
       expect(warnings.at(-1)).toContain("Power Strike");
     });
 
-    it("gives nothing back when the turn is cancelled: the boost was used", async () => {
+    it("is taken back with the boost, when both were used in the cancelled turn", async () => {
       await step("cancelTurn");
-      expect(hero.system.chargeDice).toBe(4);
-      await commit();
-      expect(hero.system.guardDice).toBe(4);
+      expect([hero.system.chargeDice, hero.system.guardDice, waiting.system.state]).toEqual([6, 0, "cancelled"]);
+      await expectRefusal(commit(), "Refusal.NotPending");
     });
   });
 });
 
 describe("whose boost it is", () => {
-  it("two units have one each, and use their own", async () => {
-    await use(power);
-    await step("endTurn");
-    await take(tokens.a1);
+  it("each unit uses its own", async () => {
     const claws = addItem(tokens.a1.actor, "Claws", "strike");
     const rage = addItem(tokens.a1.actor, "Rage", "boost", { slots: { before: [t.changeRoll("dice", 5)] } });
+    await step("endTurn");
+    await take(tokens.a1);
     await use(rage, { unit: tokens.a1, as: GM });
-    expect(fight.system.boosts.map(({ unit }) => unit)).toEqual([hero.uuid, tokens.a1.actor.uuid]);
+    const hers = { id: "x", unit: hero.uuid, item: power.uuid, charge: 0, round: 1 };
+    fight.system.boosts.unshift(hers);
     const answer = await play(claws, { unit: tokens.a1, targets: [tokens.m1], as: GM });
     expect(poolOf(answer).bonus).toBe(5);
-    expect(fight.system.boosts.map(({ unit }) => unit)).toEqual([hero.uuid]);
+    expect(fight.system.boosts).toEqual([hers]);
   });
 
   it("two tokens of a linked actor share it, two copies do not (F3 of WP-025)", async () => {
     await use(power);
     expect(poolOf(await play(slash, { unit: tokens.h2, targets: [tokens.a1] })).bonus).toBe(2);
     await step("endTurn");
-    await take(tokens.a1);
-    await use(addItem(tokens.a1.actor, "Rage", "boost"), { unit: tokens.a1, as: GM });
-    await step("endTurn");
-    await take(tokens.m1);
-    await step("endTurn");
     await take(tokens.a2);
+    const { uuid: unit } = tokens.a1.actor;
+    fight.system.boosts = [{ id: "x", unit, item: power.uuid, charge: 0, round: 1 }];
     const claws = addItem(tokens.a2.actor, "Claws", "strike");
     const answer = await use(claws, { unit: tokens.a2, targets: [tokens.m1], as: GM });
     expect(cardOf(answer).system.boost).toBeNull();
@@ -380,7 +471,7 @@ describe("whose boost it is", () => {
     written.length = 0;
     expect(cardOf(await use(parry, { unit: tokens.m1, as: OTHER })).system.boost).toBeNull();
     // And its fight is not written to, for all to draw again.
-    expect(JSON.stringify(written)).not.toContain("system.boosts");
+    expect(JSON.stringify(written)).not.toContain('"system.boosts"');
     expect(fight.system.boosts).toHaveLength(1);
     expect(poolOf(await play(slash, { targets: [tokens.a1] })).bonus).toBe(2);
   });
@@ -418,13 +509,6 @@ describe("taking a boost back", () => {
     isBack();
   });
 
-  it("works for its owner when it is somebody else's turn", async () => {
-    await step("endTurn");
-    await take(tokens.a1);
-    await retract(id);
-    isBack();
-  });
-
   it("happens with the turn that is cancelled, and not again by hand", async () => {
     await step("cancelTurn", fight, PLAYER);
     expect(written).toHaveLength(1);
@@ -439,14 +523,11 @@ describe("taking a boost back", () => {
     expect(hero.system.chargeDice).toBe(6);
   });
 
-  it("leaves the boosts of others, and their card", async () => {
-    await step("endTurn");
-    await take(tokens.a1);
-    const other = cardOf(await use(addItem(tokens.a1.actor, "Rage", "boost"), { unit: tokens.a1, as: GM }));
-    written.length = 0;
+  it("leaves the boosts of others", async () => {
+    const other = { id: "x", unit: mate.uuid, item: power.uuid, charge: 1, round: 1 };
+    fight.system.boosts.push(other);
     await retract(id);
-    expect(fight.system.boosts.map((boost) => boost.id)).toEqual([other.id]);
-    expect(other.system.state).toBe("pending");
+    expect(fight.system.boosts).toEqual([other]);
     // Nor is anything written that stays as it is.
     expect(JSON.stringify(written)).not.toContain("system.uses");
   });
@@ -455,38 +536,13 @@ describe("taking a boost back", () => {
     await retract(id);
     power.system.useLimit = { times: 2, per: "fight" };
     await use(power);
+    await play(slash, { targets: [tokens.a1] });
     await step("nextRound");
     await take(tokens.h1);
-    await play(slash, { targets: [tokens.a1] });
     await use(power);
-    expect(fight.system.boosts).toMatchObject([{ round: 2 }]);
     expect(fight.system.uses.map(({ round }) => round)).toEqual([1, 2]);
-    await step("nextRound");
     await retract(armedId());
     expect(fight.system.uses.map(({ round }) => round)).toEqual([1]);
-  });
-
-  it("does not happen to the boosts of others when a turn is cancelled", async () => {
-    await step("endTurn");
-    await take(tokens.a1);
-    await step("cancelTurn");
-    expect(armedId()).toBe(id);
-    expect(hero.system.chargeDice).toBe(4);
-  });
-
-  // For the owner to confirm: see the Result of WP-019.
-  it("does not happen when a side is choosing and the turn before resumes", async () => {
-    await step("endTurn");
-    await step("cancelTurn");
-    expect(fight.actingUnit.id).toBe(hero.uuid);
-    expect(armedId()).toBe(id);
-  });
-
-  it("happens with a cancelled turn also when it was armed in a round before", async () => {
-    await step("nextRound");
-    await take(tokens.h1);
-    await step("cancelTurn");
-    isBack();
   });
 
   it("gives its limited use back, in every fight, but no other", async () => {
@@ -507,7 +563,7 @@ describe("taking a boost back", () => {
     await expect(use(power)).rejects.toMatchObject({ code: "refused" });
 
     await step("cancelTurn", second);
-    expect([fight.system.uses.length, second.system.uses]).toEqual([2, []]);
+    expect([fight.system.uses, second.system.uses]).toEqual([[], []]);
   });
 
   it("is refused once it was used, and to who names what is no boost", async () => {
@@ -593,27 +649,33 @@ describe("what happens to a unit whose boost is armed", () => {
 
   // Whether the charge comes back is for the owner: see the Result of WP-019.
   it("an enemy takes it away, in the write of its card, and what was paid is lost", async () => {
-    await step("endTurn");
-    await take(tokens.a1);
-    const roar = addItem(tokens.a1.actor, "Roar", "power", { slots: disarm });
+    const roar = addItem(tokens.a1.actor, "Roar", "reaction", { slots: disarm });
     written.length = 0;
     // Aimed at one without a boost too, who loses nothing.
     await use(roar, { unit: tokens.a1, targets: [tokens.h2, tokens.m1], as: GM });
     expect(written).toHaveLength(1);
     expect([fight.system.boosts, card.system.state, hero.system.chargeDice]).toEqual([[], "cancelled", 4]);
     await retract(card.id);
+    await step("endTurn");
     expect(hero.system.chargeDice).toBe(4);
   });
 
-  it("an enemy takes it away with the commit of a roll", async () => {
+  /** A strike of the round before, whose result comes while the boost is armed. */
+  async function bitten(slots) {
+    const { actor } = tokens.a1;
+    const bite = addItem(actor, "Bite", "strike", { slots });
+    Object.assign(actor, { type: "vehicle" }).system.reroll = 1;
     await step("endTurn");
     await take(tokens.a1);
-    const bite = addItem(tokens.a1.actor, "Bite", "strike", { slots: disarm });
-    tokens.a1.actor.type = "vehicle";
-    tokens.a1.actor.system.reroll = 1;
-    const answer = await use(bite, { unit: tokens.a1, targets: [tokens.h1], as: GM });
-    expect([answer.state, fight.system.boosts.length]).toEqual(["pending", 1]);
-    await ask("commitCard", { message: answer.message, rerolls: 0 }, { as: GM });
+    const { message } = await use(bite, { unit: tokens.a1, targets: [tokens.h1], as: GM });
+    await step("nextRound");
+    await take(tokens.h1);
+    card = cardOf(await use(power));
+    expect(fight.system.boosts).toHaveLength(1);
+    await ask("commitCard", { message, rerolls: 0 }, { as: GM });
+  }
+  it("an enemy takes it away with the commit of a roll", async () => {
+    await bitten(disarm);
     expect([fight.system.boosts, card.system.state]).toEqual([[], "cancelled"]);
   });
 
@@ -632,12 +694,9 @@ describe("what happens to a unit whose boost is armed", () => {
 
   // A wound takes the momentum that Q37 lists, and an armed boost is not on the list.
   it("a wound does not take it", async () => {
-    await step("endTurn");
-    await take(tokens.a1);
-    const bite = addItem(tokens.a1.actor, "Bite", "strike");
-    await use(bite, { unit: tokens.a1, targets: [tokens.h1], as: GM });
+    await bitten();
     expect([hero.system.health.value, hero.system.strikeDice]).toEqual([1, 0]);
-    expect(fight.system.boosts).toHaveLength(1);
+    expect([fight.system.boosts.length, card.system.state]).toEqual([1, "pending"]);
   });
 
   it("who is knocked out cannot use it, but take it back", async () => {
@@ -648,27 +707,30 @@ describe("what happens to a unit whose boost is armed", () => {
     expect(hero.system.chargeDice).toBe(6);
   });
 
-  it("who is taken out by a GM can still take it back", async () => {
+  it("who is taken out by a GM has it back, for the turn is over", async () => {
     fight.combatants.length = 0;
     await ask("settleFight", { combat: fight.uuid, touched: [hero.uuid] }, { as: GM });
     expect(fight.system.members).not.toContain(hero.uuid);
-    await expect(use(slash, { open: true, targets: [tokens.a1] })).rejects.toMatchObject({ code: "refused" });
-    await retract(card.id);
-    expect(hero.system.chargeDice).toBe(6);
+    expect([hero.system.chargeDice, fight.system.boosts, card.system.state]).toEqual([6, [], "cancelled"]);
   });
 
   it("a linked actor keeps it without its token, and a copy takes it along", async () => {
+    const remove = (...gone) => {
+      for (const { uuid, actor } of gone) {
+        documents.delete(uuid);
+        if (actor.isToken) documents.delete(actor.uuid);
+      }
+      scene.tokens = scene.tokens.filter((token) => documents.has(token.uuid));
+    };
+    remove(tokens.h1, tokens.h2);
+    await retract(card.id);
+    expect(hero.system.chargeDice).toBe(6);
+
     await step("endTurn");
     await take(tokens.a1);
     const rage = addItem(tokens.a1.actor, "Rage", "boost", { cost: 1 });
     const { id } = cardOf(await use(rage, { unit: tokens.a1, as: GM }));
-    for (const { uuid, actor } of [tokens.a1, tokens.h1, tokens.h2]) {
-      documents.delete(uuid);
-      if (actor.isToken) documents.delete(actor.uuid);
-    }
-    scene.tokens = scene.tokens.filter((token) => documents.has(token.uuid));
-    await retract(card.id);
-    expect(hero.system.chargeDice).toBe(6);
+    remove(tokens.a1);
     // Nobody is left to ask for it or to pay back.
     await expectRefusal(retract(id), "Turn.OnlyGM");
     await retract(id, { as: GM });
@@ -700,14 +762,24 @@ describe("in two fights at once", () => {
     await use(power);
     await step("cancelTurn", second);
     expect([armedId(), armedId(second)]).toEqual([undefined, undefined]);
-    expect(hero.system.chargeDice).toBe(4);
+    expect(hero.system.chargeDice).toBe(6);
   });
 
-  it("it goes on in the one that is left", async () => {
-    const card = cardOf(await use(power));
-    await step("endFight");
-    expect([armedId(second), card.system.state, hero.system.chargeDice]).toEqual([card.id, "pending", 4]);
-    expect(poolOf(await play(slash, { targets: [tokens.a2] })).bonus).toBe(2);
+  it("the end of a turn or of the fight in one of them gives it back in both, once", async () => {
+    power.system.useLimit = { times: 3, per: "fight" };
+    for (const end of ["endTurn", "endFight"]) {
+      const card = cardOf(await use(power));
+      expect([hero.system.chargeDice, second.system.uses.length]).toEqual([4, 1]);
+      await step(end);
+      expect([armedId(second), second.system.uses, card.system.state]).toEqual([undefined, [], "cancelled"]);
+      expect(hero.system.chargeDice).toBe(6);
+      // The turn in the other one can still be cancelled, and gives nothing more.
+      await step("cancelTurn", second);
+      expect(hero.system.chargeDice).toBe(6);
+      await take(tokens.h1, second);
+      if (end === "endTurn") await step("nextRound");
+      if (end === "endTurn") await take(tokens.h1);
+    }
   });
 
   it("who joined the other fight later gets the charge back as the first one ends", async () => {
