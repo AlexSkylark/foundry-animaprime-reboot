@@ -62,16 +62,35 @@ const expectChat = (before) => {
     if (before[id]) expect(system).toEqual(before[id]);
     else expect(system.state).toBe("cancelled");
 };
+/** What is known of a moment is as it was then. Who came since keeps what they had. */
+const expectState = (then, before) => {
+  const now = state();
+  const isNew = ([uuid]) => !then.actors.some(([known]) => known === uuid);
+  expect(now.actors.filter((one) => !isNew(one))).toEqual(then.actors);
+  expect(now.actors.filter(isNew)).toEqual(before.actors.filter(isNew));
+  const { joined } = before.fight.turn;
+  expect({ ...now, defeated: now.defeated.slice(0, then.defeated.length), actors: [] }).toEqual({
+    ...{ ...then, actors: [] },
+    fight: { ...then.fight, turn: { ...then.fight.turn, joined } },
+  });
+};
+/** Somebody comes into the running fight. */
+const join = async (token) => {
+  const one = { token, tokenId: token.id, actor: token.actor, id: token.id, hidden: false, defeated: false };
+  const data = { ...one, parent: fight, documentName: "Combatant", uuid: `Combat.f.Combatant.${token.id}` };
+  fight.combatants.push({ ...data, isDefeated: false });
+  await ask("settleFight", { combat: fight.uuid, touched: [token.actor.uuid] }, { as: GM });
+};
 const seen = (canGoBack, canGoForward) => expect(fight).toMatchObject({ canGoBack, canGoForward });
 
 describe("going back and forward", () => {
   let bite;
   let calm;
   beforeEach(async () => {
+    await back();
     bite = addItem(tokens.a1.actor, "Bite", "strike", { cost: 1 });
     Object.assign(tokens.a1.actor.system, { threatDice: 3, guardDice: 1 });
     addEffect(tokens.a1.actor, "hexed", 3);
-    await back();
     calm = state();
     await take(tokens.h1);
   });
@@ -254,18 +273,80 @@ describe("going back and forward", () => {
 
   it("keeps out who joined since until the next round", async () => {
     const late = addToken("late", addActor("late", "character"));
-    const one = { token: late, tokenId: late.id, actor: late.actor, id: "late", hidden: false, defeated: false };
-    fight.combatants.push(
-      Object.assign(one, { parent: fight, documentName: "Combatant", uuid: "x", isDefeated: false }),
-    );
-    await ask("settleFight", { combat: fight.uuid, touched: [late.actor.uuid] }, { as: GM });
+    await join(late);
     await back();
     expect(fight.system.turn.joined).toEqual([late.actor.uuid]);
     expect(fight.unitsToGo).not.toContain(late.actor.uuid);
   });
 
+  it("leaves who joined since what they came with, and puts them back as they were with forward", async () => {
+    const late = addToken("late", addActor("late", "character"));
+    addEffect(late.actor, "shielded", 2);
+    await join(late);
+    const before = state();
+    await back();
+    expectState(calm, before);
+    late.actor.effects = [];
+    await forward();
+    expect(state()).toEqual(before);
+  });
+
+  it("passes over the copy that a token stood for, once it is linked", async () => {
+    const { actor } = tokens.a1;
+    const [{ id }] = actor.effects;
+    await end();
+    await take(tokens.a1);
+    // Foundry answers with the actor of the world to the uuid of the copy.
+    const base = tokens.a1.baseActor;
+    addEffect(base, "hexed", 3, id);
+    tokens.a1.actor = base;
+    documents.set(actor.uuid, base);
+    const { effects } = base;
+    await back();
+    await back();
+    expect(fight.system.turn.acted).toEqual([]);
+    expect(base.effects).toEqual(effects);
+  });
+
+  it("cancels the cards of an earlier turn, also when a later one was gone back over and taken again", async () => {
+    addEffect(mate, "doomed");
+    const { message } = await strike(tokens.h1, slash, tokens.a1);
+    await end();
+    await take(tokens.a1);
+    await end();
+    await take(tokens.m1);
+    await end();
+    await take(tokens.a2);
+    const cards = all("ChatMessage").map(({ type, system }) => [type, system.state]);
+    expect(cards).toEqual([
+      ["strike", "committed"],
+      ["condition", "committed"],
+    ]);
+    await back();
+    await take(tokens.a2);
+    for (let i = 0; i < 2; i += 1) await back();
+    expect(all("ChatMessage").map(({ system }) => system.state)).toEqual(["committed", "cancelled"]);
+    await take(tokens.m1);
+    for (let i = 0; i < 3; i += 1) await back();
+    expect(cardOf({ message }).system.state).toBe("cancelled");
+    expect(all("ChatMessage").every(({ system }) => system.state === "cancelled")).toBe(true);
+  });
+
+  it("lets a card of an earlier round be rolled again and accepted, with dice of its script", async () => {
+    const cut = addItem(hero, "Cut", "strike", { slots: { after: [t.rollDice(1, 6)] } });
+    Object.assign(hero, { type: "vehicle" }).system.reroll = 3;
+    const { message } = await use(cut, { targets: [tokens.a1] });
+    await end();
+    await step("nextRound");
+    await take(tokens.h1);
+    await ask("rerollCard", { message, rerolls: 0 }, { as: GM });
+    await ask("commitCard", { message, rerolls: 1 }, { as: GM });
+    expect(cardOf({ message }).system).toMatchObject({ state: "committed", rerolls: 1 });
+    expect(Object.keys(fight.system.dice)).toContain(message.split(".")[1]);
+  });
+
   it("rolls everything anew after a GM went back", async () => {
-    const says = async () => cardOf(await strike(tokens.h1, slash, tokens.a1)).system.targets[0].faces;
+    const says = async () => cardOf(await strike(tokens.h1, slash, tokens.a2)).system.targets[0].faces;
     faces.push(1, 1);
     expect(await says()).toEqual([1, 1]);
     await step("cancelTurn");
@@ -418,7 +499,7 @@ describe("random rounds", () => {
     const units = [tokens.h1, tokens.m1, tokens.a1, tokens.a2];
     hero.system.turns = 2;
     const cards = new Map();
-    for (const token of units) {
+    const equip = (token) => {
       const { actor, id } = token;
       Object.assign(actor.system, { threatDice: random(5), edgeDice: random(3), chargeDice: 25, strikeDice: 25 });
       actor.system.health.max = random(3) ? 40 : 3;
@@ -445,18 +526,22 @@ describe("random rounds", () => {
             },
           });
       for (const status of IDS) if (!random(3)) addEffect(actor, status, random(3));
-    }
+    };
+    units.forEach(equip);
     faces.push(...Array.from({ length: 600 }, () => 1 + random(6)));
 
     /** What there was before each turn was taken, and is now, by the number of turns taken. */
     const known = [];
-    const keep = () => (known[fight.system.turn.acted.length] = { state: state(), chat: chat() });
+    const placeNow = () => fight.system.turn.acted.length;
+    const keep = () => (known[placeNow()] = { state: state(), chat: chat() });
+    // An error is one, whoever is refused what.
+    const refused = ({ code, message }) => expect(code, message).toBe("refused");
     const deed = async () => {
       const waiting = all("ChatMessage").filter(({ system }) => system.state === "pending");
       if (random(2) && waiting.length) {
         const { uuid: message, system } = one(waiting);
         const query = one(["commitCard", "rerollCard"]);
-        if (await ask(query, { message, rerolls: system.rerolls }, { as: GM }).catch(() => null)) count(query);
+        if (await ask(query, { message, rerolls: system.rerolls }, { as: GM }).catch(refused)) count(query);
         return;
       }
       if (!random(4)) one(units).actor.system.edgeDice = random(9);
@@ -464,45 +549,65 @@ describe("random rounds", () => {
         tokens[random(4) ? units.find(({ actor }) => actor.uuid === fight.actingUnit?.id)?.id : one(units).id];
       const item = token && one(cards.get(token));
       const targets = item?.type === "boost" ? [] : [one(units), ...(random(2) ? [tokens.a1] : [])];
-      if (item && (await play(item, { unit: token, targets, as: GM }).catch(() => null))) count("play");
+      if (item && (await play(item, { unit: token, targets, as: GM }).catch(refused))) count("play");
     };
-    for (let i = 0; i < 5; i += 1) {
-      const ids = fight.unitsToGo;
-      if (!ids.length) break;
-      keep();
-      await take(units.find(({ actor }) => actor.uuid === one(ids)) ?? units[0]).catch(() => {});
-      if (!fight.actingUnit) break;
-      for (let many = random(4); many >= 0; many -= 1) await deed();
-      if (!random(4)) break;
-      const { round } = fight.system;
-      const before = [state(), chat()];
-      await end();
-      if (fight.system.round !== round) return void before;
-      if (!random(3)) await deed();
-    }
-    keep();
-    let place = fight.system.turn.acted.length;
-    const last = place;
     const goTo = async (by) => {
+      const [place, before] = [placeNow() + by, state()];
       await (by < 0 ? back() : forward());
-      place += by;
-      expect(state()).toEqual(known[place].state);
+      expect(placeNow()).toBe(place);
+      expectState(known[place].state, before);
       const now = chat();
       expect(now).toMatchObject(known[place].chat);
       for (const id in now) if (!known[place].chat[id]) expect(now[id].state).toBe("cancelled");
       count(by < 0 ? "back" : "forward");
     };
-    while (place > 0) await goTo(-1);
+    // Cards that wait from an earlier round.
+    await take(tokens.h1);
+    for (let i = 0; i < 3; i += 1) await deed();
+    await step("nextRound");
+    for (let i = 0; i < 7; i += 1) {
+      if (!random(4) && placeNow()) {
+        keep();
+        for (let many = random(placeNow()); many >= 0; many -= 1) await goTo(-1);
+        count("another way");
+      }
+      if (!random(5) && !tokens.late) {
+        units.push(
+          (tokens.late = addToken(
+            "late",
+            addActor("late", one(["character", "adversity"]), { system: { chargeDiceMax: 9 } }),
+          )),
+        );
+        equip(tokens.late);
+        await join(tokens.late);
+        count("join");
+      }
+      const ids = fight.unitsToGo;
+      if (!ids.length) break;
+      keep();
+      await take(units.find(({ actor }) => actor.uuid === one(ids)) ?? units[0]).catch(refused);
+      if (!fight.actingUnit) break;
+      for (let many = random(4); many >= 0; many -= 1) await deed();
+      if (!random(4)) break;
+      const { round } = fight.system;
+      await end();
+      if (fight.system.round !== round) return;
+      if (!random(3)) await deed();
+    }
+    keep();
+    const last = placeNow();
+    while (placeNow() > 0) await goTo(-1);
     for (let i = 0; i < 6; i += 1) {
       const by = random(2) ? 1 : -1;
-      if (place + by >= 0 && place + by <= last) await goTo(by);
+      if (placeNow() + by >= 0 && placeNow() + by <= last) await goTo(by);
     }
-    while (place < last) await goTo(1);
+    while (placeNow() < last) await goTo(1);
     expect(chat()).toEqual(known[last].chat);
   });
 
   it("did enough of everything", () => {
     for (const what of ["back", "forward", "play"]) expect(counts[what]).toBeGreaterThan(200);
-    for (const what of ["commitCard", "rerollCard"]) expect(counts[what]).toBeGreaterThan(30);
+    for (const what of ["commitCard", "rerollCard", "another way", "join"])
+      expect(counts[what], what).toBeGreaterThan(30);
   });
 });

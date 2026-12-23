@@ -121,7 +121,7 @@ Checked by `lead-quality` before every release (WP-051). A budget may be raised 
 | Measure | Budget | Legacy |
 | --- | --- | --- |
 | What every client loads, production build: `animaprime.mjs` and the chunk it shares with `gm.mjs` | ≤ 60 kB (56.7 kB on 2026-12-23, after WP-029e took the rewind out) | ~180 kB unminified, 27 requests |
-| `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (24.1 kB on 2026-12-23; beside it `gm-fights.mjs` 20.9 with going back and forward, `waiting-cards.mjs` 13.0, `gm-actors.mjs` 12.6 and, for cards that fire, 5.7 kB) | in the above |
+| `gm.mjs`, loaded on demand by the GM's client | ≤ 25 kB (24.1 kB on 2026-12-23; beside it `gm-fights.mjs` 21.0 with going back and forward, `waiting-cards.mjs` 13.0, `gm-actors.mjs` 12.6 and, for cards that fire, 5.7 kB) | in the above |
 | `scripted-action.mjs`: the interpreter and what runs scripts in an action, loaded on demand by the GM's client; without the chunks that `gm.mjs` and `gm-fights.mjs` load anyway (measure and limit changed with WP-027, see below) | ≤ 35 kB (31.8 kB on 2026-12-22) | in the above |
 | Cards that wait (`waiting-cards.mjs`) and cards that fire (`aftermath.mjs`), each loaded with the first of them | counted, no limit yet (13.0 and 5.8 kB on 2026-12-23) | in the above |
 | The recommended cost (`src/scripting/cost`), a file of its own, loaded when a GM edits a card | ≤ 30 kB (27.0 kB on 2026-12-22) | not there |
