@@ -197,7 +197,7 @@
     }
 
     [data-group="flow"] {
-      --kind: var(--ap-pool-threat-top);
+      --kind: var(--ap-pool-charge-top);
     }
 
     [data-group="ask"] {
