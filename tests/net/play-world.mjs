@@ -7,6 +7,7 @@ import fs from "node:fs";
 import { expect, vi } from "vitest";
 import { CONDITIONS } from "../../src/rules/conditions.mjs";
 import * as t from "../scripting/helpers.mjs";
+import { applyUpdate, operators } from "./operators.mjs";
 
 export const written = [];
 class BaseCombat {
@@ -39,7 +40,7 @@ export const newId = () => String((count += 1)).padStart(16, "0");
 
 vi.stubGlobal("foundry", {
   abstract: { TypeDataModel: Base },
-  data: { fields },
+  data: { fields, operators },
   documents: { Combat: BaseCombat, Combatant: Base, Actor: Base, Item: Base, ActiveEffect },
 });
 const COMBAT = await import("../../src/documents/combat.mjs");
@@ -67,15 +68,7 @@ class Cleaning {
   static cleanData = (update) => update;
 }
 
-function applyTo(document, update) {
-  for (const [path, value] of Object.entries(update)) {
-    if (path === "_id") continue;
-    const keys = path.split(".");
-    const last = keys.pop();
-    const parent = keys.length ? readPath(document, keys.join(".")) : document;
-    parent[last] = parent[last] instanceof Set ? new Set(value) : typeof value === "object" ? json(value) : value;
-  }
-}
+const applyTo = (document, update) => applyUpdate(document, update, json);
 
 const POOLS = { strikeDice: 5, chargeDice: 6, threatDice: 0, edgeDice: 0, guardDice: 0, reroll: 0 };
 /** Of an actor that copies were made from, `originals` are their cards as they were on it. */
@@ -182,8 +175,8 @@ export function addFight(id, tokens) {
         uses: [],
         actions: [],
         boosts: [],
-        log: [],
-        dice: [],
+        timeline: {},
+        rolls: {},
         step: "",
         members: [],
         tokens: [],
@@ -201,8 +194,21 @@ export function addFight(id, tokens) {
   return fight;
 }
 
-/** Writes all, as the server does. */
+/** The server refuses a whole batch when one of its documents is there already, also when the batch deletes that one. */
+function refuseTwice({ action, documentName, parent, data, keepId }) {
+  if (action !== "create" || (documentName === "ActiveEffect" && !keepId)) return;
+  const ids = data.map(({ _id }) => _id).filter(Boolean);
+  const isThere = (id) =>
+    documentName === "ActiveEffect"
+      ? parent.effects.some((effect) => effect.id === id)
+      : documents.has(`${documentName}.${id}`);
+  const twice = ids.find((id, i) => isThere(id) || ids.indexOf(id) !== i);
+  if (twice) throw new Error(`The _id [${twice}] already exists within the parent collection`);
+}
+
+/** Writes all or nothing, as the server does. */
 async function modifyBatch(operations) {
+  operations.forEach(refuseTwice);
   written.push(operations);
   return operations.map(({ action, documentName, parent, updates, data, ids, keepId }) => {
     if (action === "create")
@@ -308,7 +314,7 @@ export async function setUp() {
       randomID: newId,
       fromUuidSync: (uuid) => documents.get(uuid) ?? null,
       getProperty: readPath,
-      setProperty: (object, path, value) => applyTo(object, { [path]: value }),
+      setProperty: (object, path, value) => applyTo(object, { [path]: new operators.ForcedReplacement(value) }),
       hasProperty: (object, path) => path in object,
       isEmpty: (object) => !Object.keys(object).length,
       deepClone: json,

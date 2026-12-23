@@ -252,7 +252,17 @@
       "Expired": "The looming goal {name} has expired.",
       "ActionUsed": "This unit has used the action of this turn. End the turn, or cancel it to choose again.",
       "FiresAlone": "{name} fires by itself when its moment comes, so nobody uses it.",
-      "CardsWait": "Cards in the chat that still wait and will be cancelled: {count}."
+      "CardsWait": "Cards in the chat that still wait and will be cancelled: {count}.",
+      "Rewind": {
+        "Title": "Go back to this turn",
+        "Text": "{name} will be acting again, at the beginning of the turn and with nothing used yet.",
+        "Turns": "Undone are the turns of {names} ({count}): wounds, threat, conditions, charge and all else their cards did, with whatever happened between them.",
+        "Stays": "What was changed by hand stays. A card that is used again shows the same dice.",
+        "unknown": "The record of this round does not go back that far, so nothing can be undone from that turn on.",
+        "gone": "The unit of that turn is no longer in the fight. Go back to another turn.",
+        "hidden": "The unit of that turn is hidden. Reveal it, or go back to another turn.",
+        "joined": "The unit of that turn has joined the fight anew and waits for the next round. Go back to another turn."
+      }
     },
     "Boost": {
       "TooLate": "{name} goes only with cards that take the turn, and this unit has used its action. End the turn, or cancel it.",

@@ -57,7 +57,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 027c | Burning, bleeding and poisoned have no time | engine | done | [WP-027c](packages/WP-027c-no-time-for-rolls.md); built after Q68; passes in Foundry |
 | 028 | Recommended cost | engine | done | [WP-028](packages/WP-028-recommended-cost.md); shown by WP-035 and 042; three open points in [the design](../docs/recommended-cost.md) §6 |
 | 029 | A cancelled turn is undone | engine | gate | [WP-029](packages/WP-029-undo-a-turn.md); passed the reading gate; small points go with 027b; N19–N25 left |
-| 029b | The GM goes back to an earlier turn | engine | in gate | [WP-029b](packages/WP-029b-rewind.md); built on its branch; reading gate, then its button in the queue of WP-036j |
+| 029b | The GM goes back to an earlier turn | engine | gate | [WP-029b](packages/WP-029b-rewind.md); merged 2026-12-23 after two reading gates; no button yet (it goes into the queue after WP-036k); left: N41 to N48 in Foundry; open: a strength the GM changed by hand can be lost in one rare case (§8), against Q70 |
 
 ## Phase 3 — Interface
 
@@ -78,7 +78,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 036h | Tracker row: a mix of both variants | interface | done | [WP-036h](packages/WP-036h-mixed-row.md); approved by the owner on 2026-12-23: rows tinted by side, line and space between them, two lists with a maximum height, no line of who acts; passes in Foundry as far as WP-036j does not replace it |
 | 036i | Tracker: no line while a side chooses | interface | done | [WP-036i](packages/WP-036i-no-choosing-line.md); asked by the owner on 2026-12-23; passes in Foundry (round 6) |
 | 036j | Tracker: a queue of the turns taken | interface | done | [WP-036j](packages/WP-036j-turn-queue.md); approved by the owner on 2026-12-23, with a lit border for the current turn, white names and the circles of the sheet; passes in Foundry (round 6) but for two findings in the lower line, which go with WP-036k |
-| 036k | Tracker: portraits, the queue in grey, a line beside the sidebar | interface | in progress | wishes of the owner of 2026-12-23; portraits of 40 px with a border in the colour of the side; pictures to the owner before the merge |
+| 036k | Tracker: portraits, the queue in grey, a line beside the sidebar | interface | in progress | wishes of the owner of 2026-12-23; portraits of 40 px with a border in the colour of the side; built, checks pass, pictures sent; waits for the yes of the owner |
 | 037 | Roll dialogs | interface | gate | [WP-037](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
 | 038 | Chat cards | interface | gate | [WP-038](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
 | 038b | Dialogs and chat after the second Foundry round | interface | done | [WP-038b](packages/WP-038b-round-two.md); built; P28–P34 pass in Foundry; the windows of a player have 0.2 kB of styles left |

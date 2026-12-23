@@ -266,12 +266,17 @@ globalThis.wp029 = {
       const held = effects.map(({ id, name: called, statuses, flags }) => [id, called, [...statuses], flags]);
       return [name, health.value, counter, strikeDice, chargeDice, threatDice, guardDice, edgeDice, held.sort()];
     });
-    const { boosts, uses, actions, log } = this.fight.system.toObject();
-    return JSON.stringify([units, boosts, uses, actions, log]);
+    const { boosts, uses, actions } = this.fight.system.toObject();
+    return JSON.stringify([units, boosts, uses, actions]);
+  },
+  /** What is on record since the last step of the fight. The script was fitted to WP-029b, which stores the whole round. */
+  get log() {
+    const entries = Object.values(this.fight.system.timeline);
+    return entries.slice(entries.findLastIndex(({ mark }) => mark) + 1);
   },
   /** The dice on the cards of the turn in progress: name, own, of the script. */
   faces() {
-    const steps = this.fight.system.log.flatMap((entry) => JSON.parse(entry.steps));
+    const steps = this.log.flatMap((entry) => JSON.parse(entry.steps));
     const cards = new Set(steps.flatMap((one) => one.cards ?? []));
     const rolls = game.messages.contents
       .filter(({ id }) => cards.has(id))
@@ -321,7 +326,7 @@ globalThis.wp029 = {
       for (let i = 0; i < 2; i += 1) {
         await play(this);
         await this.wait();
-        const { log } = this.fight.system;
+        const { log } = this;
         const round = { changed: this.snap() !== before, dice: this.faces(), size: JSON.stringify(log).length };
         await this.cancel();
         await this.wait();
@@ -397,11 +402,11 @@ globalThis.wp029 = {
   /** Any page: rolls the fight remembers that are on no card in the chat. On a player's page also: writing them by hand. */
   async secrets() {
     const shown = JSON.stringify(game.messages.contents.map((message) => message.toObject()));
-    const known = this.fight.system.dice.flatMap(({ rolls }) => Object.values(JSON.parse(rolls)));
+    const known = Object.values(this.fight.system.rolls).flatMap(({ rolls }) => Object.values(JSON.parse(rolls)));
     const hidden = known.filter(({ faces }) => !shown.includes(JSON.stringify(faces).slice(1, -1)));
     let told = "was allowed";
     try {
-      if (!game.user.isGM) await this.fight.update({ "system.log": [], "system.dice": [] });
+      if (!game.user.isGM) await this.fight.update({ "system.timeline.1.steps": "[]" });
     } catch (error) {
       told = error.message.split("\n")[0];
     }

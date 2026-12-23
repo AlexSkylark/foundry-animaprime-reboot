@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as t from "../scripting/helpers.mjs";
+import { applyUpdate, operators } from "./operators.mjs";
 
 // Who may move a fight, what each step writes, and that it is one write. The order itself is in rules/turn-order.test.mjs.
 // Foundry's documents are plain objects here; its real classes were run by hand, see the Result of WP-016.
@@ -51,7 +52,7 @@ let faces;
 const readPath = (object, path) => path.split(".").reduce((value, key) => value?.[key], object);
 vi.stubGlobal("foundry", {
   abstract: { TypeDataModel: class {} },
-  data: { fields },
+  data: { fields, operators },
   dice: {
     terms: {
       Die: class {
@@ -77,14 +78,11 @@ const PLAYER = { id: "player", isGM: false };
 const MATE = { id: "mate", isGM: false };
 
 function applyTo(update) {
-  for (const [path, value] of Object.entries(update)) {
-    const keys = path.split(".");
-    const last = keys.pop();
-    readPath({ root: this }, ["root", ...keys].join("."))[last] = value;
-  }
+  applyUpdate(this, update);
 }
 const permission = (owners) => (user) => user.isGM || owners.includes(user.id);
 
+const effectOf = (id) => ({ id, active: true, statuses: new Set([id]), flags: {}, toObject: () => ({ _id: id }) });
 const scene = { id: "s", tokens: [] };
 function addActor(id, type, { owners = [], system, statuses = [] } = {}) {
   const pools = { strikeDice: 5, chargeDice: 4, threatDice: 3, edgeDice: 1, guardDice: 1, reroll: 2 };
@@ -96,7 +94,7 @@ function addActor(id, type, { owners = [], system, statuses = [] } = {}) {
       ...(type === "goal" ? goal : { ...pools, health: { value: 0, max: 3 }, counter: { value: 2 } }),
       ...system,
     },
-    effects: statuses.map((status) => ({ id: status, active: true, statuses: new Set([status]), flags: {} })),
+    effects: statuses.map(effectOf),
     ...{ testUserPermission: permission(owners), apply: applyTo, getDependentTokens: () => [] },
     get _source() {
       return this;
@@ -157,8 +155,8 @@ function addFight(id = "f") {
       uses: [],
       actions: [],
       boosts: [],
-      log: [],
-      dice: [],
+      timeline: {},
+      rolls: {},
       step: "",
       members: [],
       tokens: [],
@@ -314,7 +312,7 @@ describe("a turn", () => {
 
 describe("the start of a turn", () => {
   const afflict = (actor, ...statuses) => {
-    actor.effects = statuses.map((id) => ({ id, active: true, statuses: new Set([id]), flags: {} }));
+    actor.effects = statuses.map(effectOf);
   };
   beforeEach(() => ask("startFight"));
 
@@ -942,6 +940,7 @@ describe("a condition that lasts for a time", () => {
   const effect = (id, lasts) => ({
     ...{ id, active: true, statuses: new Set([id]), apply: applyTo },
     flags: { "animaprime-reboot": { ...(lasts && { lasts }) } },
+    toObject: () => ({ _id: id }),
   });
   const left = (actor) =>
     Object.fromEntries(actor.effects.map(({ id, flags }) => [id, flags["animaprime-reboot"].lasts ?? null]));
@@ -1413,4 +1412,24 @@ it("every refusal of the turn order has a text in both languages", async () => {
     for (const code of [...codes, ...inTernary]) expect(Turn[code] ?? Turn.Blocked[code], code).toBeTruthy();
   }
   expect(codes).toHaveLength(10);
+});
+
+it("every reason not to go back to a turn has a text in both languages", () => {
+  const source = fs.readFileSync("src/rules/turn-record.mjs", "utf8");
+  const codes = new Set([...source.matchAll(/(?:return|\?) "(\w+)"/g)].map(([, code]) => code));
+  expect([...codes].sort()).toEqual(["gone", "hidden", "joined", "unknown"]);
+  for (const lang of ["en", "pt-BR"]) {
+    const { Rewind } = JSON.parse(fs.readFileSync(`lang/${lang}.json`, "utf8")).ANIMAPRIME.Turn;
+    for (const code of codes) expect(Rewind[code], code).toBeTruthy();
+  }
+});
+
+it("every query about fights is known to the page, to the GM's part and to the file that part loads", () => {
+  for (const file of ["animaprime", "gm", "gm-fights"]) {
+    const words = new Set(fs.readFileSync(`src/${file}.mjs`, "utf8").match(/\w+/g));
+    expect(
+      Object.keys(fightQueries).filter((name) => !words.has(name)),
+      file,
+    ).toEqual([]);
+  }
 });
