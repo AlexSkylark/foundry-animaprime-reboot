@@ -239,6 +239,63 @@ describe("the open dialog, when something changes", () => {
     expect([cunning().isChosen(), cunning().isDisabled]).toEqual([false, true]);
   });
 
+  const aimAt = (...targets) => {
+    action = { ...action, targets };
+    return wait(() => FakeHooks.callAll("targetToken", {}, {}, true));
+  };
+
+  it("offers the styles that go with whoever is marked by now", async () => {
+    action = { ...action, card: maneuverCard(), targets: [] };
+    const { answer, dialog } = await open();
+    const methodical = () => dialog.drawn.body.styles.find(({ id }) => id === "methodical");
+    expect(methodical()).toMatchObject({ isDisabled: true, hint: "Marque um objetivo" });
+    await aimAt(goal("ritual"));
+    expect(methodical()).toMatchObject({ isDisabled: false, hint: "" });
+    expect(dialog.drawn.body.aimed).toContain("ritual");
+    await wait(() => dialog.input({ name: "styleId", type: "radio", checked: true, value: "methodical" }));
+    await wait(() => dialog.submit());
+    expect(await answer).toEqual({ style: "methodical" });
+  });
+
+  it("keeps what was chosen with its target when others are marked, and frees the dice of who is not any more", async () => {
+    const [a, b] = ["a", "b"].map((id) => unit(id, { type: "adversity", name: "Bandido" }));
+    action = { ...action, targets: [a, b] };
+    const { answer, dialog } = await open();
+    await wait(() => dialog.click("step", more("strikeDice.0")));
+    await wait(() => dialog.click("step", more("strikeDice.1")));
+    await wait(() => dialog.click("step", more("strikeDice.1")));
+    await wait(() => dialog.input({ name: "damage.1", type: "text", value: "gelo" }));
+    expect(dialog.drawn.body.free[0].left).toBe(0);
+    await aimAt(b);
+    expect(dialog.drawn.body.free[0].left).toBe(1);
+    expect([target(dialog).counters[0].value, target(dialog).damage()]).toEqual([2, "gelo"]);
+    // One that looks the same is another.
+    await aimAt(a);
+    expect(dialog.lastParts).toContain("body");
+    expect([target(dialog).counters[0].value, target(dialog).damage()]).toEqual([0, "fire"]);
+    await aimAt(b, a);
+    await wait(() => dialog.click("step", more("strikeDice.1")));
+    // Marked, and the button pressed before it is drawn.
+    action = { ...action, targets: [a] };
+    await wait(() => dialog.submit());
+    expect((await answer).targets).toMatchObject([{ strikeDice: 1 }]);
+  });
+
+  it("says at once what is wrong with who is marked, and shows nothing of their release once it is answered", async () => {
+    look = vi.fn(() => ({ ...optionsOf(action, reader), refusal: action.targets.length > 1 ? TOO_MANY : null }));
+    const { dialog } = await open();
+    expect(dialog.drawn.refusal.text).toBe("");
+    await aimAt(foe, unit("other", { type: "adversity" }));
+    expect(dialog.drawn.refusal.text).toBe(sayIn("pt-BR")(TOO_MANY.key, TOO_MANY.data));
+    await aimAt(foe);
+    expect(dialog.drawn.refusal.text).toBe("");
+    const submitted = dialog.submit();
+    look.mockClear();
+    await aimAt();
+    expect(look).not.toHaveBeenCalled();
+    await submitted;
+  });
+
   it("says nothing more of who is hidden by now, not even a new name", async () => {
     const { dialog } = await open();
     await change({ name: "The Betrayer", isHidden: true, pools: { wounds: 6 } }, "deleteToken");

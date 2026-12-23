@@ -81,8 +81,14 @@ export function createPlay(chooseOptions, rollOpened) {
     if (!unit) return null;
     if (!item.isAction) return warn({ key: "ANIMAPRIME.Refusal.NoAction" });
 
-    const tokens = aimed ?? Array.from(game.user.targets, ({ document }) => document);
-    const units = distinctUnits(tokens.map(unitOfToken));
+    // Who is marked by now: that may change while the dialog is open.
+    let tokens;
+    let units;
+    const aim = () => {
+      tokens = aimed ?? Array.from(game.user.targets, ({ document }) => document);
+      units = distinctUnits(tokens.map(unitOfToken));
+    };
+    aim();
     const describe = () => ({
       card: describeCard(item),
       owner: describeBeing(latestOf(unit)),
@@ -110,10 +116,16 @@ export function createPlay(chooseOptions, rollOpened) {
 
     /** Pools and turn may have changed while the dialog was open. */
     const checkNow = (some) => {
+      aim();
       const now = describe();
       return mayActNow(unit, item) ?? checkAim() ?? checkAction(now) ?? checkChoices(now, some);
     };
-    const look = () => optionsOf(describe(), readerOf(units));
+    const look = () => {
+      aim();
+      const now = describe();
+      // What is wrong with the targets is said at once, but for one that is hidden by now: of it nothing is told.
+      return { ...optionsOf(now, readerOf(units)), refusal: checkAim() ? null : checkAction(now) };
+    };
     // With the numbers as they are now: the GM's client may have taken a while.
     const scriptAsks = item.system.hasScripts && !armedBoostOf(unit) && asksAtOnce(describe(), item.system.script);
     const chosen = choices ?? (isToAsk(look(), scriptAsks) ? await chooseOptions(look, checkNow) : {});

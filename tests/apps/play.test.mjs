@@ -229,6 +229,42 @@ describe("useItem", () => {
     expect(look()).toMatchObject({ dice: 4, name: "Stealth" });
   });
 
+  it("goes by who is marked when the user has chosen, not by who was when the dialog opened", async () => {
+    const other = tokenOf(actorOf("other", "adversity"));
+    other.actor.getDependentTokens = () => [other];
+    for (const document of [other, other.actor]) documents.set(document.uuid, document);
+    const { targets } = globalThis.game.user;
+    const mark = (...tokens) => {
+      targets.clear();
+      for (const document of tokens) targets.add({ document });
+    };
+    chooseOptions.mockImplementation(async (look, check) => {
+      const names = () => look().targets.map(({ name }) => name);
+      expect([names(), look().refusal]).toEqual([["foe"], null]);
+      mark(foe, other);
+      expect([names(), look().refusal.key]).toEqual([["foe", "other"], "ANIMAPRIME.Target.tooMany"]);
+      mark();
+      expect([names(), look().refusal.key, check({ targets: [] }).key]).toEqual([
+        [],
+        "ANIMAPRIME.Target.none",
+        "ANIMAPRIME.Target.none",
+      ]);
+      mark(other);
+      expect(check({ targets: [{ strikeDice: 1 }] })).toBeNull();
+      return { targets: [{ strikeDice: 1 }] };
+    });
+    await play.useItem(itemOf(hero, "strike"));
+    expect(askGM.mock.lastCall[1].targets).toEqual([{ unit: other.uuid, strikeDice: 1 }]);
+    // Named by whoever called, they stay.
+    chooseOptions.mockImplementation(async (look) => {
+      mark();
+      expect(look().targets.map(({ name }) => name)).toEqual(["foe"]);
+      return { targets: [{ strikeDice: 1 }] };
+    });
+    await play.useItem(itemOf(hero, "strike"), { targets: [foe] });
+    expect(askGM.mock.lastCall[1].targets[0].unit).toBe(foe.uuid);
+  });
+
   it("rolls a maneuver without styles at once", async () => {
     await play.useItem(itemOf(hero, "maneuver", { basicManeuver: false, gainTable: {} }));
     expect(chooseOptions).not.toHaveBeenCalled();

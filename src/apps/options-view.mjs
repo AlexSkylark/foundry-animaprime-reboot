@@ -35,6 +35,23 @@ export function firstChoices({ type, styles, budget, targets }) {
   return Object.fromEntries(targets.flatMap(named));
 }
 
+/**
+ * What was chosen, when other targets are marked by now: what is for one goes with it, or is forgotten with it.
+ * @param {Choices} chosen
+ * @param {{ unit: string }[]} before  The targets it was chosen for.
+ * @param {{ unit: string }[]} now
+ * @returns {Choices}
+ */
+export function movedChoices(chosen, before, now) {
+  const moved = Object.entries(chosen).map(([id, value]) => {
+    const [field, i] = id.split(".");
+    if (i === undefined) return [id, value];
+    const at = now.findIndex(({ unit }) => unit === before[i].unit);
+    return at < 0 ? null : [`${field}.${at}`, value];
+  });
+  return Object.fromEntries(moved.filter(Boolean));
+}
+
 /** Dice of a kind that are still free: all targets share them. */
 const freeOf = ({ budget, targets }, choices, field) =>
   budget[field] - targets.reduce((sum, _, i) => sum + (choices[`${field}.${i}`] ?? 0), 0);
@@ -197,7 +214,8 @@ function actionBody(options, choices, say) {
     targets: styles.length
       ? []
       : targets.map((target, i) => ({
-          ...{ index: i, name: target.name, image: target.image },
+          // Two may look the same: by its unit the window knows that it is another.
+          ...{ index: i, unit: target.unit, name: target.name, image: target.image },
           facts: factsOf(target, say),
           need: needOf(target, say),
           counters: budget ? counters(options, choices, target, i, say) : [],
