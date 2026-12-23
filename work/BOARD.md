@@ -75,14 +75,15 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 036e | Room in the windows of a player | interface | done | [WP-036e](packages/WP-036e-room.md); 81.8 of 85 kB; passes in Foundry |
 | 036f | Sheets and tracker after the third Foundry round | interface | done | [WP-036f](packages/WP-036f-round-three.md); built with variant A of the row; passes in Foundry (round 4); the row is redrawn in WP-036h |
 | 036g | Tracker: the stage word always there | interface | done | [WP-036g](packages/WP-036g-stage-word.md); passes in Foundry; the tooltip of a cut name for the mouse goes with WP-036h |
-| 036h | Tracker row: a mix of both variants | interface | gate | [WP-036h](packages/WP-036h-mixed-row.md); approved by the owner on 2026-12-23: rows tinted by side, line and space between them, two lists with a maximum height, no line of who acts; passes in Foundry as far as WP-036j does not replace it |
-| 036i | Tracker: no line while a side chooses | interface | gate | [WP-036i](packages/WP-036i-no-choosing-line.md); asked by the owner on 2026-12-23; C25, C36, C41, C42 left; the windows of a player have 70 B of code and 20 B of styles left |
-| 036j | Tracker: a queue of the turns taken | interface | gate | [WP-036j](packages/WP-036j-turn-queue.md); approved by the owner on 2026-12-23, with a lit border for the current turn, white names and the circles of the sheet; in Foundry: round 6 |
+| 036h | Tracker row: a mix of both variants | interface | done | [WP-036h](packages/WP-036h-mixed-row.md); approved by the owner on 2026-12-23: rows tinted by side, line and space between them, two lists with a maximum height, no line of who acts; passes in Foundry as far as WP-036j does not replace it |
+| 036i | Tracker: no line while a side chooses | interface | done | [WP-036i](packages/WP-036i-no-choosing-line.md); asked by the owner on 2026-12-23; passes in Foundry (round 6) |
+| 036j | Tracker: a queue of the turns taken | interface | done | [WP-036j](packages/WP-036j-turn-queue.md); approved by the owner on 2026-12-23, with a lit border for the current turn, white names and the circles of the sheet; passes in Foundry (round 6) but for two findings in the lower line, which go with WP-036k |
+| 036k | Tracker: portraits, the queue in grey, a line beside the sidebar | interface | in progress | wishes of the owner of 2026-12-23; portraits of 40 px with a border in the colour of the side; pictures to the owner before the merge |
 | 037 | Roll dialogs | interface | gate | [WP-037](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
 | 038 | Chat cards | interface | gate | [WP-038](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
 | 038b | Dialogs and chat after the second Foundry round | interface | done | [WP-038b](packages/WP-038b-round-two.md); built; P28–P34 pass in Foundry; the windows of a player have 0.2 kB of styles left |
 | 038c | Chat and windows after the fourth Foundry round | interface | done | [WP-038c](packages/WP-038c-round-four.md); passes in Foundry (round 5); two wrong notices go with WP-038d |
-| 038d | Notices when a unit is gone | interface | gate | [WP-038d](packages/WP-038d-notices.md); built; P30 (extended) and P36 left |
+| 038d | Notices when a unit is gone | interface | done | [WP-038d](packages/WP-038d-notices.md); passes in Foundry (round 6) |
 | 039 | Cards on the hotbar, row of basic actions | interface | done | [WP-039](packages/WP-039-hotbar-actions.md); M1–M10 observed in Foundry; not seen: a second player, a cancelled turn of a character |
 | 040 | GM tools | interface | blocked: 014 |  |
 | 041 | Settings and localization completion | interface | blocked: Phase 3 |  |

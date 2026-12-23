@@ -69,3 +69,6 @@ What found defects on 2026-12-22, and what faked results. Basics are in [[drivin
 - **Somebody at the real mouse of my page** shows as clicks and pointer moves that I did not send: log `pointerdown` with coordinates from the start. Then stop and tell the coordinator.
 - After deleting active test scenes, my page can say that no scene is active while the server has the right one. Ask the server or reload before "repairing" it.
 - "A turn taken up again, then cancelled, takes nothing back" was the documented rule of WP-029, no defect. Read rules-spec section 8 and the package first.
+- **Tracker rows:** a flex line can hide a loss that no `scrollWidth` check of the text finds. Measure the width of each circle (`.ap-wound`), with a scroll bar, in Portuguese, in the side that chooses (its button takes room), with wounds and threat of two digits. In round 6 the GM read "0/12" for 10 of 12.
+- Deleting a scene also deletes its fight, so a waiting card of a linked character is cancelled as "the fight is over"; "the unit no longer exists" needs an unlinked token.
+- A film of the player's tracker (a MutationObserver that stores the rows, bands and the status line at each change) finds leaks of a hidden unit between two states, which pictures miss.
