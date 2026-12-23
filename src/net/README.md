@@ -89,7 +89,7 @@ What a handler must do:
 | --- | --- |
 | `{ unit, item, targets, style, mode }`, each target with its dice | Uses the card. Refused with `Refusal.CardChanged` if its script does something before the roll |
 | `{ open: true, unit, item, targets, mode }` | Checks the card and the requirements of its script. If the script does something before the roll, that is done and paid, and `message` is a card in the state `choosing`. If not, nothing is written and `message` is null: go on with the first form |
-| `{ message, style, targets }` | Rolls a card in the state `choosing`. The targets are in the order of `system.aimed`, those that are gone included |
+| `{ message, style, targets }` | Rolls a card in the state `choosing`. The targets are in the order of `system.aimed`, those that are gone included. Who is gone, or hidden from a user who is no GM, is left out; with nobody left the answer has the state `cancelled` and the charge is back |
 
 `game["animaprime-reboot"].useItem` does the first two steps by itself; `finishCard(message, { choices })` goes on with a card that waits, as the button on it does. Both are in `src/apps/playing.mjs`, loaded when somebody plays.
 

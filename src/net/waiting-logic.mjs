@@ -134,10 +134,10 @@ const aimOf = ({ targets, aimed = [], scripts }) => ({
 });
 
 /**
- * Rolls a card that `openCard` made, with the choices of its player. Its charge is paid. Who is gone
- * by now is left out; with nobody left it is cancelled and its charge comes back (Q58). Who was knocked out, and a goal that
- * was completed, stay on the card, and settling it says that they took nothing.
- * @param {Waiting} waiting  `targets` are all it is aimed at.
+ * Rolls a card that `openCard` made, with the choices of its player. Its charge is paid. Who is gone by now, or hidden from
+ * who chooses, is left out; with nobody left it is cancelled and its charge comes back (Q58). Who was knocked out, and a
+ * goal that was completed, stay on the card, and settling it says that they took nothing.
+ * @param {Waiting} waiting  `targets` are all it is aimed at, null for a hidden one too.
  * @param {{ card: import("./action-checks.mjs").Card, choices: { style?: string, targets: unknown[] } }} chosen  The choices
  *   in the order of `aimed` on the card.
  * @returns {{ refused: Notice } | { roll: Roll }}

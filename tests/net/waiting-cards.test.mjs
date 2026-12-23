@@ -5,8 +5,10 @@ import {
   GM,
   OTHER,
   PLAYER,
+  addActor,
   addFight,
   addItem,
+  addToken,
   ask,
   cardOf,
   documents,
@@ -21,6 +23,7 @@ import {
   take,
   tokens,
   use,
+  warnings,
   written,
 } from "./play-world.mjs";
 
@@ -121,6 +124,137 @@ describe("a card that waits for its player's choice", () => {
   it("tells who used it nothing of the kind while its unit is there and no longer theirs", async () => {
     hero.owners = [];
     await expectRefusal(roll(opened), "Query.NotOwner");
+  });
+});
+
+describe("a waiting card and a target that was hidden meanwhile (Q58)", () => {
+  const before = [forEach(changeRoll("dice", 1))];
+  let aim;
+  const open = async (item, targets, more) => {
+    const opened = await use(item, { targets, open: true, ...more });
+    expect(stateOf(opened)).toBe("choosing");
+    return opened;
+  };
+  /** Hides it as a GM does, who then changes what players must not learn. */
+  const hide = (token) => {
+    token.hidden = true;
+    Object.assign(token.actor.system, { threatDice: 37, powerScale: 4, defense: 41 });
+  };
+  const textOf = (message) => JSON.stringify([cardOf(message).system, cardOf(message).speaker]);
+  beforeEach(() => {
+    aim = addItem(hero, "Aim", "strike", { cost: 2, slots: { before } });
+  });
+
+  it("is cancelled when nobody else is left, and all comes back, with the action of the turn", async () => {
+    const opened = await open(aim, [tokens.a1]);
+    const card = textOf(opened);
+    hide(tokens.a1);
+    written.length = 0;
+    const answer = await roll(opened, [{ strikeDice: 2 }]);
+    // Word for word what is said of one that was deleted, by the name the card has had from the start.
+    const notices = [{ key: "ANIMAPRIME.Action.UnitGone", data: { name: "foe a1" } }];
+    expect(answer).toEqual({ message: opened.message, state: "cancelled", notices });
+    expect([hero.system.chargeDice, hero.system.strikeDice, fight.system.actions]).toEqual([6, 5, []]);
+    expect(written).toHaveLength(1);
+    expect(textOf(opened)).toBe(card.replace("choosing", "cancelled"));
+    expect(warnings).toEqual([]);
+    expect(tokens.a1.actor.system).toMatchObject({ threatDice: 37, guardDice: 0, health: { value: 0 } });
+    await expect(roll(opened)).resolves.toMatchObject({ state: "cancelled", notices: [] });
+    expect(hero.system.chargeDice).toBe(6);
+  });
+
+  it("rolls against the others, and tells of the hidden one no more than of one that is gone", async () => {
+    const opened = await open(aim, [tokens.a1, tokens.a2]);
+    hide(tokens.a1);
+    const answer = await roll(opened, [{ strikeDice: 2, focusDice: 1 }, { strikeDice: 1 }]);
+    expect(answer).toEqual({
+      ...{ message: opened.message, state: "committed" },
+      notices: [{ key: "ANIMAPRIME.Action.UnitGone", data: { name: "foe a1" } }],
+    });
+    const { targets, aimed } = cardOf(opened).system;
+    expect([targets.map(({ unit }) => unit), aimed]).toEqual([[tokens.a2.uuid], []]);
+    expect(textOf(opened)).not.toMatch(/37|41|a1/);
+    // What was chosen for the hidden one is not spent.
+    expect([hero.system.strikeDice, hero.system.actionDice, hero.system.chargeDice]).toEqual([4, 2, 4]);
+    expect(tokens.a1.actor.system).toMatchObject({ threatDice: 37, health: { value: 0 } });
+  });
+
+  it("is cancelled for a goal too", async () => {
+    const system = { progressDice: 0, completed: false, completions: 0, difficulty: 3 };
+    const gate = addToken("g1", addActor("gate", "goal", { system }));
+    const opened = await open(addItem(hero, "Push", "achievement", { cost: 1, slots: { before } }), [gate]);
+    Object.assign(gate, { hidden: true });
+    Object.assign(gate.actor.system, { completed: true, difficulty: 37 });
+    const answer = await roll(opened);
+    const notices = [{ key: "ANIMAPRIME.Action.UnitGone", data: { name: "gate g1" } }];
+    expect(answer).toMatchObject({ state: "cancelled", notices });
+    expect([hero.system.chargeDice, gate.actor.system.progressDice]).toEqual([6, 0]);
+    expect(textOf(opened)).not.toContain("37");
+  });
+
+  it("leaves a maneuver its roll, without a target: a style that needs one is refused, and the card waits on", async () => {
+    const opened = await open(addItem(hero, "Feint", "maneuver", { slots: { before } }), [tokens.a1]);
+    hide(tokens.a1);
+    const choose = (style) => ask("useAction", { message: opened.message, style, targets: [] });
+    await expectRefusal(choose("cunning"), "Target.none");
+    expect(await choose("regular")).toMatchObject({ state: "committed", notices: [{ data: { name: "foe a1" } }] });
+    expect(cardOf(opened).system).toMatchObject({ target: null, aimed: [] });
+    expect(textOf(opened)).not.toMatch(/37|a1/);
+  });
+
+  it("goes by who asks: the Gamemaster sees who is hidden and rolls, also for a player's card", async () => {
+    const players = await open(aim, [tokens.a2]);
+    await step("endTurn");
+    await take(tokens.a1);
+    const claws = addItem(tokens.a1.actor, "Claws", "strike", { slots: { before } });
+    const own = await open(claws, [tokens.m1], { unit: tokens.a1, as: GM });
+    for (const token of [tokens.m1, tokens.a2]) token.hidden = true;
+    for (const { message } of [own, players]) {
+      const answer = await ask("useAction", { message, targets: [{}] }, { as: GM });
+      expect(answer).toMatchObject({ state: "committed", notices: [] });
+    }
+  });
+
+  it("counts one of the player's own as hidden too, as when a card is used", async () => {
+    const opened = await open(aim, [tokens.h1]);
+    tokens.h1.hidden = true;
+    await expectRefusal(use(aim, { targets: [tokens.h1] }), "Query.NotFound");
+    expect(await roll(opened)).toMatchObject({ state: "cancelled" });
+    expect(hero.system.chargeDice).toBe(6);
+  });
+
+  it("rolls as if nothing had been when the target is seen again before the choice", async () => {
+    const opened = await open(aim, [tokens.a1]);
+    tokens.a1.hidden = true;
+    tokens.a1.hidden = false;
+    expect(await roll(opened)).toMatchObject({ state: "committed", notices: [] });
+  });
+
+  // Only a card that is not rolled was decided on.
+  it("stays with a card that was rolled before it was hidden", async () => {
+    hero.system.reroll = 1;
+    const rolled = await use(slash, { targets: [tokens.a1] });
+    expect(stateOf(rolled)).toBe("pending");
+    tokens.a1.hidden = true;
+    const answer = await ask("commitCard", { message: rolled.message, rerolls: 0 });
+    expect(answer).toMatchObject({ state: "committed", notices: [] });
+    expect(tokens.a1.actor.system.health.value).toBe(1);
+  });
+
+  it("goes back and forward with its turn", async () => {
+    const opened = await open(aim, [tokens.a1]);
+    tokens.a1.hidden = true;
+    await roll(opened);
+    const strike = await use(slash, { targets: [tokens.a2] });
+    await step("endTurn");
+    const [pools, wounds] = [{ ...hero.system }, tokens.a2.actor.system.health.value];
+    await step("goBack");
+    expect([stateOf(opened), stateOf(strike), hero.system.chargeDice]).toEqual(["cancelled", "cancelled", 6]);
+    expect(tokens.a2.actor.system.health.value).toBe(0);
+    await step("goForward");
+    expect([stateOf(opened), stateOf(strike)]).toEqual(["cancelled", "committed"]);
+    expect([{ ...hero.system }, tokens.a2.actor.system.health.value]).toEqual([pools, wounds]);
+    await expect(roll(opened)).resolves.toMatchObject({ state: "cancelled" });
   });
 });
 

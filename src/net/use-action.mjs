@@ -135,6 +135,9 @@ export function findPlayed(data, user) {
   return { unit, item };
 }
 
+/** Whether nobody but a GM can aim at this token now: not even who owns it. */
+export const isHiddenFrom = (user, token) => !user.isGM && Boolean(token?.hidden);
+
 /**
  * Whether a user could have marked this token on their screen. A player sees the scenes Foundry's navigation offers
  * them, and the one a GM or a teleporter has pulled them to: there they have a token of theirs to look through.
@@ -142,9 +145,10 @@ export function findPlayed(data, user) {
  *
  * What walls, light and fog hide is known on the player's client alone and not checked, nor is the level in view.
  */
-function mayAimAt(user, { hidden, parent: scene }) {
+function mayAimAt(user, token) {
   if (user.isGM) return true;
-  if (hidden) return false;
+  if (isHiddenFrom(user, token)) return false;
+  const { parent: scene } = token;
   if (scene.active || scene.testUserPermission(user, "LIMITED")) return true;
   // Foundry calls everybody the owner of a token that has no actor.
   const isTheirs = (token) => Boolean(token.actor) && token.testUserPermission(user, "OBSERVER");
