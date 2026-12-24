@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { checkAction, checkChoices } from "../../src/net/action-checks.mjs";
-import { prepareAction, targetsOf } from "../../src/net/action-logic.mjs";
+import { checkAction, checkAimed, checkChoices } from "../../src/net/action-checks.mjs";
+import { checkUse, prepareAction, targetsOf } from "../../src/net/action-logic.mjs";
 import { commitCard, prepareReroll } from "../../src/net/waiting-logic.mjs";
 import { prepareLuckRoll, prepareSkillCheck } from "../../src/net/check-logic.mjs";
 import { CONDITIONS } from "../../src/rules/conditions.mjs";
@@ -373,6 +373,30 @@ describe("refusals", () => {
     expect(checkAction({ card: strikeCard(), owner: hero, targets: [] }).key).toBe("ANIMAPRIME.Target.none");
     expect(checkAction({ card: strikeCard(), owner: hero, targets: [foe] })).toBeNull();
     expect(checkAction({ card: maneuverCard(), owner: hero, targets: [] })).toBeNull();
+  });
+
+  it("asks for the side that the card defines, seen from the unit that uses it", () => {
+    const [own, other] = [
+      { ...hero, side: "friendly" },
+      { ...foe, side: "hostile" },
+    ];
+    const asked = (targetSide, target, by = own, type = "power") => {
+      const card = type === "strike" ? strikeCard({ targetSide }) : otherCard(type, { targetSide });
+      return checkAction({ card, owner: by, targets: target ? [target] : [] })?.key;
+    };
+    for (const type of ["power", "reaction", "extra", "strike"]) {
+      expect(asked("hostile", other, own, type)).toBeUndefined();
+      expect(asked("friendly", other, own, type)).toBe("ANIMAPRIME.Target.only.friendly");
+      expect(asked("hostile", other, { ...other, id: "x" }, type)).toBe("ANIMAPRIME.Target.only.hostile");
+      expect(asked("any", other, own, type)).toBeUndefined();
+    }
+    // A unit is its own friend, and a power without any target is not refused for that.
+    expect(asked("friendly", own)).toBeUndefined();
+    expect(asked("hostile", null)).toBeUndefined();
+    // A maneuver has no use for its target but with a script.
+    const maneuver = { card: maneuverCard({ targetSide: "hostile" }), owner: own, targets: [own] };
+    expect(checkUse(maneuver)).toBeNull();
+    expect(checkAimed(maneuver)?.key).toBe("ANIMAPRIME.Target.only.hostile");
   });
 });
 

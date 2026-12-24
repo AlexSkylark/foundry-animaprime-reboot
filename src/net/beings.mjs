@@ -49,7 +49,7 @@ export function describeCard(item) {
   const { uuid, name, img, type, system } = item;
   /* eslint-disable no-restricted-syntax -- see above */
   const { cost, roll, sdl: strikeDiceLimit, targets: maxTargets, damage, gainTable: gain, basicManeuver } = system;
-  const { raisesFallen } = system;
+  const { raisesFallen, targetSide } = system;
   /* eslint-enable no-restricted-syntax */
   const card = {
     uuid,
@@ -63,6 +63,7 @@ export function describeCard(item) {
     gain,
     isBasicManeuver: basicManeuver,
     raisesFallen,
+    targetSide,
   };
   return roll === undefined ? card : { ...card, roll: readRoll(system) };
 }

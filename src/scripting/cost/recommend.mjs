@@ -107,7 +107,8 @@ export function recommendCost(card, owner) {
     raisesFallen: system.raisesFallen === true,
     isManeuver,
     targets: read.targets,
-    targetSide: read.targetSide,
+    // What the card defines counts before what its requirements let through.
+    targetSide: { friendly: "own", hostile: "enemy" }[system.targetSide] ?? read.targetSide,
   });
 
   const corrections = new Map(list(costing.corrected).map((correction) => [correction.line, correction]));

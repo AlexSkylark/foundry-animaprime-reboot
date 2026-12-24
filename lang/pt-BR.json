@@ -201,6 +201,11 @@
       "DecideActor": "Abra e dê uma olhada. Até você decidir, vale o que está no ator, e nada muda sozinho."
     },
     "NumbersChanged": "{player} alterou {unit}: {changes}",
+    "TargetSide": {
+      "any": "Amigável ou hostil",
+      "friendly": "Amigável",
+      "hostile": "Hostil"
+    },
     "Range": {
       "short": "Curto",
       "long": "Longo"
@@ -211,6 +216,10 @@
       "fight": "Luta"
     },
     "Target": {
+      "only": {
+        "friendly": "O alvo desta carta precisa ser amigável.",
+        "hostile": "O alvo desta carta precisa ser hostil."
+      },
       "fallen": "Um dos alvos está a nocaute. Só uma carta capaz de trazer de volta quem está a nocaute pode mirar nele.",
       "completed": "Este objetivo já foi concluído. O Mestre pode reabri-lo.",
       "self": "Uma unidade não pode apoiar a si mesma: este estilo precisa de outra.",
@@ -1568,6 +1577,7 @@
         "sdl": "Limite de dados de golpe",
         "targets": "Alvos",
         "gain": "O que cada face do dado dá (clique para trocar)",
+        "targetSide": "O alvo é",
         "range": "Alcance",
         "damage": "Tipo de dano",
         "key": "Palavra-chave",
@@ -1581,6 +1591,7 @@
         "actionTypes": "Nenhuma marcada: qualquer ação.",
         "level": "Nível 1 rola 3 dados.",
         "roll": "Por exemplo, 2d ou 2d+1.",
+        "targetSide": "Quem usa conta como amigável.",
         "targets": "99 quer dizer todos.",
         "key": "Uma anotação de vocês; a carta não a mostra.",
         "times": "Vazio: sem limite.",

@@ -63,6 +63,8 @@ Notation `"<N>d+<M>"`: N ability dice, M flat **success modifier**. M is never n
 
 **Targets.** Units only, at most `targets` of them (99 is used for "all"), all of one side: characters and allies together, or adversities only, or vehicles only. These types are roles (Q34): a friendly adversity is an ally, a hostile ally an adversity. Several tokens of one linked actor are one target; unlinked copies are each their own.
 
+**Whose side the target is on** (owner, 2026-12-23). ✅ `targets.mjs#isOnWrongSide`. A maneuver, strike, power, reaction or extra defines whether its target is friendly, hostile, or either (`targetSide`; either, unless the GM says so), seen from the unit that uses it, which is friendly to itself. Aimed at anybody else, the card is refused before anything is paid; a goal is on neither side. A maneuver asks for it only when it has a script, as it has no use for a target without one. An achievement is on a goal, and a boost has the targets of the action it goes with. A card that fires by itself is about whoever set it off and does not ask.
+
 **Pool**, built per target and rolled as a single set, in this order:
 
 | Kind | Count |

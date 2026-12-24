@@ -71,6 +71,19 @@ export function hasCompletedGoal(targets) {
   });
 }
 
+/** Whose side the target of a card is on, as the card defines it. */
+export const TARGET_SIDES = /** @type {const} */ (["any", "friendly", "hostile"]);
+
+/**
+ * Whether a target is not what the card defines. A unit is its own friend. A goal is on no side.
+ * @param {{ role: string, side: string }[]} targets
+ * @param {string} own  The side of the unit that acts.
+ * @param {typeof TARGET_SIDES[number]} [targetSide]
+ */
+export const isOnWrongSide = (targets, own, targetSide = "any") =>
+  targetSide !== "any" &&
+  targets.some(({ role, side }) => role === "goal" || (side === own) !== (targetSide === "friendly"));
+
 function refuse(reason) {
   return { valid: false, reason };
 }

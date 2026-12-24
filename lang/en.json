@@ -201,6 +201,11 @@
       "DecideActor": "Open it and have a look. Until you decide, what the actor has counts, and nothing is changed by itself."
     },
     "NumbersChanged": "{player} changed {unit}: {changes}",
+    "TargetSide": {
+      "any": "Friendly or hostile",
+      "friendly": "Friendly",
+      "hostile": "Hostile"
+    },
     "Range": {
       "short": "Short",
       "long": "Long"
@@ -211,6 +216,10 @@
       "fight": "Fight"
     },
     "Target": {
+      "only": {
+        "friendly": "This card needs a friendly target.",
+        "hostile": "This card needs a hostile target."
+      },
       "fallen": "A target is knocked out. Only a card that can bring back the knocked out can be aimed at it.",
       "completed": "This goal is already completed. The Gamemaster can reopen it.",
       "self": "A unit cannot support itself: this style needs somebody else.",
@@ -1568,6 +1577,7 @@
         "sdl": "Strike dice limit",
         "targets": "Targets",
         "gain": "What each face of a die gives (click to change)",
+        "targetSide": "The target is",
         "range": "Range",
         "damage": "Damage type",
         "key": "Keyword",
@@ -1581,6 +1591,7 @@
         "actionTypes": "None ticked: any action.",
         "level": "Level 1 rolls 3 dice.",
         "roll": "Such as 2d or 2d+1.",
+        "targetSide": "The user counts as friendly.",
         "targets": "99 means all.",
         "key": "A note for yourselves; the card does not show it.",
         "times": "Empty: no limit.",
