@@ -85,9 +85,13 @@
       }
     }
 
+    /* Its type is still told by the colour of its band, only weaker. */
     .ap-card[data-unusable] {
-      --band: var(--ap-card-unusable);
       --fill: var(--ap-surface-cells);
+
+      .ap-card__shape--fill {
+        filter: saturate(0.5);
+      }
     }
 
     /*
