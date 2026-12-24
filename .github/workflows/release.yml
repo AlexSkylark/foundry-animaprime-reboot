@@ -1,13 +1,15 @@
-# Draft written by the founding session; never run. WP-052 owns making it real
-# (needs the owner's hosting decision, O8). Unlike the legacy pipeline it never
-# commits back to the repository: the version comes from the tag.
+# Builds what GMs install: the system and the converter of old worlds.
 #
-# Release by pushing a tag `v<version>` that matches package.json's version.
+# Release by pushing a tag `v<version>` that matches the version in package.json (docs/releasing.md). Started by hand from
+# the Actions tab it does the same without publishing, and the files can be downloaded from that run.
+#
+# It never commits to the repository: the version comes from package.json, the addresses from the tag.
 name: Release
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -23,30 +25,48 @@ jobs:
           cache: npm
       - run: npm ci
 
-      - name: Tag must match package.json
+      - name: Version
+        run: echo "VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+
+      - name: The tag has to be that of the version
+        if: github.ref_type == 'tag'
         env:
           TAG: ${{ github.ref_name }}
         run: |
-          version="v$(node -p "require('./package.json').version")"
-          if [ "$version" != "$TAG" ]; then
-            echo "::error::tag $TAG does not match package.json version $version"
+          if [ "v$VERSION" != "$TAG" ]; then
+            echo "::error::tag $TAG, but package.json says $VERSION"
             exit 1
           fi
 
       - run: npm run check
 
-      - name: Production build
+      - name: Build for release
         env:
           RELEASE_URL: ${{ github.server_url }}/${{ github.repository }}
           RELEASE_MANIFEST_URL: ${{ github.server_url }}/${{ github.repository }}/releases/latest/download/system.json
-          RELEASE_DOWNLOAD_URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ github.ref_name }}/animaprime-reboot.zip
-        run: npm run build:prod
+        run: RELEASE_DOWNLOAD_URL="$RELEASE_URL/releases/download/v$VERSION/animaprime-reboot.zip" npm run build:prod
 
       - name: Package
-        run: cd dist && zip -r ../animaprime-reboot.zip .
+        run: |
+          mkdir release
+          cp dist/system.json release/
+          (cd dist && zip -qr ../release/animaprime-reboot.zip .)
+          npm run converter:package
+          (cd dist-converter && zip -qr ../release/animaprime-world-converter.zip .)
 
-      - name: Publish release
+      - name: The notes of this version
+        run: node tools/release-notes.mjs > notes.md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: |
+            release
+            notes.md
+
+      - name: Publish
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" animaprime-reboot.zip dist/system.json --title "$TAG" --generate-notes
+        run: gh release create "$TAG" release/* --title "$TAG" --notes-file notes.md

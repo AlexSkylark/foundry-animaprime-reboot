@@ -118,7 +118,7 @@ const gmOnlyRules = [
 ];
 
 export default [
-  { ignores: ["dist/", "node_modules/", "reference/", "packs-src/", ".local/"] },
+  { ignores: ["dist/", "dist-converter/", "node_modules/", "reference/", "packs-src/", ".local/"] },
   js.configs.recommended,
   {
     // Pure game rules get no globals at all: no browser, no Foundry.

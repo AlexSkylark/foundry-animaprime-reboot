@@ -1,4 +1,4 @@
-# Draft written by the founding session; never run. WP-052 owns making it real.
+# On every push to main and every pull request.
 name: CI
 
 on:

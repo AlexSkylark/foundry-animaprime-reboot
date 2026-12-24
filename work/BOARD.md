@@ -40,20 +40,20 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 014 | Action pipeline, reroll, commit | engine | done | [WP-014](packages/WP-014-action-pipeline.md); K1–K17 pass in Foundry but K7, which waits for WP-044 |
 | 015 | Chat message sub-types | engine | done | [WP-015](packages/WP-015-chat-message-types.md); J1–J5 observed |
 | 016 | Combat and Combatant documents | engine | done | [WP-016](packages/WP-016-combat-documents.md); all of the owner's answers built (`53fecf4`); C1 and C3–C14 observed; passed in Foundry in the round of 2026-12-24 (C8 with two GMs, C9; C2 by hand and without a goal) |
-| 017 | Actor and token lifecycle | engine | gate | [WP-017](packages/WP-017-actor-token-lifecycle.md); built (`53fecf4`); L1, L3 and L6 passed in Foundry on 2026-12-24; L2, L4, L5, L7 and L8 left |
+| 017 | Actor and token lifecycle | engine | done | [WP-017](packages/WP-017-actor-token-lifecycle.md); L1 to L8 passed in Foundry on 2026-12-24, but for one half of L4: that the cards come when a GM joins later was not seen |
 | 018 | Script blocks: format, interpreter, converter | engine | done | [WP-018](packages/WP-018-script-blocks.md) |
 | 019 | Boosts and condition effects | engine | gate | [WP-019](packages/WP-019-boosts.md); built, N10–N14 observed |
 | 019b | A sign for a unit that has a boost armed | interface | gate | approved by the owner from pictures; in the owner's Foundry since 2026-12-24, no smoke round of ours |
 | 020 | Apply the owner's turn-order decisions | engine | done | [WP-020](packages/WP-020-owner-turn-order-decisions.md) |
 | 021 | Apply the owner's strike decisions | engine | done | [WP-021](packages/WP-021-owner-strike-decisions.md) |
-| 022 | Scripts in the action pipeline | engine | gate | [WP-022](packages/WP-022-scripts-in-the-pipeline.md); built (`53fecf4`); N1 passed in Foundry on 2026-12-24; N2 to N9 left |
-| 022b | GM-only fields on unlinked tokens | engine | gate | [WP-022b](packages/WP-022b-gm-only-fields-on-tokens.md); built; the attack is to be repeated in Foundry. |
+| 022 | Scripts in the action pipeline | engine | done | [WP-022](packages/WP-022-scripts-in-the-pipeline.md); N1 to N9 passed in Foundry on 2026-12-24 |
+| 022b | GM-only fields on unlinked tokens | engine | done | [WP-022b](packages/WP-022b-gm-only-fields-on-tokens.md); the ways to a script of one's own were refused again on 2026-12-24 (N6) |
 | 022c | First change of an unlinked token | engine | done | [WP-022c](packages/WP-022c-first-change-on-tokens.md); built; passes in Foundry (N18b) |
 | 023 | Apply the owner's rule decisions, round 3 | engine | done | [WP-023](packages/WP-023-rule-decisions.md); not run in Foundry |
 | 024 | More script blocks, from the effect catalogue | engine | done | [WP-024](packages/WP-024-more-script-blocks.md); not run in Foundry |
 | 025 | Tokens, actors and sides | engine | done | [WP-025](packages/WP-025-tokens-actors-and-sides.md); I1–I3 observed |
 | 026 | Recovering from a lost connection | engine | done | [WP-026](packages/WP-026-connection-recovery.md); third gate passed; not tried on The Forge |
-| 027 | Cards that fire by themselves, last, ask, or change turns | engine | gate | [WP-027](packages/WP-027-triggers-durations-choices-turns.md); all four steps built; 17 readings for the owner; its interface is WP-036c and 042d; N26 passed in Foundry on 2026-12-24, with one turn for each unit (027d); N27 to N31 left |
+| 027 | Cards that fire by themselves, last, ask, or change turns | engine | done | [WP-027](packages/WP-027-triggers-durations-choices-turns.md); N26 to N31 passed in Foundry on 2026-12-24 |
 | 027b | A player cannot give their token more turns | engine | done | [WP-027b](packages/WP-027b-forged-turns.md); built, with the time of chat cards and the small findings of the reading gate; passed in Foundry; the question about forged turns went with 027d |
 | 027c | Burning, bleeding and poisoned have no time | engine | done | [WP-027c](packages/WP-027c-no-time-for-rolls.md); built after Q68; passes in Foundry |
 | 027d | No unit has more than one turn in a round | engine | done | [WP-027d](packages/WP-027d-one-turn.md); decided by the owner on 2026-12-24 (Q72); in the owner's Foundry since 2026-12-24; passed in Foundry in the round of 2026-12-24 (by the script of N26 and two rounds by hand) |
@@ -117,7 +117,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 040e | Numbers in the dialogs of the GM in the frame of a counter | interface | done | wish of the owner of 2026-12-24; passed in Foundry in the round of 2026-12-24 |
 | 040f | Damage, range, side of the targets, gain and reach in the change for one use | interface | done | wish of the owner of 2026-12-24; passed in Foundry in the round of 2026-12-24 (R1, its player sees it) |
 | 042g | Text of a card: blocks that change the same pool in one box, joined with ", then" and "and" | interface | gate | wish of the owner of 2026-12-24; not run in Foundry |
-| 041 | Settings and localization completion | interface | blocked: Phase 3 |  |
+| 041 | Settings and localization completion | interface | done | colour setting (040f); no text outside of `lang/` found; Portuguese approved by the owner, 2026-12-24 |
 | 042 | Visual script editor | interface | gate | built, doubts of the reading gate fixed; section Q of the smoke checklist left |
 | 042d | Turns and warnings in the script editor | interface | done | [WP-042d](packages/WP-042d-turns-and-warnings.md); built; the editor has 340 B left; passes in Foundry |
 | 042e | Editor: arrows beside numbers, words for places | interface | done | [WP-042e](packages/WP-042e-round-two.md); built; Q27–Q31 pass in Foundry; the editor has 74 B of styles left |
@@ -126,17 +126,17 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 042g | A block that transfers a pool | engine | gate | approved by the owner; in the owner's Foundry since 2026-12-24, no smoke round of ours |
 | 042h | Cards define whose side their target is on | engine | gate | approved by the owner, others are refused; in the owner's Foundry since 2026-12-24, no smoke round of ours |
 | 042i | The recommended cost in the tab of the automation | interface | gate | wish of the owner of 2026-12-24; not run in Foundry |
-| 043 | Multi-language support | interface | blocked: 015, 041 | Owner's request, 2026-12-22 |
+| 043 | Multi-language support | interface | done | conditions in the reader's own language, `check:i18n` for plurals and placeholders, [guide](../docs/translating.md), a third language tried in the check. Texts 40% longer hold in sheets, cards, editor and dialog (seen in Foundry). A third language was not loaded in Foundry |
 
 ## Phase 4 — Release
 
 | WP | Title | Lead | State | Notes |
 | --- | --- | --- | --- | --- |
-| 050 | Smoke suite and playtest script | quality | blocked: G2 |  |
-| 051 | Budget and API-hygiene audit | quality | blocked: G3 |  |
-| 052 | CI and release pipeline | quality | blocked: O8 | Draft workflows exist, never run |
-| 053 | World converter | engine | gate | [WP-053](packages/WP-053-world-converter.md); built, ADR-0010; a converted world opens in Foundry; the rest of the rehearsal and the packaging for GMs are left |
-| 054 | User documentation | interface | blocked: G3 |  |
+| 050 | Smoke suite and playtest script | quality | in progress | smoke rounds of 2026-12-24 done; the script for the owner's session is left |
+| 051 | Budget and API-hygiene audit | quality | ready |  |
+| 052 | CI and release pipeline | quality | in progress | workflows made real, [how to release](../docs/releasing.md); a tag and the public repository are the owner's |
+| 053 | World converter | engine | in gate | [WP-053](packages/WP-053-world-converter.md); packaged for GMs, runs on Foundry's own program; left: the owner's world through the package |
+| 054 | User documentation | interface | done | README and guide in both languages, changelog, credits, guide for the converter |
 
 ## Gates
 

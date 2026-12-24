@@ -2,3 +2,4 @@ dist/
 reference/
 packs-src/
 node_modules/
+dist-converter/
