@@ -57,6 +57,30 @@ describe("the boxes", () => {
     });
   });
 
+  it("keep conditions in a row together, when they go to the same unit in the same way", () => {
+    const [poisoned, hexed] = ["poisoned", "hexed"].map((id) => condition("target", "add", id));
+    const after = [poisoned, hexed, pool("self", "add", 1, "threat")];
+    expect(read("power", { after }, { targetSide: "hostile" })).toEqual({
+      effect: "Apply the POISONED and HEXED conditions to a hostile target.",
+      also: "Add 1 THREAT to self.",
+    });
+    expect(inPortuguese("power", { after }, { targetSide: "hostile" }).effect).toBe(
+      "Aplique as condições ENVENENADO e AMALDIÇOADO a um alvo hostil.",
+    );
+    for (const other of [condition("self", "add", "hexed"), condition("target", "remove", "hexed")])
+      expect(read("power", { after: [poisoned, other] }).also).toContain("HEXED");
+    // What runs only in another case is another clause.
+    const stop = when(has("target", "marked"), [{ type: "stop" }]);
+    expect(read("power", { after: [poisoned, stop, hexed] }).also).toContain("HEXED");
+    // Left out together, each with its place.
+    const strength = { type: "math", operator: "subtract", left: n(5), right: stat("self", "charge") };
+    const wrong = [poisoned, hexed].map((block) => ({ ...block, strength }));
+    expect(leftOut("power", { after: wrong }).map(([box, index]) => [box, index])).toEqual([
+      ["effect", 0],
+      ["effect", 1],
+    ]);
+  });
+
   it("is Also alone on a maneuver and a strike, which have no other", () => {
     const slots = {
       before: [t.changeRoll("dice", 2)],

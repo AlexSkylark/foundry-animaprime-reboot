@@ -5,7 +5,7 @@
 import { innerOf } from "../questions.mjs";
 import { completeBlocks } from "../registry.mjs";
 import { validateScript } from "../validate.mjs";
-import { Speaker, Untold, isPlain } from "./say.mjs";
+import { Speaker, Untold, areAlike, isPlain } from "./say.mjs";
 
 /** The slots with effects, in the order they run. */
 const RUN = ["before", "after"];
@@ -178,6 +178,13 @@ function entriesOf(slot, blocks) {
   return entries;
 }
 
+/** Whether two blocks of a slot give or take conditions in the same way, and run in the same case: "POISONED and HEXED". */
+const isOneClause = (one, next) =>
+  areAlike(one.block, next.block) &&
+  one.untold === next.untold &&
+  one.guards.length === next.guards.length &&
+  one.guards.every((test, i) => test === next.guards[i]);
+
 /**
  * The texts for the boxes of a card. Null for a script that would not run: such a card has no text.
  * @param {Card} card
@@ -225,11 +232,20 @@ function write(card, slots, read, format, isFolding) {
   // What a boost does it does before the roll of its action: nobody has to be told, unless it does something after it too.
   const isTimed = TIMED.includes(type) || (type === "boost" && slots.after.length > 0);
 
-  /** A block of the script itself: what it cannot say leaves it out as a whole, and is kept for the GM. */
-  const guarded = (entries, untold) => (block, say) => {
-    const entry = entries.find((each) => each.block === block);
+  /**
+   * A block of the script itself, or conditions in a row that are one clause: what it cannot say leaves it out as a whole,
+   * and is kept for the GM.
+   */
+  const guarded = (entries, untold) => {
+    const entryOf = (block) => entries.find((each) => each.block === block);
+    const guard = (blocks, say) => guardedSay(blocks.map(entryOf), untold, say);
+    return Object.assign(guard, { joins: (one, next) => isOneClause(entryOf(one), entryOf(next)) });
+  };
+  const guardedSay = (own, untold, say) => {
+    const [entry] = own;
+    const { block } = entry;
     const leave = (reason) => {
-      untold.push({ slot: entry.slot, index: entry.index, type: block.type, reason });
+      untold.push(...own.map(({ slot, index, block: { type: id } }) => ({ slot, index, type: id, reason })));
       return [];
     };
     if (entry.untold) return leave(entry.untold);
@@ -323,7 +339,8 @@ function write(card, slots, read, format, isFolding) {
   const units = [];
   let isOpen = false;
   for (const entry of entries) {
-    if (isOpen && units.at(-1)[0].slot === entry.slot) units.at(-1).push(entry);
+    const before = units.at(-1)?.at(-1);
+    if (before?.slot === entry.slot && (isOpen || isOneClause(before, entry))) units.at(-1).push(entry);
     else units.push([entry]);
     const { block } = entry;
     isOpen =

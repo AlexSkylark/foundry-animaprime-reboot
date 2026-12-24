@@ -86,6 +86,9 @@ const wordless = (what, id) => new Error(`No words for the ${what} "${id}"`);
 const isNumber = (value) => value.type === "number";
 const number = (value) => ({ type: "number", number: value });
 const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/** Whether two blocks give or take conditions alike but for which one it is: then they are one clause. */
+export const areAlike = (a, b) =>
+  a.type === "changeCondition" && isSame({ ...a, condition: "" }, { ...b, condition: "" });
 
 /** A value with what is only numbers worked out. */
 function folded(value) {
@@ -624,8 +627,8 @@ export class Speaker {
       const block = blocks[i];
       // Conditions that go to the same unit in the same way are one clause.
       let last = i;
-      if (block.type === "changeCondition" && !guard)
-        while (blocks[last + 1] && isSame({ ...blocks[last + 1], condition: "" }, { ...block, condition: "" })) last++;
+      const joins = guard?.joins ?? areAlike;
+      while (blocks[last + 1] && joins(block, blocks[last + 1])) last++;
       const say = () => {
         if (loop) Object.assign(loop, { said: null, isKnown: Boolean(loop.isNamed) });
         // What a block says of the roll it says for itself, and for the block it stands in.
@@ -639,7 +642,7 @@ export class Speaker {
         this.isTimed ||= outer;
         return made;
       };
-      out.push(...(guard ? guard(block, say) : say()));
+      out.push(...(guard ? guard(blocks.slice(i, last + 1), say) : say()));
       i = last;
     }
     return this.paid(out);
