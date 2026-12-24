@@ -4,8 +4,7 @@
  * until an action uses it, somebody takes it back, or the turn ends.
  */
 import { assetPath } from "../config/constants.mjs";
-import { unitOfToken } from "../documents/units.mjs";
-import { armedBoostOf } from "../net/turn-gate.mjs";
+import { armedBoostOf, unitOfToken } from "../documents/units.mjs";
 import { CONDITIONS } from "../rules/conditions.mjs";
 
 /** With the picture of `supported` (owner, 2026-12-23). */
