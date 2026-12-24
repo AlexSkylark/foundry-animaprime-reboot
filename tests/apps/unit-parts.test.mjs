@@ -48,6 +48,18 @@ function viewOf(changes = {}, stored = {}) {
 }
 const editing = { mayChange: true, isEditing: true };
 
+describe("an armed boost", () => {
+  const boosted = { id: "boosted", icon: "wing.svg" };
+
+  it("is told as a condition is, of an enemy too, and the GM cannot choose it", () => {
+    const chip = { condition: "boosted", name: "Boosted", icon: "wing.svg", isHelpful: true, value: "", time: null };
+    expect(chipsPart(viewOf({ boosted, isSecret: true }), say)).toMatchObject({ isShown: true, counts: [chip] });
+    const choosing = chipsPart(viewOf({ ...editing, boosted, isGM: true, isChoosingConditions: true }), say);
+    expect(choosing.counts).toContainEqual(chip);
+    expect(choosing.choice.map(({ id }) => id)).not.toContain("boosted");
+  });
+});
+
 describe("the passion", () => {
   const passion = (stored, changes) => PART_CONTENT.passion(viewOf(changes, { passion: stored }), say);
 

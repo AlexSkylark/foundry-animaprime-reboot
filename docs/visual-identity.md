@@ -426,7 +426,8 @@ Asked by the owner on 2026-12-23: "there is no division between the sidebar and 
 
 ### Condition chip (proposed, G15)
 
-- 24 high, cut 5, base, line 1 px, icon 14, name `--ap-size-note` on dark, then a strength other than the rules' own in bold accent. Line in accent for conditions that help (supported, shielded, quickened, empowered), `--ap-wound-line` for the rest; the name always says which it is.
+- 24 high, cut 5, base, line 1 px, icon 14, name `--ap-size-note` on dark, then a strength other than the rules' own in bold accent. Line in accent for conditions that help (boosted, supported, shielded, quickened, empowered), `--ap-wound-line` for the rest; the name always says which it is.
+- **Boosted** (owner, 2026-12-23) says that the unit has a boost armed: the chip of a helpful condition with the icon of _supported_, on the sheets, in the tracker (first, as only a few fit) and on the token. It is no condition of the rules: it is read from the armed boost and goes with it, when an action uses it, when it is taken back and when the turn ends. Nobody gives or takes it by hand.
 - **On an enemy, for players: icon, name and how long it lasts** (Q67), never the strength, nor the number of edge, guard or counter.
 - 8 px between, wraps. The same shape carries edge, guard, counter and armed boost, with their number.
 
