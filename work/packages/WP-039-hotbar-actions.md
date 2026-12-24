@@ -4,7 +4,7 @@
 | --------------- | ------------------------------------------------------- |
 | **Lead**        | lead-interface                                          |
 | **State**       | tried in Foundry, for acceptance                        |
-| **Base commit** | `b922d31`                                               |
+| **Base commit** | `e424a95`                                               |
 | **Branch**      | shared working tree on `main`; the orchestrator commits |
 | **Depends on**  | WP-014, 016, 017, 031, 032                              |
 
@@ -78,11 +78,11 @@ Built by the lead alone: one small surface, whose parts depend on each other.
 
 ## Result
 
-Built, tested, and tried in Foundry 14.371 on 2026-12-22 as Gamemaster and as a player, in two builds: `b00cbdd` with the changes below (all of M), and `4329b1f` with them (a short repeat with the new icons, sheets and tracker). Pictures in `.local/wp-039/`; 06 to 08 still show the old icons.
+Built, tested, and tried in Foundry 14.371 on 2026-12-22 as Gamemaster and as a player, in two builds: `f1cd656` with the changes below (all of M), and `26aeed8` with them (a short repeat with the new icons, sheets and tracker). Pictures in `.local/wp-039/`; 06 to 08 still show the old icons.
 
 | Check | Result |
 | --- | --- |
-| `npm run check` on a copy of `e815232` | pass, 2863 tests, 17 of them for the hotbar |
+| `npm run check` on a copy of `c8359dd` | pass, 2863 tests, 17 of them for the hotbar |
 | Production build of that copy | for everyone 53,580, player's windows 57,673 and 21,285; of these the row 4,113 and 1,174 |
 
 **Seen in Foundry**

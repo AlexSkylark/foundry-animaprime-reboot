@@ -157,7 +157,7 @@ What was observed is in WP-026's Result.
 
 ## Gate
 
-**Verdict: fail** (lead-quality, 2026-12-22, working tree on `3a528cb`). No way was found for a player to do something they may not, or to act as someone else. But G1 to G4 break guarantees that the README or `applyChanges` states and that WP-014 and WP-016 will build on. The fixes are small and the design stands.
+**Verdict: fail** (lead-quality, 2026-12-22, working tree on `339a863`). No way was found for a player to do something they may not, or to act as someone else. But G1 to G4 break guarantees that the README or `applyChanges` states and that WP-014 and WP-016 will build on. The fixes are small and the design stands.
 
 **Checks run**
 
@@ -232,7 +232,7 @@ Read only, not run: answering in the GM's place. The server passes a query, and 
 
 **State left behind:** Foundry at `/setup`. In `animaprime-reboot-test` the throwaway users, actor, effects and messages are deleted and the `QUERY_USER` permission is back to its original value.
 
-### Second gate (2026-12-22, after the second round; working tree on `3a29489`)
+### Second gate (2026-12-22, after the second round; working tree on `4a3a11e`)
 
 **Verdict: fail, narrowly.** G1 to G4 no longer reproduce, and `applyChanges` raised no false alarm. But the new `Moved` answer can say "nothing was done, try again" about a request that is applied (H1). The README tells callers to try again with a **new** id after `refused`, so the retry is applied as well. H1 and H2 have the same cause and probably one fix; H3 is a few lines.
 
@@ -294,7 +294,7 @@ Read only, not run: answering in the GM's place. The server passes a query, and 
 
 **State left behind:** Foundry at `/setup`, throwaway data deleted, clean `dist/`. T character's health, threat and action dice were reset to the defaults of a new character.
 
-### Third gate (2026-12-22, after the third round; working tree on `ec528b2`)
+### Third gate (2026-12-22, after the third round; working tree on `efeee76`)
 
 **Verdict: pass.** H1, H2 and H3 no longer reproduce, H4 to H6 are done. What remains concerns recovering the page and is in WP-026's Gate (K1 to K7).
 

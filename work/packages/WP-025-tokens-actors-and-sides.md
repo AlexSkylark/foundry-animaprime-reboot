@@ -4,7 +4,7 @@
 | --------------- | ------------------------------------------------------- |
 | **Lead**        | lead-engine                                             |
 | **State**       | done                                                    |
-| **Base commit** | `097655f`                                               |
+| **Base commit** | `6239192`                                               |
 | **Branch**      | shared working tree on `main`; the orchestrator commits |
 | **Depends on**  | WP-012 (done) · **Blocks** WP-014, 016, 017             |
 
@@ -387,7 +387,7 @@ globalThis.wp025 = {
 
 ## Gate
 
-**Verdict on the code (2026-12-22, working tree on `d232d74`): pass with follow-ups.** The rules, identities and guards hold. `changeSide` does not: it reports success when nothing, or half, was written (F1), and can write to the wrong actor (F2). Nothing calls it yet; fix F1 to F3 before anything does. The Foundry part (I1 to I3) is not done. `hasSecretDefense` was judged by the owner's new rule: secret while hostile, visible while friendly.
+**Verdict on the code (2026-12-22, working tree on `cc01113`): pass with follow-ups.** The rules, identities and guards hold. `changeSide` does not: it reports success when nothing, or half, was written (F1), and can write to the wrong actor (F2). Nothing calls it yet; fix F1 to F3 before anything does. The Foundry part (I1 to I3) is not done. `hasSecretDefense` was judged by the owner's new rule: secret while hostile, visible while friendly.
 
 ### Checks run
 
@@ -451,7 +451,7 @@ Every legacy defect of the table has a row that would show it. Missing or too na
 
 ### Foundry part (2026-12-22, Foundry 14.371)
 
-**I1, I2 and I3: pass.** Same build as WP-026's third gate: HEAD (`f037ffc`) plus the fix of WP-026. A GM and a player in Chrome, no modules.
+**I1, I2 and I3: pass.** Same build as WP-026's third gate: HEAD (`17b005a`) plus the fix of WP-026. A GM and a player in Chrome, no modules.
 
 - **I1, I2:** `wrong: []` and the expected beings `H1=H2, A1, A2, A3, B1, V1=V2, VU, G1=G2, GU, F1, A4`, with a scene of the fight in view, with "WP025 third" viewed and active, and again after a reload.
 - **I3:** all ten rows as expected, answer, one write each and changes. The veto: failed, van and V2 changed, V1 not, "Only 2 of 3 documents were written" in the console. Compendium twin with the same id: `NotFound`, 0 writes, world actor untouched. An owning player: `SideNotGM`, 0 writes, nothing changed.

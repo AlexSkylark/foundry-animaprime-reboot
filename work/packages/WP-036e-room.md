@@ -4,7 +4,7 @@
 | --------------- | ----------------------------------- |
 | **Lead**        | lead-interface                      |
 | **State**       | built, checked without Foundry      |
-| **Base commit** | 035e881                             |
+| **Base commit** | 5899a0d                             |
 | **Branch**      | `wp/036e-room`, in `.local/wt/036b` |
 | **Depends on**  | WP-036d, WP-027b                    |
 

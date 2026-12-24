@@ -4,7 +4,7 @@
 | --------------- | ------------------------------------------------------- |
 | **Lead**        | lead-engine                                             |
 | **State**       | done                                                    |
-| **Base commit** | `04cb3c8`                                               |
+| **Base commit** | `c0434e1`                                               |
 | **Branch**      | shared working tree on `main`; the orchestrator commits |
 | **Depends on**  | WP-010 (done)                                           |
 
@@ -53,7 +53,7 @@ Done by the lead, without workers: one private function changes.
 1. Replace the legacy pins of Q13 and Q16 with tests of the decisions; add the property test and the F3 cases. See them fail on the old code.
 2. `strike.mjs`: void weakened first, then scale, from the end; only unvoided natural successes gain; cap from the dice rolled.
 3. rules-spec §4 and rows Q13, Q16.
-4. Scratch checks: compare with `04cb3c8`, implement §4 from its text and compare, mutate.
+4. Scratch checks: compare with `c0434e1`, implement §4 from its text and compare, mutate.
 
 ## Result
 
@@ -68,8 +68,8 @@ Done by the lead, without workers: one private function changes.
 
 - `npm run lint`: exit 0. `npm run check:boundaries`: "layer boundaries ok". `npx prettier --check` on both `.mjs` files: clean.
 - `npm run test`: 194 tests in 7 files pass; 84 of them in `strike.test.mjs` and `targets.test.mjs`.
-- The new tests fail on the `04cb3c8` code: 7 failures, covering each decision and all three properties.
-- Scratch comparison with `04cb3c8` (not committed): 781 424 strikes, 581 424 of them from an enumeration of small pools. Hit, miss, wounds, successes, modifier, total and scale bonus equal in all. Threat gain differs in 102 169 (37 737 higher, 64 432 lower), only when the owner is weakened or below the target's scale; every other strike is identical down to the die detail. 200 000 achievements: identical.
+- The new tests fail on the `c0434e1` code: 7 failures, covering each decision and all three properties.
+- Scratch comparison with `c0434e1` (not committed): 781 424 strikes, 581 424 of them from an enumeration of small pools. Hit, miss, wounds, successes, modifier, total and scale bonus equal in all. Threat gain differs in 102 169 (37 737 higher, 64 432 lower), only when the owner is weakened or below the target's scale; every other strike is identical down to the die detail. 200 000 achievements: identical.
 - rules-spec §4 implemented from its text in the same script: hit, miss, wounds, successes, total and threat gain equal in all 781 424 strikes. The lead wrote both, so it is not an independent reading.
 - 19 mutations of `strike.mjs` in a scratch copy, the four of F3 among them: all caught.
 
@@ -81,7 +81,7 @@ Done by the lead, without workers: one private function changes.
 
 ## Gate
 
-**Verdict:** **pass** (lead-quality, 2026-12-22, working tree on `1376e87`, compared with the code of `04cb3c8`). No findings and no follow-ups. Every acceptance criterion was checked independently of the lead's scripts, except the full `npm run test` (see Not verified).
+**Verdict:** **pass** (lead-quality, 2026-12-22, working tree on `fa89ac9`, compared with the code of `c0434e1`). No findings and no follow-ups. Every acceptance criterion was checked independently of the lead's scripts, except the full `npm run test` (see Not verified).
 
 **Checks run**
 
@@ -90,14 +90,14 @@ Done by the lead, without workers: one private function changes.
 | `npm run lint` · `check:boundaries` · `check:i18n` | exit 0 each |
 | `npx prettier --check` on the two `.mjs` files | clean |
 | `npx vitest run` on `strike.test.mjs` and `targets.test.mjs` | 84 tests, all pass |
-| New code against `04cb3c8`: enumerated small pools plus 150 000 random ones | 273 480 strikes: pool, hit, miss, wounds, successes, modifier, total and scale bonus equal in all |
+| New code against `c0434e1`: enumerated small pools plus 150 000 random ones | 273 480 strikes: pool, hit, miss, wounds, successes, modifier, total and scale bonus equal in all |
 | Where threat differs | 24 799 strikes (11 324 higher, 13 475 lower), all with a weakened owner or below the target's scale; every other strike is identical down to the die detail |
-| Achievements against `04cb3c8`, negative modifiers included | 150 000: pool and result identical |
+| Achievements against `c0434e1`, negative modifiers included | 150 000: pool and result identical |
 | New code against the unmodified legacy `attackRoll` | 130 820 strikes: hit, successes and wounds equal; 19 180 more are cases the legacy cannot run (Q14, Q15) |
 | Rules-spec §4 implemented from its text alone, rewritten for this gate | equal to the code in all 273 480 strikes: outcome, threat gain and which dice keep their success |
 | Owner's case: weakened, 5, 5, 1, equal scale, no hit | 1 success, 1 threat, not a miss |
 | Mutations in a scratch copy | 47 made, 47 caught, among them the four of F3 and "scale before weakened" |
-| New tests on the `04cb3c8` code | 7 fail, as the Result says: each decision and all three properties |
+| New tests on the `c0434e1` code | 7 fail, as the Result says: each decision and all three properties |
 
 The exported functions of `strike.mjs` and `targets.mjs` are unchanged. Q25 reproduces as described (1 success, 0 threat, not a miss) and is an open question, not a defect.
 

@@ -4,7 +4,7 @@
 | --------------- | ------------------------------------------------------------------------------- |
 | **Lead**        | lead-interface                                                                  |
 | **State**       | built, checked without Foundry; the owner sees the pictures before it is merged |
-| **Base commit** | 404aa9b                                                                         |
+| **Base commit** | 0f38bf9                                                                         |
 | **Branch**      | `wp/036h-mixed-row`, in `.local/wt/036b`                                        |
 | **Depends on**  | WP-036g                                                                         |
 

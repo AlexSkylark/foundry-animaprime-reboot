@@ -4,7 +4,7 @@
 | --------------- | ----------------------------------------------------------------------- |
 | **Lead**        | lead-engine                                                             |
 | **State**       | done                                                                    |
-| **Base commit** | `bf59eba`                                                               |
+| **Base commit** | `23c6611`                                                               |
 | **Branch**      | shared working tree on `main`; the orchestrator commits (see Decisions) |
 | **Depends on**  | —                                                                       |
 
@@ -153,7 +153,7 @@ _For WP-014:_
 
 ## Gate
 
-**Verdict:** **pass with follow-ups** (lead-quality, 2026-12-22, working tree on base `bf59eba`). The code matches the legacy system everywhere the two can be compared. The follow-ups concern the spec text, the tests and the record of one deviation; none asks for a change in `src/rules`.
+**Verdict:** **pass with follow-ups** (lead-quality, 2026-12-22, working tree on base `23c6611`). The code matches the legacy system everywhere the two can be compared. The follow-ups concern the spec text, the tests and the record of one deviation; none asks for a change in `src/rules`.
 
 **Checks run**
 

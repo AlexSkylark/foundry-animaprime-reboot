@@ -4,7 +4,7 @@
 | --------------- | ------------------------------------------------------- |
 | **Lead**        | lead-engine                                             |
 | **State**       | done                                                    |
-| **Base commit** | `3a528cb`                                               |
+| **Base commit** | `339a863`                                               |
 | **Branch**      | shared working tree on `main`; the orchestrator commits |
 | **Depends on**  | WP-003 (done)                                           |
 
@@ -206,7 +206,7 @@ pt-BR · S9 extra
 
 ## Gate
 
-**Verdict:** **pass with follow-ups** (lead-quality, 2026-12-22, working tree on `1e4c0e5`). Today's format, validation, interpreter and converter do what ADR-0005 asks. I found no script that hangs, pollutes a prototype, runs text or leaves a change after a refusal. Nothing uses the code yet, so nothing is broken now, but F1 to F4 should be fixed before WP-022 builds on it.
+**Verdict:** **pass with follow-ups** (lead-quality, 2026-12-22, working tree on `779f51d`). Today's format, validation, interpreter and converter do what ADR-0005 asks. I found no script that hangs, pollutes a prototype, runs text or leaves a change after a refusal. Nothing uses the code yet, so nothing is broken now, but F1 to F4 should be fixed before WP-022 builds on it.
 
 **Checks run**
 

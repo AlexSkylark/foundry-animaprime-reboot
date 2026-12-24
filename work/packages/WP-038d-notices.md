@@ -4,7 +4,7 @@
 | --------------- | -------------------------------------- |
 | **Lead**        | lead-interface                         |
 | **State**       | built, checked without Foundry         |
-| **Base commit** | ddfba35                                |
+| **Base commit** | 3ac5b08                                |
 | **Branch**      | `wp/038d-notices`, in `.local/wt/038b` |
 | **Depends on**  | WP-038c                                |
 

@@ -4,7 +4,7 @@
 | --------------- | --------------------------- |
 | **Lead**        | lead-interface              |
 | **State**       | built, not seen in Foundry  |
-| **Base commit** | `a18d9dd`                   |
+| **Base commit** | `61d4d7f`                   |
 | **Branch**      | `wp/042e-round-two`         |
 | **Depends on**  | WP-042d, WP-027c (accepted) |
 

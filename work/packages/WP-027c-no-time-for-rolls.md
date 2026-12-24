@@ -4,7 +4,7 @@
 | --------------- | ------------------------------------ |
 | **Lead**        | lead-interface, engine part included |
 | **State**       | built, not seen in Foundry           |
-| **Base commit** | `79228e5`                            |
+| **Base commit** | `8007724`                            |
 | **Branch**      | `wp/027c-no-time-for-rolls`          |
 | **Depends on**  | WP-027, WP-042 (built)               |
 

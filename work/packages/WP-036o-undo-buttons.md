@@ -4,7 +4,7 @@
 | --------------- | -------------------------------------------------- |
 | **Lead**        | lead-interface                                     |
 | **State**       | built, checked without Foundry                     |
-| **Base commit** | af127e8                                            |
+| **Base commit** | 98675a2                                            |
 | **Branch**      | `wp/036o-undo-buttons`, in `.local/wt/036b`        |
 | **Depends on**  | WP-036n; WP-029e for the engine behind the buttons |
 
@@ -62,7 +62,7 @@ Nothing of this was run in Foundry, nor against the engine of WP-029e: C51, C52 
 
 ## WP-036p · The player's buttons at the bottom, one right edge, borders
 
-Branch `wp/036p-player-strip-below`, on top of fff7370, with the engine of WP-029e. Five wishes of the owner on the pictures, 2026-12-23.
+Branch `wp/036p-player-strip-below`, on top of e1b348a, with the engine of WP-029e. Five wishes of the owner on the pictures, 2026-12-23.
 
 | Wish | Now |
 | --- | --- |
@@ -97,7 +97,7 @@ Branch `wp/036p-player-strip-below`, on top of fff7370, with the engine of WP-02
 
 ## WP-036q · No gaps, and buttons that are symmetrical
 
-Branch `wp/036q-no-gaps-buttons`, on top of 2e52bb7. The owner chose the proof without gaps, and wrote about the buttons (2026-12-23): "the border is bevelled but does not follow the alignment of the vertical and horizontal sections of the button, this makes them asymmetrical. If that cannot be solved, use round borders."
+Branch `wp/036q-no-gaps-buttons`, on top of ed6ae8c. The owner chose the proof without gaps, and wrote about the buttons (2026-12-23): "the border is bevelled but does not follow the alignment of the vertical and horizontal sections of the button, this makes them asymmetrical. If that cannot be solved, use round borders."
 
 **No gaps.** The four blocks touch, with one border between two, that of the lower block; only the last has one below. The headings are 32 high instead of 27, with the 5 px more above the word; "Aliados" within its block is as before. A lit heading has 7 px on both sides. The gap, its shrinking in low windows and the rule for the colour of the friendly block's end are out. In a window below 583 px the room above the headings shrinks, and the goals may take 31% instead of 30%: else the third goal would be cut at 500 px. There is no whole unit more: of 20 units 9 are whole at 900 px, as with gaps.
 

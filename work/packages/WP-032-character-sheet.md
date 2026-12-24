@@ -4,7 +4,7 @@
 | --------------- | ---------------------------------------------------------- |
 | **Lead**        | lead-interface                                             |
 | **State**       | in progress                                                |
-| **Base commit** | `884a326`                                                  |
+| **Base commit** | `749b32c`                                                  |
 | **Branch**      | shared working tree on `main`; the orchestrator commits    |
 | **Depends on**  | WP-014, 031 · **Blocks** WP-033 (it reuses the parts), 041 |
 
@@ -123,7 +123,7 @@ Written before building, 2026-12-22. Done by the lead: the pieces share one desi
 
 **Not finished here:** the rating of a trait is changed in its own window, which is a placeholder without that field until WP-035. Sorting works by dragging only, not by keyboard.
 
-**Outside the file list, asked for by the orchestrator or needed:** `docs/architecture.md` §6 (sizes), ADR-0009 (state), `docs/visual-identity.md` (G39 to G44), `system.json` (`enableEdit`). `src/apps/play.mjs` (an answer may come without notices, as that of `restoreBasics`) went in with a26741d.
+**Outside the file list, asked for by the orchestrator or needed:** `docs/architecture.md` §6 (sizes), ADR-0009 (state), `docs/visual-identity.md` (G39 to G44), `system.json` (`enableEdit`). `src/apps/play.mjs` (an answer may come without notices, as that of `restoreBasics`) went in with 43a5e86.
 
 **For the next packages**
 
@@ -134,7 +134,7 @@ Written before building, 2026-12-22. Done by the lead: the pieces share one desi
 
 ## Gate
 
-**Verdict: pass with follow-ups** (lead-quality, 2026-12-22, commit `b922d31`, Foundry 14.371, world `animaprime-reboot-test`, Chromium). Nothing blocks WP-033 or WP-041. E1 has to be settled with WP-035, before items get real windows, and before WP-039 is accepted.
+**Verdict: pass with follow-ups** (lead-quality, 2026-12-22, commit `e424a95`, Foundry 14.371, world `animaprime-reboot-test`, Chromium). Nothing blocks WP-033 or WP-041. E1 has to be settled with WP-035, before items get real windows, and before WP-039 is accepted.
 
 **Checks run**, on a clean copy of the commit, development build in Foundry:
 

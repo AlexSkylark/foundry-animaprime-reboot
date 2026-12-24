@@ -4,7 +4,7 @@
 | --------------- | ----------------------------------------- |
 | **Lead**        | lead-interface                            |
 | **State**       | built, checked without Foundry            |
-| **Base commit** | 9a2864a                                   |
+| **Base commit** | 6d6ccfa                                   |
 | **Branch**      | `wp/036g-stage-word`, in `.local/wt/036b` |
 | **Depends on**  | WP-036f                                   |
 

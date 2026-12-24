@@ -4,7 +4,7 @@
 | --- | --- |
 | **Lead** | lead-engine |
 | **State** | replaced by [WP-029e](WP-029e-undo-redo.md) on 2026-12-23, with WP-029c: the owner found the rewind too complex. Kept for the history |
-| **Base commit** | 83e7f5c |
+| **Base commit** | 1da6475 |
 | **Branch** | `wp/029b-rewind`, in the working copy `.local/wt/027` |
 | **Depends on** | WP-029 (merged); the button in the tracker comes after |
 
@@ -84,7 +84,7 @@ What happens in the corner cases:
 
 ### How it was verified
 
-- `npm run check` in the copy passes: 4206 tests in 102 files, main at 421deaa merged in.
+- `npm run check` in the copy passes: 4206 tests in 102 files, main at d7e9ef6 merged in.
 - 1500 random rounds after the fixes of the gate, 80 in the suite: cards of all types, rerolls, commits in later turns, cancelled and resumed turns, units that fall, join, are hidden. Back to a random turn: state and cards as they were. The same cards again: same dice.
 - 61 small changes to the new code, one at a time, with a control that passes: 55 were caught at once, four more by tests added since, one by the tests of the turn actions. One changes nothing that can be seen.
 - `wp029.run()` and `wp029b.run()` below ran in Node on the client classes of 14.371 joined to its real server database classes. After every step the server had stored what the page showed. The output below is from that run. A player's writes to `timeline`, `rolls` and `turn` were refused by the server's permission check.

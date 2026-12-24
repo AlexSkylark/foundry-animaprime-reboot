@@ -4,7 +4,7 @@
 | --------------- | ------------------------------------------ |
 | **Lead**        | lead-interface                             |
 | **State**       | built, not yet seen in Foundry             |
-| **Base commit** | 797152b                                    |
+| **Base commit** | d55db73                                    |
 | **Branch**      | `wp/036c-turns-shown`, in `.local/wt/036b` |
 | **Depends on**  | WP-027, WP-036 (built)                     |
 

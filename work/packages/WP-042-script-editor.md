@@ -75,11 +75,11 @@ The mockup shows the fields of the chosen block a second time at the right. Here
 
 ## Third step, 2026-12-22
 
-`main` at `8503d97` was merged in, with cards that fire by themselves and conditions that end by themselves (WP-027). Asked for: the field `fires` in this tab, the new values and durations with their sentences, the shipped cards as examples.
+`main` at `2dd5cff` was merged in, with cards that fire by themselves and conditions that end by themselves (WP-027). Asked for: the field `fires` in this tab, the new values and durations with their sentences, the shipped cards as examples.
 
 ## Fourth step, 2026-12-22
 
-On `main` at `f11c215` with step 3 of WP-027, where a card can ask for a choice when it is used. Asked for: the blocks `choose` and `chooseNumber` and the value `chosen` in the editor, in plain words, with the marks for a choice that comes after dice and for cards that fire; and three defects seen in Foundry: ticks that look ticked when they are not, buttons on two lines in the window of a trait, the broken tick on the goal's sheet. Setting the category of an adversity waits for WP-035b.
+On `main` at `a1ae5e3` with step 3 of WP-027, where a card can ask for a choice when it is used. Asked for: the blocks `choose` and `chooseNumber` and the value `chosen` in the editor, in plain words, with the marks for a choice that comes after dice and for cards that fire; and three defects seen in Foundry: ticks that look ticked when they are not, buttons on two lines in the window of a trait, the broken tick on the goal's sheet. Setting the category of an adversity waits for WP-035b.
 
 ## Result
 
