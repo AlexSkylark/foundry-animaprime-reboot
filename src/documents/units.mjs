@@ -14,7 +14,7 @@
  * @property {Side} side
  * @property {string} role  What it counts as where sides matter, see `roleOf`.
  */
-import { dispositionOf, roleOf, sideOf } from "../rules/sides.mjs";
+import { dispositionOf, roleOf, sideOf, standOf } from "../rules/sides.mjs";
 
 function makeUnit(actor, token) {
   if (!actor) return null;
@@ -254,29 +254,29 @@ export const goalsInFight = (combat) => goalTokensInFight(combat).map(([first]) 
 const tokensOf = (actor) => actor.getDependentTokens({ linked: true, concreteOnly: true });
 
 /**
- * The side to show on an actor's own sheet, which knows no token when the actor is linked. In play, ask for the unit
+ * Where an actor's own sheet shows it to stand, for it knows no token when the actor is linked. In play, ask for the unit
  * instead.
  * @param {Actor} actor
- * @returns {Side|null} null when its tokens disagree, until `sideChanges` settles it
+ * @returns {import("../rules/sides.mjs").Stand|null} null when its tokens disagree, until `sideChanges` settles it
  */
 export function sideOnSheet(actor) {
   const tokens = tokensOf(actor);
   const sources = tokens.length ? tokens : [actor.prototypeToken];
-  const sides = new Set(sources.map(({ disposition }) => sideOf(actor.type, disposition)));
+  const sides = new Set(sources.map(({ disposition }) => standOf(actor.type, disposition)));
   return sides.size === 1 ? [...sides][0] : null;
 }
 
 /**
- * What to write to move an adversity, ally, vehicle or goal to a side: of an unlinked copy its token alone, of any other
+ * What to write to move an NPC, vehicle or goal to a side: of an unlinked copy its token alone, of any other
  * actor its prototype and all its linked tokens. Writes nothing: a query handler passes the result to `applyChanges`,
  * which writes it in one request and throws unless all of it was written.
  * @param {Actor} actor  `unit.actor`, or the actor of the sheet
- * @param {Side} side
+ * @param {import("../rules/sides.mjs").Stand} side  Neutral for an NPC alone.
  * @returns {{ document: Actor|TokenDocument, update: Record<string, number> }[]}
  */
 export function sideChanges(actor, side) {
   const disposition = dispositionOf(side);
-  if (sideOf(actor.type, disposition) !== side) throw new Error(`A ${actor.type} cannot be ${side}`);
+  if (standOf(actor.type, disposition) !== side) throw new Error(`A ${actor.type} cannot be ${side}`);
   if (actor.pack) throw new Error(`${actor.uuid} is in a compendium, so it is on no side`);
 
   const changes = tokensOf(actor).map((document) => ({ document, update: { disposition } }));

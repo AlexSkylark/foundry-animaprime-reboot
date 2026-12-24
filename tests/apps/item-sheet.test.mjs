@@ -479,9 +479,9 @@ describe("the cost", () => {
     expect(sheet.rendered).toBe(false);
   });
 
-  it("is that of an adversity of its category", async () => {
+  it("is that of an NPC of its category", async () => {
     const system = { category: "majorBoss" };
-    const parent = { type: "adversity", system, _source: { system }, apps: {} };
+    const parent = { type: "npc", system, _source: { system }, apps: {} };
     const costing = { added: [{ effect: "threat", amount: 8 }] };
     await makeSheet("strike", { parent, system: { costing } });
     await vi.waitFor(() => expect(sheet.render).toHaveBeenCalled());
@@ -800,7 +800,7 @@ describe("the script", () => {
     type("system.fires", "roundEnd");
     await drawn();
     await submit();
-    expect(item.update.mock.calls).toEqual([[{ "system.fires": "roundEnd" }]]);
+    expect(item.update.mock.calls).toMatchObject([[{ "system.fires": "roundEnd" }]]);
     expect(warn).toHaveBeenCalledExactlyOnceWith(sayIn("en")("ANIMAPRIME.Item.Script.Faulty", { name: "Card" }));
   });
 
@@ -855,7 +855,8 @@ describe("the text of the automation", () => {
   /** A box of the card as fields.hbs draws it for a GM: the field, and what stands below it. */
   const boxOf = (path) => {
     const made = () => ({ hidden: true, textContent: "" });
-    const parts = { text: made(), note: made(), "left-out": made(), lines: made(), copy: made(), back: made() };
+    const names = ["label", "text", "note", "left-out", "lines", "own", "follow", "back"];
+    const parts = Object.fromEntries(names.map((name) => [name, made()]));
     const proposal = { hidden: true, querySelector: (selector) => parts[selector.slice("[data-".length, -1)] };
     const input = { value: "", focus: vi.fn() };
     const other = { firstElementChild: {}, textContent: "", hidden: true };
@@ -868,83 +869,112 @@ describe("the text of the automation", () => {
     boxes = Object.fromEntries(paths.map((path) => [path.slice(7), boxOf(path)]));
     sheet.element.querySelectorAll = (selector) => (selector === "[data-field]" ? Object.values(boxes) : []);
     await sheet._onRender({}, {});
-    // The file comes, and the fields are filled again.
+    // The file comes, and the window is drawn again.
     await new Promise((done) => setTimeout(done));
+    await sheet._onRender({}, {});
   };
   const drawn = () => sheet._onRender({}, {});
   const press = (box, part) => actions.useText.call(sheet, {}, { dataset: { [part]: "" }, closest: () => box });
   /** What of it is to be seen: the parts that hold words, and the buttons. */
   const shown = ({ proposal, parts }) => {
-    const isSeen = ([name, { hidden, textContent }]) => (name in { copy: 1, back: 1 } ? !hidden : textContent !== "");
+    const isSeen = ([name, { hidden, textContent }]) =>
+      name in { own: 1, follow: 1, back: 1 } ? !hidden : textContent !== "";
     return proposal.hidden
       ? null
       : Object.entries(parts)
           .filter(isSeen)
-          .map(([name]) => name);
+          .map(([name]) => name)
+          .filter((name) => name !== "label");
   };
+  const word = (key) => en(`ANIMAPRIME.Item.Text.${key}`);
+  const FOLLOWS = { "system.ownText.effect": false, "system.ownText.additionalEffect": false };
+  const STORED = { ...FOLLOWS, "system.effect": TEXTS.effect, "system.additionalEffect": TEXTS.also };
 
   beforeEach(() => {
     user.isGM = true;
   });
 
-  it("is offered to a GM below the boxes it goes into, by the card as it is typed", async () => {
+  it("stands in the boxes by itself, by the card as it is typed, and opening a card changes nothing", async () => {
     await open("power", { script: both, targetSide: "friendly" });
     expect(openWindow).toHaveBeenCalledWith("card-text", "office");
     const { effect, additionalEffect: also } = boxes;
-    expect([effect.parts.text.textContent, also.parts.text.textContent]).toEqual([TEXTS.effect, TEXTS.also]);
-    expect([shown(effect), shown(also)]).toEqual([
-      ["text", "copy"],
-      ["text", "lines", "copy"],
-    ]);
-    expect([effect.parts["left-out"].hidden, also.parts["left-out"].hidden]).toEqual([true, false]);
+    expect([effect.input.value, also.input.value]).toEqual([TEXTS.effect, TEXTS.also]);
+    expect([effect.input.readOnly, also.input.readOnly]).toEqual([true, true]);
+    expect([shown(effect), shown(also)]).toEqual([["own"], ["lines", "own"]]);
+    expect(effect.parts.label.textContent).toBe(word("Automatic"));
     expect(also.parts.lines.textContent).toBe(
       `Effects, block 3: Show a note on the card. ${en("ANIMAPRIME.CardText.Untold.note")}`,
     );
-    // Not stored, and the text follows.
+    expect((await described()).foot.info).toBe("");
+    // The card beside the fields and the text follow what is typed.
     type("system.targetSide", "hostile");
     await drawn();
-    expect(also.parts.text.textContent).toBe("Add 1 EDGE die to a hostile target.");
+    expect(also.input.value).toBe("Add 1 EDGE die to a hostile target.");
+    await submit();
+    const hostile = { "system.targetSide": "hostile", "system.additionalEffect": also.input.value };
+    expect(item.update.mock.calls).toEqual([[{ ...STORED, ...hostile }]]);
   });
 
-  it("is copied by the button only, and what the box held can be put back", async () => {
+  it("gives way to words of one's own, which begin as the text", async () => {
+    await open("power", { script: both, targetSide: "friendly" });
+    const { effect } = boxes;
+    press(effect, "own");
+    await drawn();
+    expect([effect.input.value, effect.input.readOnly]).toEqual([TEXTS.effect, false]);
+    expect(effect.input.focus).toHaveBeenCalledOnce();
+    expect(shown(effect)).toEqual(["note", "follow"]);
+    type("system.effect", "Mine.");
+    await drawn();
+    expect(effect.parts.text.textContent).toBe(TEXTS.effect);
+    await submit();
+    const own = { "system.effect": "Mine.", "system.ownText.effect": true };
+    expect(item.update.mock.calls).toEqual([[{ ...STORED, ...own }]]);
+  });
+
+  it("leaves words alone that somebody wrote, until the button, and they can be put back", async () => {
     await open("power", { script: both, targetSide: "friendly", effect: "My own words." });
     const { effect } = boxes;
-    expect(effect.input.value).toBe("My own words.");
-    press(effect, "copy");
+    expect([effect.input.value, effect.input.readOnly]).toEqual(["My own words.", false]);
+    expect(shown(effect)).toEqual(["text", "follow"]);
+    press(effect, "follow");
     await drawn();
-    expect(effect.input.value).toBe(TEXTS.effect);
-    expect(effect.input.focus).toHaveBeenCalledOnce();
-    expect(effect.parts.note.textContent).toBe(en("ANIMAPRIME.Item.Text.Same"));
-    expect(shown(effect)).toEqual(["note", "back"]);
+    expect([effect.input.value, effect.input.readOnly]).toEqual([TEXTS.effect, true]);
+    expect(shown(effect)).toEqual(["own", "back"]);
     expect(item.update).not.toHaveBeenCalled();
     press(effect, "back");
     await drawn();
-    expect(effect.input.value).toBe("My own words.");
-    expect(shown(effect)).toEqual(["text", "copy"]);
-    // Nothing to put back any more.
-    press(effect, "back");
-    await drawn();
-    expect(effect.input.value).toBe("My own words.");
-    press(effect, "copy");
+    expect([effect.input.value, effect.input.readOnly]).toEqual(["My own words.", false]);
+    press(effect, "follow");
     await submit();
-    expect(item.update.mock.calls).toEqual([[{ "system.effect": TEXTS.effect }]]);
+    expect(item.update.mock.calls).toEqual([[STORED]]);
   });
 
   it("goes into the one box of a card that has one", async () => {
     await open("strike", { script: both });
     expect(Object.keys(boxes)).toEqual(["additionalEffect"]);
-    const text = boxes.additionalEffect.parts.text.textContent;
-    expect(text).toBe("After this STRIKE resolves, add 2 THREAT to self, then add 1 EDGE die to the target.");
+    expect(boxes.additionalEffect.input.value).toBe(
+      "After this STRIKE resolves, add 2 THREAT to self, then add 1 EDGE die to the target.",
+    );
   });
 
-  it("is not there while the automation has a problem, which is said once", async () => {
-    await open("power", { script: scripted([add("self", 5000, "threat")]) });
-    const { effect, additionalEffect: also } = boxes;
-    expect([shown(effect), shown(also)]).toEqual([["note"], null]);
-    expect(effect.parts.note.textContent).toBe(en("ANIMAPRIME.Item.Text.Faulty"));
-    press(effect, "copy");
-    await drawn();
-    expect(effect.input.value).toBe("");
+  it("leaves the last one while the automation has a problem", async () => {
+    const script = scripted([add("self", 5000, "threat")]);
+    await open("power", { script, effect: "The last one.", ownText: { effect: false, additionalEffect: null } });
+    const { effect } = boxes;
+    expect([effect.input.value, effect.input.readOnly]).toEqual(["The last one.", true]);
+    expect(effect.parts.note.textContent).toBe(word("Faulty"));
+    await submit();
+    expect(item.update.mock.calls).toEqual([[{ "system.ownText.additionalEffect": false }]]);
+  });
+
+  it("is replaced for good by what a player writes, who has no text to see", async () => {
+    user.isGM = false;
+    await open("power", { script: both, effect: "Made.", ownText: { effect: false, additionalEffect: null } });
+    type("system.effect", "Mine.");
+    type("system.additionalEffect", "Mine too.");
+    await submit();
+    const written = { "system.effect": "Mine.", "system.additionalEffect": "Mine too." };
+    expect(item.update.mock.calls).toEqual([[{ ...written, "system.ownText.effect": true }]]);
   });
 
   it("is nothing for a card without automation, for a player, or for who may only read", async () => {

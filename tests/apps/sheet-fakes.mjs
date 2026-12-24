@@ -122,8 +122,7 @@ const SYSTEMS = {
     ...{ actionDice: 1, actionDiceMax: 2, race: "", profession: "", passion: "", background: "" },
     traits: { trait1: { name: "" }, trait2: { name: "" }, trait3: { name: "" } },
   }),
-  adversity: UNIT,
-  ally: UNIT,
+  npc: UNIT,
   vehicle: () => ({ ...UNIT(), chargeDiceMax: 10 }),
   goal: () => ({
     ...{ difficulty: 6, progressDice: 2, repeatable: false, completed: false, completions: 0, loomingTurns: 0 },

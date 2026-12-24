@@ -85,12 +85,12 @@ export function scaleText({ powerScale }, say) {
 }
 
 /**
- * The side of a unit or a goal: in words, or for the GM as the choice between both.
- * @param {{ side: import("../rules/sides.mjs").Side|null, isGM: boolean, isInPack: boolean }} view
+ * The side of a unit or a goal: in words, or for the GM as the choice between them. Only an NPC may be neutral.
+ * @param {{ type?: string, side: import("../rules/sides.mjs").Stand|null, isGM: boolean, isInPack: boolean }} view
  */
-export function sidePart({ side, isGM, isInPack }, say) {
+export function sidePart({ type, side, isGM, isInPack }, say) {
   if (!isGM || isInPack) return { text: side ? say(`${KEY}Side.Of.${side}`) : "" };
-  const options = ["friendly", "hostile"].map((value) => ({
+  const options = ["friendly", ...(type === "npc" ? ["neutral"] : []), "hostile"].map((value) => ({
     value,
     label: say(`${KEY}Side.${value}`),
     isPressed: value === side,
@@ -101,9 +101,9 @@ export function sidePart({ side, isGM, isInPack }, say) {
   };
 }
 
-/** The category of an adversity: the GM's alone, by name or, while the sheet is edited, as a choice. */
+/** The category of an NPC: the GM's alone, by name or, while the sheet is edited, as a choice. */
 function categoryPart({ type, stored, isGM, isEditing }, say) {
-  if (type !== "adversity" || !isGM) return null;
+  if (type !== "npc" || !isGM) return null;
   const options = ADVERSITY_CATEGORIES.map((value) => ({
     ...{ value, label: say(`ANIMAPRIME.Cost.Category.${value}`), isChosen: value === stored.category },
   }));

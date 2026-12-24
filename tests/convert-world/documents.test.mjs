@@ -255,6 +255,19 @@ describe("actors", () => {
     expect(notes.counts).not.toHaveProperty("longBackground");
   });
 
+  it.each([
+    ["ally", 1, 1],
+    ["ally", 0, 1],
+    ["ally", -1, -1],
+    ["adversity", -1, -1],
+    ["adversity", 0, 0],
+    ["adversity", 1, 1],
+  ])("makes an NPC of an %s whose token says %i, on the side it is on", (type, disposition, expected) => {
+    const { result: doc } = convert("actors", { ...actorNamed("Rival"), type, prototypeToken: { disposition } });
+    expect(doc.type).toBe("npc");
+    expect(doc.prototypeToken.disposition).toBe(expected);
+  });
+
   it("tells who fights on the other side, now that the token decides", () => {
     expect(convert("actors", actorNamed("Turncoat")).notes.of("sideOfPrototype")).toEqual([
       { where: ["Turncoat"], side: "friendly" },

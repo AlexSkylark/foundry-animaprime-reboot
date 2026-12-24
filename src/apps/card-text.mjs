@@ -1,7 +1,6 @@
 /**
- * The text that a card's automation makes (src/scripting/text), as the windows show it: below the boxes of a card, to be
- * copied into them, and in the script editor under "In words". Both draw this one view, so the editor shows exactly what
- * the button copies. A file of its own that only a GM's client loads. No Foundry and no DOM; words come through
+ * The text that a card's automation makes (src/scripting/text), as the windows show it: in the boxes of a card, unless
+ * somebody writes their own, and in the script editor under "In words". Both draw this one view, so they say the same. A file of its own that only a GM's client loads. No Foundry and no DOM; words come through
  * `say(key, data)`.
  */
 import { BLOCKS, SLOTS, slotOf } from "../scripting/registry.mjs";
@@ -91,29 +90,38 @@ export function textView(script, card, say) {
   return { isFaulty: false, first, boxes, folded: made.folded };
 }
 
+/** The text for a box: "" when the automation gives it nothing, null when there is no saying. @param {TextView|null} view */
+export const textFor = (view, path) =>
+  !view || view.isFaulty ? null : (view.boxes.find((one) => one.path === path)?.text ?? "");
+
+/**
+ * Whether a box holds words of somebody's own. While nobody has said so, whatever stands there that is not what the
+ * automation makes: no text that somebody wrote is replaced without being asked.
+ * @param {boolean|null|undefined} said  `system.ownText` of the box.
+ * @param {string} held                  What the box holds.
+ * @param {string|null} made             The text of the automation as it is stored.
+ */
+export const isOwnText = (said, held, made) => said ?? (held.trim() !== "" && held.trim() !== made);
+
 /**
  * What stands below one box of the card.
  * @param {TextView|null} view
  * @param {string} path           Of the box.
- * @param {string} typed          What the box holds.
- * @param {boolean} hasKept       Whether the text that a copy replaced can be put back.
+ * @param {{ isOwn: boolean, typed: string, hasKept: boolean }} box  Whether it holds somebody's own words, and which; and
+ *   whether words of their own that the automation replaced can be put back.
  * @param {(key: string, data?: object) => string} say
- * @returns {{ text: string, note: string, leftOut: string[], canCopy: boolean, canUndo: boolean, isShown: boolean }}
+ * @returns {{ label: string, text: string, note: string, leftOut: string[], canOwn: boolean, canFollow: boolean,
+ *   canUndo: boolean, isShown: boolean }}
  */
-export function proposalView(view, path, typed, hasKept, say) {
-  const none = { text: "", note: "", leftOut: [], canCopy: false, canUndo: hasKept, isShown: hasKept };
-  if (!view) return none;
-  if (view.isFaulty) {
-    // Once, where it is read first.
-    const isFirst = path === view.first;
-    return { ...none, note: isFirst ? say(`${KEY}Faulty`) : "", isShown: isFirst || hasKept };
-  }
-  const box = view.boxes.find((one) => one.path === path);
-  if (!box) return none;
-  const { text, leftOut } = box;
-  const isSame = Boolean(text) && typed.trim() === text;
+export function proposalView(view, path, { isOwn, typed, hasKept }, say) {
+  const isShown = Boolean(view) && Object.values(BOXES).includes(path);
+  const text = textFor(view, path);
+  const note = !view ? "" : view.isFaulty ? "Faulty" : !text ? "Nothing" : isOwn && typed.trim() === text ? "Same" : "";
   return {
-    ...{ text: isSame ? "" : text, note: isSame ? say(`${KEY}Same`) : "", leftOut },
-    ...{ canCopy: Boolean(text) && !isSame, canUndo: hasKept, isShown: Boolean(text) || leftOut.length > 0 || hasKept },
+    ...{ isShown, canOwn: !isOwn, canFollow: isOwn, canUndo: !isOwn && hasKept },
+    label: say(`${KEY}${isOwn ? "Own" : "Automatic"}`),
+    text: isOwn && !note ? text : "",
+    note: note && say(`${KEY}${note}`),
+    leftOut: view?.boxes.find((one) => one.path === path)?.leftOut ?? [],
   };
 }

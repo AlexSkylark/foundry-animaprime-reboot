@@ -3,47 +3,59 @@
  * read as a side; everything else compares sides.
  *
  * @typedef {"friendly"|"hostile"} Side
+ * @typedef {Side|"neutral"} Stand  Neutral is on no side yet. A conflict has only two, so there it counts as hostile.
  */
 
-const FRIENDLY_DISPOSITION = 1;
-const HOSTILE_DISPOSITION = -1;
+/** The token disposition that stands for each. */
+const DISPOSITIONS = { friendly: 1, neutral: 0, hostile: -1 };
+/** With the types that were one of its sides: RETIRED_ACTOR_TYPES in src/config/constants.mjs. */
+const NPC_TYPES = ["npc", "adversity", "ally"];
 
 function requireSide(side) {
   if (side !== "friendly" && side !== "hostile") throw new Error(`Not a side: ${side}`);
 }
 
 /**
- * Characters never change sides. Everything else does by its token, and a neutral or secret token leaves it where its
- * type belongs: an ally with the players, the others against them.
+ * Characters never change sides. Everything else does by its token, and a neutral or secret one is against the players:
+ * their numbers stay hidden until a GM says otherwise. Only what was an "ally" before is with them then.
  * @param {string} type         Actor type.
  * @param {number} disposition  Of the token in play, or of the prototype when there is none.
  * @returns {Side}
  */
 export function sideOf(type, disposition) {
   if (type === "character") return "friendly";
-  if (type === "ally") return disposition === HOSTILE_DISPOSITION ? "hostile" : "friendly";
-  return disposition === FRIENDLY_DISPOSITION ? "friendly" : "hostile";
+  if (type === "ally") return disposition === DISPOSITIONS.hostile ? "hostile" : "friendly";
+  return disposition === DISPOSITIONS.friendly ? "friendly" : "hostile";
 }
 
-/** @param {Side} side  @returns {number} the token disposition that stands for it */
-export function dispositionOf(side) {
-  requireSide(side);
-  return side === "friendly" ? FRIENDLY_DISPOSITION : HOSTILE_DISPOSITION;
+/**
+ * Where it stands outside of a conflict: only an NPC may be neutral.
+ * @param {string} type
+ * @param {number} disposition
+ * @returns {Stand}
+ */
+export const standOf = (type, disposition) =>
+  type === "npc" && Math.abs(disposition) !== 1 ? "neutral" : sideOf(type, disposition);
+
+/** @param {Stand} stand  @returns {number} the token disposition that stands for it */
+export function dispositionOf(stand) {
+  const disposition = DISPOSITIONS[stand];
+  if (disposition === undefined) throw new Error(`Not a side: ${stand}`);
+  return disposition;
 }
 
 /**
  * What a being counts as where a rule asks for a type because of its side: who can be targeted together, by which
- * maneuver style, and who acts after the human players. There a friendly adversity is an ally, and a hostile ally an
- * adversity. What a being *has* (focus, rerolls) goes by its actor type.
+ * maneuver style, and who acts after the human players. There a friendly NPC is an "ally", a hostile one an "adversity":
+ * these two are roles and no longer types. What a being *has* (focus, rerolls) goes by its actor type.
  * @param {string} type  Actor type.
  * @param {Side} side
- * @returns {string} an actor type
+ * @returns {string} "ally", "adversity", or the actor type
  */
 export function roleOf(type, side) {
   requireSide(side);
-  if (type === "adversity" && side === "friendly") return "ally";
-  if (type === "ally" && side === "hostile") return "adversity";
-  return type;
+  if (!NPC_TYPES.includes(type)) return type;
+  return side === "friendly" ? "ally" : "adversity";
 }
 
 /**

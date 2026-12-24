@@ -16,6 +16,9 @@ export const CORE_TEXTS = { DOCUMENT: { CopyOf: "{name} (Copy)" } };
 const json = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
 
 class ForcedDeletion {}
+class ForcedReplacement {
+  static create = (value) => Object.assign(new this(), { value });
+}
 
 export const GM = { id: "gm", name: "GM", isGM: true };
 export const PLAYER = { id: "player", name: "Player", isGM: false };
@@ -51,6 +54,7 @@ class FakeDocument {
       const last = keys.pop();
       const holder = keys.length ? getProperty(this, keys.join(".")) : this;
       if (value instanceof ForcedDeletion) delete holder[last];
+      else if (value instanceof ForcedReplacement) holder[last] = value.value;
       else holder[last] = value;
     }
   }
@@ -142,6 +146,7 @@ export function setUpWorld() {
     users: { activeGM: { query: query(() => world.asker) } },
     i18n: { localize: text, format: text, translations: CORE_TEXTS, _fallback: {} },
     actors: [],
+    model: { Actor: { npc: {} } },
     scenes: { contents: [] },
     combats: { contents: [] },
     messages: [],
@@ -154,7 +159,7 @@ export function setUpWorld() {
         return operations.map(run);
       },
     },
-    data: { operators: { ForcedDeletion } },
+    data: { operators: { ForcedDeletion, ForcedReplacement } },
     utils: {
       // Answers are remembered by request id for as long as the module lives, so across tests.
       randomID: () => crypto.randomUUID().replaceAll("-", "").slice(0, 16),

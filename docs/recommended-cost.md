@@ -35,7 +35,7 @@ A card's price has a part for **what it gives** and a part for **what it costs i
 4. **Gains** = the card's numbers + the gain lines. Multiply by (1 + enhancements), by the limitations (never below × 0.2 together); a reaction whose moment seldom comes counts as one of them (2.7).
 5. **Subtract the drawbacks.** They are never multiplied. If the result is below 0, it is 0.
 6. **Round** to hundredths, then to a whole number: .50 and above goes up, the rest down. This is the recommended cost.
-7. **Take off the category discount** of the adversity that owns the card: 1, 2 or 3 charge (section 4). Both numbers are shown.
+7. **Take off the category discount** of the NPC that owns the card: 1, 2 or 3 charge (section 4). Both numbers are shown.
 
 What the GM sees is the list. For _Unleash_ in the hands of a boss (`card-effects.md`, example 7):
 
@@ -318,7 +318,7 @@ The count of enemies (4) is for cards that count units; the targets factor of 2.
 
 ## 4. Enemy categories
 
-An adversity carries a category. It takes a flat number of charge off the recommended cost of every card that unit owns. This is how the author played it; the tool itself has no categories.
+An NPC carries a category. It takes a flat number of charge off the recommended cost of every card that unit owns. This is how the author played it; the tool itself has no categories.
 
 | Category   | The unit is                             | Discount |
 | ---------- | --------------------------------------- | -------- |
@@ -356,7 +356,7 @@ An adversity carries a category. It takes a flat number of charge off the recomm
 - **Staying power.** Wounds and defense are set on the sheet: about 1.5 team actions per point of defense, for each wound. A unit alone also loses its strike dice at each of its many wounds (Q37): a seventh wound makes that model fight even.
 - **Power scale.** A category is not a small step of scale. A boss meant to be hard but fair stays at the party's scale.
 
-**Everyone else.** Characters: no discount, ever; the prices are built on their income. Allies: none; they are run by the GM and are one unit among several. Vehicles: none; a vehicle starts with 10 charge and its maneuver makes none, so its costs are a budget for the whole fight, and the GM tunes the starting charge, not the cards. A unit that changed sides (Q34) keeps its category. Minions are common: a minion's card may well recommend a cost it will never pay, because a card is priced for what it does, and a minion is made weak by its sheet (one wound, defense 1 or 2).
+**Everyone else.** Characters: no discount, ever; the prices are built on their income. NPCs on the players' side: they keep their category, whichever side they are on (until 2026-12-24 an ally had none); for one that is a unit among several, leave it at common, which takes nothing off. Vehicles: none; a vehicle starts with 10 charge and its maneuver makes none, so its costs are a budget for the whole fight, and the GM tunes the starting charge, not the cards. A unit that changed sides (Q34) keeps its category. Minions are common: a minion's card may well recommend a cost it will never pay, because a card is priced for what it does, and a minion is made weak by its sheet (one wound, defense 1 or 2).
 
 ---
 

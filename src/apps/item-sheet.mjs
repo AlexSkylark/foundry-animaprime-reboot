@@ -39,6 +39,11 @@ const SIZE_FOR_GM = { width: 1120, height: 800 };
 const FACES = [1, 2, 3, 4, 5, 6].map((face) => `system.gain.r${face}`);
 /** Longer than this, what somebody else wrote meanwhile is not repeated below the field. */
 const SHORT = 80;
+/** The boxes that the automation can fill, and where it is stored whose words they hold. */
+const COMPOSED = {
+  "system.effect": "system.ownText.effect",
+  "system.additionalEffect": "system.ownText.additionalEffect",
+};
 
 const word = (key, data) => say(KEY + key, data);
 const part = (name) => ({ template: templatePath(`items/${name}.hbs`) });
@@ -84,7 +89,7 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
   /** card-text.mjs, once a card with automation made it worth loading. */
   #text = null;
   #isTextAsked = false;
-  /** What a box held before the text of the automation was copied into it, by its path. */
+  /** The own words a box held before it went back to those of the automation, by its path. */
   #kept = new Map();
 
   /** The `ScriptEditor` of script-editor.mjs, once its tab was opened. */
@@ -132,7 +137,7 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
     const { document, isCard, isEditable: canEdit } = this;
     const { type, _source: stored } = document;
     const { isGM } = game.user;
-    const { name, img, system } = canEdit ? this.#draft.applied(stored) : stored;
+    const { name, img, system } = canEdit ? this.#applied : stored;
     // Marks that nobody can change here, or not now.
     const marks = [
       ...(system.basicManeuver ? ["IsBasicManeuver"] : []),
@@ -166,7 +171,7 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
   #describeForGM(type, system, canEdit) {
     const { actor } = this.document;
     const old = ["scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"];
-    const owner = actor?.type === "adversity" ? { category: trustedValue(actor, "category") } : null;
+    const owner = actor?.type === "npc" ? { category: trustedValue(actor, "category") } : null;
     const view = { canEdit, canKeep: Boolean(this.#fieldAt(COSTING)), open: this.#open, wrong: this.#wrong };
     const missing = { isMissing: true, hasFailed: this.#hasNoCost };
     return {
@@ -284,11 +289,15 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
 
   /** Writes what is typed or stored into the fields. A field that says it already is left alone, with its cursor. */
   #fill() {
-    const text = this.#textView();
+    const [view, made] = [this.#textView(), this.#madeTexts()];
     for (const box of this.element.querySelectorAll("[data-field]")) {
       const { field: path } = box.dataset;
       const paths = path === "system.gain" ? FACES : [path];
       const states = paths.map((one) => this.#draft.state(one));
+      if (path in COMPOSED) {
+        states[0].typed = made.get(path) ?? states[0].typed;
+        box.querySelector("textarea").readOnly = made.has(path);
+      }
       if (path === "system.gain") this.#fillFaces(box, states);
       else fillControl(box, states[0]);
 
@@ -299,7 +308,7 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
       theirs.hidden = !states.some(({ isOverwriting }) => isOverwriting);
       write(theirs.firstElementChild, theirs.hidden ? "" : theirsText(box, states[0].stored));
       const proposal = box.querySelector("[data-proposal]");
-      if (proposal) this.#fillProposal(proposal, path, text, textOf(states[0].typed));
+      if (proposal) this.#fillProposal(proposal, path, view, !made.has(path), textOf(states[0].typed));
     }
   }
 
@@ -441,33 +450,82 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
     this.#isTextAsked = true;
     // Its looks are those of this window.
     this.#text = await openWindow("card-text", "office");
-    if (this.#text && this.rendered && this.isEditable) this.#fill();
+    if (this.#text && this.rendered && this.isEditable) await this.render();
   }
 
-  /** What stands below a box: the text, what it leaves out, and the ways to take it and to give it back. */
-  #fillProposal(block, path, view, typed) {
-    const shown = this.#text?.proposalView(view, path, typed, this.#kept.has(path), say);
+  /**
+   * The boxes that say what the automation does, with the text to stand there: null leaves what is stored, while there is
+   * none to be had. They are no part of the draft, so that to open a card is not to change it.
+   * @returns {Map<string, string|null>}
+   */
+  #madeTexts() {
+    const view = this.#textView();
+    if (!view) return new Map();
+    const { _source: stored } = this.document;
+    const before = this.#text.textView(read(stored, SCRIPT), this.#cardWith(stored.system), say);
+    const isOwn = (path) => {
+      const [said, held] = [COMPOSED[path], path].map((one) => this.#draft.value(one));
+      return this.#text.isOwnText(said, textOf(held), this.#text.textFor(before, path));
+    };
+    const paths = Object.keys(COMPOSED).filter((path) => this.#fieldAt(path) && !isOwn(path));
+    return new Map(paths.map((path) => [path, this.#text.textFor(view, path)]));
+  }
+
+  /** The item as it would be stored. */
+  get #applied() {
+    const item = this.#draft.applied(this.document._source);
+    for (const [path, text] of this.#madeTexts()) if (text !== null) item.system[path.split(".").at(-1)] = text;
+    return item;
+  }
+
+  /** Adds the texts of the automation to what is stored, and whose words each box holds. */
+  #settleTexts(changes) {
+    const { _source: stored } = this.document;
+    const [hasText, made] = [Boolean(this.#textView()), this.#madeTexts()];
+    for (const [path, said] of Object.entries(COMPOSED)) {
+      if (!this.#fieldAt(path)) continue;
+      const text = made.get(path) ?? null;
+      if (text !== null && text !== textOf(read(stored, path))) changes[path] = text;
+      // Without the text at hand, for a player say, whoever writes into such a box makes it their own.
+      const isOwn = hasText ? !made.has(path) : path in changes && read(stored, said) === false ? true : null;
+      if (isOwn !== null && isOwn !== read(stored, said)) changes[said] = isOwn;
+    }
+  }
+
+  /** What stands below a box: whose words it holds, what the automation says, and the ways from one to the other. */
+  #fillProposal(block, path, view, isOwn, typed) {
+    const shown = this.#text?.proposalView(view, path, { isOwn, typed, hasKept: this.#kept.has(path) }, say);
     block.hidden = !shown?.isShown;
     if (block.hidden) return;
     const part = (name) => block.querySelector(`[data-${name}]`);
+    write(part("label"), shown.label);
     write(part("text"), shown.text);
     write(part("note"), shown.note);
     part("left-out").hidden = !shown.leftOut.length;
     write(part("lines"), shown.leftOut.join("\n"));
-    part("copy").hidden = !shown.canCopy;
+    part("own").hidden = !shown.canOwn;
+    part("follow").hidden = !shown.canFollow;
     part("back").hidden = !shown.canUndo;
   }
 
-  /** Copies the text into its box, or puts back what the box held before: nothing is lost without a way back. */
+  /**
+   * From the words of the automation to words of one's own, which begin as those; back; and to one's own as they were:
+   * nothing is lost without a way back.
+   */
   static #useText(_event, target) {
     const box = target.closest("[data-field]");
     const { field: path } = box.dataset;
-    const isBack = "back" in target.dataset;
-    const text = isBack ? this.#kept.get(path) : this.#textView()?.boxes.find((one) => one.path === path)?.text || null;
-    if (!this.isEditable || text == null) return;
-    if (isBack) this.#kept.delete(path);
-    else this.#kept.set(path, textOf(this.#draft.typed(path)));
-    this.#draft.type(path, text);
+    if (!this.isEditable || !(path in COMPOSED)) return;
+    const willOwn = !("follow" in target.dataset);
+    const held = textOf(this.#madeTexts().get(path) ?? this.#draft.typed(path));
+    if (willOwn) {
+      this.#draft.type(path, ("back" in target.dataset && this.#kept.get(path)) || held);
+      this.#kept.delete(path);
+    } else {
+      this.#kept.set(path, held);
+      this.#draft.forget(path);
+    }
+    this.#draft.type(COMPOSED[path], willOwn);
     // The button that was pressed goes away.
     box.querySelector("textarea").focus();
     this.#drawSoon();
@@ -483,10 +541,12 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
 
   /** What of the card decides which blocks fit, and what its text goes by. */
   get #card() {
-    const { type: actionType, _source: stored } = this.document;
-    const { targetSide, targets, cost, actionTypes } = this.#draft.applied(stored).system;
+    return this.#cardWith(this.#draft.applied(this.document._source).system);
+  }
+
+  #cardWith({ fires, targetSide, targets, cost, actionTypes }) {
     return {
-      ...{ actionType, fires: this.#draft.typed(FIRES) ?? "", hasEffect: Boolean(this.#fieldAt("system.effect")) },
+      ...{ actionType: this.document.type, fires: fires ?? "", hasEffect: Boolean(this.#fieldAt("system.effect")) },
       ...{ targetSide, targets, cost, actionTypes },
     };
   }
@@ -521,6 +581,8 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
     if (this.#editor?.hasConflict) delete changes[SCRIPT];
     // All its parts are in it, so nothing of the old one stays.
     else if (changes[SCRIPT]) changes[SCRIPT] = structuredClone(this.#editor.send());
+    // While the GM has to choose between two scripts, neither may speak.
+    if (this.isCard && !this.#editor?.hasConflict) this.#settleTexts(changes);
     return changes;
   }
 

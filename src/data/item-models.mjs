@@ -89,11 +89,18 @@ function costingSchema() {
   };
 }
 
+const ownText = () => new BooleanField({ required: true, nullable: true, initial: null });
+
 /** Fields every action card has. */
 function actionSchema() {
   return {
     description: text(),
     additionalEffect: text(),
+    /**
+     * Whose words a box of a card with automation holds: true for somebody's own, false for those of the automation, which
+     * are stored again with each change. Null while nobody has said: see `isOwnText` in src/apps/card-text.mjs.
+     */
+    ownText: new SchemaField({ effect: ownText(), additionalEffect: ownText() }),
     /** Charge dice spent to use the action. */
     cost: count(0),
     /** Basic actions are granted to every unit and listed apart from the unit's own. */

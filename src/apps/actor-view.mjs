@@ -1,17 +1,12 @@
 /** Who may read what about an actor, asked in one place by all its windows (visual-identity.md, G25 to G27). */
 import { actingUnitOf, nameOf, sideOnSheet } from "../documents/units.mjs";
-import { hasSecretDefense } from "../rules/sides.mjs";
 
 /**
  * Whether this user may read the numbers of a unit or a goal. It goes by the side alone, whoever owns it (rules-spec §4).
- * While its tokens are on different sides, the numbers stay secret.
+ * While its tokens are on different sides, or it is neutral, the numbers stay secret.
  * @param {Actor} actor
  */
-export function mayReadNumbers(actor) {
-  if (game.user.isGM) return true;
-  const side = sideOnSheet(actor);
-  return side !== null && !hasSecretDefense(side);
-}
+export const mayReadNumbers = (actor) => game.user.isGM || sideOnSheet(actor) === "friendly";
 
 /**
  * What a player may call it: as its token is called, for an actor may have a name that they are not to know yet.

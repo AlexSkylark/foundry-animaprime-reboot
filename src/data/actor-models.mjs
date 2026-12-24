@@ -107,7 +107,7 @@ export class CharacterModel extends UnitModel {
   }
 }
 
-export class AdversityModel extends UnitModel {
+class NpcModel extends UnitModel {
   static defineSchema() {
     return {
       ...unitSchema(),
@@ -124,8 +124,6 @@ export class AdversityModel extends UnitModel {
     };
   }
 }
-
-export class AllyModel extends UnitModel {}
 
 export class VehicleModel extends UnitModel {
   static defineSchema() {
@@ -162,8 +160,10 @@ export class GoalModel extends TypeDataModel {
 
 export const actorModels = {
   character: CharacterModel,
-  adversity: AdversityModel,
-  ally: AllyModel,
+  npc: NpcModel,
+  // RETIRED_ACTOR_TYPES: the same fields, until a GM's client has changed the type.
+  adversity: NpcModel,
+  ally: NpcModel,
   vehicle: VehicleModel,
   goal: GoalModel,
 };
@@ -174,8 +174,7 @@ const UNIT_ATTRIBUTES = { bar: ["health"], value: ["defense", ...POOLS] };
 /** Attributes offered for token bars and as trackable values. */
 export const trackableAttributes = {
   character: { bar: ["health"], value: ["defense", "actionDice", ...POOLS] },
-  adversity: UNIT_ATTRIBUTES,
-  ally: UNIT_ATTRIBUTES,
+  npc: UNIT_ATTRIBUTES,
   vehicle: UNIT_ATTRIBUTES,
   goal: { bar: [], value: ["difficulty", "progressDice", "loomingTurns"] },
 };

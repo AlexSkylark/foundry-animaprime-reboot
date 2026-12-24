@@ -83,7 +83,7 @@ const fits = ({ actionTypes }, type) => !actionTypes || actionTypes.includes(typ
  * @param {object} card.system   The card's fields.
  * @param {import("../registry.mjs").Script} [card.script]
  * @param {Costing} [card.costing]
- * @param {{ category?: string }|null} [owner]  Only an adversity has a category.
+ * @param {{ category?: string }|null} [owner]  Only an NPC has a category.
  * @returns {Recommendation}
  */
 export function recommendCost(card, owner) {

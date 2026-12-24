@@ -1,3 +1,4 @@
+import { ACTOR_TYPES } from "../config/constants.mjs";
 import { dispositionOf } from "../rules/sides.mjs";
 
 export class AnimaPrimeActor extends foundry.documents.Actor {
@@ -10,5 +11,10 @@ export class AnimaPrimeActor extends foundry.documents.Actor {
     if ((await super._preCreate(data, options, user)) === false) return false;
     const { prepareNew } = await import("./new-actor.mjs");
     prepareNew(this, data, dispositionOf);
+  }
+
+  /** Nobody makes a new actor of a retired type. @inheritDoc */
+  static createDialog(data, operation, options, ...more) {
+    return super.createDialog(data, operation, { types: ACTOR_TYPES, ...options }, ...more);
   }
 }

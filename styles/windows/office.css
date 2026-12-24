@@ -267,6 +267,12 @@
       max-block-size: 240px;
     }
 
+    /* The words of the automation: card-text.mjs. */
+    textarea.office__box:read-only {
+      border-style: dashed;
+      background-color: transparent;
+    }
+
     /* Below the field that opened it: suggest.mjs. */
     .office__suggestions {
       position-anchor: auto;

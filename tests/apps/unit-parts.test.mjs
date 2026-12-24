@@ -136,9 +136,9 @@ describe("who may change what", () => {
   });
 });
 
-describe("the category of an adversity", () => {
+describe("the category of an NPC", () => {
   const category = (changes, stored = { category: "boss" }) =>
-    headerPart(viewOf({ type: "adversity", isGM: true, ...changes }, stored), say).category;
+    headerPart(viewOf({ type: "npc", isGM: true, ...changes }, stored), say).category;
 
   it("is told to the GM, and is a choice while the sheet is edited", () => {
     expect(category()).toEqual({ name: "Boss", options: [] });
@@ -150,7 +150,7 @@ describe("the category of an adversity", () => {
   it("is nothing on the page of a player, whatever they may change, nor of any other unit", () => {
     for (const changes of [{}, editing]) {
       expect(category({ ...changes, isGM: false })).toBeNull();
-      for (const type of ["character", "ally", "vehicle"]) expect(category({ ...changes, type })).toBeNull();
+      for (const type of ["character", "vehicle"]) expect(category({ ...changes, type })).toBeNull();
     }
   });
 });
@@ -214,13 +214,13 @@ describe("numbers", () => {
 describe("what goes by the type", () => {
   it("is the origin of characters, and the kind and side of all others", () => {
     expect(headerPart(viewOf(), say)).toMatchObject({ hasOrigin: true, kind: "", side: null });
-    const ally = headerPart(viewOf({ type: "ally", side: "hostile" }), say);
+    const ally = headerPart(viewOf({ type: "npc", side: "hostile" }), say);
     expect(ally).toMatchObject({ hasOrigin: false, side: { text: say("ANIMAPRIME.Sheet.Side.Of.hostile") } });
-    expect(ally.kind).toBe(say("TYPES.Actor.ally"));
+    expect(ally.kind).toBe(say("TYPES.Actor.npc"));
   });
 
   it("is on no side in a compendium, and has no cards restored there", () => {
-    const view = viewOf({ ...editing, type: "ally", isGM: true, isInPack: true });
+    const view = viewOf({ ...editing, type: "npc", isGM: true, isInPack: true });
     expect(headerPart(view, say).side).not.toHaveProperty("choice");
     expect(cardsPart("basic", view, say).restore).toBeNull();
     expect(cardsPart("basic", { ...view, isInPack: false }, say).restore).not.toBeNull();
@@ -255,7 +255,7 @@ it.each(Object.keys(languages))("has every word it asks for in %s", (language) =
     viewOf({ ...editing, isGM: true }, { enableEdit: true, powerScale: 1 }),
     viewOf({ mayChange: true, isGM: true }),
     viewOf({}, { enableEdit: true }),
-    ...["adversity", "ally", "vehicle"].flatMap((type) => [
+    ...["npc", "vehicle"].flatMap((type) => [
       viewOf({ type, side: "hostile" }),
       viewOf({ ...editing, type, side: null, isGM: true }, { chargeDiceMax: 10 }),
     ]),

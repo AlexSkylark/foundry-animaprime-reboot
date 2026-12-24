@@ -14,6 +14,7 @@ vi.mock("../../src/net/token-deltas.mjs", () => ({
   watchDeltas: () => asked.list.push(["deltas", Object.keys(hooks)]),
 }));
 vi.mock("../../src/net/number-notice.mjs", () => ({ watchNumbers }));
+vi.mock("../../src/net/neutral-watch.mjs", () => ({ watchNeutral: () => {} }));
 const { watchActors } = await import("../../src/net/actor-watch.mjs");
 
 let hooks;
@@ -37,7 +38,7 @@ function makeCopy(name, baseActor, delta) {
 }
 
 async function watch({ actors = [], tokens = [] } = {}) {
-  vi.stubGlobal("game", { user, actors, scenes: { contents: [{ tokens }] } });
+  vi.stubGlobal("game", { user, actors, model: { Actor: { npc: {} } }, scenes: { contents: [{ tokens }] } });
   watchActors();
   await settled();
   // Whatever it asks for may change an actor, and the first change is the one that would be lost. The same for what others

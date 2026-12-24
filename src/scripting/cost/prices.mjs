@@ -173,7 +173,7 @@ export const TYPICAL = {
   unitsWithCondition: 1,
 };
 
-/** 4 Taken off at the very end, for each category of adversity from the weakest to the strongest. */
+/** 4 Taken off at the very end, for each category of NPC from the weakest to the strongest. */
 export const CATEGORIES = { common: 0, subBoss: 1, boss: 2, majorBoss: 3 };
 /** 4 The discount stops here on a card that takes no turn and has no use limit. */
 export const LEAST_FREE_CARD = 1;

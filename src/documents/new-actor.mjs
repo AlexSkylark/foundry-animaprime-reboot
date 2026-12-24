@@ -8,12 +8,12 @@
  * @param {typeof import("../rules/sides.mjs").dispositionOf} dispositionOf
  */
 function tokenDefaults(type, dispositionOf) {
-  const isAdversity = type === "adversity";
+  const isNPC = type === "npc";
   return {
     displayName: CONST.TOKEN_DISPLAY_MODES.HOVER,
-    /** Several tokens of one adversity are several beings; every other actor is one, wherever it stands. */
-    actorLink: !isAdversity,
-    disposition: dispositionOf(isAdversity ? "hostile" : "friendly"),
+    /** Several tokens of one NPC are several beings, unless a GM links it; every other actor is one, wherever it stands. */
+    actorLink: !isNPC,
+    disposition: dispositionOf(isNPC ? "neutral" : "friendly"),
   };
 }
 

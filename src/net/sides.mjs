@@ -1,14 +1,14 @@
 /** The query that moves a being to the other side of a conflict (WP-025). */
 import { sideChanges, sideOnSheet, unitOfToken } from "../documents/units.mjs";
-import { dispositionOf, sideOf } from "../rules/sides.mjs";
+import { dispositionOf, standOf } from "../rules/sides.mjs";
 import { applyChanges, findDocument } from "./documents.mjs";
 import { QueryRefusal } from "./queries.mjs";
 
 /**
  * Only for a GM: owning the actor is not enough. A repeat writes the same side again, so it needs no mark.
- * @param {{ actor: string, side: import("../rules/sides.mjs").Side }} data  The uuid of the actor of a sheet or unit
+ * @param {{ actor: string, side: import("../rules/sides.mjs").Stand }} data  The uuid of the actor of a sheet or unit
  * @param {{ user: User }} context
- * @returns {Promise<{ side: import("../rules/sides.mjs").Side | null }>} The side it is on now. When that is not the one
+ * @returns {Promise<{ side: import("../rules/sides.mjs").Stand | null }>} The side it is on now. When that is not the one
  *   asked for, an active effect holds the disposition of a token, and the asker must say so.
  */
 export async function changeSide(data, { user }) {
@@ -22,4 +22,5 @@ export async function changeSide(data, { user }) {
   return { side: sideOnSheet(actor) };
 }
 
-const canTake = (type, side) => ["friendly", "hostile"].includes(side) && sideOf(type, dispositionOf(side)) === side;
+const canTake = (type, side) =>
+  ["friendly", "neutral", "hostile"].includes(side) && standOf(type, dispositionOf(side)) === side;

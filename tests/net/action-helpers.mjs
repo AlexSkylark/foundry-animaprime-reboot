@@ -1,4 +1,5 @@
 /** Beings and cards as src/net/beings.mjs describes them. */
+import { roleOf } from "../../src/rules/sides.mjs";
 
 const POOLS = {
   strikeDice: 5,
@@ -13,9 +14,9 @@ const POOLS = {
 
 export function unit(id, { pools, ...rest } = {}) {
   const type = rest.type ?? "character";
-  const isPlayers = type === "character" || type === "ally";
+  const side = rest.side ?? (type === "character" || type === "ally" ? "friendly" : "hostile");
   return {
-    ...{ id, unit: `Token.${id}`, name: id, type, role: type, side: isPlayers ? "friendly" : "hostile" },
+    ...{ id, unit: `Token.${id}`, name: id, type, role: roleOf(type, side), side },
     ...{ conditions: {}, maxWounds: 3, defense: 5, powerScale: 0, resistances: [] },
     ...rest,
     pools: { ...POOLS, ...(type === "character" && { actionDice: 2 }), ...pools },

@@ -130,7 +130,7 @@ function ticksOf(type, ticked, say) {
  * @param {object} card
  * @param {string} card.type
  * @param {object} card.system  As it is typed, with `script` and `costing`.
- * @param {{ category?: string }|null} owner  Of an adversity.
+ * @param {{ category?: string }|null} owner  Of an NPC.
  * @param {object} view
  * @param {boolean} view.canEdit
  * @param {boolean} view.canKeep         Whether the model has a place for what the GM says.

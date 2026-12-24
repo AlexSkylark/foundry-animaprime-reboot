@@ -1,10 +1,13 @@
 /** Package id. Also the socket/flag/template namespace. See docs/adr/0002-system-id.md. */
 export const SYSTEM_ID = "animaprime-reboot";
 
-export const ACTOR_TYPES = /** @type {const} */ (["character", "adversity", "ally", "vehicle", "goal"]);
+export const ACTOR_TYPES = /** @type {const} */ (["character", "npc", "vehicle", "goal"]);
+
+/** What an NPC was before there was one type for both sides: known until a GM's client has changed it (ADR-0011). */
+export const RETIRED_ACTOR_TYPES = /** @type {const} */ (["adversity", "ally"]);
 
 /** Actor types that fight: they have health, defense and dice pools. */
-export const UNIT_TYPES = /** @type {const} */ (["character", "adversity", "ally", "vehicle"]);
+export const UNIT_TYPES = /** @type {const} */ (["character", "npc", "vehicle"]);
 
 /** Item types that are played as actions during a conflict. */
 export const ACTION_TYPES = /** @type {const} */ ([
@@ -20,7 +23,7 @@ export const ACTION_TYPES = /** @type {const} */ ([
 export const ITEM_TYPES = /** @type {const} */ (["skill", "resistance", ...ACTION_TYPES]);
 
 /**
- * How big a foe an adversity is, from the weakest: the GM's, for the recommended cost (docs/recommended-cost.md, 4). Their
+ * How big a foe an NPC is, from the weakest: the GM's, for the recommended cost (docs/recommended-cost.md, 4). Their
  * names are in `ANIMAPRIME.Cost.Category`.
  */
 export const ADVERSITY_CATEGORIES = /** @type {const} */ (["common", "subBoss", "boss", "majorBoss"]);

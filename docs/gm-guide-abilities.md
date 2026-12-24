@@ -65,7 +65,7 @@ The strongest limitation has a name, **Last Breath**: the card can be used only 
 
 ## 4. Enemies have a category
 
-One adversity against four players earns a quarter of their charge and acts a quarter as often. So an adversity carries a category, and its cards get a flat discount, taken off the recommended cost at the very end:
+One adversity against four players earns a quarter of their charge and acts a quarter as often. So an NPC carries a category, and its cards get a flat discount, taken off the recommended cost at the very end:
 
 | Category   | The unit is             | Discount |
 | ---------- | ----------------------- | -------- |

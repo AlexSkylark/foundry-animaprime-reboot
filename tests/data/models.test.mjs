@@ -38,9 +38,9 @@ describe.each(ACTION_TYPES)("what the GM says about the cost of a card (%s)", (t
   });
 });
 
-describe("the category of an adversity", () => {
+describe("the category of an NPC", () => {
   it("is one that the recommended cost knows, and common to begin with", () => {
-    const { choices, initial } = schemaOf("adversity").getField("category");
+    const { choices, initial } = schemaOf("npc").getField("category");
     expect(Object.keys(choices)).toEqual(Object.keys(CATEGORIES));
     expect(initial).toBe("common");
     for (const language of Object.keys(languages))
@@ -48,12 +48,12 @@ describe("the category of an adversity", () => {
   });
 
   it("is on no other actor", () => {
-    const others = [...UNIT_TYPES.filter((type) => type !== "adversity"), "goal"];
+    const others = [...UNIT_TYPES.filter((type) => type !== "npc"), "goal"];
     for (const type of others) expect(schemaOf(type).getField("category"), type).toBeUndefined();
   });
 
   it("makes the cards of a boss cheaper", () => {
-    const { choices } = schemaOf("adversity").getField("category");
+    const { choices } = schemaOf("npc").getField("category");
     const costing = { ...OPEN, added: [{ effect: "threat", amount: 8, who: "target", as: "gain" }] };
     const costs = Object.keys(choices).map((category) => recommendCost({ type: "strike", costing }, { category }).cost);
     expect(costs[0]).toBeGreaterThan(3);

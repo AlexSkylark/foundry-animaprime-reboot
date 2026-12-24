@@ -31,13 +31,12 @@ const { BriefSheet, GoalSheet } = await import("../../src/apps/small-sheets.mjs"
 const sheets = await import("../../src/apps/unit-sheets.mjs");
 const SHEETS = {
   character: sheets.CharacterSheet,
-  adversity: sheets.AdversitySheet,
-  ally: sheets.AllySheet,
+  npc: sheets.NpcSheet,
   vehicle: sheets.VehicleSheet,
   goal: GoalSheet,
 };
 const LEVEL = { none: 0, limited: 1, observer: 2, owner: 3 };
-const FIGHTERS = ["adversity", "ally", "vehicle"];
+const FIGHTERS = ["npc", "vehicle"];
 const DISPOSITION = { friendly: 1, hostile: -1 };
 
 beforeEach(() => {
@@ -82,7 +81,7 @@ describe("which window somebody gets", () => {
   });
 
   it("shows nothing of a copy on the map that is hidden, but to its owner", () => {
-    const actor = makeActor({ type: "ally", tokens: "unlinked", level: LEVEL.observer });
+    const actor = makeActor({ type: "npc", tokens: "unlinked", level: LEVEL.observer });
     actor.token.hidden = true;
     expect(viewOf(actor)).toBe(null);
     actor.level = LEVEL.owner;
@@ -100,7 +99,7 @@ describe("handing over", () => {
   }
 
   it("opens the reduced window for whoever may not have the full one", async () => {
-    const actor = open({ type: "adversity", level: LEVEL.limited, disposition: -1 });
+    const actor = open({ type: "npc", level: LEVEL.limited, disposition: -1 });
     const [first, second] = await Promise.all([actor.sheet.render({ force: true }), actor.sheet.render(true)]);
     expect(first).toBeInstanceOf(BriefSheet);
     expect(second).toBe(first);
@@ -109,15 +108,15 @@ describe("handing over", () => {
   });
 
   it("opens nothing because of a mere change", async () => {
-    const actor = open({ type: "adversity", level: LEVEL.limited });
+    const actor = open({ type: "npc", level: LEVEL.limited });
     await actor.sheet.render({ renderContext: "updateActor" }).catch(() => {});
     expect(openWindow).not.toHaveBeenCalled();
   });
 
   it("changes the window while it is open, both ways", async () => {
-    const actor = open({ type: "ally" });
+    const actor = open({ type: "npc" });
     const full = await actor.sheet.render({ force: true });
-    expect(full).toBeInstanceOf(SHEETS.ally);
+    expect(full).toBeInstanceOf(SHEETS.npc);
     actor.tokens[0].disposition = -1;
     await full.render();
     expect(full.rendered).toBe(false);
@@ -125,14 +124,14 @@ describe("handing over", () => {
     expect(brief).toBeInstanceOf(BriefSheet);
     actor.tokens[0].disposition = 1;
     await brief.render();
-    expect([brief.rendered, actor.sheet]).toEqual([false, expect.any(SHEETS.ally)]);
+    expect([brief.rendered, actor.sheet]).toEqual([false, expect.any(SHEETS.npc)]);
   });
 
   it.each([
     ["in the page", {}, { force: true, position: { left: 10, top: 20 } }],
     ["in a browser window of its own", { windowId: "popped-out" }, { force: true }],
   ])("opens the other one where this one was, if that was in the page: %s", async (_where, at, expected) => {
-    const actor = open({ type: "ally" });
+    const actor = open({ type: "npc" });
     const full = await actor.sheet.render({ force: true });
     full.window = at;
     const render = vi.spyOn(BriefSheet.prototype, "render");
@@ -143,7 +142,7 @@ describe("handing over", () => {
   });
 
   it("closes when the reader may see nothing any more", async () => {
-    const actor = open({ type: "ally" });
+    const actor = open({ type: "npc" });
     const sheet = await actor.sheet.render({ force: true });
     actor.level = LEVEL.none;
     await sheet.render();
@@ -152,9 +151,9 @@ describe("handing over", () => {
 
   it("can be tried again when the other window could not be loaded", async () => {
     openWindow.mockResolvedValueOnce(null);
-    const actor = open({ type: "ally", level: LEVEL.limited });
+    const actor = open({ type: "npc", level: LEVEL.limited });
     const sheet = await actor.sheet.render({ force: true });
-    expect(sheet).toBeInstanceOf(SHEETS.ally);
+    expect(sheet).toBeInstanceOf(SHEETS.npc);
     expect(sheet.rendered).toBe(false);
     expect(await actor.sheet.render({ force: true })).toBeInstanceOf(BriefSheet);
   });
@@ -219,7 +218,7 @@ describe("what the page never tells a player", () => {
 
   /** The line of the wounds in the reduced window. */
   const healthOf = async (health, of = {}) => {
-    const actor = makeActor({ type: "adversity", level: LEVEL.limited, system: { health }, ...of });
+    const actor = makeActor({ type: "npc", level: LEVEL.limited, system: { health }, ...of });
     return (await new BriefSheet({ document: actor })._prepareContext({})).described.health;
   };
 
@@ -264,13 +263,13 @@ describe("what the page never tells a player", () => {
 
   it("has for an enemy's threat the word and its colour, and no more", async () => {
     const system = { threatDice: 8, defense: 10, effectiveDefense: 10 };
-    const actor = makeActor({ type: "adversity", level: LEVEL.limited, disposition: -1, system });
+    const actor = makeActor({ type: "npc", level: LEVEL.limited, disposition: -1, system });
     const { described } = await new BriefSheet({ document: actor })._prepareContext({});
     expect(described.threat).toEqual({ id: "threat", label: "Threat", word: "Vulnerable", band: "vulnerable" });
   });
 
   it("says of an enemy that is knocked out only that", async () => {
-    const actor = makeActor({ type: "adversity", level: LEVEL.limited, disposition: -1, statuses: new Set(["dead"]) });
+    const actor = makeActor({ type: "npc", level: LEVEL.limited, disposition: -1, statuses: new Set(["dead"]) });
     const { described } = await new BriefSheet({ document: actor })._prepareContext({});
     expect(described.header.isFallen).toBe(true);
     expect(described.health.word).toBe("Knocked out");
@@ -361,13 +360,13 @@ describe("offered is accepted", () => {
 
 describe("the side", () => {
   const change = async (actor, side) => {
-    const sheet = new SHEETS.ally({ document: actor });
-    await actionsOf(SHEETS.ally).changeSide.call(sheet, {}, targetOf({ value: side }));
+    const sheet = new SHEETS.npc({ document: actor });
+    await actionsOf(SHEETS.npc).changeSide.call(sheet, {}, targetOf({ value: side }));
   };
 
   it("is changed by the query, and told when it could not", async () => {
     stubGame({ isGM: true });
-    const actor = makeActor({ type: "ally" });
+    const actor = makeActor({ type: "npc" });
     request.mockResolvedValue({ side: "hostile" });
     await change(actor, "hostile");
     expect(request).toHaveBeenCalledWith("changeSide", { actor: actor.uuid, side: "hostile" });
@@ -379,23 +378,23 @@ describe("the side", () => {
 
   it("is left alone when it is that side already, but not while tokens disagree", async () => {
     stubGame({ isGM: true });
-    await change(makeActor({ type: "ally" }), "friendly");
+    await change(makeActor({ type: "npc" }), "friendly");
     expect(request).not.toHaveBeenCalled();
-    await change(makeActor({ type: "ally", tokens: "split" }), "friendly");
+    await change(makeActor({ type: "npc", tokens: "split" }), "friendly");
     expect(request).toHaveBeenCalledOnce();
   });
 
   it("is a choice for the GM, and neither pressed while the tokens disagree", async () => {
     stubGame({ isGM: true });
     const sideOf = async (tokens) => {
-      const sheet = new SHEETS.adversity({ document: makeActor({ type: "adversity", tokens }) });
+      const sheet = new SHEETS.npc({ document: makeActor({ type: "npc", tokens }) });
       return (await sheet._prepareContext({})).described.header.side;
     };
     const one = await sideOf("linked");
-    expect(one.choice.options.map(({ isPressed }) => isPressed)).toEqual([true, false]);
+    expect(one.choice.options.map(({ isPressed }) => isPressed)).toEqual([true, false, false]);
     expect(one.hint).toBe("");
     const both = await sideOf("split");
-    expect(both.choice.options.map(({ isPressed }) => isPressed)).toEqual([false, false]);
+    expect(both.choice.options.map(({ isPressed }) => isPressed)).toEqual([false, false, false]);
     expect(both.hint).not.toBe("");
   });
 });
@@ -421,7 +420,7 @@ describe("one change draws only its part", () => {
   });
 
   it("of the reduced window, and not for what the reader does not see", async () => {
-    const enemy = { type: "adversity", level: LEVEL.limited, disposition: -1 };
+    const enemy = { type: "npc", level: LEVEL.limited, disposition: -1 };
     const friend = { ...enemy, disposition: 1 };
     const by = (of, values) => change(BriefSheet, of, system(values));
     expect(await by(friend, { threatDice: 2 })).toEqual(["threat"]);
@@ -521,8 +520,8 @@ describe("every window", () => {
   );
 
   it("listens while it is open, and to what of a token matters", async () => {
-    const actor = makeActor({ type: "ally" });
-    const sheet = new SHEETS.ally({ document: actor });
+    const actor = makeActor({ type: "npc" });
+    const sheet = new SHEETS.npc({ document: actor });
     sheet.render = vi.fn();
     vi.useFakeTimers();
     await sheet._onFirstRender({}, {});

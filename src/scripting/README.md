@@ -38,7 +38,7 @@ Every block, value and test is `{ type, …fields }`, and `type` is its id in th
 - A boost is asked for its need of a target not when it is armed but with the action it is used with (`boosted` in the context).
 - Later blocks see what earlier ones changed. The same unit id is the same unit, even as self and target.
 - Pools never go below 0. There is no upper limit, not even the focus maximum.
-- A number the unit does not have (focus of an adversity) makes a comparison false, and a pool change is `skipped`.
+- A number the unit does not have (focus of an NPC) makes a comparison false, and a pool change is `skipped`.
 - `addDice`, shown as "Change this roll", inside `forEachTarget` is for the roll against that target, elsewhere for every roll. Amounts add up; bonus dice, ignored resistance and extra wounds are never below 0 in total. Of the factors for the ability dice the largest counts. A maneuver has one roll whoever its targets are.
 - "The unit in question" exists only inside `forEachUnit`, which goes through a group as it is when the loop begins, seen from the user's side. "Allies" are the others on that side, without the user. The fallen are in no group and no count. "The target" keeps its meaning in there.
 - Wounds stop at the unit's maximum. When they go up, the unit loses what any wound takes (rules-spec Q3, Q37, `wounds.mjs`): threat, strike dice, the counter, edge and guard dice go to 0 and every condition is cleared, good and bad. A pool it does not have is skipped. `keep` saves only what it names: `nothing` (the default), `threat`, `conditions`, `both` of these, or `everything`, which takes nothing else at all. What a later block adds stays, what an earlier one added is lost. Healing touches nothing else. **A unit that is knocked out** (all wounds taken, or `isFallen` because of the GM's mark) is healed only if the card has `raisesFallen`; otherwise the healing is `skipped`. With it, the unit is in `raised` as soon as it is below its maximum, and stands again for the blocks that follow. At the maximum nothing goes up, so there is no wound and all stays. Wounds already above it (the maximum was lowered) stay too, until something lowers them.
@@ -81,7 +81,7 @@ These sentences are for building a script. What a card says to its players is an
 
 ## The text of a card
 
-`composeCardText(card, format)` in `text/compose.mjs` writes what a valid script does as a player reads it on a card: "Spend 1 FOCUS die to steal up to 2 STRIKE dice from a hostile target." The GM copies it into the boxes of the card with a button, and the script editor shows it under "In words" (`src/apps/card-text.mjs`). It never changes a card by itself, and a script with a problem has no text.
+`composeCardText(card, format)` in `text/compose.mjs` writes what a valid script does as a player reads it on a card: "Spend 1 FOCUS die to steal up to 2 STRIKE dice from a hostile target." It stands in the boxes of the card by itself and is stored with it, unless somebody writes their own words there (`system.ownText`), and the script editor shows it under "In words" (`src/apps/card-text.mjs`). It never changes a card by itself, and a script with a problem has no text.
 
 | File | What |
 | --- | --- |

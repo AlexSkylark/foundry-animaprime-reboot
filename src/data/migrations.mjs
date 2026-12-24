@@ -52,6 +52,18 @@ export function migrateResistance(source) {
   return migrateNumbers(source, { rating: 1 });
 }
 
+/**
+ * Who asked for the type adversity or ally meant the side (owner, ADR-0011). A reviver for `JSON.parse`, so what is inside
+ * a node comes before it. Users are always on their own side, so of them only the type can be asked.
+ */
+function askForSide(_key, node) {
+  if (node?.type === "not" && node.test?.type === "not") return node.test.test;
+  if (node?.type !== "isType" || !["adversity", "ally"].includes(node.actorType)) return node;
+  if (node.who === "self") return { ...node, actorType: "npc" };
+  const isOnSide = { type: "isOnSide", who: node.who };
+  return node.actorType === "ally" ? isOnSide : { type: "not", test: isOnSide };
+}
+
 /** Repairs common to every action. The functions below include it. */
 export function migrateAction(source) {
   if ("aditionalEffect" in source) {
@@ -61,6 +73,8 @@ export function migrateAction(source) {
   for (const key of ["description", "effect", "trigger", "key"]) {
     if (source[key] === EMPTY_PLACEHOLDER) source[key] = "";
   }
+  const script = JSON.stringify(source.script) ?? "";
+  if (/"actorType":"(adversity|ally)"/.test(script)) source.script = JSON.parse(script, askForSide);
   return migrateNumbers(source, { cost: 0 });
 }
 

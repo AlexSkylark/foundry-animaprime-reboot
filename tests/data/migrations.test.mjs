@@ -121,6 +121,37 @@ describe("every action", () => {
   });
 });
 
+describe("tests for a type of actor (ADR-0011)", () => {
+  const script = (test) => ({ version: 1, before: [{ type: "if", branches: [{ test, blocks: [] }] }] });
+  const isType = (actorType, who = "target") => ({ type: "isType", who, actorType });
+  const not = (test) => ({ type: "not", test });
+  const isOnSide = { type: "isOnSide", who: "target" };
+
+  it.each([
+    ["ally", isType("ally"), isOnSide],
+    ["adversity", isType("adversity"), not(isOnSide)],
+    ["no ally", not(isType("ally")), not(isOnSide)],
+    ["no adversity", not(isType("adversity")), isOnSide],
+    [
+      "one of two",
+      { type: "any", tests: [isType("character"), isType("ally")] },
+      { type: "any", tests: [isType("character"), isOnSide] },
+    ],
+    ["a user", isType("adversity", "self"), isType("npc", "self")],
+  ])("ask for the side where they asked for %s", (_what, before, after) => {
+    const { script: now } = migrateAction({ script: script(before) });
+    expect(now).toEqual(script(after));
+    expect(migrateAction({ script: now }).script).toBe(now);
+  });
+
+  it("stay as they are for the other types", () => {
+    for (const type of ["npc", "vehicle", "character", "goal"]) {
+      const before = script(isType(type));
+      expect(migrateAction({ script: before }).script).toBe(before);
+    }
+  });
+});
+
 describe("maneuvers", () => {
   it.each([
     [gain("0", "2", "2", "2", "2", "2"), gain(0, 2, 2, 2, 2, 2)], // seen
