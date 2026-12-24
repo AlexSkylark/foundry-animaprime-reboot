@@ -27,7 +27,7 @@ import { UNTRAINED_DICE } from "../rules/skill.mjs";
 
 const KEY = "ANIMAPRIME.Component.";
 const PARTIALS =
-  "button card chat-frame chat-section chip choice defense die pool portrait reading readouts sign step tabs wounds".split(
+  "button card chat-frame chat-section chip choice defense die pool portrait reading readouts sign spin step tabs wounds".split(
     " ",
   );
 

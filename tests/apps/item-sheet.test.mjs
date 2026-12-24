@@ -20,8 +20,9 @@ class FakeSheet {
   changeTab(tab, group) {
     this.tabGroups[group] = tab;
   }
-  constructor({ document }) {
-    this.document = document;
+  constructor(options) {
+    this.options = options;
+    this.document = options.document;
   }
   get isEditable() {
     return this.document.isOwner && !this.document.pack;
@@ -553,7 +554,7 @@ describe("the script", () => {
     openWindow.mockImplementation(load);
   });
 
-  it("loads its editor when its tab is opened, once, and makes room for it", async () => {
+  it("loads its editor when its tab is opened, once, and has room for it from the start", async () => {
     await makeSheet();
     await drawn();
     expect(loads()).toBe(0);
@@ -562,14 +563,18 @@ describe("the script", () => {
     sheet.changeTab("script", "primary");
     await drawn();
     expect(loads()).toBe(1);
-    expect(sheet.setPosition).toHaveBeenCalledExactlyOnceWith({ width: 1120, height: 800 });
+    expect(sheet.options.position).toEqual({ width: 1120, height: 800 });
+    expect(sheet.setPosition).not.toHaveBeenCalled();
+    user.isGM = false;
+    await makeSheet();
+    expect(sheet.options.position).toBeUndefined();
   });
 
   it("has one editor, however often the tab is opened while it loads", async () => {
     await makeSheet();
     for (const tab of ["script", "card", "script"]) sheet.changeTab(tab, "primary");
     await new Promise((resolve) => setTimeout(resolve));
-    expect([loads(), sheet.setPosition.mock.calls.length]).toEqual([2, 1]);
+    expect(loads()).toBe(2);
   });
 
   it("says when the editor cannot be loaded, and tries again", async () => {

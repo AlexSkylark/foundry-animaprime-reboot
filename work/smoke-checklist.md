@@ -386,7 +386,7 @@ In the tab "Automação" of a card's window. GM and player in two browsers, Port
 
 | # | Step | Expect | From |
 | --- | --- | --- | --- |
-| Q1 | Open a boost without a script, then the tab | The window grows to 1120 × 800 or to the page; three columns; the file `script-editor` is loaded only now | WP-042 |
+| Q1 | Open a boost without a script, then the tab | The window has been 1120 × 800, or as large as the page, from the start, and stays so in every tab (a player: 860 × 720); three columns; the file `script-editor` is loaded only now | WP-042 |
 | Q2 | Build _Power Strike_ by the package's walk, "Salvar carta", reload, open again; play the card | The same script; two bonus dice for each target | WP-042 |
 | Q3 | Q2 with the keyboard only | The focus is always visible and never lost; Enter in a field of the script does not save the card | WP-042 |
 | Q4 | Drag blocks from the left, by their handle, into a loop and out, with Ctrl, and to where they do not fit; also in Firefox | A line shows the place; Ctrl copies; elsewhere no line | WP-042 |
@@ -430,3 +430,5 @@ In the tab "Automação" of a card's window. GM and player in two browsers, Port
 | R5 | "Adicionar traço": type "vis", arrows, Enter; take "Athletics: <sport>"; Escape with the list open; pop the window out | The list hangs on the field, also popped out; "<sport>" is marked; Escape closes only the list | WP-040b |
 | R6 | Name a trait that is not in the list, then add a trait on another character | The new name is offered there | WP-040b |
 | R7 | Settings: another base colour, save; a popped-out sheet, tracker, chat, dialogs; reload; back to the usual one | Changes at once everywhere, types of cards and threat stay; there after the reload; as before | WP-040c |
+| R8 | − and + beside a number: level of a trait, cost of a card, "Quantidade" in the cost tab, a number in the script, both GM dialogs; hold at the least; arrows up and down in the field; Save | The number, the card beside it and the words follow; never below the least; saved as shown | WP-040d |
+| R9 | Counters under the pools (edge, guard, the GM's own) at 100% and 125% zoom | − and + stand evenly inside the edge | WP-040d |

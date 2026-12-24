@@ -64,6 +64,7 @@ function optionsOf(choices, say) {
  * @property {boolean} hasProposal  A text of the automation may stand below it, for the GM: see card-text.mjs.
  * @property {{ value: string, label: string }[]} [options]
  * @property {number[]} [faces]
+ * @property {number} [least]  Of a number.
  */
 
 /**
@@ -80,20 +81,21 @@ export function fieldRows(fieldAt, isGM, say, type) {
       .map((one) => ({ ...viewOf(one, fieldAt(one.path), say), hasProposal: isGM && Boolean(one.isComposed) }))
       .map((view) =>
         type === "skill" && view.id === "rating"
-          ? { ...view, label: say(`${KEY}Field.level`), hint: say(`${KEY}Hint.level`) }
+          ? { ...view, label: say(`${KEY}Field.level`), hint: say(`${KEY}Hint.level`), least: 1 }
           : view,
       ),
   })).filter(({ fields }) => fields.length);
 }
 
 /** @returns {FieldView} */
-function viewOf({ path, as, isWide = false, hasHint = false }, { choices, element, integer }, say) {
+function viewOf({ path, as, isWide = false, hasHint = false }, { choices, element, integer, min }, say) {
   const id = nameOf(path);
   const kind = as ?? (element ? "set" : choices ? "choice" : integer ? "number" : "text");
   const hint = hasHint ? say(`${KEY}Hint.${id}`) : "";
   const listed = element?.choices ?? choices;
   return {
     ...{ path, id, isWide, hint, label: say(`${KEY}Field.${id}`), is: { [kind]: true } },
+    ...(kind === "number" && { least: min ?? 0 }),
     ...(kind === "faces" && { faces: [1, 2, 3, 4, 5, 6] }),
     ...((kind === "set" || kind === "choice") && { options: optionsOf(listed, say) }),
   };

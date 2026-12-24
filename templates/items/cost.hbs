@@ -32,7 +32,7 @@
         {{#if isOpen}}
         <div class="office__row">
           {{#if amount}}
-          <label class="office__field"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.Amount"}}</span><input class="office__box" type="text" name="{{amount.name}}" value="{{amount.value}}" placeholder="{{localize "ANIMAPRIME.Item.Cost.AsRead"}}" autocomplete="off"{{#if amount.problem}} aria-invalid="true"{{/if}}>{{#if amount.problem}}<span class="office__problem" role="alert">{{amount.problem}}</span>{{/if}}</label>
+          <label class="office__field"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.Amount"}}</span><span class="office__number" data-number>{{> ap-spin by="-1"}}<input class="office__box" type="text" name="{{amount.name}}" value="{{amount.value}}" placeholder="{{localize "ANIMAPRIME.Item.Cost.AsRead"}}" autocomplete="off"{{#if amount.problem}} aria-invalid="true"{{/if}}>{{> ap-spin by="1"}}</span>{{#if amount.problem}}<span class="office__problem" role="alert">{{amount.problem}}</span>{{/if}}</label>
           {{/if}}
           {{#if as}}
           <label class="office__field"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.Side"}}</span><select class="office__box" name="{{as.name}}">{{#each as.options}}<option value="{{value}}"{{#if isChosen}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
@@ -58,7 +58,7 @@
     <label class="office__field"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.Moment"}}</span><select class="office__box" name="moment">{{#each moment}}<option value="{{value}}"{{#if isChosen}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
     {{/if}}
     {{#if targets}}
-    <label class="office__field"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.Targets"}}</span><input class="office__box" type="text" inputmode="numeric" name="targets" value="{{targets.value}}" placeholder="{{localize "ANIMAPRIME.Component.Card.All"}}" autocomplete="off"{{#if targets.problem}} aria-invalid="true"{{/if}}>{{#if targets.problem}}<span class="office__problem" role="alert">{{targets.problem}}</span>{{/if}}</label>
+    <label class="office__field"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.Targets"}}</span><span class="office__number" data-number data-least="1">{{> ap-spin by="-1"}}<input class="office__box" type="text" inputmode="numeric" name="targets" value="{{targets.value}}" placeholder="{{localize "ANIMAPRIME.Component.Card.All"}}" autocomplete="off"{{#if targets.problem}} aria-invalid="true"{{/if}}>{{> ap-spin by="1"}}</span>{{#if targets.problem}}<span class="office__problem" role="alert">{{targets.problem}}</span>{{/if}}</label>
     {{/if}}
     <div class="office__ticks">
       {{#each ticks}}<label class="office__tick"><input type="checkbox" name="{{name}}"{{#if isOn}} checked{{/if}}><span>{{label}} <small>{{factor}}</small></span></label>{{/each}}
@@ -68,7 +68,7 @@
       <legend class="office__label">{{localize "ANIMAPRIME.Item.Cost.Added" number=number}}</legend>
       <div class="office__row">
         <label class="office__field office__field--wide"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.What"}}</span><select class="office__box" name="{{name}}|effect">{{#each effect}}<option value="{{value}}"{{#if isChosen}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
-        <label class="office__field"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.Amount"}}</span><input class="office__box" type="text" name="{{amount.name}}" value="{{amount.value}}" autocomplete="off"{{#if amount.problem}} aria-invalid="true"{{/if}}>{{#if amount.problem}}<span class="office__problem" role="alert">{{amount.problem}}</span>{{/if}}</label>
+        <label class="office__field"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.Amount"}}</span><span class="office__number" data-number>{{> ap-spin by="-1"}}<input class="office__box" type="text" name="{{amount.name}}" value="{{amount.value}}" autocomplete="off"{{#if amount.problem}} aria-invalid="true"{{/if}}>{{> ap-spin by="1"}}</span>{{#if amount.problem}}<span class="office__problem" role="alert">{{amount.problem}}</span>{{/if}}</label>
       </div>
       <div class="office__row">
         <label class="office__field"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.For"}}</span><select class="office__box" name="{{name}}|who">{{#each who}}<option value="{{value}}"{{#if isChosen}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>

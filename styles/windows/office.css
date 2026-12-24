@@ -208,6 +208,33 @@
       }
     }
 
+    /* A number with − and + beside it: number-steps.mjs. */
+    .office__number {
+      display: flex;
+      align-items: center;
+      gap: var(--ap-space-1);
+
+      > .ap-step {
+        --step: var(--ap-label-on-paper);
+        --fill: var(--ap-field-fill);
+
+        &:hover {
+          --fill: var(--ap-hover);
+        }
+      }
+
+      > input {
+        flex: 1;
+        min-inline-size: 0;
+        text-align: center;
+        appearance: textfield;
+      }
+    }
+
+    .office__field:has(.office__number) {
+      flex-basis: 140px;
+    }
+
     /* As high as its text, where the browser can. */
     textarea.office__box {
       resize: vertical;

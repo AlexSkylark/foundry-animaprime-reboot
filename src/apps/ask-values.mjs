@@ -1,5 +1,6 @@
 /** A question with fields to fill in, and what is wrong with them said above its buttons. For the GM's own windows. */
 import { say } from "./components.mjs";
+import { watchNumbers } from "./number-steps.mjs";
 import { footOf } from "./question-foot.mjs";
 import { Question, partAt } from "./question.mjs";
 
@@ -56,6 +57,7 @@ export class ValuesDialog extends Question {
   async _onFirstRender(context, options) {
     await super._onFirstRender(context, options);
     this.element.addEventListener("input", () => this.#refuse(""));
+    watchNumbers(this.element);
   }
 
   #refuse(words) {

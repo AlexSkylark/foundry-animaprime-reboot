@@ -14,7 +14,9 @@ const isRoll = (value) => {
     return false;
   }
 };
-const FITS = { cost: isNumber(0), roll: isRoll, sdl: isNumber(0), targets: isNumber(1) };
+
+/** The least of each number: a card without a target is none. */
+export const leastOf = (key) => (key === "targets" ? 1 : 0);
 
 /** Those of the numbers that this card has. A boost, a power and the like have only a cost. */
 export const changeable = (system) => ONCE.filter((key) => system[key] !== undefined);
@@ -27,7 +29,7 @@ export const changeable = (system) => ONCE.filter((key) => system[key] !== undef
  */
 export function readChange(system, asked) {
   const keys = changeable(system).filter((key) => (asked[key] ?? null) !== null);
-  const wrong = keys.filter((key) => !FITS[key](asked[key]));
+  const wrong = keys.filter((key) => !(key === "roll" ? isRoll : isNumber(leastOf(key)))(asked[key]));
   const isOther = (key) => !wrong.includes(key) && asked[key] !== system[key];
   return { change: Object.fromEntries(keys.filter(isOther).map((key) => [key, asked[key]])), wrong };
 }

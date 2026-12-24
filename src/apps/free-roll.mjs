@@ -18,7 +18,19 @@ export const freeRollQuestion = (now) => ({
     rows: [
       { fields: [{ name: "who", label: say(`${KEY}Who`), value: now.who }] },
       { fields: [{ name: "what", label: say(`${KEY}What`), value: now.what }] },
-      { isRow: true, fields: [{ name: "dice", label: say(`${KEY}Dice`), value: String(now.dice), isNumber: true }] },
+      {
+        isRow: true,
+        fields: [
+          {
+            name: "dice",
+            label: say(`${KEY}Dice`),
+            value: String(now.dice),
+            isNumber: true,
+            least: 1,
+            most: MOST_FREE_DICE,
+          },
+        ],
+      },
     ],
     tiles: Object.values(SKILL_DIFFICULTIES).map((value) => ({
       ...{ value, face: value < 6 ? `${value}+` : "6", name: say(`ANIMAPRIME.Dialog.Difficulty.${value}`) },

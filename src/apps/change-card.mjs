@@ -1,7 +1,7 @@
 /** The GM changes a card for its next use alone (rules-spec §4). Its sheet stays as it is. */
 import { changeOf } from "../documents/once.mjs";
 import { fightsOf } from "../documents/units.mjs";
-import { changeable, readChange } from "../net/change-logic.mjs";
+import { MOST, changeable, leastOf, readChange } from "../net/change-logic.mjs";
 import { ValuesDialog, numberIn } from "./ask-values.mjs";
 import { listed, say } from "./components.mjs";
 import { request, tell } from "./request.mjs";
@@ -21,6 +21,7 @@ const nameOf = (key) => say(`${KEY}Field.${key}`);
 export function changeQuestion({ name, img, type, system }, change = {}) {
   const fields = changeable(system).map((key) => ({
     ...{ name: key, isNumber: key !== "roll", value: String(change[key] ?? system[key]) },
+    ...{ least: leastOf(key), most: MOST },
     label: `${nameOf(key)} (${system[key]})`,
   }));
   return {

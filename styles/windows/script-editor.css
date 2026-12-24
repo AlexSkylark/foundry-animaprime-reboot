@@ -267,7 +267,17 @@
       }
 
       input[type="number"] {
-        inline-size: 7ch;
+        flex: none;
+        inline-size: 6ch;
+      }
+
+      /* Within the sentence. */
+      .office__number {
+        --step-size: 22px;
+
+        display: inline-flex;
+        gap: var(--ap-line-width-glyph);
+        vertical-align: middle;
       }
 
       textarea {
@@ -290,7 +300,7 @@
       box-decoration-break: clone;
 
       /* A plain number stays with its list. */
-      &:has(> span > input) {
+      &:has(> span > .office__number) {
         white-space: nowrap;
       }
     }

@@ -19,6 +19,7 @@ import { actionCard, loadComponents, say } from "./components.mjs";
 import { DrawsChanges } from "./draw-changes.mjs";
 import { Draft, read, textOf } from "./item-draft.mjs";
 import { faceView, factsOf, fieldRows, firesField, nextGain } from "./item-fields.mjs";
+import { watchNumbers } from "./number-steps.mjs";
 import { watchPress } from "./press.mjs";
 import { suggest } from "./suggest.mjs";
 import { gapOf, isFresh, knownNames, matching } from "./trait-names.mjs";
@@ -33,8 +34,8 @@ const FIRES = "system.fires";
 const RATING = "system.rating";
 /** The field of a trait: the draft holds its level, the item its dice. The owner wants no level below 1. */
 const LEVEL = { integer: true, min: 1 };
-/** The script editor needs more room than a card. */
-const SCRIPT_SIZE = { width: 1120, height: 800 };
+/** The script editor needs more room than a card, and the window keeps one size, whatever tab is open. */
+const SIZE_FOR_GM = { width: 1120, height: 800 };
 const FACES = [1, 2, 3, 4, 5, 6].map((face) => `system.gain.r${face}`);
 /** Longer than this, what somebody else wrote meanwhile is not repeated below the field. */
 const SHORT = 80;
@@ -221,6 +222,7 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
   async _onFirstRender(context, options) {
     await super._onFirstRender(context, options);
     this.#afterPress = watchPress(this.element);
+    watchNumbers(this.element);
     this.element.addEventListener("input", (event) => this.#onInput(event));
     this.element.addEventListener("change", (event) => this.#onChange(event));
     // The padlock is the actor's: this window is drawn again when that changes.
@@ -503,8 +505,6 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
           this.#drawSoon();
         },
       });
-      const { width, height } = this.position;
-      this.setPosition({ width: Math.max(width, SCRIPT_SIZE.width), height: Math.max(height, SCRIPT_SIZE.height) });
     }
     await this.render();
   }
@@ -643,6 +643,10 @@ export class CardSheet extends ItemWindow {
   static name = "CardSheet";
 
   static DEFAULT_OPTIONS = { position: { width: 860, height: 720 } };
+
+  constructor(options) {
+    super(game.user.isGM ? { ...options, position: { ...SIZE_FOR_GM, ...options.position } } : options);
+  }
 
   static PARTS = {
     layout: { ...part("layout"), root: true },
