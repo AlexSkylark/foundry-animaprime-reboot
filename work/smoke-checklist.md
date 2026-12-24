@@ -418,3 +418,15 @@ In the tab "Automação" of a card's window. GM and player in two browsers, Port
 | Q30 | Two options without a name in "Escolher", then in a choice within the second option; "Ir ao próximo problema" | Each line begins with "Opção 1:" or "Opção 2:" and leads to that option. The way goes down the page as it is read: both outer names, then the two within the second option | WP-036f, 038c |
 | Q31 | Close a card with changes | "Descartar" has a bin, "Continuar editando" a pencil | WP-036f |
 | Q32 | GM: a card with automation, tab of the automation; add a block, change a number, press "Usar custo", then "Ver a conta"; a window as narrow as it goes | The recommended cost stands at the top of the column at the right and follows each change; the cost of the card is taken; the tab "Custo" opens; no field loses the cursor while it is typed in | WP-042i |
+
+## R. GM tools, names of traits, base colour (WP-040)
+
+| Step | Do | Expect | From |
+| --- | --- | --- | --- |
+| R1 | GM, running fight: right-click a card, "Mudar só no próximo uso", other cost, dice and targets; look as its player too; use it; look again | Both see the new values and the old struck out; the use has the new ones; then the card is as before | WP-040 |
+| R2 | Change a card, then "Desfazer a mudança"; change one, take and cancel a turn; the same menu outside a fight and as a player | Gone; back; a notice; no menu | WP-040 |
+| R3 | Change a card with a script before the roll and use it; close the dialog, go on from the chat | The changed roll and limit hold; the chat card says that the GM changed it | WP-040 |
+| R4 | Button with the die beside the scene: a roll for all, one with "Só o Mestre vê"; dice "0" | A card in the chat with the name given, no buttons; players miss the second; the window says why | WP-040 |
+| R5 | "Adicionar traço": type "vis", arrows, Enter; take "Athletics: <sport>"; Escape with the list open; pop the window out | The list hangs on the field, also popped out; "<sport>" is marked; Escape closes only the list | WP-040b |
+| R6 | Name a trait that is not in the list, then add a trait on another character | The new name is offered there | WP-040b |
+| R7 | Settings: another base colour, save; a popped-out sheet, tracker, chat, dialogs; reload; back to the usual one | Changes at once everywhere, types of cards and threat stay; there after the reload; as before | WP-040c |

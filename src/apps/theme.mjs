@@ -15,7 +15,9 @@ export const THEMED = [
 ].map((name) => `--ap-${name}`);
 
 /** More than this and the dark grounds glow. */
-const STRONGEST = 1.8;
+const STRONGEST = 1.4;
+/** The usual tones lie between green and blue. Around another colour that is too far apart: green would have olive buttons. */
+const SPREAD = 0.35;
 
 /** Hue in degrees and chroma of a colour "#rrggbb", in OKLCH. */
 export function toneOf(hex) {
@@ -30,12 +32,13 @@ export function toneOf(hex) {
   return { hue: (Math.atan2(y, x) * 180) / Math.PI, chroma: Math.hypot(x, y) };
 }
 
-/** The colours in the value of a token, turned as far as the chosen one is from the usual one. */
+/** The colours in the value of a token, moved from around the usual colour to around the chosen one. */
 export function tinted(value, chosen, usual) {
   const [to, from] = [toneOf(chosen), toneOf(usual)];
   const strength = Math.min(STRONGEST, to.chroma / from.chroma).toFixed(3);
-  const turn = (to.hue - from.hue).toFixed(1);
-  return value.replace(/#[\da-f]{6}/gi, (hex) => `oklch(from ${hex} l calc(c * ${strength}) calc(h + ${turn}))`);
+  // `h` is the hue of the token.
+  const hue = `calc(${to.hue.toFixed(1)} + (h - ${((from.hue + 360) % 360).toFixed(1)}) * ${SPREAD})`;
+  return value.replace(/#[\da-f]{6}/gi, (hex) => `oklch(from ${hex} l calc(c * ${strength}) ${hue})`);
 }
 
 const ID = "animaprime-theme";
