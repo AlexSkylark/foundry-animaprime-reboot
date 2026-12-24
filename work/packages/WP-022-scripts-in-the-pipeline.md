@@ -153,6 +153,8 @@ Built with the engine's half of WP-035, not seen in Foundry.
 
 ### Steps for Foundry
 
+N1 run on 2026-12-24 in Foundry 14.371: passed. The script is older than two rules: make the enemies `npc`, and empty `system.actions` of the fight before each step, for a unit has one action in a turn. The card for everybody then leaves the hidden unit out (Q56), Power Strike waits as an armed boost, and the last step is refused while it is armed.
+
 1. Paste the script into the console of every page: a GM, a second page of the same GM, the player. Fixed ids, so each page finds what the first one makes. No scene or fight of the world is changed, but the scene "WP022" becomes the active one.
 2. **N1.** GM: `await wp022.setup(game.users.getName("<player>").id)`, `wp022.face(3)`, `console.log(await wp022.run())`, `console.log(await wp022.raise())`. Expect the output below. Conditions may stand in another order. Then compare `wp022.all()` on every page.
 3. **N2 to N5, N7.** GM: `await wp022.end()`, `setup` again, `face(3)`. Player: use the cards from the sheet of "WP022 hero", with A1 and A2 marked. After each step `wp022.all()` on all pages and `wp022.last().state`. The charge falls by 1 when "before" is used and not again.

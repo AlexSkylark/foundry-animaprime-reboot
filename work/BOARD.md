@@ -39,24 +39,24 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 013 | Query layer | engine | done | [WP-013](packages/WP-013-query-layer.md) |
 | 014 | Action pipeline, reroll, commit | engine | done | [WP-014](packages/WP-014-action-pipeline.md); K1–K17 pass in Foundry but K7, which waits for WP-044 |
 | 015 | Chat message sub-types | engine | done | [WP-015](packages/WP-015-chat-message-types.md); J1–J5 observed |
-| 016 | Combat and Combatant documents | engine | gate | [WP-016](packages/WP-016-combat-documents.md); all of the owner's answers built (`53fecf4`), gate of the additions running; C1 and C3–C14 observed; C2 needs a second GM user |
-| 017 | Actor and token lifecycle | engine | gate | [WP-017](packages/WP-017-actor-token-lifecycle.md); built (`53fecf4`), gate of the additions running; L1–L8 left |
+| 016 | Combat and Combatant documents | engine | done | [WP-016](packages/WP-016-combat-documents.md); all of the owner's answers built (`53fecf4`); C1 and C3–C14 observed; passed in Foundry in the round of 2026-12-24 (C8 with two GMs, C9; C2 by hand and without a goal) |
+| 017 | Actor and token lifecycle | engine | gate | [WP-017](packages/WP-017-actor-token-lifecycle.md); built (`53fecf4`); L1, L3 and L6 passed in Foundry on 2026-12-24; L2, L4, L5, L7 and L8 left |
 | 018 | Script blocks: format, interpreter, converter | engine | done | [WP-018](packages/WP-018-script-blocks.md) |
 | 019 | Boosts and condition effects | engine | gate | [WP-019](packages/WP-019-boosts.md); built, N10–N14 observed |
 | 019b | A sign for a unit that has a boost armed | interface | gate | approved by the owner from pictures; in the owner's Foundry since 2026-12-24, no smoke round of ours |
 | 020 | Apply the owner's turn-order decisions | engine | done | [WP-020](packages/WP-020-owner-turn-order-decisions.md) |
 | 021 | Apply the owner's strike decisions | engine | done | [WP-021](packages/WP-021-owner-strike-decisions.md) |
-| 022 | Scripts in the action pipeline | engine | gate | [WP-022](packages/WP-022-scripts-in-the-pipeline.md); built (`53fecf4`); N1–N9 left |
+| 022 | Scripts in the action pipeline | engine | gate | [WP-022](packages/WP-022-scripts-in-the-pipeline.md); built (`53fecf4`); N1 passed in Foundry on 2026-12-24; N2 to N9 left |
 | 022b | GM-only fields on unlinked tokens | engine | gate | [WP-022b](packages/WP-022b-gm-only-fields-on-tokens.md); built; the attack is to be repeated in Foundry. |
 | 022c | First change of an unlinked token | engine | done | [WP-022c](packages/WP-022c-first-change-on-tokens.md); built; passes in Foundry (N18b) |
 | 023 | Apply the owner's rule decisions, round 3 | engine | done | [WP-023](packages/WP-023-rule-decisions.md); not run in Foundry |
 | 024 | More script blocks, from the effect catalogue | engine | done | [WP-024](packages/WP-024-more-script-blocks.md); not run in Foundry |
 | 025 | Tokens, actors and sides | engine | done | [WP-025](packages/WP-025-tokens-actors-and-sides.md); I1–I3 observed |
 | 026 | Recovering from a lost connection | engine | done | [WP-026](packages/WP-026-connection-recovery.md); third gate passed; not tried on The Forge |
-| 027 | Cards that fire by themselves, last, ask, or change turns | engine | gate | [WP-027](packages/WP-027-triggers-durations-choices-turns.md); all four steps built; not run in Foundry (N26–N32); 17 readings for the owner; its interface is WP-036c and 042d |
+| 027 | Cards that fire by themselves, last, ask, or change turns | engine | gate | [WP-027](packages/WP-027-triggers-durations-choices-turns.md); all four steps built; 17 readings for the owner; its interface is WP-036c and 042d; N26 passed in Foundry on 2026-12-24, with one turn for each unit (027d); N27 to N31 left |
 | 027b | A player cannot give their token more turns | engine | done | [WP-027b](packages/WP-027b-forged-turns.md); built, with the time of chat cards and the small findings of the reading gate; passed in Foundry; the question about forged turns went with 027d |
 | 027c | Burning, bleeding and poisoned have no time | engine | done | [WP-027c](packages/WP-027c-no-time-for-rolls.md); built after Q68; passes in Foundry |
-| 027d | No unit has more than one turn in a round | engine | gate | [WP-027d](packages/WP-027d-one-turn.md); decided by the owner on 2026-12-24 (Q72); in the owner's Foundry since 2026-12-24, no smoke round of ours |
+| 027d | No unit has more than one turn in a round | engine | done | [WP-027d](packages/WP-027d-one-turn.md); decided by the owner on 2026-12-24 (Q72); in the owner's Foundry since 2026-12-24; passed in Foundry in the round of 2026-12-24 (by the script of N26 and two rounds by hand) |
 | 028 | Recommended cost | engine | done | [WP-028](packages/WP-028-recommended-cost.md); shown by WP-035 and 042; three open points in [the design](../docs/recommended-cost.md) §6 |
 | 029 | A cancelled turn is undone | engine | gate | [WP-029](packages/WP-029-undo-a-turn.md); passed the reading gate; small points go with 027b; N19–N25 left |
 | 029b | The GM goes back to an earlier turn | engine | done | [WP-029b](packages/WP-029b-rewind.md); merged 2026-12-23 after two reading gates; its button is WP-036l; passes in Foundry (round 7); not run: N43 with two GMs, N46; replaced by WP-029e |
@@ -96,26 +96,26 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 036u | Dialogs of an action: findings of the tenth Foundry round | interface | done | the focus counter goes while a focus die is chosen; a new token picture comes late; the maneuver dialog opens in the corner (a field named `style`); the focus of the keyboard leaves a style refused for a moment; built, and 1,229 B freed in the windows of a player by the build; merged 2026-12-23; passes in Foundry (round 11) |
 | 022d | A target hidden while a card waits for its choice counts as gone (Q58) | engine | done | [WP-022d](packages/WP-022d-hidden-target.md); finding of the tenth Foundry round, decided by the owner on 2026-12-23: cancelled, with the charge back; merged 2026-12-23; passes in Foundry (round 11); a reroll at a target hidden after the roll stays as it is (Q71) |
 | 022e | A paid maneuver that needs a target, its only one hidden, says "mark one first", though a paid card takes no new target | engine | planned | low, words only; seen in the eleventh Foundry round |
-| 037 | Roll dialogs | interface | gate | [WP-037](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
-| 038 | Chat cards | interface | gate | [WP-038](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed, not yet seen in Foundry (section P) |
+| 037 | Roll dialogs | interface | gate | [WP-037](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed; seen in use in Foundry on 2026-12-24, section P not run step by step |
+| 038 | Chat cards | interface | gate | [WP-038](packages/WP-037-038-dialogs-and-chat-cards.md); built and reviewed; seen in use in Foundry on 2026-12-24, section P not run step by step |
 | 038b | Dialogs and chat after the second Foundry round | interface | done | [WP-038b](packages/WP-038b-round-two.md); built; P28–P34 pass in Foundry; the windows of a player have 0.2 kB of styles left |
 | 038c | Chat and windows after the fourth Foundry round | interface | done | [WP-038c](packages/WP-038c-round-four.md); passes in Foundry (round 5); two wrong notices go with WP-038d |
 | 038d | Notices when a unit is gone | interface | done | [WP-038d](packages/WP-038d-notices.md); passes in Foundry (round 6) |
 | 038e | Dice that give threat, lines between maneuver styles, level of traits | interface | gate | wishes of the owner; in the owner's Foundry since 2026-12-24, no smoke round of ours |
-| 038f | The trait window takes the level | interface | gate | wish of the owner; the dice are still what is stored; in the owner's Foundry since 2026-12-24, no smoke round of ours |
-| 038g | A card that cannot be used keeps the colour of its type, weaker | interface | gate | wish of the owner of 2026-12-24; not run in Foundry |
-| 038h | Pictures of the trait and luck rolls | interface | gate | supplied by the owner on 2026-12-24; not run in Foundry |
+| 038f | The trait window takes the level | interface | done | wish of the owner; the dice are still what is stored; in the owner's Foundry since 2026-12-24; passed in Foundry in the round of 2026-12-24 |
+| 038g | A card that cannot be used keeps the colour of its type, weaker | interface | done | wish of the owner of 2026-12-24; passed in Foundry in the round of 2026-12-24 |
+| 038h | Pictures of the trait and luck rolls | interface | done | supplied by the owner on 2026-12-24; passed in Foundry in the round of 2026-12-24 |
 | 039 | Cards on the hotbar, row of basic actions | interface | done | [WP-039](packages/WP-039-hotbar-actions.md); M1–M10 observed in Foundry; not seen: a second player, a cancelled turn of a character |
-| 039b | The own actions of the acting unit in a row above the basic ones | interface | gate | wish of the owner of 2026-12-24, as in the old system; not run in Foundry |
-| 040 | GM tools: a card changed for one use, a roll without a sheet | interface | gate | [WP-040](packages/WP-040-gm-tools.md); not run in Foundry |
-| 045 | One type for NPCs: adversity and ally are roles that the side gives | engine | gate | [WP-045](packages/WP-045-npc.md); not run in Foundry |
-| 042j | The text of the automation by default, own words on request | interface | gate | [WP-042j](packages/WP-042j-own-text.md); not run in Foundry |
-| 042k | The recommended cost by default, another one when the GM types it | interface | gate | [WP-042k](packages/WP-042k-own-cost.md); not run in Foundry |
-| 040b | Names to choose from while a trait is named | interface | gate | the owner's list and the names in the world; same brief; not run in Foundry |
-| 040c | A base colour for each user | interface | gate | same brief; not run in Foundry |
-| 040d | − and + beside typed numbers, one size for the window of a card, counters in line | interface | gate | wishes of the owner of 2026-12-24; clicks and keys tried in Chrome with the script editor alone; not run in Foundry |
-| 040e | Numbers in the dialogs of the GM in the frame of a counter | interface | gate | wish of the owner of 2026-12-24; not run in Foundry |
-| 040f | Damage, range, side of the targets, gain and reach in the change for one use | interface | gate | wish of the owner of 2026-12-24; not run in Foundry |
+| 039b | The own actions of the acting unit in a row above the basic ones | interface | done | wish of the owner of 2026-12-24, as in the old system; passed in Foundry in the round of 2026-12-24 |
+| 040 | GM tools: a card changed for one use, a roll without a sheet | interface | done | [WP-040](packages/WP-040-gm-tools.md); passed in Foundry in the round of 2026-12-24 (R1, R2 and R4; of R3 only a script that runs at once, none before the roll) |
+| 045 | One type for NPCs: adversity and ally are roles that the side gives | engine | done | [WP-045](packages/WP-045-npc.md); passed in Foundry in the round of 2026-12-24 (S3 to S7; S1 and S2 but for the notice and the step with F5 alone) |
+| 042j | The text of the automation by default, own words on request | interface | done | [WP-042j](packages/WP-042j-own-text.md); passed in Foundry in the round of 2026-12-24 (Q33, a player's own words too) |
+| 042k | The recommended cost by default, another one when the GM types it | interface | done | [WP-042k](packages/WP-042k-own-cost.md); passed in Foundry in the round of 2026-12-24 (Q34) |
+| 040b | Names to choose from while a trait is named | interface | done | the owner's list and the names in the world; same brief; passed in Foundry in the round of 2026-12-24 (R5 and R6; not popped out) |
+| 040c | A base colour for each user | interface | done | same brief; passed in Foundry in the round of 2026-12-24 (R7; not popped out, not reloaded) |
+| 040d | − and + beside typed numbers, one size for the window of a card, counters in line | interface | done | wishes of the owner of 2026-12-24; clicks and keys tried in Chrome with the script editor alone; passed in Foundry in the round of 2026-12-24 (counters and level; R9 not at 125%) |
+| 040e | Numbers in the dialogs of the GM in the frame of a counter | interface | done | wish of the owner of 2026-12-24; passed in Foundry in the round of 2026-12-24 |
+| 040f | Damage, range, side of the targets, gain and reach in the change for one use | interface | done | wish of the owner of 2026-12-24; passed in Foundry in the round of 2026-12-24 (R1, its player sees it) |
 | 042g | Text of a card: blocks that change the same pool in one box, joined with ", then" and "and" | interface | gate | wish of the owner of 2026-12-24; not run in Foundry |
 | 041 | Settings and localization completion | interface | blocked: Phase 3 |  |
 | 042 | Visual script editor | interface | gate | built, doubts of the reading gate fixed; section Q of the smoke checklist left |

@@ -149,6 +149,8 @@ Accepted by the orchestrator already: the dearest way counts for the cost of a c
 
 ### Steps for Foundry
 
+N26 run on 2026-12-24 in Foundry 14.371: passed. The script and its table are older than the rule of one turn in a round (WP-027d): make the goblin an `npc`, read `turnOf().unit`, and allow for no `extra` list. Then Baton is refused as a mistake, step 10 is refused, and the second turn of M1 falls into round 2.
+
 Test world, GM and one player who is connected. The script makes its own scene, units and fight, and activates that scene. Paste it into the GM's console, then:
 
 ```js

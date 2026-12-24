@@ -6,7 +6,7 @@ Manual checks run in a real Foundry v14 by `qa-tester` (or by the owner). Unit t
 
 **Environment to note in every report:** Foundry build, browser, world name, `game.system.version`, modules enabled (none, unless the step says otherwise), user role.
 
-Section status: **A** is testable now. **B–H** describe what must be covered; their steps get written by the package named next to each, when the feature exists. **✔** behind a number: passed on 2026-12-22 in Foundry 14.371, details in the package.
+Section status: **A** is testable now. **B–H** describe what must be covered; their steps get written by the package named next to each, when the feature exists. **✔** behind a number: passed on 2026-12-22 or 2026-12-24 in Foundry 14.371, details in the package.
 
 ---
 
@@ -50,8 +50,8 @@ The script and exact steps are in `work/packages/WP-016-combat-documents.md`.
 | C5 | A hidden adversity takes its turn with _doomed_; look at tracker and chat as a player | Neither its name nor a card; the GM has both. A refusal does not name it | WP-016, 036 |
 | C6 | Reload a player's and the GM's page in a running turn; ask for the last step again under its old id | The turn, the order and the uses are as before; the repeat changes nothing | WP-016 |
 | C7 | As a player in the console, `combat.update({ round: 1e9, turn: 3 })`, and `{ "system.round": 9 }` | The first is put right within a moment, no turn starts, no page hangs, no effect with a duration ends; the second is refused by the server | WP-016 |
-| C8 | Two GMs press _End turn_ at the same moment | One turn ends; the other GM reads that the fight has moved on | WP-016 |
-| C9 | End the fight with Foundry's button | It asks; then pools 0, conditions gone, an effect without a duration stays, the fight is gone, in one request | WP-016 |
+| C8 ✔ | Two GMs press _End turn_ at the same moment | One turn ends; the other GM reads that the fight has moved on | WP-016 |
+| C9 ✔ | End the fight with Foundry's button | It asks; then pools 0, conditions gone, an effect without a duration stays, the fight is gone, in one request | WP-016 |
 | C10 | A unit with all wounds: its own cards, cards aimed at it, one with `raisesFallen`, a roll that waits while it falls, in both languages | Refused before the dialog, with the reason; the one card goes through; the roll says that the unit took nothing more | WP-016, 022 |
 | C11 | A player takes the own unit out of the fight (`wp016.leave()`) and uses cards; then a GM does | For the player nothing changes: out of turn is refused, limits count. After the GM the unit is out: no card at all | WP-016 |
 | C12 | A player unlinks the own token in a running fight (`actorLink: false`), takes its combatant out and adds it again, links it again; the same with another actor of theirs. Then the GM takes it out and adds it | No second turn, no card, no "Take", with the reason; the GM reads who takes no part. Linked again it is who it was. Whom the GM adds acts from the next round on | WP-016 |
@@ -239,12 +239,12 @@ The script, the exact steps and the expected output are in `work/packages/WP-017
 
 | # | Step | Expect | From |
 | --- | --- | --- | --- |
-| L1 | GM creates an actor of every type | Token settings and basic cards by the package's table | WP-017 |
+| L1 ✔ | GM creates an actor of every type | Token settings and basic cards by the package's table | WP-017 |
 | L2 | Duplicate a character, export it to a compendium, import it; create an ally in the compendium | 7 cards each; none inside the compendium, 7 after the import | WP-017 |
-| L3 | The same with a second GM, and a GM with two windows | 7 cards, not 14 | WP-017 |
+| L3 ✔ | The same with a second GM, and a GM with two windows | 7 cards, not 14 | WP-017 |
 | L4 | A player creates an actor while no GM is connected, then a GM joins; the player drags the basic maneuver in | The cards come with the GM; the maneuver gets its mark | WP-017 |
 | L5 | Delete all cards of an actor, reload | It stays without | WP-017 |
-| L6 | Rename actors and unlinked copies, on several scenes and in a fight | What is linked takes the new name whole, on every page: tokens, their combatants, the prototype. Unlinked ones follow too, except those with a name of their own | WP-017 |
+| L6 ✔ | Rename actors and unlinked copies, on several scenes and in a fight | What is linked takes the new name whole, on every page: tokens, their combatants, the prototype. Unlinked ones follow too, except those with a name of their own | WP-017 |
 | L7 | `restoreBasics` as GM and as a player, on a locked and an open sheet, and twice with the same ids | Done; refused while locked; the repeat reads that the actions have changed | WP-017, 032 |
 | L8 | A player changes numbers on a sheet released to them, several clicks at once; uses a card; a GM changes a number | Every GM sees one notice with the player, the unit, and the last value of each number; nothing for the card and the GM; nothing in the chat or for players | WP-017, 032 |
 
@@ -272,7 +272,7 @@ The script, the exact steps and the expected output are in `work/packages/WP-022
 
 | # | Step | Expect | From |
 | --- | --- | --- | --- |
-| N1 | `wp022.run()` and `wp022.raise()` as GM, with fixed dice | The package's table, line by line; every page shows the same cards | WP-022 |
+| N1 ✔ | `wp022.run()` and `wp022.raise()` as GM, with fixed dice | The package's table, line by line; every page shows the same cards | WP-022 |
 | N2 | As a player, through the interface: use "before", close the dialog, press the button of the card, choose, use | A card that waits and says so; the charge taken once; one roll with two more dice | WP-022 |
 | N3 | As N2, but reload the player's page before choosing; then reload the GM's page before choosing | The card still waits, its button works, nothing is taken twice | WP-022 |
 | N4 | As N2 with two pages of the GM and two of the player; press the button on both of the player's | One roll. The second page is told nothing wrong and shows the same dice | WP-022 |
@@ -295,7 +295,7 @@ The script, the exact steps and the expected output are in `work/packages/WP-022
 | N23 | With a boost armed: a reaction it is not for, then the strike | The reaction works, the boost stays armed and goes with the strike | WP-029 |
 | N24 | Arm a boost, then end the turn as its player; again with "next round" as GM, and by hiding the unit | Each time its card says "Cancelled", and charge and use are back, once | WP-029 |
 | N25 | As a player and as GM: a strike, then a power, a boost for strikes, an extra and a reaction, from the sheet and the row of basic cards | The power and the boost are refused with the reason, and shown so before the click; extra and reaction work. After cancelling all can be used again | WP-029 |
-| N26 | `wp027.run()` as GM. The script and the output are in `work/packages/WP-027-triggers-durations-choices-turns.md` | The package's table, line by line; every page shows the same dice, conditions and order | WP-027 |
+| N26 ✔ | `wp027.run()` as GM. The script and the output are in `work/packages/WP-027-triggers-durations-choices-turns.md` | The package's table, line by line; every page shows the same dice, conditions and order | WP-027 |
 | N27 | After step 3 of N26 by hand (`setup`, then Flash on A1): reload the GM's page, then let another GM take over; go on to the end of A1's turn and of two rounds | _Dazed_ is gone after A1's turn, _hexed_ after the second round, each once; no error | WP-027 |
 | N28 | As a player, by the interface: use a card that asks for a branch and for a number; close the dialog at the second question; use it again and answer | Nothing is spent by closing; then one card in the chat that names the branch | WP-027 |
 | N29 | As a player with a reroll left, use a strike whose script asks after the roll; reroll, then commit and answer. Again without rerolls; reload before answering | The question comes with the commit only; the dice that fell stay; the reload loses nothing | WP-027 |
@@ -308,8 +308,8 @@ The script, the exact steps and the expected output are in `work/packages/WP-022
 | N40 | As a player, strike a target that has a card firing on "struck"; then write something in the chat. Look at both pages, then F5 on both and look again. If it can be had: the GM's computer with its clock some minutes off, once ahead and once behind | Strike, then the card that fired, then the text, at the end of the chat, dated now, before and after F5 | WP-027b |
 | N41 | GM and a player with a unit of theirs. Three turns by hand: strikes, one of them left waiting, a condition given, a goal advanced; change the wounds of a unit by hand. Back three times, forward three times; look at the chat and the tracker on both pages at each step | Each step is as it was then, on both pages: pools, wounds, conditions, goal, whose side chooses. Cards of an undone turn say "Cancelled" and are as before with forward. The change by hand goes and comes with its turn. No question, no message, no error in the console | WP-029e |
 | N42 | Back over one turn, then use a card in a new turn; and once more, taking a turn only. Then the next round | Forward is gone at once on every page. In the new round neither back nor forward until a turn is taken | WP-029e |
-| N43 | As the player: strike, "Cancelar turno", redo it; cancel again and use the same strike in the turn. Then the GM goes back over the turn and the player strikes again. Another player looks on | Redone, the card and its dice are there as before. After cancelling the same strike has the same dice, after the GM went back new ones. The other player may do none of it: `await game.combat.goForward()` is refused, `goBack()` too, for the first player as well | WP-029e |
-| N44 | Two GM pages: back on the first, and at once on the second. F5 on both, then forward | One turn, not two: the second is told that the fight has moved on. After F5 forward still works | WP-029e |
+| N43 ✔ | As the player: strike, "Cancelar turno", redo it; cancel again and use the same strike in the turn. Then the GM goes back over the turn and the player strikes again. Another player looks on | Redone, the card and its dice are there as before. After cancelling the same strike has the same dice, after the GM went back new ones. The other player may do none of it: `await game.combat.goForward()` is refused, `goBack()` too, for the first player as well | WP-029e |
+| N44 ✔ | Two GM pages: back on the first, and at once on the second. F5 on both, then forward | One turn, not two: the second is told that the fight has moved on. After F5 forward still works | WP-029e |
 | N45 | Hide a unit that has acted, take another out of the fight, delete the token of a third; back to the start of the round | Every step works, with what is still there | WP-029e |
 | N46 | Start a fight and play two turns before the update, update, load the world; take another turn | The fight loads and goes on. Nothing to go back to at first, then the new turn | WP-029e |
 | N47 | One fight with a linked and two unlinked tokens of the same enemy, a player's page beside it. A card gives the linked one a condition; "Cancelar turno", redo, back, forward. Then a card that ends the condition for all three; once more with a condition for one round, and the next round; then end the fight with a condition on them | Every step works at once on both pages, all three have the condition or none; no error in the GM's console | WP-029e |
@@ -419,19 +419,19 @@ In the tab "Automação" of a card's window. GM and player in two browsers, Port
 | Q30 | Two options without a name in "Escolher", then in a choice within the second option; "Ir ao próximo problema" | Each line begins with "Opção 1:" or "Opção 2:" and leads to that option. The way goes down the page as it is read: both outer names, then the two within the second option | WP-036f, 038c |
 | Q31 | Close a card with changes | "Descartar" has a bin, "Continuar editando" a pencil | WP-036f |
 | Q32 | GM: a card with automation, tab of the automation; add a block, change a number, press "Usar custo", then "Ver a conta"; a window as narrow as it goes | The recommended cost stands at the top of the column at the right and follows each change; the cost of the card is taken; the tab "Custo" opens; no field loses the cursor while it is typed in | WP-042i |
-| Q33 | GM: a new power, automation "+2 GOLPE", save; look at the sheet of its unit; change it to 3, save. "Personalizar o texto", write, save; change the automation, save. "Voltar ao texto automático", "Recuperar o meu texto". An old card with words of its own and an automation. A player writes into the box of an automatic card | The text follows on the card and the sheet; the own words stay; both ways back work; opening a card never says "not saved"; the old words stay until the button; what the player wrote stays | WP-042j |
-| Q34 | GM: a new strike; change its dice, targets, automation; look at "Custo de carga"; type another cost; change the dice; click "Recomendado: N". An old card with a cost of its own. An NPC's card, then another category for the NPC and the card opened again | The cost follows, dashed, "Recomendado" below; the typed one stays; the way back works; the old cost is untouched; the foot says that the automatic cost has changed | WP-042k |
+| Q33 ✔ | GM: a new power, automation "+2 GOLPE", save; look at the sheet of its unit; change it to 3, save. "Personalizar o texto", write, save; change the automation, save. "Voltar ao texto automático", "Recuperar o meu texto". An old card with words of its own and an automation. A player writes into the box of an automatic card | The text follows on the card and the sheet; the own words stay; both ways back work; opening a card never says "not saved"; the old words stay until the button; what the player wrote stays | WP-042j |
+| Q34 ✔ | GM: a new strike; change its dice, targets, automation; look at "Custo de carga"; type another cost; change the dice; click "Recomendado: N". An old card with a cost of its own. An NPC's card, then another category for the NPC and the card opened again | The cost follows, dashed, "Recomendado" below; the typed one stays; the way back works; the old cost is untouched; the foot says that the automatic cost has changed | WP-042k |
 
 ## R. GM tools, names of traits, base colour (WP-040)
 
 | Step | Do | Expect | From |
 | --- | --- | --- | --- |
-| R1 | GM, running fight: right-click a card, "Mudar só no próximo uso", other cost, dice, targets, damage and side; of a maneuver another gain; look as its player too; use it; look again | Both see the new values and the old struck out; the use has the new ones; then the card is as before | WP-040 |
-| R2 | Change a card, then "Desfazer a mudança"; change one, take and cancel a turn; the same menu outside a fight and as a player | Gone; back; a notice; no menu | WP-040 |
+| R1 ✔ | GM, running fight: right-click a card, "Mudar só no próximo uso", other cost, dice, targets, damage and side; of a maneuver another gain; look as its player too; use it; look again | Both see the new values and the old struck out; the use has the new ones; then the card is as before | WP-040 |
+| R2 ✔ | Change a card, then "Desfazer a mudança"; change one, take and cancel a turn; the same menu outside a fight and as a player | Gone; back; a notice; no menu | WP-040 |
 | R3 | Change a card with a script before the roll and use it; close the dialog, go on from the chat | The changed roll and limit hold; the chat card says that the GM changed it | WP-040 |
-| R4 | Button with the die beside the scene: a roll for all, one with "Só o Mestre vê"; dice "0" | A card in the chat with the name given, no buttons; players miss the second; the window says why | WP-040 |
+| R4 ✔ | Button with the die beside the scene: a roll for all, one with "Só o Mestre vê"; dice "0" | A card in the chat with the name given, no buttons; players miss the second; the window says why | WP-040 |
 | R5 | "Adicionar traço": type "vis", arrows, Enter; take "Athletics: <sport>"; Escape with the list open; pop the window out | The list hangs on the field, also popped out; "<sport>" is marked; Escape closes only the list | WP-040b |
-| R6 | Name a trait that is not in the list, then add a trait on another character | The new name is offered there | WP-040b |
+| R6 ✔ | Name a trait that is not in the list, then add a trait on another character | The new name is offered there | WP-040b |
 | R7 | Settings: another base colour, save; a popped-out sheet, tracker, chat, dialogs; reload; back to the usual one | Changes at once everywhere, types of cards and threat stay; there after the reload; as before | WP-040c |
 | R8 | − and + beside a number: level of a trait, cost of a card, "Quantidade" in the cost tab, a number in the script, both GM dialogs; hold at the least; arrows up and down in the field; Save | The number, the card beside it and the words follow; never below the least; saved as shown | WP-040d |
 | R9 | Counters under the pools (edge, guard, the GM's own) at 100% and 125% zoom | − and + stand evenly inside the edge | WP-040d |
@@ -444,8 +444,8 @@ On a copy of a world, or after a backup. Close Foundry and open it again after t
 | --- | --- | --- | --- |
 | S1 | Before the update: an adversity and an ally with cards, a category, conditions and tokens, linked and not, one ally with a neutral token. Update, press F5 only | Everything works as before, no error; nothing converted | WP-045 |
 | S2 | Close and open Foundry, enter as GM | A notice tells how many became NPCs; each has its cards, picture, category, conditions and tokens; adversities hostile, allies friendly, also the one with the neutral token. After another reload no notice | WP-045 |
-| S3 | Create an actor | Character, NPC, vehicle and goal are offered; the NPC is neutral, has its basic cards, and its token is a copy | WP-045 |
-| S4 | On the sheet, with the pencil pressed, press each of the three sides; look as a player | The token's border follows; the player reads numbers only while it is of the party | WP-045 |
-| S5 | Put one neutral NPC into a fight, then four at once, then a hostile one | One window each for the first two, with a line for all when there are four; none for the hostile one. Those chosen change their list in the tracker; closed, all stay among the adversaries | WP-045 |
-| S6 | A player strikes a neutral NPC | Its defense is not told in dialog, card or tooltip | WP-045 |
-| S7 | Cards with "é do tipo" that asked whether the target is an adversity, and an ally | They ask whether it is not on the side of the user, and whether it is; the text says "hostil" and "amigável" | WP-045 |
+| S3 ✔ | Create an actor | Character, NPC, vehicle and goal are offered; the NPC is neutral, has its basic cards, and its token is a copy | WP-045 |
+| S4 ✔ | On the sheet, with the pencil pressed, press each of the three sides; look as a player | The token's border follows; the player reads numbers only while it is of the party | WP-045 |
+| S5 ✔ | Put one neutral NPC into a fight, then four at once, then a hostile one | One window each for the first two, with a line for all when there are four; none for the hostile one. Those chosen change their list in the tracker; closed, all stay among the adversaries | WP-045 |
+| S6 ✔ | A player strikes a neutral NPC | Its defense is not told in dialog, card or tooltip | WP-045 |
+| S7 ✔ | Cards with "é do tipo" that asked whether the target is an adversity, and an ally | They ask whether it is not on the side of the user, and whether it is; the text says "hostil" and "amigável" | WP-045 |
