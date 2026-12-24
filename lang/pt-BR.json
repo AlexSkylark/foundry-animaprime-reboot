@@ -139,6 +139,7 @@
     },
     "Hotbar": {
       "Row": "Ações básicas de {name}",
+      "Own": "Ações próprias de {name}",
       "NotYours": "Você não pode mais usar \"{name}\".",
       "Resistance": "\"{name}\" é uma resistência. Ela vale por si só, então não há o que usar.",
       "Gone": "A carta deste atalho não existe mais. Clique com o botão direito no espaço da barra para tirar o atalho."

@@ -264,6 +264,7 @@ As GM and as a player, in both languages. What to measure is in `work/packages/W
 | M8 | Spend charge below the cost of a basic card; hover and click it | Grey, the reason on hover and on the click | WP-039 |
 | M9 | Tab into the row, use a card, close its dialog | Ring, name and text; focus comes back; after a click with the mouse the number keys still work | WP-039 |
 | M10 | Change pages of the bar and drop a macro while the row is there; change other actors | The row stays; it is not drawn again | WP-039 |
+| M11 | A unit with own cards takes its turn, for its player and for the GM; one with more than ten; use one, one that is too dear, one that fires by itself | Own cards in a row above the basic ones, in the order of the sheet; the eleventh goes up a row; each does what a click on the sheet does | WP-039b |
 
 ## N. Scripts and boosts (WP-022, WP-019; then WP-027)
 
