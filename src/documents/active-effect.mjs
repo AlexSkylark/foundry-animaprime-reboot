@@ -7,7 +7,7 @@ const FIXED = ["_id", "type", "ownership", "items", "effects", "delta", "actorId
 /**
  * Whether an effect may change this path of a document: a field of its data model that players may write themselves. A
  * player can give their own actor any effect, and Foundry follows its path wherever it leads, on the GM's page too.
- * `system.turns` changes what is read after effects, `_source.system.turns` even the stored value in memory, which the
+ * `system.category` changes what is read after effects, `_source.system.category` even the stored value in memory, which the
  * GM's client goes by.
  * @param {Actor|Item|TokenDocument} target
  * @param {string} key

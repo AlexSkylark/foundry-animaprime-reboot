@@ -43,6 +43,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 017 | Actor and token lifecycle | engine | gate | [WP-017](packages/WP-017-actor-token-lifecycle.md); built (`7b4416f`), gate of the additions running; L1–L8 left |
 | 018 | Script blocks: format, interpreter, converter | engine | done | [WP-018](packages/WP-018-script-blocks.md) |
 | 019 | Boosts and condition effects | engine | gate | [WP-019](packages/WP-019-boosts.md); built, N10–N14 observed |
+| 019b | A sign for a unit that has a boost armed | interface | gate | approved by the owner from pictures; in the owner's Foundry since 2026-12-24, no smoke round of ours |
 | 020 | Apply the owner's turn-order decisions | engine | done | [WP-020](packages/WP-020-owner-turn-order-decisions.md) |
 | 021 | Apply the owner's strike decisions | engine | done | [WP-021](packages/WP-021-owner-strike-decisions.md) |
 | 022 | Scripts in the action pipeline | engine | gate | [WP-022](packages/WP-022-scripts-in-the-pipeline.md); built (`7b4416f`); N1–N9 left |
@@ -52,9 +53,10 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 024 | More script blocks, from the effect catalogue | engine | done | [WP-024](packages/WP-024-more-script-blocks.md); not run in Foundry |
 | 025 | Tokens, actors and sides | engine | done | [WP-025](packages/WP-025-tokens-actors-and-sides.md); I1–I3 observed |
 | 026 | Recovering from a lost connection | engine | done | [WP-026](packages/WP-026-connection-recovery.md); third gate passed; not tried on The Forge |
-| 027 | Cards that fire by themselves, last, ask, or change turns | engine | gate | [WP-027](packages/WP-027-triggers-durations-choices-turns.md); all four steps built; not run in Foundry (N26–N33); 17 readings for the owner; its interface is WP-036c and 042d |
-| 027b | A player cannot give their token more turns | engine | done | [WP-027b](packages/WP-027b-forged-turns.md); built, with the time of chat cards and the small findings of the reading gate; passes in Foundry (N34–N40) |
+| 027 | Cards that fire by themselves, last, ask, or change turns | engine | gate | [WP-027](packages/WP-027-triggers-durations-choices-turns.md); all four steps built; not run in Foundry (N26–N32); 17 readings for the owner; its interface is WP-036c and 042d |
+| 027b | A player cannot give their token more turns | engine | done | [WP-027b](packages/WP-027b-forged-turns.md); built, with the time of chat cards and the small findings of the reading gate; passed in Foundry; the question about forged turns went with 027d |
 | 027c | Burning, bleeding and poisoned have no time | engine | done | [WP-027c](packages/WP-027c-no-time-for-rolls.md); built after Q68; passes in Foundry |
+| 027d | No unit has more than one turn in a round | engine | gate | [WP-027d](packages/WP-027d-one-turn.md); decided by the owner on 2026-12-24 (Q72); in the owner's Foundry since 2026-12-24, no smoke round of ours |
 | 028 | Recommended cost | engine | done | [WP-028](packages/WP-028-recommended-cost.md); shown by WP-035 and 042; three open points in [the design](../docs/recommended-cost.md) §6 |
 | 029 | A cancelled turn is undone | engine | gate | [WP-029](packages/WP-029-undo-a-turn.md); passed the reading gate; small points go with 027b; N19–N25 left |
 | 029b | The GM goes back to an earlier turn | engine | done | [WP-029b](packages/WP-029b-rewind.md); merged 2026-12-23 after two reading gates; its button is WP-036l; passes in Foundry (round 7); not run: N43 with two GMs, N46; replaced by WP-029e |
@@ -99,12 +101,18 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 038b | Dialogs and chat after the second Foundry round | interface | done | [WP-038b](packages/WP-038b-round-two.md); built; P28–P34 pass in Foundry; the windows of a player have 0.2 kB of styles left |
 | 038c | Chat and windows after the fourth Foundry round | interface | done | [WP-038c](packages/WP-038c-round-four.md); passes in Foundry (round 5); two wrong notices go with WP-038d |
 | 038d | Notices when a unit is gone | interface | done | [WP-038d](packages/WP-038d-notices.md); passes in Foundry (round 6) |
+| 038e | Dice that give threat, lines between maneuver styles, level of traits | interface | gate | wishes of the owner; in the owner's Foundry since 2026-12-24, no smoke round of ours |
+| 038f | The trait window takes the level | interface | gate | wish of the owner; the dice are still what is stored; in the owner's Foundry since 2026-12-24, no smoke round of ours |
 | 039 | Cards on the hotbar, row of basic actions | interface | done | [WP-039](packages/WP-039-hotbar-actions.md); M1–M10 observed in Foundry; not seen: a second player, a cancelled turn of a character |
 | 040 | GM tools | interface | blocked: 014 |  |
 | 041 | Settings and localization completion | interface | blocked: Phase 3 |  |
 | 042 | Visual script editor | interface | gate | built, doubts of the reading gate fixed; section Q of the smoke checklist left |
 | 042d | Turns and warnings in the script editor | interface | done | [WP-042d](packages/WP-042d-turns-and-warnings.md); built; the editor has 340 B left; passes in Foundry |
 | 042e | Editor: arrows beside numbers, words for places | interface | done | [WP-042e](packages/WP-042e-round-two.md); built; Q27–Q31 pass in Foundry; the editor has 74 B of styles left |
+| 042b | One list of effects for cards that roll nothing | interface | gate | approved by the owner; in the owner's Foundry since 2026-12-24, no smoke round of ours |
+| 042f | The text of a card, made from its automation | interface | gate | [WP-042f](packages/WP-042f-card-text.md); approved by the owner, who says it seems to work |
+| 042g | A block that transfers a pool | engine | gate | approved by the owner; in the owner's Foundry since 2026-12-24, no smoke round of ours |
+| 042h | Cards define whose side their target is on | engine | gate | approved by the owner, others are refused; in the owner's Foundry since 2026-12-24, no smoke round of ours |
 | 043 | Multi-language support | interface | blocked: 015, 041 | Owner's request, 2026-12-22 |
 
 ## Phase 4 — Release

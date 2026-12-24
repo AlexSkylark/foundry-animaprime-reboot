@@ -7,9 +7,9 @@
  * falls, hides or changes side needs no transition of its own and cannot lock the fight. One that joins is recorded with
  * `join`, for it waits for the next round.
  *
- * A unit has as many turns in a round as its `turns` says. Cards give it more, for the round in progress, or take its next
- * ones, in this round or a later one (`giveTurns`). So `acted`, `extra` and `lost` hold an id once for each turn.
- * In a turn a unit has one action, and more if a card gives them (`actionsAllowed`, Q65).
+ * A unit has one turn in a round, never more (owner, 2026-12-24). Cards may take its next ones, in this round or a later
+ * one: `lost` holds an id once for each. In a turn a unit has one action, and more if a card gives them (`actionsAllowed`,
+ * Q65).
  *
  * No transition mutates its input or throws. One that is not allowed now returns the state it was given and a
  * `rejected` code. Conflict goals are not units and must not be among them.
@@ -22,16 +22,14 @@
  * @property {boolean} isAlly
  * @property {boolean} defeated
  * @property {boolean} hidden
- * @property {number} [turns]     In a round; 1 when missing.
  *
  * @typedef {object} TurnState
  * @property {Faction} side        Whose go it is: the side of the acting unit, or the side that is choosing.
  * @property {string|null} acting  The unit whose turn it is. Read it through `actingId`.
  * @property {string[]} acted      Units that took a turn this round, in order, the acting one included.
  * @property {string[]} joined     Units that joined the fight this round.
- * @property {string[]} extra      Units that may take one turn more this round.
  * @property {string[]} lost       Units that will not get the next turn they would have, however late that is.
- * @property {string[]} more       Turns with one action more, by `turnKey`.
+ * @property {string[]} more       Units that have one action more in this turn, once for each.
  *
  * @typedef {{ type: "startOfTurn", id: string } | { type: "turnLost", id: string } | { type: "roundEnded" }} TurnEffect
  *
@@ -44,7 +42,7 @@
 const accept = (turn, ...effects) => ({ turn, effects, rejected: null });
 const reject = (turn, rejected) => ({ turn, effects: [], rejected });
 
-/** Turns one unit can be given or lose at a time, and actions in one turn. */
+/** Turns one unit can lose at a time, and actions it can be given in one turn. */
 export const MOST_TURNS = 20;
 
 const opposite = (faction) => (faction === "friendly" ? "hostile" : "friendly");
@@ -52,43 +50,19 @@ const countOf = (list = [], id) => list.filter((one) => one === id).length;
 /** The list without the last turn of a unit in it. */
 const withoutLast = (list, id) => list.toSpliced(list.lastIndexOf(id), 1);
 
-/** Turns a unit has in this round besides those it took. Some of them may be lost. */
-const turnsAhead = (turn, { id, turns = 1 }) => Math.max(0, turns + countOf(turn.extra, id) - countOf(turn.acted, id));
 const isIn = (turn, { id, hidden, defeated }) => !hidden && !defeated && !turn.joined.includes(id);
-const canStillAct = (turn, unit) => isIn(turn, unit) && turnsAhead(turn, unit) > countOf(turn.lost, unit.id);
+const canStillAct = (turn, unit) => isIn(turn, unit) && !turn.acted.includes(unit.id) && !turn.lost?.includes(unit.id);
 
-/**
- * What there is to tell of a unit's turns in this round.
- * @param {TurnState} turn
- * @param {TurnUnit} unit
- * @returns {{ taken: number, left: number, extra: number, lost: number }}  `taken` with the one in progress. `left` are those
- *   it may still take, without those it will lose; none for who cannot act now. `extra` are those of the turns ahead that a
- *   card gave it, which come after its own. `lost` are all it has yet to lose, in this round or a later one.
- */
-export function turnsOf(turn, unit) {
-  const { id } = unit;
-  const ahead = isIn(turn, unit) ? turnsAhead(turn, unit) : 0;
-  const lost = countOf(turn.lost, id);
-  return {
-    ...{ taken: countOf(turn.acted, id), lost },
-    left: Math.max(0, ahead - lost),
-    extra: Math.min(ahead, countOf(turn.extra, id)),
-  };
-}
-
-/** What tells the turn in progress from all others of the round: the unit, and from its second turn on which one it is. */
-export function turnKey({ acting, acted }) {
-  const nth = countOf(acted, acting);
-  return nth > 1 ? `${acting}#${nth}` : acting;
-}
+/** How many turns a unit has yet to lose, in this round or a later one. @param {TurnState} turn  @param {string} id */
+export const turnsLost = (turn, id) => countOf(turn.lost, id);
 
 /** How many actions the turn in progress has. @param {TurnState} turn */
-export const actionsAllowed = (turn) => 1 + countOf(turn.more, turnKey(turn));
+export const actionsAllowed = (turn) => 1 + countOf(turn.more, turn.acting);
 
 /**
- * Gives units more turns in this round, takes turns from them, or gives the unit whose turn it is more actions.
+ * Takes the next turns from units, or gives the unit whose turn it is more actions.
  * @param {TurnState} turn
- * @param {{ id: string, turns?: { extra?: number, lost?: number, more?: number } }[]} given
+ * @param {{ id: string, turns?: { lost?: number, more?: number } }[]} given
  * @returns {TurnState}  The very object given when there is nothing to give.
  */
 export function giveTurns(turn, given) {
@@ -98,10 +72,10 @@ export function giveTurns(turn, given) {
   ];
   return given.reduce((state, { id, turns }) => {
     if (!turns) return state;
-    const { extra, lost, more } = turns;
+    const { lost, more } = turns;
     return {
-      ...{ ...state, extra: add(state.extra, id, extra), lost: add(state.lost, id, lost) },
-      ...(id === turn.acting && { more: add(state.more, turnKey(turn), more) }),
+      ...{ ...state, lost: add(state.lost, id, lost) },
+      ...(id === turn.acting && { more: add(state.more, id, more) }),
     };
   }, turn);
 }
@@ -114,8 +88,7 @@ function sideToGo(turn, units, preferred) {
 
 const withGoTo = (turn, units, side) => ({ ...turn, acting: null, side: sideToGo(turn, units, side) ?? side });
 
-const openRound = (units, lost = []) =>
-  withGoTo({ acted: [], joined: [], extra: [], lost, more: [] }, units, "friendly");
+const openRound = (units, lost = []) => withGoTo({ acted: [], joined: [], lost, more: [] }, units, "friendly");
 
 /** The state with the turn of a unit that was hidden or left the fight ended, and `side` following the acting unit. */
 function settled(turn, units) {
@@ -158,7 +131,7 @@ export function takeTurnBlocker(turn, units, id) {
   if (!unit) return "unknownCombatant";
   if (unit.hidden) return "hidden";
   if (unit.defeated) return "defeated";
-  if (!turnsAhead(turn, unit)) return "alreadyActed";
+  if (turn.acted.includes(id)) return "alreadyActed";
   if (turn.joined.includes(id)) return "joined";
   if (!canStillAct(turn, unit)) return "lostTurn";
   if (actingId(turn, units) !== null) return "turnInProgress";
@@ -187,7 +160,7 @@ export function nextRound(turn, units) {
   let { lost = [] } = turn;
   const effects = [];
   for (const unit of units.filter((one) => isIn(turn, one)))
-    for (let left = turnsAhead(turn, unit); left > 0 && lost.includes(unit.id); left--) {
+    if (!turn.acted.includes(unit.id) && lost.includes(unit.id)) {
       lost = withoutLast(lost, unit.id);
       effects.push({ type: "turnLost", id: unit.id });
     }

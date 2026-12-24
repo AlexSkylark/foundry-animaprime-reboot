@@ -292,7 +292,6 @@ describe("what is priced", () => {
       ...{
         revive: 6,
         lostTurn: 6,
-        extraTurn: 6,
         extraAction: 6,
         weakness: 2,
         resistance: 2,
@@ -887,8 +886,8 @@ describe("4 the category of the adversity", () => {
     ...card(type, {}, { system: { useLimit } }),
     costing: { added: [{ effect: "other", amount: points_ }] },
   });
-  const table = (type, category, useLimit, turns) =>
-    costs.map((of) => recommendCost(priced(type, of, useLimit), { category, turns }).cost);
+  const table = (type, category, useLimit) =>
+    costs.map((of) => recommendCost(priced(type, of, useLimit), { category }).cost);
   it("takes off its discount last", () => {
     expect(table("power", "common")).toEqual([1, 2, 3, 4, 6, 8]);
     expect(table("power", "subBoss")).toEqual([0, 1, 2, 3, 5, 7]);
@@ -900,12 +899,6 @@ describe("4 the category of the adversity", () => {
     expect(table("extra", "majorBoss")).toEqual([1, 1, 1, 1, 3, 5]);
     expect(table("extra", "majorBoss", { times: 1, per: "round" })).toEqual([0, 0, 0, 1, 3, 5]);
     expect(recommendCost(priced("extra", 0), { category: "boss" })).toMatchObject({ cost: 0, discount: 0 });
-  });
-  it("counts as a lower one with several turns a round", () => {
-    expect(table("power", "majorBoss", undefined, 2)).toEqual(table("power", "boss"));
-    expect(table("power", "majorBoss", undefined, 3)).toEqual(table("power", "subBoss"));
-    expect(table("power", "subBoss", undefined, 3)).toEqual(costs);
-    expect(recommendCost(priced("power", 4), { category: "boss", turns: 2 }).category).toBe("subBoss");
   });
 });
 
@@ -1076,7 +1069,7 @@ describe("whatever it is given", () => {
           },
         },
       );
-      const owner = { category: of(Object.keys(PRICES.CATEGORIES)), turns: rnd(4) };
+      const owner = { category: of(Object.keys(PRICES.CATEGORIES)) };
       const { lines, advice } = check(value, owner);
       check({ ...value, costing: costing(lines) }, owner);
       if (advice.some(({ id }) => id === "badScript")) continue;
@@ -1102,7 +1095,7 @@ describe("whatever it is given", () => {
         }
         at = at[key];
       }
-      check(value, of([undefined, { category: "x", turns: NaN }]));
+      check(value, of([undefined, { category: "x" }]));
     }
     for (const junk of JUNK) {
       check(junk, junk);
@@ -1115,7 +1108,7 @@ describe("whatever it is given", () => {
         corrected: [junk, { line: junk }, { line: "target.edge", amount: junk, as: junk, often: junk }],
         ticked: [junk],
       };
-      check({ ...reaction(gain("target", "edge")), costing }, { category: junk, turns: junk });
+      check({ ...reaction(gain("target", "edge")), costing }, { category: junk });
       check({ ...strike({ roll: junk, gain: { r1: junk }, useLimit: { times: junk, per: junk } }), costing }, junk);
     }
     for (const junk of JUNK)
@@ -1126,7 +1119,7 @@ describe("whatever it is given", () => {
           script: junk,
           costing: { added: junk, corrected: junk, ticked: junk, moment: junk, targets: junk },
         },
-        { category: junk, turns: junk },
+        { category: junk },
       );
     const broken = { ...power(gain("target", "edge")), script: { version: 1, after: [{ type: "x" }] } };
     expect(recommendCost(broken)).toMatchObject({ cost: 0, advice: [{ id: "badScript" }] });

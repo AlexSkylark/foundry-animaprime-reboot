@@ -30,13 +30,13 @@ describe("a field that only a GM may write", () => {
   });
 
   it.each(["src/documents/units.mjs", "src/documents/new.mjs", "src/gm-actors.mjs"])("in %s too", async (file) => {
-    expect(await complaints("(actor) => actor.system.turns", file)).toBe(1);
+    expect(await complaints("(actor) => actor.system.category", file)).toBe(1);
   });
 
   it("may be written, asked for, and shown", async () => {
-    expect(await complaints("(document) => ({ document, update: { 'system.turns': 2 } })")).toBe(0);
-    expect(await complaints("(actor, trustedValue) => trustedValue(actor, 'turns')")).toBe(0);
+    expect(await complaints("(document) => ({ document, update: { 'system.category': 2 } })")).toBe(0);
+    expect(await complaints("(actor, trustedValue) => trustedValue(actor, 'category')")).toBe(0);
     expect(await complaints("(system) => [system.turn, system.cost]")).toBe(0);
-    expect(await complaints("(actor) => actor.system.turns", "src/apps/example.mjs")).toBe(0);
+    expect(await complaints("(actor) => actor.system.category", "src/apps/example.mjs")).toBe(0);
   });
 });

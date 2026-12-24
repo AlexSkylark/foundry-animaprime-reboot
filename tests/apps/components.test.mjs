@@ -77,8 +77,7 @@ describe.each(Object.keys(languages))("in %s", (language) => {
     for (const wounds of [0, 1, 2]) readouts({ threat: 0, defense: 1, wounds, isFallen: false }, say);
     readouts({ threat: 0, defense: 1, wounds: 3, isFallen: true }, say);
     for (const threat of [0, 2, 5, 8, 10, 13]) readouts({ threat, defense: 10, wounds: 0, isFallen: false }, say);
-    for (const kind of ["edge", "guard", "counter", "boost", "turns"])
-      countChip({ kind, value: 1, canEdit: true }, say);
+    for (const kind of ["edge", "guard", "counter", "boost"]) countChip({ kind, value: 1, canEdit: true }, say);
     for (const type of ACTION_TYPES) {
       const system = { description: "d", cost: 1, roll: "1d", sdl: 1, targets: 99, range: "short" };
       const extra = { trigger: "t", effect: "e", additionalEffect: "a", actionTypes: [], damage: "x" };

@@ -25,7 +25,6 @@ export class FightModel extends TypeDataModel {
         acting: new StringField({ required: true, nullable: true, blank: false, initial: null }),
         acted: new ArrayField(id()),
         joined: new ArrayField(id()),
-        extra: new ArrayField(id()),
         lost: new ArrayField(id()),
         more: new ArrayField(id()),
       }),

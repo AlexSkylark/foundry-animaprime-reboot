@@ -342,7 +342,7 @@ export const BLOCK_READERS = {
   changeTurns({ who, change, amount }, place) {
     const number = (estimate(amount, this.average) ?? 0) * place.times;
     if (number <= 0) return [];
-    const name = { extra: "extraTurn", lost: "lostTurn", more: "extraAction" }[change];
+    const name = { lost: "lostTurn", more: "extraAction" }[change];
     return [this.item(place, { who, kind: "hand", name, amount: number, isTypical: !isTyped(amount) })];
   },
   note: null,

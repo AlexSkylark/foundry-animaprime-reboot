@@ -486,9 +486,6 @@ describe("the cost", () => {
     const ofBoss = Number((await described()).cost.cost);
     parent.system.category = "common";
     expect(Number((await described()).cost.cost)).toBe(ofBoss + 3);
-    // A second turn in each round makes the category one lower.
-    Object.assign(parent.system, { category: "majorBoss", turns: 2 });
-    expect(Number((await described()).cost.cost)).toBe(ofBoss + 1);
   });
 });
 
@@ -624,7 +621,7 @@ describe("the script", () => {
     expect((await described()).cost.points).not.toBe(points);
   });
 
-  it("has its cost followed while turns are given and taken in it", async () => {
+  it("has its cost followed while turns are taken and actions given in it", async () => {
     const costOf = async (...blocks) => {
       editor.put(script(...blocks));
       const { cost } = await described();
@@ -637,11 +634,10 @@ describe("the script", () => {
       amount: { type: "number", number: amount },
     });
     expect(await costOf(stop)).toEqual({ cost: 0, lines: [] });
-    const extra = await costOf(block("extra"));
-    expect([extra.cost, extra.lines[0]]).toEqual([3, "the user's turns: 1 more this round"]);
-    expect(await costOf(block("more"))).toMatchObject({ cost: 3 });
-    expect((await costOf(block("extra", 2))).cost).toBeGreaterThan(extra.cost);
-    expect((await costOf({ ...block("lost"), who: "target" })).cost).toBeGreaterThan(extra.cost);
+    const more = await costOf(block("more"));
+    expect([more.cost, more.lines[0]]).toEqual([3, "the user's turns: 1 more action in the turn in progress"]);
+    expect((await costOf(block("more", 2))).cost).toBeGreaterThan(more.cost);
+    expect((await costOf({ ...block("lost"), who: "target" })).cost).toBeGreaterThan(more.cost);
   });
 
   it("is asked about before it is lost, and gone after Cancel", async () => {

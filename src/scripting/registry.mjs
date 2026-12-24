@@ -408,12 +408,12 @@ export const BLOCKS = describe("Block", {
   },
   disarmBoost: { slots: ["after"], fields: [who] },
   /**
-   * `extra` turns are for this round; the turn in progress goes on. `lost` ones are the next that the unit would have. `more`
-   * are actions in the turn in progress, for the unit that has it.
+   * `lost` turns are the next that the unit would have. `more` are actions in the turn in progress, for the unit that has it.
+   * No card gives a second turn in a round (owner, 2026-12-24).
    */
   changeTurns: {
     slots: ["before", "after"],
-    fields: [who, choice("change", options("TurnChange", ["extra", "lost", "more"])), field("value", "amount")],
+    fields: [who, choice("change", options("TurnChange", ["lost", "more"])), field("value", "amount")],
   },
   note: { slots: ["before", "after"], fields: [field("text", "text", { clause: `${KEY}Block.note.text` })] },
 });

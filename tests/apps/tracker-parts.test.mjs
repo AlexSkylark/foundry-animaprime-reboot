@@ -18,7 +18,7 @@ const unit = (id, more) => ({
   ...{ id, name: `Unit ${id}`, img: "a.webp", side: "friendly", isAlly: false, isOwner: false, isOnScene: true },
   ...{
     states: [],
-    places: [],
+    place: null,
     isHidden: false,
     isMarked: false,
     wounds: 1,
@@ -152,7 +152,7 @@ describe("the row of a unit", () => {
   });
 
   it("has its power scale beside the portrait, for everybody, and never in the lines (Q46)", () => {
-    const turns = { left: 0, extra: 1, lost: 0, more: 0 };
+    const turns = { lost: 1, more: 0 };
     const signs = [
       [2, "+2"],
       [10, "+10"],
@@ -174,17 +174,17 @@ describe("the row of a unit", () => {
   });
 
   it("has the turns in words below, or shortened above where the second line is full", () => {
-    const turns = { left: 0, extra: 2, lost: 1, more: 0 };
-    const label = "extra turns: 2 · turns it will lose: 1";
+    const turns = { lost: 1, more: 2 };
+    const label = "extra actions this turn: 2 · turns it will lose: 1";
     const of = (more, reader = PLAYER) => unitRow(unit("a", { turns, threat: 1, ...more }), reader, say);
     expect(of({}).above).toBeNull();
     expect(of({}).below).toMatchObject({
       label,
-      notes: [{ value: "+2 turns" }, { value: "−1 turn" }],
+      notes: [{ value: "+2 actions" }, { value: "−1 turn" }],
     });
-    const short = { label, value: "+2", icon: "rotate-right" };
+    const short = { label, value: "+2", icon: "bolt" };
     // Beside the button, and with both or the longest word beside the numbers of the GM.
-    const one = { ...turns, extra: 0 };
+    const one = { ...turns, more: 0 };
     const full = [of({ states: ["free"], isOwner: true }), of({}, GM), of({ turns: one, threat: 99 }, GM)];
     expect(full.map(({ below }) => below)).toEqual([null, null, null]);
     expect(full[0].above).toEqual(short);
@@ -194,11 +194,14 @@ describe("the row of a unit", () => {
   });
 
   it("leaves to the ground who acts, and to the queue who has acted, but says both", () => {
-    const turns = { left: 0, extra: 1, lost: 0, more: 0 };
+    const turns = { lost: 1, more: 0 };
     const of = (states, more) => unitRow(unit("a", { states, turns, ...more }), GM, say);
-    expect(of(["acted"])).toMatchObject({ standing: null, spare: "has acted", below: { label: "extra turns: 1" } });
+    expect(of(["acted"])).toMatchObject({
+      standing: null,
+      spare: "has acted",
+      below: { label: "turns it will lose: 1" },
+    });
     expect(of(["acting"])).toMatchObject({ standing: null, spare: "acting", isActing: true });
-    expect(of(["again"])).toMatchObject({ standing: { value: "acts again" }, spare: "" });
     const two = of(["acted", "unseen"]);
     expect(two).toMatchObject({ standing: { value: "hidden on the map" }, spare: "has acted" });
   });
@@ -244,7 +247,7 @@ describe("the row of a unit", () => {
   });
 
   it("has every state in words", () => {
-    const states = ["free", "acting", "acted", "again", "joined", "out", "fallen", "hidden", "unseen"];
+    const states = ["free", "acting", "acted", "joined", "out", "fallen", "hidden", "unseen"];
     for (const language of Object.keys(languages)) {
       const { Tracker } = languages[language].ANIMAPRIME;
       expect(Object.keys(Tracker.State).sort()).toEqual(states.toSorted());
@@ -256,49 +259,28 @@ describe("the row of a unit", () => {
     }
   });
 
-  describe("with more or fewer turns than usual", () => {
-    const turns = (more) => ({ turns: { left: 0, extra: 0, lost: 0, more: 0, ...more } });
-    const words = (states, more, of = {}) => said(unitRow(unit("a", { states, ...turns(more), ...of }), PLAYER, say));
+  describe("with fewer turns or more actions than usual", () => {
+    const turns = (more) => ({ turns: { lost: 0, more: 0, ...more } });
+    const words = (states, more, of = unit("a")) => said(unitRow({ ...of, states, ...turns(more) }, PLAYER, say));
 
-    it("says nothing of the usual one", () => {
-      expect(words(["free"], { left: 1 })).toEqual(["may act"]);
-      expect(words([], { left: 1 })).toEqual([]);
-      expect(words(["acting"], {})).toEqual(["acting"]);
-      expect(words(["acted"], {})).toEqual(["has acted"]);
-    });
-
-    it("counts those left, and during a turn those after it", () => {
-      expect(words(["free"], { left: 2 })).toEqual(["turns left: 2", "may act"]);
-      expect(words(["acting"], { left: 1 })).toEqual(["turns after this one: 1", "acting"]);
-      expect(words(["again"], { left: 1 })).toEqual(["acts again this round"]);
+    it("says nothing of the usual ones", () => {
+      expect(words(["free"])).toEqual(["may act"]);
+      expect(words([])).toEqual([]);
+      expect(words(["acting"])).toEqual(["acting"]);
+      expect(words(["acted"])).toEqual(["has acted"]);
     });
 
     it("shows a short form of each", () => {
-      const row = unitRow(
-        unit("a", { states: ["acting"], ...turns({ left: 1, extra: 1, lost: 1, more: 1 }) }),
-        PLAYER,
-        say,
-      );
-      expect(seen(row)).toEqual(["then: 1", "+1 turn", "+1 action", "−1 turn"]);
-      const two = unitRow(unit("a", turns({ left: 2, extra: 2, lost: 2, more: 2 })), PLAYER, say);
-      expect(seen(two)).toEqual(["2 left", "+2 turns", "+2 actions", "−2 turns"]);
+      const short = (lost, more) => seen(unitRow(unit("a", turns({ lost, more })), PLAYER, say));
+      expect(short(1, 1)).toEqual(["+1 action", "−1 turn"]);
+      expect(short(2, 2)).toEqual(["+2 actions", "−2 turns"]);
     });
 
-    it("tells what cards gave and took", () => {
-      expect(words(["again"], { left: 1, extra: 1 })).toContain("extra turns: 1");
-      expect(words([], { lost: 2 })).toEqual(["turns it will lose: 2"]);
-      expect(words(["acting"], { more: 1 })).toEqual(["extra actions this turn: 1", "acting"]);
-    });
-
-    it.each(Object.keys(languages))("tells a player of an enemy only what is played openly, in %s", (language) => {
-      const row = (states, more, reader = PLAYER) => unitRow(foe({ states, ...turns(more) }), reader, sayIn(language));
-      // The same words as for an enemy with one turn, until it may take the next.
-      expect(row(["again"], { left: 1 })).toEqual(row(["acted"], {}));
-      expect(row(["free"], { left: 7 })).toEqual(row(["free"], { left: 1 }));
-      expect(row(["acting"], { left: 7 })).toEqual(row(["acting"], {}));
-      expect(said(row([], { left: 7, extra: 1, lost: 1 }))).toHaveLength(2);
-      expect(row(["again"], { left: 1 }, GM)).not.toEqual(row(["acted"], {}, GM));
-      expect(row(["free"], { left: 7 }, GM).below.notes[0].value).toMatch(/7/);
+    it("tells what cards gave and took, of an enemy too", () => {
+      for (const of of [unit("a"), foe()]) {
+        expect(words([], { lost: 2 }, of)).toEqual(["turns it will lose: 2"]);
+        expect(words(["acting"], { more: 1 }, of)).toEqual(["extra actions this turn: 1", "acting"]);
+      }
     });
   });
 
@@ -376,9 +358,8 @@ it("gives a unit the colour of its side, however it stands, and a goal none", ()
 });
 
 describe("the queue of the turns", () => {
-  const turns = (left, extra = 0) => ({ left, extra, lost: 0, more: 0 });
-  /** Took its turns at these places in the round. */
-  const took = (one, places, states, left = 0) => ({ ...one, places, states, turns: turns(left) });
+  /** Took its turn at this place in the round. */
+  const took = (one, place, states) => ({ ...one, place, states, turns: { lost: 0, more: 0 } });
   const keysOf = (units, reader = GM) => {
     const { turns: queue, friendly, hostile } = lists(units, [], reader, say);
     return [queue, friendly, hostile].map((rows) => rows.map(({ key }) => key));
@@ -386,10 +367,10 @@ describe("the queue of the turns", () => {
 
   it("has the units in the order in which they took their turns, no longer in the lists of their teams", () => {
     const units = [
-      took(unit("a"), [2], ["acting"]),
+      took(unit("a"), 2, ["acting"]),
       unit("b"),
-      took(unit("c", { isAlly: true }), [0], ["acted"]),
-      took(foe(), [1], ["acted", "fallen"]),
+      took(unit("c", { isAlly: true }), 0, ["acted"]),
+      took(foe(), 1, ["acted", "fallen"]),
       foe({ id: "other", states: ["fallen"] }),
     ];
     for (const reader of [GM, PLAYER]) expect(keysOf(units, reader)).toEqual([["c", "foe", "a"], ["b"], ["other"]]);
@@ -401,38 +382,13 @@ describe("the queue of the turns", () => {
     expect(ally.conditions).toHaveLength(1);
   });
 
-  it("has a place for each turn, and the row of the unit once: at the turn in progress or where it takes the next", () => {
-    const [first, last] = [
-      took(unit("a"), [0, 2], ["acting"], 1),
-      took(unit("a", { isOwner: true }), [0, 2], ["free"], 1),
-    ].map((one) => lists([one], [], PLAYER, say));
-    expect(first.turns).toMatchObject([
-      { key: "a#1", isShort: true, spare: "has acted", band: "defenseless", tint: "friendly" },
-      { key: "a", isActing: true },
-    ]);
-    expect(first.friendly).toMatchObject([{ key: "a#0", isShort: true, standing: { value: "acts again" } }]);
-    expect(last.turns.map(({ key }) => key)).toEqual(["a#1", "a#2"]);
-    expect(last.friendly).toMatchObject([{ key: "a", take: { label: "Take" } }]);
-    expect(keysOf([took(unit("a"), [0, 1], ["acted"])])).toEqual([["a#1", "a"], [], []]);
-  });
-
-  it("does not tell a player that an enemy has turns left, until it may take one", () => {
-    const seen = (states, left, reader = PLAYER) => lists([took(foe(), [0], states, left)], [], reader, say);
-    expect(seen(["acting"], 2)).toEqual(seen(["acting"], 0));
-    expect(seen(["again"], 2)).toEqual(seen(["acted"], 0));
-    expect(seen(["again"], 2).hostile).toEqual([]);
-    expect(seen(["free"], 2)).toEqual(seen(["free"], 1));
-    expect(seen(["free"], 2).hostile).toHaveLength(1);
-    expect(seen(["again"], 2, GM).hostile).toHaveLength(1);
-  });
-
   it("has no number of a place, which would tell of somebody between", () => {
-    const row = (place) => lists([took(foe(), [place], ["acted"])], [], PLAYER, say);
+    const row = (place) => lists([took(foe(), place, ["acted"])], [], PLAYER, say);
     expect(row(7)).toEqual(row(0));
   });
 
   it("leaves a band the name of who is still in its list", () => {
-    const [main, ally] = [took(unit("a"), [0], ["acted"]), unit("b", { isAlly: true, states: ["free"] })];
+    const [main, ally] = [took(unit("a"), 0, ["acted"]), unit("b", { isAlly: true, states: ["free"] })];
     const of = (units) => [
       bandPart("friendly", units, PLAYER, say).name,
       lists(units, [], PLAYER, say).friendly.length,

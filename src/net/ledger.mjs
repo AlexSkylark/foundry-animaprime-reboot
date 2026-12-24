@@ -11,7 +11,7 @@
  *   once those are taken away; without `lasts` they have no end. Missing when none.
  * @property {true} [raised]              It is knocked out no longer: Foundry's defeat mark goes.
  * @property {true} [disarmed]            Its armed boost is lost: `boostsAfter` in boosts.mjs writes it.
- * @property {{ extra: number, lost: number, more: number }} [turns]  What `giveTurns` of rules/turn-order.mjs takes.
+ * @property {{ lost: number, more: number }} [turns]  What `giveTurns` of rules/turn-order.mjs takes.
  *
  * @typedef {object} Entry
  * @property {Being} being                As it was.
@@ -21,7 +21,7 @@
  *   gave, by id; null is without end. For each effect to be made anew, or its time would be lost.
  * @property {true} [raised]
  * @property {true} [disarmed]
- * @property {{ extra: number, lost: number, more: number }} [turns]
+ * @property {{ lost: number, more: number }} [turns]
  */
 
 /**

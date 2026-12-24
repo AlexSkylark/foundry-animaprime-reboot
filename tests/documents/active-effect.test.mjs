@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // A player may give their own actor any effect. What Foundry makes of its path is seen with its own classes in Node
-// (Result of WP-027b): `_source.system.turns` changes the stored value in memory, on the GM's page too.
+// (Result of WP-027b): `_source.system.category` changes the stored value in memory, on the GM's page too.
 
 const applied = [];
 vi.stubGlobal("foundry", {
@@ -42,7 +42,7 @@ const guarded = Object.entries(documentTypes).flatMap(([documentName, types]) =>
     gmOnlyFields.map((field) => [documentName, type, field, gmOnlyFields]),
   ),
 );
-const hero = makeTarget("Actor", "character", ["turns", "enableEdit"]);
+const hero = makeTarget("Actor", "adversity", ["category", "enableEdit"]);
 
 beforeEach(() => {
   applied.length = 0;
@@ -57,7 +57,7 @@ describe("an effect", () => {
   });
 
   it.each([
-    ...["_source.items", "system.parent._source.system.turns", "system", "system.isDefeated", "flags", "statuses.x"],
+    ...["_source.items", "system.parent._source.system.category", "system", "system.isDefeated", "flags", "statuses.x"],
     ...["flags.animaprime-reboot.isNew", "parent.flags.animaprime-reboot.approved", "ownership.default", "type"],
     ...["items.contents.0.system.script", "token._source.delta", "actorLink", "_id", "constructor.x"],
   ])("does not follow %s", (key) => expect(mayChange(hero, key)).toBe(false));
@@ -71,7 +71,7 @@ describe("an effect", () => {
     const change = { key: "system.defense", value: 2 };
     expect(AnimaPrimeActiveEffect.applyChange(hero, change, options)).toEqual({ "system.defense": 2 });
     expect(applied).toEqual([[hero, change, options]]);
-    expect(AnimaPrimeActiveEffect.applyChange(hero, { key: "system.turns", value: 2 }, options)).toEqual({});
+    expect(AnimaPrimeActiveEffect.applyChange(hero, { key: "system.category", value: "boss" }, options)).toEqual({});
     expect(applied).toHaveLength(1);
   });
 

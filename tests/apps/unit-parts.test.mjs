@@ -185,22 +185,6 @@ describe("numbers", () => {
     expect(counts[0].less.isDisabled).toBe(true);
   });
 
-  it("has the turns in a round for the GM who edits, and in play when they are not one", () => {
-    const turnsOf = (turns, changes) =>
-      chipsPart(viewOf(changes, { turns }), say).counts.find(({ kind }) => kind === "turns");
-    expect(turnsOf(1)).toBeUndefined();
-    expect(turnsOf(1, editing)).toBeUndefined();
-    expect(turnsOf(1, { ...editing, isGM: true })).toMatchObject({ name: "Turns each round", value: "1" });
-    expect(turnsOf(1, { ...editing, isGM: true }).less.isDisabled).toBe(true);
-    expect(turnsOf(2, { ...editing, isGM: true }).less.isDisabled).toBe(false);
-    // A player reads it, and has no button for it on an open sheet either.
-    for (const changes of [{}, editing]) {
-      expect(turnsOf(2, changes)).toMatchObject({ value: "2" });
-      expect(turnsOf(2, changes)).not.toHaveProperty("more");
-    }
-    expect(turnsOf(2, { isSecret: true })).toBeUndefined();
-  });
-
   it("says beside a condition how long it lasts, and in the list of all of them too", () => {
     const changes = { conditions: { shielded: true }, times: { shielded: { kind: "rounds", count: 2 } } };
     const [chip] = chipsPart(viewOf(changes), say).conditions;

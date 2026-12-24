@@ -531,54 +531,15 @@ describe("the rows", () => {
     expect(rows("hostile")[0].states).toEqual(["may act"]);
   });
 
-  it("tell of who has more than one turn", async () => {
-    const id = hero.actor.uuid;
-    hero.actor._source.system.turns = 2;
-    begin(fight, { acted: [id], acting: id });
-    await open();
-    expect(rows("turns")[0].states).toEqual(["acting", "turns after this one: 1"]);
-    begin(fight, { acting: null, side: "hostile" });
-    await open();
-    expect(names("turns")).toEqual(["Hero"]);
-    expect(rows("friendly")[0]).toMatchObject({ states: ["acts again this round"], take: null });
-    begin(fight, { acted: [id, foe.actor.uuid], side: "friendly" });
-    await open();
-    expect(rows("friendly")[0]).toMatchObject({ states: [] });
-    expect(rows("friendly")[0].take).not.toBeNull();
-    begin(fight, { acted: [id, foe.actor.uuid, id], side: "hostile", extra: [], lost: [id] });
-    await open();
-    expect(names("turns")).toEqual(["Hero", "Foe", "Hero"]);
-    expect(rows("turns").at(-1)).toMatchObject({ states: ["has acted", "turns it will lose: 1"] });
-  });
-
-  it("tell of turns and actions that a card gave, of an enemy too", async () => {
+  it("tell of turns and actions that a card took and gave, of an enemy too", async () => {
     const id = foe.actor.uuid;
-    begin(fight, { acted: [id], acting: id, side: "hostile", extra: [id], more: [id] });
+    begin(fight, { acted: [id], acting: id, side: "hostile", lost: [id], more: [id] });
     await open();
-    expect(rows("turns").at(-1).states).toEqual(["acting", "extra turns: 1", "extra actions this turn: 1"]);
-    // It stays in the record of the round, and is over with the turn.
-    begin(fight, { acted: [id, id], acting: id });
+    expect(rows("turns").at(-1).states).toEqual(["acting", "extra actions this turn: 1", "turns it will lose: 1"]);
+    // The action stays in the record of the round, and is over with the turn.
+    begin(fight, { acting: null, side: "friendly" });
     await open();
-    expect(rows("turns").at(-1).states).toEqual(["acting"]);
-  });
-
-  it("do not tell a player that an enemy has more turns by itself", async () => {
-    const id = foe.actor.uuid;
-    const pageOf = async (turns) => {
-      foe.actor.system.turns = turns;
-      const pages = [];
-      for (const turn of [
-        { acted: [] },
-        { acted: [id], acting: id },
-        { acted: [id], acting: null, side: "friendly" },
-      ]) {
-        begin(fight, { acting: null, ...turn });
-        await open();
-        pages.push(pageText);
-      }
-      return pages;
-    };
-    expect(await pageOf(3)).toEqual(await pageOf(1));
+    expect(rows("turns").at(-1).states).toEqual(["has acted", "turns it will lose: 1"]);
   });
 
   it("say how long a condition still lasts, and whether the turn in progress counts", async () => {

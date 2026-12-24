@@ -590,8 +590,7 @@ Asked by the owner on 2026-12-23: no strip that says who acts, a maximum height 
 
 | # | What | Proposal |
 | --- | --- | --- |
-| G50 | More or fewer turns than one | In the tracker row, muted, and only when there is something to say, in a short form ("2 left", "+1 turn"); in full in the tooltip and the spoken name. At the end of the second line; where that has no room, in the first as a number with a sign: a round arrow for turns, a bolt for actions |
-| G51 | Turns each round on the sheet | A chip of the strip as in G39, also outside editing when it is not 1. Enemies: never for players |
+| G50 | Turns lost, and more actions than one | In the tracker row, muted, and only when there is something to say, in a short form ("−1 turn", "+1 action"); in full in the tooltip and the spoken name. At the end of the second line; where that has no room, in the first as a number with a sign: a round arrow for turns, a bolt for actions |
 | G52 | How long a condition still lasts | At the end of its chip an hourglass and the number in `--ap-text-on-dark-muted`; rounds or turns, and whether the present one counts, in the tooltip. In the tracker only in the tooltip of the icon. **Of enemies too, for players** (owner, 2026-12-22; Q67); how strong it is stays secret |
 
 ---

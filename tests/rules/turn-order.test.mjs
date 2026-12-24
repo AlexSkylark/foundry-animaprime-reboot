@@ -12,8 +12,7 @@ import {
   start,
   takeTurn,
   takeTurnBlocker,
-  turnKey,
-  turnsOf,
+  turnsLost,
 } from "../../src/rules/turn-order.mjs";
 
 const unit = (id, faction, extra = {}) => ({
@@ -65,12 +64,9 @@ class Fight {
   remove(id) {
     return this.with(this.units.filter((u) => u.id !== id));
   }
-  /** What cards give a unit and take from it. */
-  give(id, { extra = 0, lost = 0 }) {
-    return new Fight(giveTurns(this.turn, [{ id, turns: { extra, lost } }]), this.units);
-  }
-  get key() {
-    return turnKey(this.turn);
+  /** Cards take the next turns of a unit. */
+  lose(id, lost) {
+    return new Fight(giveTurns(this.turn, [{ id, turns: { lost } }]), this.units);
   }
   get acting() {
     return actingId(this.turn, this.units);
@@ -93,7 +89,7 @@ describe("a round", () => {
   it("opens with the friendly side choosing", () => {
     const units = [pc("a"), pc("b"), foe("x")];
     expect(start(units)).toEqual({
-      turn: { side: "friendly", acting: null, acted: [], joined: [], extra: [], lost: [], more: [] },
+      turn: { side: "friendly", acting: null, acted: [], joined: [], lost: [], more: [] },
       effects: [],
       rejected: null,
     });
@@ -415,86 +411,29 @@ describe("start of turn (Q22)", () => {
 
 const turnLost = (id) => ({ type: "turnLost", id });
 
-describe("several turns in a round", () => {
-  const TWO = { turns: 2 };
-
-  it("are taken with the go of the unit's side, each with a start and a key of its own", () => {
-    let fight = begin(pc("a"), pc("b"), foe("x", TWO)).play("a").take("x");
-    expect([fight.key, fight.effects]).toEqual(["x", [{ type: "startOfTurn", id: "x" }]]);
-    fight = fight.end();
-    expect(fight.available).toEqual(["b"]);
-    expect(fight.blocker("x")).toBe("wrongSide");
-    fight = fight.play("b").take("x");
-    expect([fight.key, fight.effects]).toEqual(["x#2", [{ type: "startOfTurn", id: "x" }]]);
-    fight = fight.end();
-    expect(fight.effects).toEqual(ROUND_ENDED);
-    expect(fight.turn).toEqual(begin(pc("a"), foe("x")).turn);
-  });
-
-  it("follow each other when nobody else is left", () => {
-    const fight = begin(foe("x", { turns: 3 })).play("x", "x");
-    expect(fight.available).toEqual(["x"]);
-    expect(fight.blocker("x")).toBeNull();
-    expect(fight.take("x").end().effects).toEqual(ROUND_ENDED);
-  });
-
-  it("hold the allies back until the last of them is taken", () => {
-    const fight = begin(pc("a", TWO), ally("z"), foe("x", TWO)).play("a", "x");
-    expect(fight.available).toEqual(["a"]);
-    expect(fight.play("a", "x").available).toEqual(["z"]);
-  });
-
-  it("change with the unit in the middle of a round", () => {
-    const fight = begin(pc("a"), pc("b"), foe("x")).play("a", "x");
-    expect(fight.set("a", TWO).available).toEqual(["a", "b"]);
-    expect(begin(foe("x", TWO)).play("x").set("x", { turns: 1 }).blocker("x")).toBe("alreadyActed");
+describe("one turn in each round (owner, 2026-12-24)", () => {
+  it("is all a unit has, whatever its actor or an old record says", () => {
+    const fight = begin(pc("a", { turns: 3 }), foe("x", { turns: 2 }));
+    const old = new Fight({ ...fight.turn, extra: ["a", "x"] }, fight.units).play("a");
+    expect(old.blocker("a")).toBe("alreadyActed");
+    expect(old.play("x").effects).toEqual(ROUND_ENDED);
   });
 });
 
-describe("a turn that a card gives", () => {
-  it("is one more in this round, also after the last, and is gone with the round", () => {
-    let fight = begin(pc("a"), foe("x")).play("a").take("x").give("a", { extra: 1 }).end();
-    expect([fight.effects, fight.available]).toEqual([[], ["a"]]);
-    fight = fight.take("a");
-    expect(fight.key).toBe("a#2");
-    fight = fight.end();
-    expect([fight.effects, fight.turn.extra]).toEqual([ROUND_ENDED, []]);
-    expect(fight.play("a", "x").effects).toEqual(ROUND_ENDED);
-  });
-
-  it("goes with the round when it is not taken", () => {
-    const fight = begin(pc("a"), foe("x")).take("a").give("a", { extra: 2 });
-    const next = fight.after(nextRound(fight.turn, fight.units)).play("a", "x");
-    expect(next.effects).toEqual(ROUND_ENDED);
-  });
-
-  it("is of no use to who has just joined or is knocked out", () => {
-    const fight = begin(pc("a"), foe("x")).add(pc("n")).give("n", { extra: 1 });
-    expect(fight.blocker("n")).toBe("joined");
-    expect(begin(pc("a"), pc("d", DOWN)).give("d", { extra: 1 }).available).toEqual(["a"]);
-  });
-
-  it("changes nothing in the state it was given, and gives it back when there is nothing to give", () => {
+describe("what a card does to turns", () => {
+  it("changes nothing in the state it was given, and gives it back when there is nothing to do", () => {
     const { turn } = begin(pc("a"));
     Object.values(turn).forEach((value) => Object.freeze(value));
     Object.freeze(turn);
     expect(giveTurns(turn, [{ id: "a" }])).toBe(turn);
-    expect(giveTurns(turn, [{ id: "a", turns: { extra: 1, lost: 2 } }])).toEqual({
-      ...turn,
-      extra: ["a"],
-      lost: ["a", "a"],
-    });
+    expect(giveTurns(turn, [{ id: "a", turns: { lost: 2 } }])).toEqual({ ...turn, lost: ["a", "a"] });
   });
 
   it("has a limit for each unit", () => {
-    const many = { extra: 999_999, lost: 999_999 };
-    const given = [
-      { id: "a", turns: many },
-      { id: "a", turns: many },
-      { id: "b", turns: { extra: 1, lost: 0 } },
-    ];
-    const { extra, lost } = giveTurns(begin(pc("a")).turn, given);
-    expect([extra.length, lost.length, extra.at(-1)]).toEqual([MOST_TURNS + 1, MOST_TURNS, "b"]);
+    const many = { id: "a", turns: { lost: 999_999 } };
+    const { lost } = giveTurns(begin(pc("a")).turn, [many, many, { id: "b", turns: { lost: 1 } }]);
+    expect([lost.length, lost.at(-1)]).toEqual([MOST_TURNS + 1, "b"]);
+    expect([turnsLost({ lost }, "a"), turnsLost({ lost }, "b"), turnsLost({}, "a")]).toEqual([MOST_TURNS, 1, 0]);
   });
 });
 
@@ -504,17 +443,15 @@ describe("one more action (Q65)", () => {
   const allowed = ({ turn }) => actionsAllowed(turn);
 
   it("is for the turn in progress alone", () => {
-    let fight = begin(pc("a", { turns: 2 }), foe("x")).take("a");
+    let fight = begin(pc("a"), foe("x")).take("a");
     expect(allowed(fight)).toBe(1);
     fight = more(fight, "a", 2);
-    expect(allowed(fight)).toBe(3);
+    expect([fight.turn.more, allowed(fight)]).toEqual([["a", "a"], 3]);
     fight = fight.end().take("x");
     expect(allowed(fight)).toBe(1);
-    fight = fight.end().take("a");
-    expect([fight.key, allowed(fight)]).toEqual(["a#2", 1]);
-    fight = more(fight, "a");
-    expect([fight.turn.more, allowed(fight)]).toEqual([["a", "a", "a#2"], 2]);
-    expect(fight.end().turn.more).toEqual([]);
+    fight = fight.end();
+    expect(fight.turn.more).toEqual([]);
+    expect(allowed(fight.take("a"))).toBe(1);
   });
 
   it("is nothing for who does not have the turn, and has a limit", () => {
@@ -527,7 +464,7 @@ describe("one more action (Q65)", () => {
 
 describe("a turn that is lost", () => {
   it("is the one the unit has yet to take, and is made up for at the end of the round", () => {
-    let fight = begin(pc("a"), pc("b"), foe("x")).take("a").give("b", { lost: 1 }).end();
+    let fight = begin(pc("a"), pc("b"), foe("x")).take("a").lose("b", 1).end();
     expect(fight.blocker("b")).toBe("lostTurn");
     fight = fight.take("x").end();
     expect(fight.effects).toEqual([turnLost("b"), ...ROUND_ENDED]);
@@ -535,7 +472,7 @@ describe("a turn that is lost", () => {
   });
 
   it("is that of the next round for who has acted, or is acting", () => {
-    let fight = begin(pc("a"), pc("b"), foe("x")).play("a").take("x").give("a", { lost: 1 }).give("x", { lost: 1 });
+    let fight = begin(pc("a"), pc("b"), foe("x")).play("a").take("x").lose("a", 1).lose("x", 1);
     expect([fight.acting, fight.blocker("a")]).toEqual(["x", "alreadyActed"]);
     fight = fight.end().take("b").end();
     expect(fight.effects).toEqual(ROUND_ENDED);
@@ -545,34 +482,23 @@ describe("a turn that is lost", () => {
     expect([fight.available, fight.turn.lost]).toEqual([["a", "b"], []]);
   });
 
-  it("takes one of several, and an extra one makes up for it", () => {
-    let fight = begin(pc("a"), foe("x", { turns: 2 }))
-      .give("x", { lost: 1 })
-      .play("a")
-      .take("x")
-      .end();
-    expect(fight.effects).toEqual([turnLost("x"), ...ROUND_ENDED]);
-    fight = begin(pc("a"), foe("x")).give("x", { extra: 1, lost: 1 }).play("a").take("x").end();
-    expect([fight.effects, fight.turn.lost]).toEqual([[turnLost("x"), ...ROUND_ENDED], []]);
-  });
-
   it("frees the allies who wait for the unit", () => {
-    expect(begin(pc("a"), ally("z")).give("a", { lost: 1 }).available).toEqual(["z"]);
+    expect(begin(pc("a"), ally("z")).lose("a", 1).available).toEqual(["z"]);
   });
 
   it("is still to come for who could not have acted: knocked out, hidden or just joined", () => {
     for (const state of [DOWN, HIDDEN]) {
-      let fight = begin(pc("a"), foe("x", state)).give("x", { lost: 1 }).take("a").end();
+      let fight = begin(pc("a"), foe("x", state)).lose("x", 1).take("a").end();
       expect([fight.effects, fight.turn.lost]).toEqual([ROUND_ENDED, ["x"]]);
       fight = fight.set("x", { hidden: false, defeated: false }).take("a").end();
       expect([fight.effects, fight.turn.lost]).toEqual([[turnLost("x"), ...ROUND_ENDED], []]);
     }
-    const fight = begin(pc("a")).add(foe("n")).give("n", { lost: 1 }).take("a").end();
+    const fight = begin(pc("a")).add(foe("n")).lose("n", 1).take("a").end();
     expect(fight.turn.lost).toEqual(["n"]);
   });
 
   it("that everybody loses leaves rounds that are ended by hand, until they are made up for", () => {
-    let fight = begin(pc("a"), foe("x")).give("a", { lost: 2 }).give("x", { lost: 1 });
+    let fight = begin(pc("a"), foe("x")).lose("a", 2).lose("x", 1);
     expect([fight.choosing, fight.available, fight.acting]).toEqual([null, [], null]);
     fight = fight.end();
     expect(fight.effects).toEqual([turnLost("a"), turnLost("x"), ...ROUND_ENDED]);
@@ -582,7 +508,7 @@ describe("a turn that is lost", () => {
   });
 
   it("goes when a GM closes the round", () => {
-    const { turn, units } = begin(pc("a"), foe("x")).give("x", { lost: 1 });
+    const { turn, units } = begin(pc("a"), foe("x")).lose("x", 1);
     expect(nextRound(turn, units).effects).toEqual([turnLost("x"), ...ROUND_ENDED]);
   });
 });
@@ -594,8 +520,8 @@ it("a record of before there were such turns goes on", () => {
   expect([actingId(old, units), choosingSide(next, units)]).toEqual(["a", "hostile"]);
   expect(endTurn(takeTurn(next, units, "x").turn, units)).toMatchObject({ effects: ROUND_ENDED, turn: { lost: [] } });
   expect(actionsAllowed(old)).toBe(1);
-  const given = { extra: ["a"], lost: ["a"], more: ["a"] };
-  expect(giveTurns(old, [{ id: "a", turns: { extra: 1, lost: 1, more: 1 } }])).toMatchObject(given);
+  const given = { lost: ["a"], more: ["a"] };
+  expect(giveTurns(old, [{ id: "a", turns: { lost: 1, more: 1 } }])).toMatchObject(given);
 });
 
 /* -------------------------------------------- */
@@ -836,33 +762,33 @@ describe("whatever the GM does", () => {
 
 describe("whatever cards do to turns", () => {
   /*
-   * Units with one to three turns, given more and robbed of some at any moment, knocked out and hidden. The
+   * Units robbed of turns at any moment, knocked out and hidden. The
    * ledger is kept from what the transitions report. In every round of everybody present all along: turns taken and lost are
-   * those it had, and what is not lost yet is what was taken from it.
+   * the one it had, and what is not lost yet is what was taken from it.
    */
   it("each round ends, and every turn is taken, lost or neither, once", () => {
     const random = generator(27);
     const counts = {};
-    const zero = () => ({ taken: 0, extra: 0, isAway: false });
+    const zero = () => ({ taken: 0, isAway: false });
     for (let game = 0; game < 400; game++) {
       const sides = [pc, pc, ally, foe, foe];
-      let fight = begin(...sides.map((side, i) => side(`u${i}`, { turns: 1 + (random.chance(0.3) ? 1 : 0) })));
+      let fight = begin(...sides.map((side, i) => side(`u${i}`)));
       const debt = Object.fromEntries(fight.units.map(({ id }) => [id, 0]));
       let round = Object.fromEntries(fight.units.map(({ id }) => [id, zero()]));
 
       const close = () => {
         const lost = fight.effects.filter(({ type }) => type === "turnLost").map(({ id }) => id);
         for (const unit of fight.units) {
-          const { taken, extra, isAway } = round[unit.id];
+          const { taken, isAway } = round[unit.id];
           const gone = lost.filter((id) => id === unit.id).length;
           debt[unit.id] -= gone;
           expect(debt[unit.id]).toBe(fight.turn.lost.filter((id) => id === unit.id).length);
+          expect(taken).toBeLessThanOrEqual(1);
           if (isAway) continue;
-          const had = unit.turns + extra;
-          expect(taken + gone).toBeLessThanOrEqual(had);
+          expect(taken + gone).toBeLessThanOrEqual(1);
           // Nobody who had a turn left went without it, unless a GM closed the round.
-          if (!isClosed) expect(taken + gone).toBe(had);
-          if (taken + gone < had) expect(debt[unit.id]).toBe(0);
+          if (!isClosed) expect(taken + gone).toBe(1);
+          if (taken + gone < 1) expect(debt[unit.id]).toBe(0);
         }
         round = Object.fromEntries(fight.units.map(({ id }) => [id, zero()]));
         // Who is away when a round opens is away in it.
@@ -871,7 +797,7 @@ describe("whatever cards do to turns", () => {
 
       let isClosed = false;
       for (let step = 0; step < 80; step++) {
-        const name = random.pick("play play play play play play play extra lost fall close".split(" "));
+        const name = random.pick("play play play play play play play lost fall close".split(" "));
         counts[name] = (counts[name] ?? 0) + 1;
         isClosed = false;
         const { available } = fight;
@@ -880,16 +806,12 @@ describe("whatever cards do to turns", () => {
           const taker = random.pick(available);
           fight = fight.take(taker);
           round[taker].taken += 1;
-          expect(fight.key).toBe(round[taker].taken > 1 ? `${taker}#${round[taker].taken}` : taker);
         } else if (name === "play") {
           fight = fight.end();
           if (fight.effects.length) close();
-        } else if (name === "extra") {
-          fight = fight.give(id, { extra: 1 });
-          round[id].extra += 1;
         } else if (name === "lost") {
           if (debt[id] > 3) continue;
-          fight = fight.give(id, { lost: 1 });
+          fight = fight.lose(id, 1);
           debt[id] += 1;
         } else if (name === "fall") {
           const { defeated } = fight.units.find((unit) => unit.id === id);
@@ -929,49 +851,5 @@ describe("what the caller stores", () => {
     expect([down.turn.side, down.choosing]).toEqual(["friendly", null]);
     const lastFell = new Fight({ ...turn, acting: null }, [pc("a"), foe("x", DOWN)]);
     expect([settle(lastFell.turn, lastFell.units).turn.side, lastFell.choosing]).toEqual(["hostile", null]);
-  });
-});
-
-describe("what there is to tell of a unit's turns", () => {
-  const empty = { side: "friendly", acting: null, acted: [], joined: [], extra: [], lost: [], more: [] };
-  const of = (turn, more) => turnsOf({ ...empty, ...turn }, pc("a", more));
-
-  it("is one left, then none, for who has one in a round", () => {
-    expect(of({})).toEqual({ taken: 0, left: 1, extra: 0, lost: 0 });
-    expect(of({ acted: ["b", "a"] })).toEqual({ taken: 1, left: 0, extra: 0, lost: 0 });
-  });
-
-  it("counts its own turns first, and then those it was given", () => {
-    const turn = { extra: ["a", "b"] };
-    expect(of(turn, { turns: 2 })).toMatchObject({ left: 3, extra: 1 });
-    expect(of({ ...turn, acted: ["a", "a"] }, { turns: 2 })).toMatchObject({ left: 1, extra: 1 });
-    expect(of({ ...turn, acted: ["a", "a", "a"] }, { turns: 2 })).toMatchObject({ left: 0, extra: 0 });
-  });
-
-  it("leaves out what it will lose, in this round or a later one", () => {
-    expect(of({ lost: ["a"] })).toMatchObject({ taken: 0, left: 0, lost: 1 });
-    expect(of({ lost: ["a"], extra: ["a"] })).toMatchObject({ left: 1, extra: 1, lost: 1 });
-    expect(of({ lost: ["a", "a"], acted: ["a"] })).toMatchObject({ left: 0, lost: 2 });
-  });
-
-  it("is none for who cannot act now", () => {
-    for (const [turn, more] of [
-      [{}, DOWN],
-      [{}, HIDDEN],
-      [{ joined: ["a"] }, {}],
-    ])
-      expect(of({ extra: ["a"], ...turn }, { turns: 2, ...more })).toMatchObject({ left: 0, extra: 0 });
-  });
-
-  it("agrees with who may take a turn, whatever was given, lost and taken", () => {
-    const [none, one, two] = [[], ["a"], ["a", "a"]];
-    for (const turns of [1, 2])
-      for (const acted of [none, one, two])
-        for (const extra of [none, one, two])
-          for (const lost of [none, one, two]) {
-            const turn = { ...empty, acted, extra, lost };
-            const units = [pc("a", { turns })];
-            expect(turnsOf(turn, units[0]).left > 0).toBe(takeTurnBlocker(turn, units, "a") === null);
-          }
   });
 });

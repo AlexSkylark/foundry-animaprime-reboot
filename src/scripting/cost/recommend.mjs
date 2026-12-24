@@ -59,7 +59,7 @@ import { readScript } from "./read.mjs";
  * @property {number} cost         After the category discount.
  * @property {number} recommended  Before it.
  * @property {number} discount     How much the category really took.
- * @property {keyof typeof PRICES.CATEGORIES} category  The one that counted, which several turns a round make lower.
+ * @property {keyof typeof PRICES.CATEGORIES} category  The one that counted.
  * @property {number} points       Before rounding to a whole number.
  * @property {CostLine[]} lines
  * @property {{ id: string, data?: object }[]} advice
@@ -83,7 +83,7 @@ const fits = ({ actionTypes }, type) => !actionTypes || actionTypes.includes(typ
  * @param {object} card.system   The card's fields.
  * @param {import("../registry.mjs").Script} [card.script]
  * @param {Costing} [card.costing]
- * @param {{ category?: string, turns?: number }|null} [owner]  Only an adversity has a category; `turns` it takes each round.
+ * @param {{ category?: string }|null} [owner]  Only an adversity has a category.
  * @returns {Recommendation}
  */
 export function recommendCost(card, owner) {
@@ -375,10 +375,8 @@ function gainTable(gain, { blankFaces, blankFace, chargeFace, noChargeFace }) {
 
 /** Takes off what the owner's category takes off, but not below the least of a card that could be used without end. */
 function discounted(recommended, type, system, owner) {
-  const { category, turns } = owner ?? {};
   const names = Object.keys(PRICES.CATEGORIES);
-  const more = Math.max(0, Math.round(numberOf(turns, 1)) - 1) * PRICES.CATEGORY_STEP_FOR_TURN;
-  const name = names[Math.max(0, names.indexOf(category) - more)];
+  const name = names[Math.max(0, names.indexOf(owner?.category))];
   const least = Math.min(recommended, isEndless(type, system) ? PRICES.LEAST_FREE_CARD : 0);
   return { category: name, cost: Math.max(least, recommended - PRICES.CATEGORIES[name]) };
 }

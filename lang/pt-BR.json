@@ -195,8 +195,7 @@
         "costing": "anotações do custo",
         "scriptValidations": "script antigo",
         "scriptBeforeResolve": "script antigo",
-        "scriptAfterResolve": "script antigo",
-        "turns": "turnos por rodada"
+        "scriptAfterResolve": "script antigo"
       },
       "DecideActor": "Abra e dê uma olhada. Até você decidir, vale o que está no ator, e nada muda sozinho."
     },
@@ -310,7 +309,6 @@
         "free": "pode agir",
         "acting": "agindo",
         "acted": "já agiu",
-        "again": "ainda age nesta rodada",
         "joined": "age a partir da próxima rodada",
         "out": "não participa",
         "fallen": "a nocaute",
@@ -318,31 +316,15 @@
         "unseen": "invisível no mapa"
       },
       "Turns": {
-        "left": "turnos restantes: {count}",
-        "after": "turnos depois deste: {count}",
-        "extra": "turnos extras: {count}",
         "more": "ações extras neste turno: {count}",
         "lost": "turnos que vai perder: {count}"
       },
       "Short": {
-        "again": "age de novo",
         "joined": "próxima rodada",
         "out": "não participa",
         "fallen": "a nocaute",
         "hidden": "oculto",
         "unseen": "oculto no mapa",
-        "left": {
-          "one": "resta {count}",
-          "other": "restam {count}"
-        },
-        "after": {
-          "one": "depois: {count}",
-          "other": "depois: {count}"
-        },
-        "extra": {
-          "one": "+{count} turno",
-          "other": "+{count} turnos"
-        },
         "more": {
           "one": "+{count} ação",
           "other": "+{count} ações"
@@ -477,7 +459,7 @@
         "one": "Conclui com {count} sucesso",
         "other": "Conclui com {count} sucessos"
       },
-      "Scale": "Escala de poder: cada sucesso conta\u00a0{times}",
+      "Scale": "Escala de poder: cada sucesso conta {times}",
       "Added": "Entram sozinhos: {list}.",
       "Adds": {
         "threat": {
@@ -786,7 +768,6 @@
         "boost": "um reforço armado é perdido",
         "revive": "trazer de volta quem está a nocaute, ferimentos curados",
         "lostTurn": "turnos perdidos pelo alvo",
-        "extraTurn": "turnos extras",
         "extraAction": "ações a mais no mesmo turno",
         "weakness": "fraqueza a um tipo de dano",
         "resistance": "resistência a um tipo de dano",
@@ -937,7 +918,7 @@
           "summary": "o usuário escolhe um número{text} de {least} a {most}"
         },
         "changeTurns": {
-          "label": "Dar ou tirar turnos e ações",
+          "label": "Tirar turnos ou dar ações",
           "summary": "turnos do {who}: {amount} {change}"
         }
       },
@@ -1206,7 +1187,6 @@
         "turns": "turnos próprios, sem contar o atual"
       },
       "TurnChange": {
-        "extra": "a mais nesta rodada",
         "lost": "a perder",
         "more": "ação a mais no turno em andamento"
       },
@@ -1908,11 +1888,6 @@
       "Turns": {
         "take": "ganhe {amount}",
         "give": "dê {amount} {to}",
-        "extra": {
-          "one": "{n} turno extra nesta rodada",
-          "other": "{n} turnos extras nesta rodada",
-          "some": "turnos extras nesta rodada"
-        },
         "more": {
           "one": "{n} AÇÃO a mais no turno atual",
           "other": "{n} AÇÕES a mais no turno atual",
@@ -2121,7 +2096,7 @@
           "note": "Mostra um texto seu no cartão do chat, para o que a mesa resolve na conversa.",
           "choose": "Pergunta a quem usa a carta qual das opções vale, no momento do uso. Dê um nome a cada opção: é o que aparece na pergunta e, depois, no cartão do chat. “No mínimo” e “no máximo” dizem quantas podem ser escolhidas. Deve vir antes de “Rolar dados”. Uma carta que dispara sozinha não pode perguntar nada.",
           "chooseNumber": "Pede um número a quem usa a carta, por exemplo quanto foco gastar. Nos blocos seguintes, use-o como quantidade: “Número que o usuário escolheu”. Deve vir antes de “Rolar dados”. Uma carta que dispara sozinha não pode perguntar nada.",
-          "changeTurns": "Dá turnos a mais, tira turnos ou dá uma ação a mais. O turno a mais é jogado quando for a vez daquele lado, e some quando a rodada acaba. O turno a perder é o próximo, mesmo que seja em outra rodada. A ação a mais só vale para quem está no próprio turno; para os outros, nada acontece."
+          "changeTurns": "Tira turnos ou dá uma ação a mais. O turno a perder é o próximo, mesmo que seja em outra rodada. A ação a mais só vale para quem está no próprio turno; para os outros, nada acontece."
         },
         "value": {
           "number": "Um número fixo.",
@@ -2226,8 +2201,7 @@
         "edge": "Vantagem",
         "guard": "Guarda",
         "counter": "Contador",
-        "boost": "Reforço",
-        "turns": "Turnos por rodada"
+        "boost": "Reforço"
       },
       "Lasts": {
         "rounds": "Rodadas restantes, contando esta: {count}",

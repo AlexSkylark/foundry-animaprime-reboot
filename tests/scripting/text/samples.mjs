@@ -159,7 +159,7 @@ for (const value of ["math add", "divide", "pick smaller", "targetCount", "stat 
   power("value: turns", [lasting("self", "marked", "turns", value)]);
   power("value: repeat", [t.repeat(value, pool("target", "add", 1, "threat"))]);
   power("value: dice", [{ type: "rollDice", dice: value, sides: n(6) }, pool("self", "add", t.total, "charge")]);
-  power("value: turns given", [t.changeTurns("target", "extra", value)]);
+  power("value: turns given", [t.changeTurns("target", "more", value)]);
   power("value: set", [pool("self", "set", value, "strike")]);
   power("value: choice", [t.chooseNumber(1, value), pool("target", "add", t.chosen, "threat")]);
   add("value: bonus dice", "strike", { before: [t.changeRoll("dice", value)] });
@@ -678,10 +678,10 @@ power("a note alone", [note]);
 power("a note inside", [when(marked, [note, pool("target", "add", 1, "threat")])]);
 
 /* Turns and boosts. */
-for (const change of ["extra", "lost", "more"])
+for (const change of ["lost", "more"])
   for (const who of ["self", "target"])
     for (const amount of [1, 2]) power(`turns ${change} ${amount} ${who}`, [t.changeTurns(who, change, amount)]);
-power("turns for each", [t.changeTurns("self", "extra", t.count)]);
+power("turns for each", [t.changeTurns("self", "more", t.count)]);
 power("disarm target", [{ type: "disarmBoost", who: "target" }]);
 power("disarm self", [{ type: "disarmBoost", who: "self" }]);
 power("disarm each enemy", [eachUnit("enemies", null, { type: "disarmBoost", who: "unit" })]);
@@ -893,7 +893,7 @@ power("two conditions removed", [condition("target", "remove", "burning"), condi
 add("two conditions removed after a strike", "strike", {
   after: [condition("target", "remove", "burning"), condition("target", "remove", "bleeding")],
 });
-for (const change of ["extra", "more", "lost"])
+for (const change of ["more", "lost"])
   for (const who of ["self", "target"])
     power(`turns ${change} by value ${who}`, [t.changeTurns(who, change, stat("self", "focus"))]);
 for (const what of ROLL_CHANGES.map(({ id }) => id))
@@ -948,7 +948,7 @@ for (const later of [pool("self", "add", t.chosen, "strike"), pool("self", "set"
 
 /* What the cards above leave unsaid. */
 const larger = t.pick("larger", stat("self", "focus"), stat("target", "focus"));
-for (const change of ["extra", "more"])
+for (const change of ["more"])
   for (const who of ["self", "target"])
     power(`turns ${change} by the larger ${who}`, [t.changeTurns(who, change, larger)]);
 for (const what of ROLL_CHANGES.map(({ id }) => id))

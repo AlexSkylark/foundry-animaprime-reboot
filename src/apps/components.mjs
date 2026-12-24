@@ -202,9 +202,9 @@ export function conditionChip({ id, strength = null, icon, time = null, isHostil
 }
 
 /**
- * Edge dice, guard dice, the GM's counter, an armed boost or the turns in a round.
+ * Edge dice, guard dice, the GM's counter or an armed boost.
  * @param {object} input
- * @param {"edge"|"guard"|"counter"|"boost"|"turns"} input.kind
+ * @param {"edge"|"guard"|"counter"|"boost"} input.kind
  * @param {number|null} [input.value]
  * @param {string} [input.name]  The counter's or the boost's own.
  * @param {boolean} [input.canEdit]

@@ -79,9 +79,8 @@ The system shows both numbers: "recommended 4 · boss 2".
 - A card that **takes the turn** may go down to 0.
 - A **free card** stops at 1, unless you gave it a use limit. With "once per round" it may cost 0, and then it is simply one more thing the boss does every round. That is the point of the discount: a major boss with three such cards does four things a round, like the party.
 - A **big card** stays out of reach: 8 becomes 5, ten rounds of saving. Make a signature attack "once per fight" (× 0.6) and it comes down to something a boss can pay.
-- A boss with **two turns a round** takes the discount of the category below.
 
-The discount gives neither turns nor toughness. Those are on the sheet (section 7).
+The discount gives neither actions nor toughness. Toughness is on the sheet, more actions come from cards (sections 6 and 7).
 
 ## 5. Two cards, from idea to table
 
@@ -110,8 +109,8 @@ None is forbidden. Each is listed with what it does to a fight and how to use it
 | Kind | What it does to a fight | How to use it anyway |
 | --- | --- | --- |
 | **Free cards that repeat** (an extra at cost 0, a card that makes the pool it costs) | Nothing ends the turn, so it repeats until someone gets bored | Make it cost something it cannot produce, or set a use limit |
-| **Lost turns** (Knock Senseless) | Against an enemy alone, it removes the enemy side's whole round. In the model a solo with two turns a round that loses every other round goes from losing 9% of its fights to 82% | A rare event: cost 6, once per fight per target. Taking strike dice (Disarm) or dazing does nearly as much and is more fun to suffer |
-| **Extra turns** (Act Again) | A turn is four dice. A solo with two turns a round almost never loses to three basic characters; with one it loses four fights in five | One extra turn per unit per round. It is the right tool for a solo boss: then give it the discount of the category below |
+| **Lost turns** (Knock Senseless) | Against an enemy alone, it removes the enemy side's whole round | A rare event: cost 6, once per fight per target. Taking strike dice (Disarm) or dazing does nearly as much and is more fun to suffer |
+| **One more action** (Act Again) | In the model a solo with one turn a round loses four fights in five against three basic characters. What one more action changes was not tried in the model | One more action per unit per round. Every unit has one turn in a round, so this is the right tool for a solo boss |
 | **Conditions that last** (Brand: weakened, dazed, hexed, shielded) | They end only at a wound. On a unit that is hard to wound, that is the whole fight | Make sure an exit exists: a cleansing card (Purge), a duration, or a target that does get wounded. If shielded is in the fight, so is a way to strip it |
 | **Wounds without a roll** (Blood Price, Twin Wound) | A wound is 7 team actions; a two-wound unit dies to two cards | One wound per use, on one target, taking the turn; price it at 10 |
 | **Threat without a roll** (Brand with doomed, Tall Poppies) | Two threat on a fresh target are two team actions; four are close to a wound | About 2 on one target or 1 each on several. Doomed alone is 2 every turn |
@@ -127,7 +126,7 @@ You build all of them with blocks, in the card's script. Nothing in them is limi
 - **Cards that fire by themselves.** On a power, a reaction or an extra you set what sets it off: its unit's turn starts, the round ends, the unit is struck, wounded or knocked out, or an ally is wounded or knocked out. Nobody uses such a card; it fires after the event and pays its cost, or stays still if the charge is not there. "Who set it off" is the attacker. Two cards that set each other off stop after 20, and you are told. Price it by how often its moment comes (section 3), and give it a use limit when that is often.
 - **A time for a condition.** "For 1 round" ends it with the round in progress, "for 1 turn" with the next turn of whoever has it. This is the exit for conditions on units that are hard to wound: one turn only is worth half. Burning, bleeding and poisoned have no time: they end by the roll at the start of the turn, by a wound, or by a card that takes them away.
 - **A choice.** "Choose from a list" and "Choose a number" ask the player who uses the card. If the opponent should choose, the player asks them at the table. Make the branches worth about the same; the system prices the dearest one. Give each option a name, and ask before the block that rolls dice. A card that fires by itself cannot ask. When the least or the most of a question is a number of an enemy, its defense for example, the player reads that number there: the editor warns you, and you may leave it so.
-- **Turns.** The block "Give or take turns and actions" gives a turn more in this round, takes the next one, or gives one more action in the turn in progress. One more action counts only for the unit whose turn it is; for others nothing happens. It is priced like an extra turn. An extra turn is taken when that side goes next, and is gone when the round ends. A lost turn is the next one, even in a later round. How many turns a unit has in every round is a number on its sheet, for a boss that keeps up with the table.
+- **Turns.** The block "Take turns or give actions" takes the next turn of a unit, or gives one more action in the turn in progress. One more action counts only for the unit whose turn it is; for others nothing happens. A lost turn is the next one, even in a later round. No unit has more than one turn in a round.
 
 ## 7. Fitting the numbers to your table
 
@@ -136,7 +135,7 @@ The prices assume defense 5, two wounds and three or four players. When your tab
 - **Defense.** Each point adds about 1.5 team actions to every wound: 5.6 actions at defense 4, 7.1 at 5, 8.7 at 6, 10.2 at 7. Against high defenses bonus dice and threat are worth more than their price; against low ones, less.
 - **Wounds.** Time to defeat = wounds × the figure above. Four players against a defense-5, three-wound enemy: about 21 actions, five rounds.
 - **Party size.** The actions needed hardly change with the number of players; the _rounds_ do. For more players add wounds or enemies, not defense: high defense makes every roll a miss, and that is dull.
-- **A solo boss.** Count turns before anything else (section 6, extra turns). Then give it free cards at the major-boss discount, enough wounds for the rounds you want, and one card the players can see coming and interrupt. Remember that every wound takes its strike dice, and a boss is wounded many times: in the model one more wound (seven instead of six) turns a fight the boss loses four times in five into an even one. Cards that pay in charge, or need no strike dice, serve a boss best.
+- **A solo boss.** Count actions before anything else (section 6, one more action). Then give it free cards at the major-boss discount, enough wounds for the rounds you want, and one card the players can see coming and interrupt. Remember that every wound takes its strike dice, and a boss is wounded many times: in the model one more wound (seven instead of six) turns a fight the boss loses four times in five into an even one. Cards that pay in charge, or need no strike dice, serve a boss best.
 - **Things to destroy.** A boss power may live in an object you place on the map: a drone that adds 1 threat to someone each round, a pylon that keeps the boss shielded. The players can attack it, and destroying it ends the effect, so the power costs half (tick "made into an object"). Give the object a side, one wound and a defense no higher than the boss's; if nobody can reach it or would bother, the discount is not earned.
 - **Minions.** One wound, defense 1 or 2: a Basic Attack with 4 dice drops one 89% of the time at defense 1, 59% at 2, 20% at 3. Give their cards cost 0 whatever the recommendation says. A minion is kept weak by its sheet.
 
@@ -161,7 +160,7 @@ A team one step below needs about 27 actions per wound instead of 7. Two ways to
 
 A further tool, offered as a suggestion: **power scale does not touch achievements**. A goal is rolled the same by the weak and the strong, so a goal that weakens the giant, opens its armour or ends the fight keeps the weaker side in the game.
 
-Power scale has no part in the recommended cost, and no card should be priced by it. **A boss that is meant to be hard but fair stays at the party's scale** and gets its strength from its category, its cards, its wounds, its defense and its turns.
+Power scale has no part in the recommended cost, and no card should be priced by it. **A boss that is meant to be hard but fair stays at the party's scale** and gets its strength from its category, its cards, its wounds and its defense.
 
 ## 9. Checklist
 
@@ -171,7 +170,7 @@ Power scale has no part in the recommended cost, and no card should be priced by
 4. If it is free (extra, boost, reaction): what stops it from being used again and again?
 5. If it leaves a lasting condition: what is the exit?
 6. Does the other side have an answer, or at least a warning?
-7. Is the enemy's category right, and did I count its turns?
+7. Is the enemy's category right, and did I count its actions?
 8. Do the players know the card is on trial?
 
 ## 10. Where the numbers come from

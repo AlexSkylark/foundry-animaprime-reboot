@@ -392,9 +392,8 @@ export const CATALOGUE = {
     }),
   ],
   "F3 Gather the Storm": [0, power([condition("self", "add", "immobilized")], need(not(has("self", "immobilized"))))],
-  "F4 Baton Pass": [3, power([t.changeTurns("target", "extra")], oneTarget, need({ type: "isOnSide", who: "target" }))],
   "F4 Act Again, in the same turn": [3, power([t.changeTurns("self", "more")])],
-  "F4 Baton Pass, by hand": [3, byHand(power([], oneTarget), { added: [{ effect: "extraTurn" }] })],
+  "F4 Act Again, by hand": [3, byHand(power([]), { added: [{ effect: "extraAction" }] })],
   "G2 Tall Poppies": [
     3,
     power([forEach(when(isAtLeast("target", "strike", 4), [gain("target", "threat", 2)]))], targetsAtMost(3)),

@@ -475,7 +475,7 @@ describe("a warning", () => {
 });
 
 describe("turns", () => {
-  it("are given and taken in one sentence, on every card and also when it fires", () => {
+  it("are taken, and actions given, in one sentence, on every card and also when it fires", () => {
     const at = '["after",0]';
     for (const [actionType, fires] of [
       ["power", ""],
@@ -488,11 +488,7 @@ describe("turns", () => {
       expect(blocks.get(at).problems).toEqual([]);
       expect(controls.map(({ path }) => JSON.parse(path).at(-1))).toEqual(["who", "amount", "number", "change"]);
       const { options } = controls.at(-1);
-      expect(options.map(({ label }) => label)).toEqual([
-        "a mais nesta rodada",
-        "a perder",
-        "ação a mais no turno em andamento",
-      ]);
+      expect(options.map(({ label }) => label)).toEqual(["a perder", "ação a mais no turno em andamento"]);
     }
   });
 });

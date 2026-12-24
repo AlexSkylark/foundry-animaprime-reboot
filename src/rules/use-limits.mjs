@@ -5,7 +5,7 @@
  * @typedef {object} CardUse
  * @property {string} item   The card. It belongs to one unit, so it names the unit too.
  * @property {number} round
- * @property {string} turn   Which turn of the round it was: `turnKey` in turn-order.mjs.
+ * @property {string} turn   Which turn of the round it was: the id of the unit that had it.
  */
 
 /**
