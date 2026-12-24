@@ -221,6 +221,7 @@
       "completed": "This goal is already completed. The Gamemaster can reopen it.",
       "self": "A unit cannot support itself: this style needs somebody else.",
       "none": "This action needs a target. Mark one first.",
+      "noNew": "A card that is already paid takes no new target.",
       "wrongType": "This action cannot be aimed at that target.",
       "mixedSides": "All targets must be on the same side.",
       "tooMany": "Too many targets: at most {most}."

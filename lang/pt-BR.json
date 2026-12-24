@@ -221,6 +221,7 @@
       "completed": "Este objetivo já foi concluído. O Mestre pode reabri-lo.",
       "self": "Uma unidade não pode apoiar a si mesma: este estilo precisa de outra.",
       "none": "Esta ação precisa de um alvo. Marque um antes.",
+      "noNew": "Uma carta já paga não aceita alvo novo.",
       "wrongType": "Esta ação não pode ser usada nesse alvo.",
       "mixedSides": "Todos os alvos precisam estar do mesmo lado.",
       "tooMany": "Alvos demais: no máximo {most}."

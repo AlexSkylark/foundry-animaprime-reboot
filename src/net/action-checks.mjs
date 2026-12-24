@@ -39,6 +39,7 @@
  * @property {string} [damage]
  * @property {Record<number, number>} [gain]
  * @property {boolean} [isBasicManeuver]
+ * @property {boolean} [isPaid]  It waits in the chat with its charge paid, and takes no new target.
  * @property {boolean} [raisesFallen]  It may be aimed at the knocked out.
  * @property {"any"|"friendly"|"hostile"} [targetSide]  Of those that can have another target than a goal.
  *
@@ -86,10 +87,11 @@ export function checkStyle({ card, owner, targets }, style) {
   }
   const { id: ownId } = owner;
   const aimed = targets.map(({ id, ...target }) => ({ ...asTarget(target), isSelf: id === ownId }));
+  const check = validateStyleTargets(aimed, style);
+  // "Mark one first" would be of no use.
+  if (check.reason === "none" && card.isPaid) return { key: `${TARGET}noNew` };
   // The other styles ignore whatever is targeted.
-  return (
-    targetRefusal(validateStyleTargets(aimed, style), 1) ?? (STYLE_TARGETS[style] ? fallenRefusal(card, targets) : null)
-  );
+  return targetRefusal(check, 1) ?? (STYLE_TARGETS[style] ? fallenRefusal(card, targets) : null);
 }
 
 /**

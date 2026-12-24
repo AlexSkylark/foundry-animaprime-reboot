@@ -135,6 +135,20 @@ describe("finishCard", () => {
       expect([...said(), ...drawn()]).toEqual([null, null, null, null]);
   });
 
+  it("asks nobody to mark a target for a paid card that has none", async () => {
+    unitOfCard.mockImplementation(({ unit }) => ({ id: unit, card: {} }));
+    item = { ...item, type: "maneuver", isBasicManeuver: true };
+    message.system.aimed = [];
+    await finishCard(message);
+    const [look, check] = chooseOptions.mock.lastCall;
+    expect(check({ style: "cunning" }).key).toBe("ANIMAPRIME.Target.noNew");
+    expect(
+      look()
+        .styles.filter(({ refusal }) => refusal)
+        .map(({ refusal }) => refusal.key),
+    ).toEqual(Array(3).fill("ANIMAPRIME.Target.noNew"));
+  });
+
   it("has the card rolled whoever is hidden: only the GM's client says what comes of it (Q58)", async () => {
     unitOfCard.mockImplementation(({ unit }) => ({ id: unit, card: unit === "hero" ? {} : { isHidden: true } }));
     request.mockResolvedValue({ ...ANSWER, state: "cancelled" });

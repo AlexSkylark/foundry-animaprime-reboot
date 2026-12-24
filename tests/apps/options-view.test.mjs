@@ -203,6 +203,16 @@ describe("the styles", () => {
     expect([all.every(({ effect }) => effect), all[0].isChosen(), aimed]).toEqual([true, true, ""]);
   });
 
+  it("ask nobody to mark another target for a card that is paid", () => {
+    const paid = (targets) => {
+      const card = { ...maneuverCard(), isPaid: true };
+      const { styles: all } = show(optionsOf({ card, owner: hero, targets }, { isPaid: true })).body;
+      return all.find(({ id }) => id === "methodical").hint;
+    };
+    expect(paid([])).toBe("Uma carta já paga não aceita alvo novo.");
+    expect(paid([foe("a")])).toBe("Esta ação não pode ser usada nesse alvo.");
+  });
+
   it("name who is marked, and give any other reason in full", () => {
     const { styles: all, aimed, targets } = styles([foe("a"), foe("b")]);
     expect([aimed, targets]).toEqual(["Marcado: a, b", []]);
