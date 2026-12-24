@@ -56,7 +56,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 027 | Cards that fire by themselves, last, ask, or change turns | engine | gate | [WP-027](packages/WP-027-triggers-durations-choices-turns.md); all four steps built; not run in Foundry (N26–N32); 17 readings for the owner; its interface is WP-036c and 042d |
 | 027b | A player cannot give their token more turns | engine | done | [WP-027b](packages/WP-027b-forged-turns.md); built, with the time of chat cards and the small findings of the reading gate; passed in Foundry; the question about forged turns went with 027d |
 | 027c | Burning, bleeding and poisoned have no time | engine | done | [WP-027c](packages/WP-027c-no-time-for-rolls.md); built after Q68; passes in Foundry |
-| 027d | No unit has more than one turn in a round | engine | gate | [WP-027d](packages/WP-027d-one-turn.md); decided by the owner on 2026-12-24 (Q72); not run in Foundry |
+| 027d | No unit has more than one turn in a round | engine | gate | [WP-027d](packages/WP-027d-one-turn.md); decided by the owner on 2026-12-24 (Q72); in the owner's Foundry since 2026-12-24, no smoke round of ours |
 | 028 | Recommended cost | engine | done | [WP-028](packages/WP-028-recommended-cost.md); shown by WP-035 and 042; three open points in [the design](../docs/recommended-cost.md) §6 |
 | 029 | A cancelled turn is undone | engine | gate | [WP-029](packages/WP-029-undo-a-turn.md); passed the reading gate; small points go with 027b; N19–N25 left |
 | 029b | The GM goes back to an earlier turn | engine | done | [WP-029b](packages/WP-029b-rewind.md); merged 2026-12-23 after two reading gates; its button is WP-036l; passes in Foundry (round 7); not run: N43 with two GMs, N46; replaced by WP-029e |
