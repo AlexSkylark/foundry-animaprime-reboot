@@ -273,7 +273,7 @@
 
       /* Within the sentence. */
       .office__number {
-        --step-size: 22px;
+        --step-size: 26px;
 
         display: inline-flex;
         gap: var(--ap-line-width-glyph);

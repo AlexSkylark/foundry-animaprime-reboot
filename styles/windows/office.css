@@ -210,13 +210,19 @@
 
     /* A number with − and + beside it: number-steps.mjs. */
     .office__number {
+      --step-size: 32px;
+
       display: flex;
       align-items: center;
       gap: var(--ap-space-1);
 
       > .ap-step {
-        --step: var(--ap-label-on-paper);
+        /* Square, as the fields are, and as high. */
+        --cut: 3px;
+        --step: var(--ap-field-line);
         --fill: var(--ap-field-fill);
+
+        corner-shape: round;
 
         &:hover {
           --fill: var(--ap-hover);
