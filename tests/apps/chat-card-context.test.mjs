@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { cardActions, cardContext } from "../../src/apps/chat-card-context.mjs";
-import { ACTION_TYPES } from "../../src/config/constants.mjs";
+import { ACTION_TYPES, DEFAULT_ITEM_ICONS } from "../../src/config/constants.mjs";
 import {
   readAchievement,
   readManeuver,
@@ -51,6 +51,19 @@ function maneuverCard({ style = "regular", hampering = false, faces = [1, 3, 6],
 }
 const resultsOf = (view) => view.sections.map(({ result }) => result?.text);
 const factsOf = (view) => view.sections[0].facts;
+
+it("shows the pictures of the trait and luck rolls, also on cards that were made before there were any", () => {
+  const check = { ...card, name: "Stealth", faces: [6], difficulty: 3, outcome: "success" };
+  const picture = (type, system) => show(type, system).img?.split("/").at(-1);
+  expect(["mine.webp", DEFAULT_ITEM_ICONS.skill, null].map((img) => picture("skill", { ...check, img }))).toEqual([
+    "mine.webp",
+    "trait.webp",
+    "trait.webp",
+  ]);
+  expect(picture("luck", { state: "committed", face: 6, outcome: "positive" })).toBe("luck.webp");
+  for (const name of ["trait", "luck"])
+    expect(existsSync(new URL(`../../assets/rolls/${name}.webp`, import.meta.url))).toBe(true);
+});
 
 describe("what was not applied", () => {
   const skip = (system, skipped) => ({ ...system, target: { ...system.target, skipped } });

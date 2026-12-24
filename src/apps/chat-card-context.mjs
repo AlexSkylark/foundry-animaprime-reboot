@@ -9,7 +9,7 @@
  * @property {boolean} isGM
  * @property {(named: { unit: string, name: string }) => string} nameOf  The name this reader may know a being by.
  */
-import { assetPath } from "../config/constants.mjs";
+import { assetPath, rollPicture } from "../config/constants.mjs";
 import { CONDITIONS } from "../rules/conditions.mjs";
 import { mayReroll } from "../rules/rerolls.mjs";
 import { resolveSkillCheck } from "../rules/skill.mjs";
@@ -321,7 +321,7 @@ export function cardContext(type, system, texts, reader, may = {}) {
       state: system.state,
       kind: name ? kind : "",
       name: name || kind,
-      img: system.img,
+      img: rollPicture(type, system.img),
       note: view.note ?? "",
       details,
       texts: cardTexts,
