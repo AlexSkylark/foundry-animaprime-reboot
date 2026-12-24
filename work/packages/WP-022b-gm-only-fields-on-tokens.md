@@ -4,7 +4,7 @@
 | --------------- | -------------------------------------------------------------------------------------- |
 | **Lead**        | lead-engine                                                                            |
 | **State**       | built, gate                                                                            |
-| **Base commit** | `3d61b02`                                                                              |
+| **Base commit** | `2a2a83e`                                                                              |
 | **Branch**      | `wp/022b-delta-fields`, in a working copy of its own                                   |
 | **Depends on**  | WP-022, 017, 035 (`costing`, `category`); found by the quality lead on the real server |
 

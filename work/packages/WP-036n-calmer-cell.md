@@ -4,7 +4,7 @@
 | --------------- | ---------------------------------------------------- |
 | **Lead**        | lead-interface                                       |
 | **State**       | built, checked without Foundry                       |
-| **Base commit** | 15ef125                                              |
+| **Base commit** | b9ddf7c                                              |
 | **Branch**      | `wp/036n-calmer-cell`, in `.local/wt/036b`           |
 | **Depends on**  | WP-036k (portraits, grey queue), WP-036l (the clock) |
 

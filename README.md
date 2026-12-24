@@ -15,7 +15,7 @@ An unofficial game system for [Foundry Virtual Tabletop](https://foundryvtt.com)
 In Foundry's setup, open _Game Systems_, _Install System_, and paste this address into _Manifest URL_:
 
 ```
-https://github.com/AlexSkylark/FoundryVTT-AnimaPrimeReboot/releases/latest/download/system.json
+https://github.com/AlexSkylark/foundry-animaprime-reboot/releases/latest/download/system.json
 ```
 
 Foundry 14 is needed. No other module is.
@@ -24,10 +24,10 @@ Foundry 14 is needed. No other module is.
 
 - [Guide for players and GMs](docs/user-guide.md)
 - [Making abilities that work at the table](docs/gm-guide-abilities.md)
-- [Bringing over a world of the old system](tools/converter-package/README.md): download `animaprime-world-converter.zip` from the [latest release](https://github.com/AlexSkylark/FoundryVTT-AnimaPrimeReboot/releases/latest)
+- [Bringing over a world of the old system](tools/converter-package/README.md): download `animaprime-world-converter.zip` from the [latest release](https://github.com/AlexSkylark/foundry-animaprime-reboot/releases/latest)
 - [What has changed](CHANGELOG.md)
 
-Found a mistake? [Open an issue](https://github.com/AlexSkylark/FoundryVTT-AnimaPrimeReboot/issues) with what you did, what happened, and the version of Foundry and of the system.
+Found a mistake? [Open an issue](https://github.com/AlexSkylark/foundry-animaprime-reboot/issues) with what you did, what happened, and the version of Foundry and of the system.
 
 ## Development
 

@@ -17,7 +17,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | O5 | Script language (ADR-0005) | yes | 2026-12-22: visual blocks with control flow, GM only |
 | O6 | Rule questions Q1–Q28 | yes | 2026-12-22: Q13–Q16, Q18–Q22, Q24, Q28 answered; Q26 and Q27 left as they are. Q1–Q6, Q10–Q12, Q25 and Q29 answered; Q8, Q17 and Q23 confirmed 2026-12-24. Not brought: Q7, Q9 |
 | O7 | Icon source / licence | yes | 2026-12-22: the owner supplied 13 icons for the basic actions, made with ChatGPT (`assets/actions/`). The 18 condition icons were thought to be made with GPT too (owner, 2026-12-24), but are drawings of game-icons.net under CC BY 3.0, compared on 2026-12-24; they are credited in `CREDITS.md` |
-| O8 | Hosting for releases | yes | 2026-12-22: GitHub, `FoundryVTT-AnimaPrimeReboot`; private; first push 2026-12-22 (`46f2f3f`), full history. The repository will become public (owner, 2026-12-24); the step itself, releases and force pushes are still asked |
+| O8 | Hosting for releases | yes | 2026-12-22: GitHub, `FoundryVTT-AnimaPrimeReboot`; private; first push 2026-12-22 (`9916ef7`), full history. Since 2026-12-24 public as `foundry-animaprime-reboot`, made by the owner; the private one stays as it was. First release 0.9.0, for the owner to play on The Forge |
 | O10 | Conversion questions from WP-003 and WP-053 | in part | 2026-12-22: several sets of basic cards become one present set; pictures on The Forge are not fetched. The others as built, not brought: they concern no case the owner has to settle now |
 | O9 | Standing permission to commit | yes | 2026-12-22: yes, each accepted package, and pushing it to the private repository |
 
@@ -39,7 +39,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 013 | Query layer | engine | done | [WP-013](packages/WP-013-query-layer.md) |
 | 014 | Action pipeline, reroll, commit | engine | done | [WP-014](packages/WP-014-action-pipeline.md); K1–K17 pass in Foundry but K7, which waits for WP-044 |
 | 015 | Chat message sub-types | engine | done | [WP-015](packages/WP-015-chat-message-types.md); J1–J5 observed |
-| 016 | Combat and Combatant documents | engine | done | [WP-016](packages/WP-016-combat-documents.md); all of the owner's answers built (`6c5b093`); C1 and C3–C14 observed; passed in Foundry in the round of 2026-12-24 (C8 with two GMs, C9; C2 by hand and without a goal) |
+| 016 | Combat and Combatant documents | engine | done | [WP-016](packages/WP-016-combat-documents.md); all of the owner's answers built (`887b24a`); C1 and C3–C14 observed; passed in Foundry in the round of 2026-12-24 (C8 with two GMs, C9; C2 by hand and without a goal) |
 | 017 | Actor and token lifecycle | engine | done | [WP-017](packages/WP-017-actor-token-lifecycle.md); L1 to L8 passed in Foundry on 2026-12-24, but for one half of L4: that the cards come when a GM joins later was not seen |
 | 018 | Script blocks: format, interpreter, converter | engine | done | [WP-018](packages/WP-018-script-blocks.md) |
 | 019 | Boosts and condition effects | engine | gate | [WP-019](packages/WP-019-boosts.md); built, N10–N14 observed |

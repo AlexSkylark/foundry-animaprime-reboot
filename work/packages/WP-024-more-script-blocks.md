@@ -4,7 +4,7 @@
 | --------------- | --------------------------------------------------------------------------------------- |
 | **Lead**        | lead-engine                                                                             |
 | **State**       | done, both halves accepted; not run in Foundry. Items 13 to 24 belong to other packages |
-| **Base commit** | `a9a5030`                                                                               |
+| **Base commit** | `23453d2`                                                                               |
 | **Branch**      | shared working tree on `main`; the orchestrator commits                                 |
 | **Depends on**  | WP-018 (done); the second half on WP-025 (done)                                         |
 
@@ -14,7 +14,7 @@ A GM can build the effects the catalogue marks _small_. This half is `src/script
 
 ## Read first
 
-- `docs/card-effects.md` as committed in `4fc845e` (ids below are of that version), §2 and §3.1 to §3.3; `docs/rules-spec.md` Q3, Q30 to Q35.
+- `docs/card-effects.md` as committed in `b78bf46` (ids below are of that version), §2 and §3.1 to §3.3; `docs/rules-spec.md` Q3, Q30 to Q35.
 - `src/scripting/README.md`: the format, and what a script means.
 
 ## Scope
@@ -122,7 +122,7 @@ Also now possible and tested: B7 with a readout instead of the defense; J2 only 
 
 ### Weight
 
-esbuild, minified, in memory; gzipped in brackets. Before is `a9a5030` or its scripting, now is the shared tree.
+esbuild, minified, in memory; gzipped in brackets. Before is `23453d2` or its scripting, now is the shared tree.
 
 |  | Before | Now | Change |
 | --- | --- | --- | --- |
@@ -134,7 +134,7 @@ Of 60 kB. Texts are separate. It is a third more scripting before a sheet or tra
 
 ### The second half: what the system must supply
 
-**[decided]** marks what the orchestrator decided on 2026-12-22 and the owner may still change. Effect ids are those of `4fc845e`; the catalogue has been renumbered since.
+**[decided]** marks what the orchestrator decided on 2026-12-22 and the owner may still change. Effect ids are those of `b78bf46`; the catalogue has been renumbered since.
 
 **Done** (0 to 12 and 25). What they became:
 
@@ -188,7 +188,7 @@ Of 60 kB. Texts are separate. It is a third more scripting before a sheet or tra
 ### Verified
 
 - `npm run lint`, `check:boundaries`, `check:i18n` (236 keys × 2), `npx prettier --check` on my files: clean. `npm run test` on the shared tree: 21 files, 1327 passed, of which 826 in `tests/scripting`.
-- **Saved scripts mean what they meant.** Scratch: the interpreter of `a9a5030` against this one, on 26,819 different random scripts of the old format, each in the three slots and a random state: 90,000 runs, no difference in status, message, changes, conditions, dice, notes or skipped. Set aside: `dice` on maneuvers and boosts of maneuvers, now one number instead of one for each target. Nothing reads it yet. The legacy engine on the three shipped cards, 768 states: still equal.
+- **Saved scripts mean what they meant.** Scratch: the interpreter of `23453d2` against this one, on 26,819 different random scripts of the old format, each in the three slots and a random state: 90,000 runs, no difference in status, message, changes, conditions, dice, notes or skipped. Set aside: `dice` on maneuvers and boosts of maneuvers, now one number instead of one for each target. Nothing reads it yet. The legacy engine on the three shipped cards, 768 states: still equal.
 - 27,923 different random scripts of the new format, every entry in thousands of them: no exception, no input changed, nothing returned by a run that was refused, failed or still needs dice, every number within its bounds, the same faces give the same result. Slowest slot 13 ms.
 - Certain need for a target: 15,122 different scripts without targets; of 7,661 refused up front none got through in any of 12 states. This found and fixed a defect of mine: a strength on "remove a condition", which does not matter, counted as needing the target. 142 were let pass though refused in all 12.
 - 69 mutations of the new code in a scratch copy. At first 9 survived: 3 were in code that did nothing, now gone, 6 showed missing tests, now added. Run again, every one that still applies fails tests, and so do two of the later fixes.
@@ -208,7 +208,7 @@ Of 60 kB. Texts are separate. It is a third more scripting before a sheet or tra
 
 ## Gate
 
-**Verdict, first (pure) half:** **pass with follow-ups** (lead-quality, 2026-12-22, uncommitted tree on `efeee76`). Saved scripts keep their meaning, and no defect found touches a script the editor could write today. F1 is one word per language and best done before the commit; F2 to F5 are small. The list for the second half needs the additions below before it becomes a brief.
+**Verdict, first (pure) half:** **pass with follow-ups** (lead-quality, 2026-12-22, uncommitted tree on `6bfb186`). Saved scripts keep their meaning, and no defect found touches a script the editor could write today. F1 is one word per language and best done before the commit; F2 to F5 are small. The list for the second half needs the additions below before it becomes a brief.
 
 **Checks run**
 
@@ -217,11 +217,11 @@ Of 60 kB. Texts are separate. It is a third more scripting before a sheet or tra
 | `npm run lint` · `check:boundaries` · `format:check` | clean |
 | `npm run check:i18n` | 236 keys × 2 |
 | `npm run test` | 21 files, 1327 passed, on the shared tree (includes the uncommitted `src/net` of WP-013) |
-| Old against new interpreter (scripts made from the _old_ registry, `a9a5030`) | 39,225 different scripts, 226,908 runs, contexts with the new data too: same status, message, path, changes, notes, skipped, `advance` and sentences in both languages. Differences: see below |
+| Old against new interpreter (scripts made from the _old_ registry, `23453d2`) | 39,225 different scripts, 226,908 runs, contexts with the new data too: same status, message, path, changes, notes, skipped, `advance` and sentences in both languages. Differences: see below |
 | My own second interpreter against this one | 143,488 different scripts of the new format, 895,589 runs: equal in every field. About 35,000 `needsRoll` answers returned nothing else; same faces, same result; 12,497 runs refused up front, all rightly |
 | 1034 damaged versions of a script using most new pieces | no exception; each refused, or still a legitimate value |
 | 51 mutations of my own, in scratch copies | all caught by `tests/scripting`; none was a syntax error |
-| The 22 small effects against `docs/card-effects.md` of `4fc845e` | read by hand; all scripts match except the open points D6, H4 and N3 below |
+| The 22 small effects against `docs/card-effects.md` of `b78bf46` | read by hand; all scripts match except the open points D6, H4 and N3 below |
 | 17 scripts in both languages, read as sentences | grammar and gender agree; F1 and F5 |
 
 **Saved scripts: the differences, all accepted**
@@ -264,7 +264,7 @@ The rest of the list is right as far as reading it against `src/rules` and the c
 - **F5.** "add Shielded (strength: strength of Shielded on the target)", "the units on the user's side (only those with Marked)", and "the target's wounds: gain 1 (a wound clears threat and conditions)". The last stands wherever a block can cause wounds, and the choices of `keep` say in full what a wound does, so the editor shows it too. "Lose" does not say it: only an amount below 0 could cause one.
 - The condition is `unguarded` in the mocked test and in this file.
 
-Checked again: lint, format check, boundaries, i18n (236 keys × 2) clean; `npm run test` 21 files, 1332 passed, 831 of them in `tests/scripting`. The interpreter of `a9a5030` against this one: 22,400 different scripts of the old format, 75,000 runs, equal but for the one number of a maneuver, and 148,866 sentences in both languages equal. The legacy engine on the shipped cards, 768 states: equal. 23,324 different scripts of the new format, some units above their maximum: no exception. 11,365 without targets: none of the 5,725 refused up front got through. 13 mutations of the fixes: all fail tests. Not gated again; nothing ran in Foundry.
+Checked again: lint, format check, boundaries, i18n (236 keys × 2) clean; `npm run test` 21 files, 1332 passed, 831 of them in `tests/scripting`. The interpreter of `23453d2` against this one: 22,400 different scripts of the old format, 75,000 runs, equal but for the one number of a maneuver, and 148,866 sentences in both languages equal. The legacy engine on the shipped cards, 768 states: equal. 23,324 different scripts of the new format, some units above their maximum: no exception. 11,365 without targets: none of the 5,725 refused up front got through. 13 mutations of the fixes: all fail tests. Not gated again; nothing ran in Foundry.
 
 ## Acceptance by the orchestrator
 
@@ -272,7 +272,7 @@ Checked again: lint, format check, boundaries, i18n (236 keys × 2) clean; `npm 
 
 ## Second half
 
-Items 0 to 12, the scripting side of Q37, `divide` and the text of _Attack Support_, on `cba6ca9`. By the lead alone.
+Items 0 to 12, the scripting side of Q37, `divide` and the text of _Attack Support_, on `eda3a84`. By the lead alone.
 
 **Changed:** `src/rules/` (`conditions`, `dice`, `strike`, `maneuver`, `index`; new `payment`), `src/scripting/` (`registry`, `interpret`, `operators`, `target-need`, README), `src/data/actor-models.mjs` and `item-models.mjs`, `packs-src/basic-vehicle-actions/attack-support.json`, `docs/rules-spec.md`, keys `Script.Keep.*`, `Script.Value.divide`, `Condition.unguarded` and `UseLimit.*`, tests of all of these.
 
@@ -282,13 +282,13 @@ Items 0 to 12, the scripting side of Q37, `divide` and the text of _Attack Suppo
 - **Several effects with one condition:** the strongest counts. They do not add up, or two cards of +3 would do what one card of +6 does without anybody meaning it.
 - **No migration code.** The new fields never existed, and their defaults mean what an old unit or card was.
 - **`divide` is a value of its own**, not an operator of `math`, because its sentence has to say "rounded down".
-- **`conditionStrength` as a script value now gives the rules' own number** when no strength is stored; before it was unknown there. It differs from `e43efc0`, but no card could have been written with it: no editor and no pipeline exist.
+- **`conditionStrength` as a script value now gives the rules' own number** when no strength is stored; before it was unknown there. It differs from `661bc96`, but no card could have been written with it: no editor and no pipeline exist.
 - **Ceiling of 200 dice** for each target. Many targets have no common ceiling: WP-014 should watch the size of the message.
 
 ### Verified
 
-- **Results are the same as before when nothing new is used.** The rules of `cba6ca9` against these, 199,996 different strikes and as many achievements, maneuvers, defenses, costs and damage rolls: all equal.
-- **Saved scripts:** 23,306 different scripts of the old format against the interpreter of `cba6ca9`. 49,248 runs without a wound: equal. Old `keep: "both"` rewritten as `everything`: equal. Of 1,740 runs that may wound, 35 differ, as Q37 orders. 23,952 runs that read `conditionStrength` were set aside, see above. 142,500 sentences in both languages: equal, wound blocks aside. The legacy engine on the shipped cards, 768 states: equal.
+- **Results are the same as before when nothing new is used.** The rules of `eda3a84` against these, 199,996 different strikes and as many achievements, maneuvers, defenses, costs and damage rolls: all equal.
+- **Saved scripts:** 23,306 different scripts of the old format against the interpreter of `eda3a84`. 49,248 runs without a wound: equal. Old `keep: "both"` rewritten as `everything`: equal. Of 1,740 runs that may wound, 35 differ, as Q37 orders. 23,952 runs that read `conditionStrength` were set aside, see above. 142,500 sentences in both languages: equal, wound blocks aside. The legacy engine on the shipped cards, 768 states: equal.
 - 23,259 different scripts of the new format, every entry among them: no exception, slowest 3.9 ms. 9,200 without targets: none of the 4,716 refused up front got through.
 - The real `common` of 14.371 in Node: old units and cards load with the defaults, partial updates work, wrong values are cleaned or refused, `effectiveDefense` is right for six combinations (with a stand-in for `appliedEffects`, which only the client has), the 13 shipped cards load unchanged.
 - 64 mutations of the new code, after a control run that had to pass: 5 survived. Two change nothing that can be seen, three showed missing tests, now added, and are caught.
@@ -298,7 +298,7 @@ Items 0 to 12, the scripting side of Q37, `divide` and the text of _Attack Suppo
 
 esbuild, minified, in memory; gzipped in brackets. Of 60 kB.
 
-|                                 | `cba6ca9`      | Now                                            |
+|                                 | `eda3a84`      | Now                                            |
 | ------------------------------- | -------------- | ---------------------------------------------- |
 | scripting without the converter | 20.4 kB (7.4)  | 21.5 kB (7.7)                                  |
 | entry with all scripting        | 50.5 kB (18.6) | 53.4 kB (19.6), partly others' unfinished work |
@@ -319,16 +319,16 @@ esbuild, minified, in memory; gzipped in brackets. Of 60 kB.
 
 ### Gate, second half
 
-**Verdict:** **pass with follow-ups** (lead-quality, 2026-12-22, uncommitted tree on `cba6ca9`, files as of 16:44). The rules follow the spec, nothing changes without the new inputs, and wounds in scripts take what Q37 says. F1 is small and should be closed together with F1 of WP-015; F2 is a question of rules; F3 is the budget.
+**Verdict:** **pass with follow-ups** (lead-quality, 2026-12-22, uncommitted tree on `eda3a84`, files as of 16:44). The rules follow the spec, nothing changes without the new inputs, and wounds in scripts take what Q37 says. F1 is small and should be closed together with F1 of WP-015; F2 is a question of rules; F3 is the budget.
 
 | Check | Result |
 | --- | --- |
 | `npm run lint` · `format:check` · `check:boundaries` · `check:i18n` | clean, 328 keys × 2 |
 | `npx vitest run` | 28 files, 1510 passed, on the shared tree |
 | Second implementation of mine from the text of §1, §3 to §6, 2 seeds | 120,000 each of strikes, achievements, maneuvers, damage rolls, costs, sets of effects and payments: all equal. 8,132 of the strikes met the 200-dice ceiling, 4,467 gave infinite wounds |
-| The same inputs without anything new, against `cba6ca9` | 29,754 strikes, about as many achievements and maneuvers, and 120,000 damage rolls: identical |
+| The same inputs without anything new, against `eda3a84` | 29,754 strikes, about as many achievements and maneuvers, and 120,000 damage rolls: identical |
 | Second script interpreter of mine, brought to Q37, `divide` and strengths | 133,465 different scripts, 831,220 runs: equal in every field, all five `keep` choices; slowest 4.3 ms |
-| Scripts of the format of `cba6ca9`, old interpreter against new | 76,434 different valid scripts: equal in result, `advance` and sentences in both languages. Set aside: 46,644 runs that read `conditionStrength`, and 3,074 that may wound, of which 385 differ, as Q37 orders |
+| Scripts of the format of `eda3a84`, old interpreter against new | 76,434 different valid scripts: equal in result, `advance` and sentences in both languages. Set aside: 46,644 runs that read `conditionStrength`, and 3,074 that may wound, of which 385 differ, as Q37 orders |
 | 9,648 damaged versions of the 8 saved scripts | no exception; none that is refused does anything |
 | Models in the real `common` of 14.371, in Node | an old unit and card load with the defaults; partial updates keep the rest; no migration is needed |
 
@@ -336,7 +336,7 @@ esbuild, minified, in memory; gzipped in brackets. Of 60 kB.
 
 - **F1, the 200-dice ceiling does not cover dice that are not rolled** (`layOutPool`). A script may set edge and guard dice to 999,999 each. `strikePool({ abilityDice: 2, edgeDice: 999999, guardDice: 999999 })` rolls 2 dice and returns 999,999 in `guarded`. The chat card then draws each of them: 136 MB of HTML, 2.4 s in Node before a browser has it. The ceiling is there "to keep a script from freezing the table". Resistance does the same.
 - **F2, edge dice against several targets: to confirm.** The pool is built for each target and takes "all" edge dice, so 3 edge dice on a strike at 3 targets are rolled 9 times and paid once. Strike and focus dice are one budget shared by the targets. The code follows the text of §4; neither the text nor Q40 says that this multiplication is meant.
-- **F3, budget:** the entry with all of `src/scripting` is **61.9 kB** minified (22.3 gzipped), with WP-015 in it, measured in memory. The limit is 60, and there is no pipeline, sheet, tracker or editor yet. Without scripting, which nothing imports today, it is 37.8 kB (27.7 on `cba6ca9`). The converter must leave the entry (3.9 kB), and the rest needs a decision before WP-022.
+- **F3, budget:** the entry with all of `src/scripting` is **61.9 kB** minified (22.3 gzipped), with WP-015 in it, measured in memory. The limit is 60, and there is no pipeline, sheet, tracker or editor yet. Without scripting, which nothing imports today, it is 37.8 kB (27.7 on `eda3a84`). The converter must leave the entry (3.9 kB), and the rest needs a decision before WP-022.
 
 **Read and agreed:** strongest effect counts, also against the rules' own strength; `conditionStrength` with a damaged strength counts as the rules' own; the counter's name survives a wound; Q6 in §7 now says what the owner decided.
 

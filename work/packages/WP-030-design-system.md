@@ -4,7 +4,7 @@
 | --------------- | --------------------------------------------------------- |
 | **Lead**        | lead-interface                                            |
 | **State**       | done; not yet seen on a screen                            |
-| **Base commit** | `a964c80`                                                 |
+| **Base commit** | `b49653b`                                                 |
 | **Branch**      | shared working tree on `main`; the orchestrator commits   |
 | **Depends on**  | the proofs (received 2026-12-22) · **Blocks** all styling |
 

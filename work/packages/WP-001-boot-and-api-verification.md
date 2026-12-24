@@ -4,7 +4,7 @@
 | --------------- | ------------------------------------------------------------- |
 | **Lead**        | lead-quality (workers: qa-tester; foundry-engineer for fixes) |
 | **State**       | done                                                          |
-| **Base commit** | `23c6611`                                                     |
+| **Base commit** | `728e50d`                                                     |
 | **Branch**      | shared working tree on `main`; the orchestrator commits       |
 | **Depends on**  | —                                                             |
 

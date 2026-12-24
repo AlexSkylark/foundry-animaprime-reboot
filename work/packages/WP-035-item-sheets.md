@@ -80,7 +80,7 @@ Built and tested without Foundry. **Nothing has been seen in Foundry or a browse
 | Check | Result |
 | --- | --- |
 | `npm run check` in this copy | passes, 2343 tests, 87 of them new |
-| The same tests on a trial merge with `main` (6f4ddc7, with WP-022) | pass, 2574 tests; boundaries, words and production build too |
+| The same tests on a trial merge with `main` (1083ef4, with WP-022) | pass, 2574 tests; boundaries, words and production build too |
 | Every template, every type, as player and GM, to change and to read, with Foundry's Handlebars | valid; texts escaped, ids unique, every `aria-describedby` finds its text; a player's page holds none of the GM's words |
 
 | Production build, bytes | This copy | Merged with `main` | Limit |

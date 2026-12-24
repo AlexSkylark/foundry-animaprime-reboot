@@ -4,7 +4,7 @@
 | --------------- | ------------------------------------------------------- |
 | **Lead**        | lead-engine                                             |
 | **State**       | done                                                    |
-| **Base commit** | `cba6ca9`, with the uncommitted rules of WP-024         |
+| **Base commit** | `eda3a84`, with the uncommitted rules of WP-024         |
 | **Branch**      | shared working tree on `main`; the orchestrator commits |
 | **Depends on**  | WP-001 (V5, done) · **Blocks** WP-014, 016, 038         |
 
@@ -303,7 +303,7 @@ globalThis.wp015 = {
 
 ## Gate
 
-**Verdict:** **pass with follow-ups** (lead-quality, 2026-12-22, uncommitted tree on `cba6ca9`, files as of 16:39). The record gives back what the rules gave, and a player's page tells less than the old card did. **Close F1 before the commit**: one small forged message can take down every browser that draws the chat. J1 to J5 in Foundry are still open.
+**Verdict:** **pass with follow-ups** (lead-quality, 2026-12-22, uncommitted tree on `eda3a84`, files as of 16:39). The record gives back what the rules gave, and a player's page tells less than the old card did. **Close F1 before the commit**: one small forged message can take down every browser that draws the chat. J1 to J5 in Foundry are still open.
 
 | Check | Result |
 | --- | --- |
@@ -341,7 +341,7 @@ globalThis.wp015 = {
 
 ### Foundry part (2026-12-22, Foundry 14.371)
 
-**J1 to J5: pass**, with one expectation to correct (J3). Same build as WP-026's third gate: HEAD (`17b005a`) plus the fix of WP-026. World relaunched after the package list was reset. A GM and a player in Chrome, no modules. The cards were created one after the other, because Foundry returns documents created together in any order (see WP-025).
+**J1 to J5: pass**, with one expectation to correct (J3). Same build as WP-026's third gate: HEAD (`40e920a`) plus the fix of WP-026. World relaunched after the package list was reset. A GM and a player in Chrome, no modules. The cards were created one after the other, because Foundry returns documents created together in any order (see WP-025).
 
 | Row | Observed |
 | --- | --- |

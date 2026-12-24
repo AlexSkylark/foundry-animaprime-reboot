@@ -4,7 +4,7 @@
 | --------------- | ------------------------------------------------------- |
 | **Lead**        | lead-engine (workers: scout, foundry-engineer)          |
 | **State**       | done                                                    |
-| **Base commit** | `23c6611`                                               |
+| **Base commit** | `728e50d`                                               |
 | **Branch**      | shared working tree on `main`; the orchestrator commits |
 | **Depends on**  | O2, answered 2026-12-22                                 |
 

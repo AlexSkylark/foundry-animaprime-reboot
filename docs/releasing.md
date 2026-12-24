@@ -15,6 +15,6 @@ The owner decides when. Versions follow [semver](https://semver.org): the last n
 
 5. Install it from the manifest address into a Foundry that does not have it, and open a world.
 
-**The repository has to be public** for this: Foundry and The Forge fetch the manifest without a login. Until then the zip of a run can be unpacked into `Data/systems/animaprime-reboot` by hand.
+Foundry and The Forge fetch the manifest without a login, so the repository has to be public.
 
 A mistake in a release is repaired by the next version. Do not move a tag: whoever has the version would keep the old files.

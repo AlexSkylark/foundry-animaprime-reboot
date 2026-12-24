@@ -4,7 +4,7 @@
 | --------------- | ------------------------------------------------------------------------- |
 | **Lead**        | lead-engine                                                               |
 | **State**       | built, gate                                                               |
-| **Base commit** | `88ed10c`                                                                 |
+| **Base commit** | `9c66fdb`                                                                 |
 | **Branch**      | `wp/027b-forged-turns`, in a working copy of its own                      |
 | **Depends on**  | WP-022b, 022c, 027, 029; found on the real server and at the reading gate |
 
@@ -14,11 +14,11 @@ How often a unit acts, and every other value that only a GM may write, is a GM's
 
 ## The defects
 
-1. As the player: `tokenDoc.actor.update({ "system.turns": 5 })` on an unlinked token. The server stores it. The unit then took 4 turns in round 1, none refused, and the GM was asked nothing. Seen in Foundry on main d55db73.
+1. As the player: `tokenDoc.actor.update({ "system.turns": 5 })` on an unlinked token. The server stores it. The unit then took 4 turns in round 1, none refused, and the GM was asked nothing. Seen in Foundry on main 95460b0.
 2. An effect on their own actor, linked too, that adds to `system.turns`. The stored value stays 1; the turn order read the one after effects. Seen at the gate with the client classes in Node.
 3. **Found here:** an effect with the key `_source.system.turns` changes the stored value itself, in memory, on every page. So reading the stored value does not help, and the check for `enableEdit` could be passed in the same way. Seen with the client classes in Node.
 4. From the same gate: a rolled card outlived its fight when its unit had been taken out before; a deleted card of an armed boost held up reactions; two places in the documents; six requests where one would do.
-5. When a card fires by itself, it and the card that set it off stood at the very top of the chat, dated "56 years ago", also after F5. WP-027 took `game.time.serverTime` for a time of day; it counts from the start of the world. Seen in Foundry on d55db73. The tests missed it, because their messages had no time of day at all.
+5. When a card fires by itself, it and the card that set it off stood at the very top of the chat, dated "56 years ago", also after F5. WP-027 took `game.time.serverTime` for a time of day; it counts from the start of the world. Seen in Foundry on 95460b0. The tests missed it, because their messages had no time of day at all.
 
 ## Plan
 

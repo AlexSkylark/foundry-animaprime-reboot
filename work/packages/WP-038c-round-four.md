@@ -4,7 +4,7 @@
 | --------------- | ----------------------------------------- |
 | **Lead**        | lead-interface                            |
 | **State**       | built, checked without Foundry            |
-| **Base commit** | 01003bd                                   |
+| **Base commit** | 454252d                                   |
 | **Branch**      | `wp/038c-round-four`, in `.local/wt/038b` |
 | **Depends on**  | WP-038b, WP-042                           |
 

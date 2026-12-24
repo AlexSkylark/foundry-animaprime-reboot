@@ -4,7 +4,7 @@
 | --------------- | ----------------------------------------------- |
 | **Lead**        | lead-interface                                  |
 | **State**       | built, checked without Foundry                  |
-| **Base commit** | d752908                                         |
+| **Base commit** | d28c90e                                         |
 | **Branch**      | `wp/036i-no-choosing-line`, in `.local/wt/036b` |
 | **Depends on**  | WP-036h                                         |
 

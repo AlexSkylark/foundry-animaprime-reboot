@@ -91,7 +91,7 @@ Built and tested without Foundry. **Nothing has been seen in Foundry or a browse
 | Check | Result |
 | --- | --- |
 | `npm run check` in this copy | pass, 2292 tests |
-| `npm run check` on a scratch copy of `main` (6f4ddc7) with this package joined | pass, 2523 tests |
+| `npm run check` on a scratch copy of `main` (1083ef4) with this package joined | pass, 2523 tests |
 | As a player | No hidden unit or goal, neither name nor id, in anything given to templates; no number and no scale of an enemy, in both languages, for all wounds from 0 to 4 and threat from 0 to 12 |
 | Drawing | With 30 units, a renamed one draws one row; a change that is not shown draws nothing |
 | Cases | Two fights, a unit with two tokens, no fight, a fight not begun, joined late, takes no part, changing sides |

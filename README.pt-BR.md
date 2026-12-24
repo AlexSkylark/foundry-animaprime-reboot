@@ -15,7 +15,7 @@ Um sistema de jogo não oficial para o [Foundry Virtual Tabletop](https://foundr
 Na tela inicial do Foundry, abra _Game Systems_, _Install System_, e cole este endereço em _Manifest URL_:
 
 ```
-https://github.com/AlexSkylark/FoundryVTT-AnimaPrimeReboot/releases/latest/download/system.json
+https://github.com/AlexSkylark/foundry-animaprime-reboot/releases/latest/download/system.json
 ```
 
 É preciso ter o Foundry 14. Nenhum módulo é necessário.
@@ -24,10 +24,10 @@ https://github.com/AlexSkylark/FoundryVTT-AnimaPrimeReboot/releases/latest/downl
 
 - [Guia para jogadores e mestres](docs/user-guide.pt-BR.md)
 - [Como criar habilidades que funcionam na mesa](docs/gm-guide-abilities.pt-BR.md)
-- [Como trazer um mundo do sistema antigo](tools/converter-package/LEIAME.md): baixe `animaprime-world-converter.zip` na [versão mais recente](https://github.com/AlexSkylark/FoundryVTT-AnimaPrimeReboot/releases/latest)
+- [Como trazer um mundo do sistema antigo](tools/converter-package/LEIAME.md): baixe `animaprime-world-converter.zip` na [versão mais recente](https://github.com/AlexSkylark/foundry-animaprime-reboot/releases/latest)
 - [O que mudou](CHANGELOG.md) (em inglês)
 
-Achou um erro? [Abra uma issue](https://github.com/AlexSkylark/FoundryVTT-AnimaPrimeReboot/issues) dizendo o que você fez, o que aconteceu, e as versões do Foundry e do sistema.
+Achou um erro? [Abra uma issue](https://github.com/AlexSkylark/foundry-animaprime-reboot/issues) dizendo o que você fez, o que aconteceu, e as versões do Foundry e do sistema.
 
 ## Licença
 

@@ -4,7 +4,7 @@
 | --------------- | -------------------------- |
 | **Lead**        | lead-interface             |
 | **State**       | built, not seen in Foundry |
-| **Base commit** | `d55db73`                  |
+| **Base commit** | `95460b0`                  |
 | **Branch**      | `wp/042d-turns-block`      |
 | **Depends on**  | WP-027, WP-042 (built)     |
 
@@ -16,7 +16,7 @@ A GM builds everything that WP-027 added with the editor, understands it without
 
 - What "For the script editor" in the Result of WP-027 lists and the editor lacked: `changeTurns`, and the warnings of `findWarnings`.
 - The explanations of the new blocks, the same in the editor and in the GM's guide; the recommended cost while a script with turns is edited.
-- Three defects of the card's window seen in Foundry on build 83294b0: Escape opens Foundry's main menu over the question; the first click after typing is lost in the tab "Custo"; the focus after "Usar custo", and the question of a popped-out window.
+- Three defects of the card's window seen in Foundry on build 51ad330: Escape opens Foundry's main menu over the question; the first click after typing is lost in the tab "Custo"; the focus after "Usar custo", and the question of a popped-out window.
 
 Not: `src/scripting`, the tracker, the sheets of units.
 

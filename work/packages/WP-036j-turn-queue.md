@@ -4,7 +4,7 @@
 | --------------- | ----------------------------------------- |
 | **Lead**        | lead-interface                            |
 | **State**       | built, checked without Foundry            |
-| **Base commit** | 88251d8                                   |
+| **Base commit** | 6ca1b5e                                   |
 | **Branch**      | `wp/036j-turn-queue`, in `.local/wt/036b` |
 | **Depends on**  | WP-036i                                   |
 

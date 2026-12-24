@@ -78,7 +78,7 @@ All of it has readers for the recommended cost and texts in both languages. `tur
 
 ### Checked
 
-- `npm run check` after joining with main at 786ffe7 (with WP-022c, 029 and 042): 94 files, 3,858 tests, 1,191 keys in both languages.
+- `npm run check` after joining with main at 0740445 (with WP-022c, 029 and 042): 94 files, 3,858 tests, 1,191 keys in both languages.
 - 26 mutations of the turn order and what writes it, with a green control: 4 survived at first, tests were added, all are caught. After the gate 18 more, of its findings and of what the merge touched: 2 survived, because `toMatchObject` takes `{}` for any object and because a test did not go where it should; both are caught now. Where this package meets WP-029 and 022, 23 more: 2 survived (the side after a cancelled turn, `watchDeltas` first), tests were added, all are caught.
 - The effects of items 5, 11, 12 and 13 are scripts in `tests/net/fired-cards.test.mjs`, `choices.test.mjs`, `turns.test.mjs` and `tests/scripting/effects.test.mjs`, with their results. Their recommended costs are in `tests/scripting/cost/cards.mjs`.
 - Records stored before were cleaned by the real 14.371 data models in Node: the missing lists become empty, a missing or damaged `turns` becomes 1. This was before `more` was added, which is a list like the others.
