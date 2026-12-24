@@ -9,7 +9,7 @@
       min-inline-size: 0;
       container-type: inline-size;
 
-      :is(h3, p, ul, ol, dl, dd) {
+      :is(h3, h4, p, ul, ol, dl, dd) {
         margin: 0;
         padding: 0;
         color: inherit;
@@ -25,7 +25,8 @@
         line-height: 1.2;
       }
 
-      small {
+      small,
+      h4 {
         color: var(--ap-muted);
         font: 400 var(--ap-size-note) var(--ap-font-body);
       }
@@ -387,6 +388,7 @@
     }
 
     .script-aside h3:not(:first-child),
+    .script-aside h4,
     .script-keys {
       margin-block-start: var(--ap-space-3);
     }

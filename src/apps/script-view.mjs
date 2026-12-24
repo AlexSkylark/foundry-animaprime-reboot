@@ -5,10 +5,20 @@
  * A block is drawn as its own sentence: the `summary` of its entry in the registry, with a control at the place of each
  * field. The blocks inside follow below. So a block added to the registry needs no line here.
  */
-import { BLOCKS, LIMITS, SLOTS, defaultOf, isOffered, isSlotShown, matters, slotOf } from "../scripting/registry.mjs";
-import { PHRASES, summarize } from "../scripting/summarize.mjs";
+import {
+  BLOCKS,
+  LIMITS,
+  PHRASES,
+  SLOTS,
+  defaultOf,
+  isOffered,
+  isSlotShown,
+  matters,
+  slotOf,
+} from "../scripting/registry.mjs";
 import { validateScript } from "../scripting/validate.mjs";
 import { findWarnings } from "../scripting/warnings.mjs";
+import { textView } from "./card-text.mjs";
 import {
   ENTRIES,
   asList,
@@ -350,8 +360,10 @@ export function examplesView(examples, { card, query }, say) {
   const items = examples.flatMap(({ name, script }, index) => {
     if (validateScript(script, card).length) return [];
     if (Object.keys(SLOTS).some((id) => !isSlotShown(id, card) && asList(script[id]).length)) return [];
-    const about = wordsOf(script, card, say).join(" ");
-    return about ? [{ index, label: name, about }] : [];
+    // As this card would say it. What the text leaves out is still an example.
+    const { parts, folded, leftOut } = wordsOf(script, card, say);
+    const about = parts.map(({ text }) => text).join(" ") || folded;
+    return about || leftOut.length ? [{ index, label: name, about }] : [];
   });
   const found = search(items, query);
   return { groups: [{ id: "example", items: found }], isEmpty: !found.length };
@@ -361,15 +373,22 @@ export function examplesView(examples, { card, query }, say) {
 /*  In words                                    */
 /* -------------------------------------------- */
 
-/** A sentence for each slot that does something. A slot with a problem has none. */
+/**
+ * What the script does, in the words that the window of the card offers for its boxes (card-text.mjs): the same text, so
+ * that what is read here is what the button there copies. A script with a problem has none: then each part to fix is named.
+ * @returns {{ faulty: string[], parts: { label: string, text: string }[], folded: string, leftOut: string[] }}  `parts`
+ *   are the boxes of the card that get a text, with their names where the card has two. `folded` is what the requirements
+ *   ask and the text says in another way; `leftOut` a line for each block that the text cannot say.
+ */
 export function wordsOf(script, card, say) {
-  const faulty = new Set(validateScript(script, card).map(({ path }) => path[0]));
-  const filled = slotsFor(script, card).filter(({ id }) => asList(script[id]).length);
-  return filled.map(({ id, label, summary }) => {
-    if (faulty.has(id)) return say(`${KEY}NoWords`, { slot: say(label) });
-    const words = summarize(script, id, say, summary);
-    return /[.!?]"$/.test(words) ? words : `${words}.`;
-  });
+  const none = { faulty: [], parts: [], folded: "", leftOut: [] };
+  const wrong = new Set(validateScript(script, card).map(({ path }) => path[0]));
+  const slots = slotsFor(script, card).filter(({ id }) => wrong.has(id));
+  if (wrong.size) return { ...none, faulty: slots.map(({ label }) => say(`${KEY}NoWords`, { slot: say(label) })) };
+  const view = textView(script, card, say);
+  if (!view) return none;
+  const parts = view.boxes.flatMap(({ label, text }) => (text ? [{ label: card.hasEffect ? label : "", text }] : []));
+  return { ...none, parts, folded: view.folded, leftOut: view.boxes.flatMap(({ leftOut }) => leftOut) };
 }
 
 const WAYS = ["up", "down", "in", "out"];
@@ -383,7 +402,9 @@ const WAYS = ["up", "down", "in", "out"];
  */
 export function asideView({ script, card, at, about, ways, hasCopied, canEdit }, say) {
   if (!isReadable(script)) return {};
-  const words = wordsOf(script, card, say);
+  const told = wordsOf(script, card, say);
+  const { faulty, parts, folded, leftOut } = told;
+  const words = { ...told, hasAny: Boolean(faulty.length || parts.length || folded || leftOut.length) };
   const isBlock = typeof at.at(-1) === "number";
   const block = isBlock ? entryOf("block", read(script, at)) : null;
   const [kind, id] = about ?? (block ? ["block", block.id] : []);

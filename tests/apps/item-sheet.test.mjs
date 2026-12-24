@@ -62,6 +62,9 @@ vi.stubGlobal("foundry", {
   utils: { debounce, escapeHTML: (text) => text },
 });
 const cardCost = await import("../../src/apps/card-cost.mjs");
+const cardText = await import("../../src/apps/card-text.mjs");
+/** The files that the window loads when it needs them. */
+const windowOf = async (name) => (name === "card-text" ? cardText : cardCost);
 const { CardSheet, TraitSheet } = await import("../../src/apps/item-sheet.mjs");
 const { actions, form } = Object.getPrototypeOf(CardSheet).DEFAULT_OPTIONS;
 
@@ -110,7 +113,7 @@ beforeEach(async () => {
   user = { isGM: false };
   vi.stubGlobal("game", { user, i18n: { localize: sayIn("en") } });
   actor = { type: "character", system: { enableEdit: true }, apps: {} };
-  openWindow.mockReset().mockResolvedValue(cardCost);
+  openWindow.mockReset().mockImplementation(windowOf);
   confirm.mockReset().mockResolvedValue(false);
   warn.mockClear();
   await makeSheet();
@@ -522,7 +525,7 @@ describe("the script", () => {
   }
   let editor;
   const load = vi.fn(async (name) => {
-    if (name !== "script-editor") return cardCost;
+    if (name !== "script-editor") return windowOf(name);
     return {
       ScriptEditor: function make(options) {
         return (editor = new FakeEditor(options));
@@ -770,10 +773,10 @@ describe("the script", () => {
 
   it("knows at once what sets the card off, and is stored with it", async () => {
     await open({}, "reaction");
-    expect(editor.card).toEqual({ actionType: "reaction", fires: "" });
+    expect(editor.card).toMatchObject({ actionType: "reaction", fires: "" });
     type("system.fires", "struck");
     await drawn();
-    expect(editor.card).toEqual({ actionType: "reaction", fires: "struck" });
+    expect(editor.card).toMatchObject({ actionType: "reaction", fires: "struck" });
     editor.put(blame);
     await submit();
     expect(item.update.mock.calls).toEqual([[{ "system.fires": "struck", [SCRIPT]: blame }]]);
@@ -787,6 +790,19 @@ describe("the script", () => {
     await submit();
     expect(item.update.mock.calls).toEqual([[{ "system.fires": "roundEnd" }]]);
     expect(warn).toHaveBeenCalledExactlyOnceWith(sayIn("en")("ANIMAPRIME.Item.Script.Faulty", { name: "Card" }));
+  });
+
+  it("knows at once what else the text of the card goes by", async () => {
+    await open({ system: { targets: 1, cost: 2 } }, "power");
+    const card = { actionType: "power", fires: "", hasEffect: true, targetSide: "any", targets: 1, cost: 2 };
+    expect(editor.card).toEqual(card);
+    type("system.targetSide", "hostile");
+    await drawn();
+    expect(editor.card).toEqual({ ...card, targetSide: "hostile" });
+    await open({}, "strike");
+    expect(editor.card).toMatchObject({ actionType: "strike", hasEffect: false });
+    await open({ system: { actionTypes: ["strike"] } }, "boost");
+    expect(editor.card).toMatchObject({ actionType: "boost", hasEffect: true, actionTypes: ["strike"] });
   });
 
   it("says what sets the card off to who may only read", async () => {
@@ -807,5 +823,135 @@ describe("the script", () => {
     await drawn();
     expect(Object.keys(sheet._configureRenderParts({}))).not.toContain("script");
     expect(openWindow).not.toHaveBeenCalled();
+  });
+});
+
+describe("the text of the automation", () => {
+  const en = sayIn("en");
+  const add = (who, amount, pool) => ({
+    type: "changePool",
+    who,
+    change: "add",
+    amount: { type: "number", number: amount },
+    pool,
+  });
+  const scripted = (after) => ({ version: 1, requirements: [], before: [], after });
+  const both = scripted([add("self", 2, "threat"), add("target", 1, "edge"), { type: "note", text: "Loud." }]);
+  const TEXTS = { effect: "Add 2 THREAT to self.", also: "Add 1 EDGE die to a friendly target." };
+  let boxes;
+
+  /** A box of the card as fields.hbs draws it for a GM: the field, and what stands below it. */
+  const boxOf = (path) => {
+    const made = () => ({ hidden: true, textContent: "" });
+    const parts = { text: made(), note: made(), "left-out": made(), lines: made(), copy: made(), back: made() };
+    const proposal = { hidden: true, querySelector: (selector) => parts[selector.slice("[data-".length, -1)] };
+    const input = { value: "", focus: vi.fn() };
+    const other = { firstElementChild: {}, textContent: "", hidden: true };
+    const find = (selector) => (selector === "[data-proposal]" ? proposal : selector.startsWith(".") ? other : input);
+    return { dataset: { field: path }, proposal, parts, input, querySelector: find, querySelectorAll: () => [input] };
+  };
+  const open = async (kind, system) => {
+    await makeSheet(kind, { system });
+    const paths = ["system.effect", "system.additionalEffect"].filter((path) => path.slice(7) in item._source.system);
+    boxes = Object.fromEntries(paths.map((path) => [path.slice(7), boxOf(path)]));
+    sheet.element.querySelectorAll = (selector) => (selector === "[data-field]" ? Object.values(boxes) : []);
+    await sheet._onRender({}, {});
+    // The file comes, and the fields are filled again.
+    await new Promise((done) => setTimeout(done));
+  };
+  const drawn = () => sheet._onRender({}, {});
+  const press = (box, part) => actions.useText.call(sheet, {}, { dataset: { [part]: "" }, closest: () => box });
+  /** What of it is to be seen: the parts that hold words, and the buttons. */
+  const shown = ({ proposal, parts }) => {
+    const isSeen = ([name, { hidden, textContent }]) => (name in { copy: 1, back: 1 } ? !hidden : textContent !== "");
+    return proposal.hidden
+      ? null
+      : Object.entries(parts)
+          .filter(isSeen)
+          .map(([name]) => name);
+  };
+
+  beforeEach(() => {
+    user.isGM = true;
+  });
+
+  it("is offered to a GM below the boxes it goes into, by the card as it is typed", async () => {
+    await open("power", { script: both, targetSide: "friendly" });
+    expect(openWindow).toHaveBeenCalledWith("card-text", "office");
+    const { effect, additionalEffect: also } = boxes;
+    expect([effect.parts.text.textContent, also.parts.text.textContent]).toEqual([TEXTS.effect, TEXTS.also]);
+    expect([shown(effect), shown(also)]).toEqual([
+      ["text", "copy"],
+      ["text", "lines", "copy"],
+    ]);
+    expect([effect.parts["left-out"].hidden, also.parts["left-out"].hidden]).toEqual([true, false]);
+    expect(also.parts.lines.textContent).toBe(
+      `Effects, block 3: Show a note on the card. ${en("ANIMAPRIME.CardText.Untold.note")}`,
+    );
+    // Not stored, and the text follows.
+    type("system.targetSide", "hostile");
+    await drawn();
+    expect(also.parts.text.textContent).toBe("Add 1 EDGE die to a hostile target.");
+  });
+
+  it("is copied by the button only, and what the box held can be put back", async () => {
+    await open("power", { script: both, targetSide: "friendly", effect: "My own words." });
+    const { effect } = boxes;
+    expect(effect.input.value).toBe("My own words.");
+    press(effect, "copy");
+    await drawn();
+    expect(effect.input.value).toBe(TEXTS.effect);
+    expect(effect.input.focus).toHaveBeenCalledOnce();
+    expect(effect.parts.note.textContent).toBe(en("ANIMAPRIME.Item.Text.Same"));
+    expect(shown(effect)).toEqual(["note", "back"]);
+    expect(item.update).not.toHaveBeenCalled();
+    press(effect, "back");
+    await drawn();
+    expect(effect.input.value).toBe("My own words.");
+    expect(shown(effect)).toEqual(["text", "copy"]);
+    // Nothing to put back any more.
+    press(effect, "back");
+    await drawn();
+    expect(effect.input.value).toBe("My own words.");
+    press(effect, "copy");
+    await submit();
+    expect(item.update.mock.calls).toEqual([[{ "system.effect": TEXTS.effect }]]);
+  });
+
+  it("goes into the one box of a card that has one", async () => {
+    await open("strike", { script: both });
+    expect(Object.keys(boxes)).toEqual(["additionalEffect"]);
+    const text = boxes.additionalEffect.parts.text.textContent;
+    expect(text).toBe("After this STRIKE resolves, add 2 THREAT to self, and add 1 EDGE die to the target.");
+  });
+
+  it("is not there while the automation has a problem, which is said once", async () => {
+    await open("power", { script: scripted([add("self", 5000, "threat")]) });
+    const { effect, additionalEffect: also } = boxes;
+    expect([shown(effect), shown(also)]).toEqual([["note"], null]);
+    expect(effect.parts.note.textContent).toBe(en("ANIMAPRIME.Item.Text.Faulty"));
+    press(effect, "copy");
+    await drawn();
+    expect(effect.input.value).toBe("");
+  });
+
+  it("is nothing for a card without automation, for a player, or for who may only read", async () => {
+    await open("power", {});
+    expect(shown(boxes.effect)).toBe(null);
+    user.isGM = false;
+    await open("power", { script: both });
+    expect(shown(boxes.effect)).toBe(null);
+    user.isGM = true;
+    await makeSheet("power", { pack: "a.pack", system: { script: both } });
+    await sheet._onRender({}, {});
+    expect(openWindow.mock.calls.filter(([name]) => name === "card-text")).toEqual([]);
+  });
+
+  it("leaves the window as it is when the file cannot be loaded", async () => {
+    openWindow.mockImplementation(async (name) => (name === "card-text" ? null : cardCost));
+    await open("power", { script: both });
+    expect(shown(boxes.effect)).toBe(null);
+    await drawn();
+    expect(openWindow.mock.calls.filter(([name]) => name === "card-text")).toHaveLength(1);
   });
 });

@@ -34,6 +34,21 @@
         <p class="office__problem" role="alert" hidden></p>
       </div>
       <p class="office__theirs" role="status" hidden><span></span> <button type="button" class="ap-bare office__link" data-action="takeStored" name="takeStored.{{path}}">{{localize "ANIMAPRIME.Item.Theirs.Take"}}</button></p>
+      {{#if hasProposal}}
+      <div class="office__proposal" data-proposal role="group" aria-label="{{localize "ANIMAPRIME.Item.Text.Label"}}" hidden>
+        <p class="office__hint">{{localize "ANIMAPRIME.Item.Text.Label"}}</p>
+        <p data-text></p>
+        <p class="office__hint" data-note role="status"></p>
+        <div class="office__hint" data-left-out hidden>
+          <p>{{localize "ANIMAPRIME.Item.Text.NotSaid"}}</p>
+          <p class="office__lines" data-lines></p>
+        </div>
+        <p class="office__proposal-actions">
+          <button type="button" class="ap-bare office__link" data-action="useText" name="useText.{{path}}" data-copy>{{localize "ANIMAPRIME.Item.Text.Use"}}</button>
+          <button type="button" class="ap-bare office__link" data-action="useText" name="undoText.{{path}}" data-back>{{localize "ANIMAPRIME.Item.Text.Undo"}}</button>
+        </p>
+      </div>
+      {{/if}}
     </div>
     {{/each}}
   </div>

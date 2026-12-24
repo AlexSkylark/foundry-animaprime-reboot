@@ -39,7 +39,8 @@ import { CAUSED_TRIGGERS } from "../rules/triggers.mjs";
  * @typedef {object} Entry
  * @property {string} id
  * @property {string} label       Localization key of its name.
- * @property {string} summary     Localization key of the sentence it reads as; `{field}` stands for each field. See summarize.mjs.
+ * @property {string} summary     Localization key of the sentence it reads as; `{field}` stands for each field: the editor
+ *   draws it with a control at the place of each.
  * @property {string} [join]      Localization key that puts two of its `tests`, `{left}` and `{right}`, together.
  * @property {Field[]} fields     In reading order.
  * @property {Slot[]} [slots]     Slots it may stand in; all when missing.
@@ -266,12 +267,15 @@ const ASKS = { asks: true, slots: ["before", "after"], events: [""] };
 const ROLLED = ["maneuver", "strike", "achievement", "boost"];
 
 /** @type {Record<Slot, { id: string, label: string, actionTypes?: string[] }>} */
-export const SLOTS = describe("Slot", {
+export const SLOTS = named("Slot", {
   requirements: {},
   /** Cards with a roll. A boost's `before` and `after` run with the action it boosts. */
   before: { actionTypes: ROLLED },
   after: {},
 });
+
+/** How the editor begins the cases of an `if`: the first, and those after it. */
+export const PHRASES = { branch: `${KEY}Phrase.branch`, nextBranch: `${KEY}Phrase.nextBranch` };
 
 /**
  * Where the effects of a card stand that rolls nothing itself: the GM sees one list, "Effects", and no roll in its name
@@ -279,7 +283,7 @@ export const SLOTS = describe("Slot", {
  * it goes with; one stored with an `after` still runs it, but the editor offers none.
  */
 const EFFECT_SLOTS = { power: "after", extra: "after", reaction: "after", boost: "before" };
-const { effects: EFFECTS } = describe("Slot", { effects: {} });
+const { effects: EFFECTS } = named("Slot", { effects: {} });
 
 /** Whether the editor offers this slot on a card. Validation goes by `isOffered`. @param {Slot} id */
 export const isSlotShown = (id, { actionType } = {}) =>
@@ -466,6 +470,13 @@ export const TESTS = describe("Test", {
   any: { join: `${KEY}Test.any.join`, fields: [field("tests", "tests")] },
   not: { fields: [field("test", "test")] },
 });
+
+/** Entries with a name only: a slot is no sentence. */
+function named(group, entries) {
+  return Object.fromEntries(
+    Object.entries(entries).map(([id, entry]) => [id, { id, label: `${KEY}${group}.${id}.label`, ...entry }]),
+  );
+}
 
 function describe(group, entries) {
   return Object.fromEntries(

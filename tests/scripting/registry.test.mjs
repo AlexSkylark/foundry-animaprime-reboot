@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ACTION_TYPES } from "../../src/config/constants.mjs";
 import {
   LIMITS,
+  PHRASES,
   READOUTS,
   ROLL_CHANGES,
   ROLL_NUMBERS,
@@ -14,7 +15,6 @@ import {
 } from "../../src/scripting/registry.mjs";
 import { BLOCKS, TESTS, VALUES, createNode, emptyScript, isOffered } from "../../src/scripting/registry.mjs";
 import { runScript } from "../../src/scripting/interpret.mjs";
-import { PHRASES } from "../../src/scripting/summarize.mjs";
 import { threatReadout } from "../../src/rules/readouts.mjs";
 import { CAUSED_TRIGGERS, TRIGGERS } from "../../src/rules/triggers.mjs";
 import { maneuverPool, resolveManeuver } from "../../src/rules/maneuver.mjs";

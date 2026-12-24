@@ -24,6 +24,14 @@ it("gives a player no field that only the GM may write", () => {
   expect(pathsShown("power", true)).toContain("system.raisesFallen");
 });
 
+it("lets the text of the automation stand below the boxes it is for, for the GM alone", () => {
+  const offered = (type, isGM) => shown(type, isGM).flatMap(({ path, hasProposal }) => (hasProposal ? [path] : []));
+  expect(offered("power", true)).toEqual(["system.effect", "system.additionalEffect"]);
+  expect(offered("strike", true)).toEqual(["system.additionalEffect"]);
+  for (const type of TYPES) expect(offered(type, false)).toEqual([]);
+  expect([offered("skill", true), offered("resistance", true)]).toEqual([[], []]);
+});
+
 it("draws every kind of field as what it is", () => {
   const kinds = Object.fromEntries(
     [...shown("maneuver"), ...shown("strike"), ...shown("boost")].map(({ path, is }) => [path, Object.keys(is)[0]]),

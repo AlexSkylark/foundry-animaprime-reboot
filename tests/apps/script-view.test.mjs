@@ -171,14 +171,16 @@ describe("a script on the screen", () => {
     expect(hidden[0]).toContain("appearance: none");
   });
 
-  it("puts no quotes around a box to write in, but keeps them in the words", () => {
+  it("puts no quotes around a box to write in, and tells in words that a note is no rule", () => {
     const card = { actionType: "strike" };
     const note = script({ after: [{ type: "note", text: "O chão treme." }] });
     for (const language of Object.keys(languages)) {
       const say = sayIn(language);
       const { parts } = collect(draw(note, "strike", say)).blocks.get('["after",0]').rows[0];
       expect(parts.map(({ text }) => text ?? "[]").join("")).toMatch(/^[^"]*\[\]$/);
-      expect(view.wordsOf(note, card, say).join()).toContain('"O chão treme."');
+      const { parts: told, leftOut } = view.wordsOf(note, card, say);
+      expect([told, leftOut.length]).toEqual([[], 1]);
+      expect(leftOut[0]).toContain(say("ANIMAPRIME.CardText.Untold.note"));
     }
   });
 
@@ -252,7 +254,6 @@ describe("a script on the screen", () => {
     expect(view.targetOf("changePool", script({ after: stop }), ["after"], { actionType: "boost" })).toEqual([
       "before",
     ]);
-    expect(view.wordsOf(script({ after: stop }), { actionType: "power" }, pt)[0]).toMatch(/^Efeitos: /);
   });
 });
 
@@ -292,7 +293,7 @@ describe("a card that fires by itself", () => {
     expect(parts()).toContainEqual(["drop", view.pathText(at)]);
     expect(parts().some(([, path]) => path.includes("length"))).toBe(true);
     expect(validateScript(next, card)).toEqual([]);
-    expect(view.wordsOf(next, card, pt)[0]).toContain("termina depois de rodadas, contando esta: 1)");
+    expect(view.wordsOf(next, card, pt).parts[0].text).toContain("até o fim desta rodada");
   });
   it("offers no time for one that ends by its roll and says why, whatever time was chosen before", () => {
     const card = { actionType: "power" };
@@ -312,7 +313,7 @@ describe("a card that fires by itself", () => {
       const next = tree.write(timed, ["after", 0, "condition"], id);
       expect(seen(next)).toEqual([true, false, 0]);
       expect(validateScript(next, card)).toEqual([]);
-      expect(view.wordsOf(next, card, pt)[0]).not.toMatch(/termina|prazo/);
+      expect(view.wordsOf(next, card, pt).parts[0].text).not.toMatch(/termina|prazo|até/);
       // Nothing is given, so nothing ends.
       expect(seen(tree.write(next, ["after", 0, "change"], "remove"))).toEqual([false, false, 0]);
       // Nor is what was typed lost by a look at another one.
@@ -460,7 +461,7 @@ describe("a warning", () => {
       ['["after",0,"most"]', reason, false],
     ]);
     // It is read in words all the same.
-    expect(view.wordsOf(value, { actionType: "power" }, pt)[0]).toContain("defesa");
+    expect(view.wordsOf(value, { actionType: "power" }, pt).parts[0].text).toContain("defesa");
   });
   it("waits until there is no mistake", () => {
     const value = script({ after: [chooseNumber(0, defense), pool("self", "add", 5000, "threat")] });
@@ -656,23 +657,69 @@ describe("what may be added", () => {
     expect(offered("strike", "ultimo suspiro")).toEqual(["Último Suspiro"]);
     const shipped = [{ name: "Empty", script: script({}) }, { name: "Old" }, saved[1]];
     expect(view.examplesView(shipped, { card: { actionType: "boost" }, query: "" }, pt).groups[0].items).toEqual([
-      {
-        index: 2,
-        label: "Power Strike",
-        about: "Efeitos: para cada alvo, adicionar dados de bônus: 2.",
-      },
+      { index: 2, label: "Power Strike", about: "Adicione 2 dados de bônus à AÇÃO reforçada." },
     ]);
+    // As this card would say it: a card that fires by itself says so, and names who set it off.
+    const told = (actionType, fires) =>
+      view.examplesView(examples, { card: { actionType, fires }, query: "ganha ameaca" }, pt).groups[0].items[0]?.about;
+    expect(told("reaction", "struck")).toBe(
+      "Dispara automaticamente depois de um GOLPE contra você. Adicione 1 de AMEAÇA ao atacante.",
+    );
+    // Both boxes of a card in one line.
+    const both = [
+      { name: "Both", script: script({ after: [pool("self", "add", 1, "threat"), pool("self", "add", 1, "strike")] }) },
+    ];
+    const card = { actionType: "power", hasEffect: true };
+    expect(view.examplesView(both, { card, query: "golpe" }, pt).groups[0].items[0].about).toBe(
+      "Adicione 1 de AMEAÇA a si mesmo. Adicione 1 dado de GOLPE a si mesmo.",
+    );
   });
 });
 
 describe("in words", () => {
-  it("tells each part that does something, and which one has a problem", () => {
+  const none = { faulty: [], parts: [], folded: "", leftOut: [] };
+  const words = (value, card) => view.wordsOf(value, card, pt);
+
+  it("has no text for a script with a problem, and tells which part to fix", () => {
     const value = script({ requirements: [need(always)], after: [pool("self", "add", 5000, "threat")] });
-    expect(view.wordsOf(value, { actionType: "strike" }, pt)).toEqual([
-      "Antes de usar a ação: exigir: 1 = 1.",
-      "Depois da rolagem: corrija os problemas para ler isto em palavras.",
+    const faulty = ["Depois da rolagem: corrija os problemas para ler isto em palavras."];
+    expect(words(value, { actionType: "strike" })).toEqual({ ...none, faulty });
+    expect(words(script({}), { actionType: "strike" })).toEqual(none);
+  });
+  it("is the text that the button copies into the boxes of the card, under their names where there are two", () => {
+    const value = script({ after: [pool("self", "add", 2, "threat"), pool("target", "remove", 1, "strike")] });
+    const one = "Adicione 2 de AMEAÇA a si mesmo";
+    expect(words(value, { actionType: "strike" }).parts).toEqual([
+      {
+        label: "",
+        text: `Depois que este GOLPE for resolvido, adicione 2 de AMEAÇA a si mesmo, e remova até 1 dado de GOLPE do alvo.`,
+      },
     ]);
-    expect(view.wordsOf(script({}), { actionType: "strike" }, pt)).toEqual([]);
+    const card = { actionType: "power", hasEffect: true, targetSide: "hostile" };
+    expect(words(value, card).parts).toEqual([
+      { label: "Efeito", text: `${one}.` },
+      { label: "Além disso (efeito adicional)", text: "Remova até 1 dado de GOLPE de um alvo hostil." },
+    ]);
+    // By the card as it is typed.
+    expect(words(value, { ...card, targetSide: "friendly" }).parts[1].text).toContain("um alvo amigável");
+    const text = view.asideView({ script: value, card, at: ["after"], ways: [], canEdit: true }, pt).words;
+    expect(text).toEqual({ ...words(value, card), hasAny: true });
+  });
+  it("tells what the requirements ask when the text says it another way, and what the text cannot say", () => {
+    const focus = { type: "stat", who: "self", stat: "focus" };
+    const paid = [need(compare(focus, "atLeast", n(1))), need(compare({ type: "targetCount" }, "equal", n(1)))];
+    const value = script({
+      requirements: paid,
+      after: [pool("self", "remove", 1, "focus"), pool("target", "add", 1, "threat"), { type: "note", text: "x" }],
+    });
+    const told = words(value, { actionType: "power" });
+    expect(told.parts).toEqual([{ label: "", text: "Gaste 1 dado de FOCO e adicione 1 de AMEAÇA a um alvo." }]);
+    expect(told.folded).toBe("Use somente se você tiver pelo menos 1 dado de FOCO e houver exatamente 1 alvo.");
+    expect(told.leftOut).toEqual([
+      "Efeitos, bloco 3: Mostrar uma nota no cartão. Uma nota aparece no cartão do chat e não é regra.",
+    ]);
+    const empty = view.asideView({ script: script({}), card: { actionType: "power" }, at: ["after"], ways: [] }, pt);
+    expect(empty.words).toEqual({ ...none, hasAny: false });
   });
   it("explains the chosen block, or the value the focus is in", () => {
     const value = script({ after: [when(compare(n(1), "less", n(2)), [])] });
@@ -716,7 +763,9 @@ it("lets a GM build Power Strike from nothing by what is on the screen", () => {
   expect([amount.value, others]).toEqual([1, []]);
   value = tree.write(value, JSON.parse(amount.path), 2);
 
-  expect(view.wordsOf(value, card, pt)).toEqual(["Efeitos: para cada alvo, adicionar dados de bônus: 2."]);
+  expect(view.wordsOf(value, card, pt).parts).toEqual([
+    { label: "", text: "Adicione 2 dados de bônus à AÇÃO reforçada." },
+  ]);
   expect(validateScript(value, card)).toEqual([]);
   const shipped = saved.find(({ name }) => name === "Power Strike");
   const words = view.wordsOf(shipped.script, { actionType: shipped.actionType }, pt);
