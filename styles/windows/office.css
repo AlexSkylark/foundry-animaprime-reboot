@@ -208,21 +208,24 @@
       }
     }
 
-    /* A number with − and + beside it: number-steps.mjs. */
+    /* A number with − and + in one box with it: number-steps.mjs. The lines between them are shared. */
     .office__number {
       --step-size: 32px;
 
       display: flex;
-      align-items: center;
-      gap: var(--ap-space-1);
+      /* For two digits. */
+      inline-size: 112px;
 
       > .ap-step {
-        /* Square, as the fields are, and as high. */
-        --cut: 3px;
         --step: var(--ap-field-line);
         --fill: var(--ap-field-fill);
 
+        border-radius: 3px 0 0 3px;
         corner-shape: round;
+
+        &:last-child {
+          border-radius: 0 3px 3px 0;
+        }
 
         &:hover {
           --fill: var(--ap-hover);
@@ -231,14 +234,30 @@
 
       > input {
         flex: 1;
+        /* Its ring lies over both. */
+        position: relative;
         min-inline-size: 0;
+        margin: 0 -1px;
+        padding-inline: var(--ap-line-width-glyph);
+        border-radius: 0;
         text-align: center;
         appearance: textfield;
       }
     }
 
+    /* As wide as its label. What is said below it takes that width and does not make it. */
     .office__field:has(.office__number) {
-      flex-basis: 140px;
+      flex: 0 1 auto;
+
+      > div,
+      .office__problem {
+        inline-size: 0;
+        min-inline-size: 100%;
+      }
+    }
+
+    .office__field[data-field="system.roll"] {
+      flex: 0 1 112px;
     }
 
     /* As high as its text, where the browser can. */

@@ -32,7 +32,7 @@
         {{#if isOpen}}
         <div class="office__row">
           {{#if amount}}
-          <label class="office__field"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.Amount"}}</span><span class="office__number" data-number>{{> ap-spin by="-1"}}<input class="office__box" type="text" name="{{amount.name}}" value="{{amount.value}}" placeholder="{{localize "ANIMAPRIME.Item.Cost.AsRead"}}" autocomplete="off"{{#if amount.problem}} aria-invalid="true"{{/if}}>{{> ap-spin by="1"}}</span>{{#if amount.problem}}<span class="office__problem" role="alert">{{amount.problem}}</span>{{/if}}</label>
+          <label class="office__field"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.Amount"}}</span><span class="office__number" data-number>{{> ap-spin by="-1"}}<input class="office__box" type="text" name="{{amount.name}}" value="{{amount.value}}" placeholder="—" title="{{localize "ANIMAPRIME.Item.Cost.AsRead"}}" autocomplete="off"{{#if amount.problem}} aria-invalid="true"{{/if}}>{{> ap-spin by="1"}}</span>{{#if amount.problem}}<span class="office__problem" role="alert">{{amount.problem}}</span>{{/if}}</label>
           {{/if}}
           {{#if as}}
           <label class="office__field"><span class="office__label">{{localize "ANIMAPRIME.Item.Cost.Side"}}</span><select class="office__box" name="{{as.name}}">{{#each as.options}}<option value="{{value}}"{{#if isChosen}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>

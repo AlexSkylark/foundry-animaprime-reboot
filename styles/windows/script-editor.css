@@ -268,7 +268,7 @@
 
       input[type="number"] {
         flex: none;
-        inline-size: 6ch;
+        inline-size: 42px;
       }
 
       /* Within the sentence. */
@@ -276,7 +276,7 @@
         --step-size: 26px;
 
         display: inline-flex;
-        gap: var(--ap-line-width-glyph);
+        inline-size: auto;
         vertical-align: middle;
       }
 
