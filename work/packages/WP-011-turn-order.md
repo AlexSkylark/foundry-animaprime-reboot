@@ -4,7 +4,7 @@
 | --------------- | ----------------------------------------------------------------------- |
 | **Lead**        | lead-engine                                                             |
 | **State**       | done                                                                    |
-| **Base commit** | `3fd24c0`                                                               |
+| **Base commit** | `bf59eba`                                                               |
 | **Branch**      | shared working tree on `main`; the orchestrator commits (see Decisions) |
 | **Depends on**  | —                                                                       |
 
@@ -144,7 +144,7 @@ Architecture §3: the transitions are `join(newcomer)` and `changeFaction(id, fa
 
 ## Gate
 
-**Verdict:** **pass with follow-ups** (lead-quality, 2026-12-22, working tree on `c86e571`). The module does what the legacy does in every case that can be compared, and Q18–Q21 are real. No change to `src/rules/turn-order.mjs` is asked for now. F1 and F2 should be settled before the owner answers Q18–Q22 and WP-020 starts: the questions miss a lock-up, and the spec text would lead WP-020 to another result than the code. Once per round stays open, as agreed.
+**Verdict:** **pass with follow-ups** (lead-quality, 2026-12-22, working tree on `1376e87`). The module does what the legacy does in every case that can be compared, and Q18–Q21 are real. No change to `src/rules/turn-order.mjs` is asked for now. F1 and F2 should be settled before the owner answers Q18–Q22 and WP-020 starts: the questions miss a lock-up, and the spec text would lead WP-020 to another result than the code. Once per round stays open, as agreed.
 
 **Checks run**
 

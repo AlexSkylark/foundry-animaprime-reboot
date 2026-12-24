@@ -4,7 +4,7 @@
 | --------------- | ------------------------------------------------------- |
 | **Lead**        | lead-engine                                             |
 | **State**       | in progress                                             |
-| **Base commit** | `dd01aaf`                                               |
+| **Base commit** | `c17294f`                                               |
 | **Branch**      | shared working tree on `main`; the orchestrator commits |
 | **Depends on**  | WP-011, 013, 014, 025 · **Blocks** WP-019, 027, 036     |
 
@@ -72,9 +72,9 @@ One hand (the lead), in this order. Everything a fight does is one query and one
 
 Production bundle in memory, not in `dist/`, with the work of WP-017 and WP-031 of that moment in the tree: every client 59,953 bytes (limit 60,000), `gm.mjs` 24,962 (limit 25,000, about 4 kB of it from WP-017). WP-017 then added 135 bytes to the latter: 25,097, over the limit. With WP-032's windows loaded on demand, in the tree since, it is 58,817 and 24,835. The watch over the turn order moved to `gm.mjs`, for only the GM's client needs it (560 bytes less for everyone). The members (D1) cost every client 45 bytes, the turn events (D2) 150, `nextCombatant` (D4) 32.
 
-After the second look (E1 to E5), on top of `42f4740` without the work of others: every client 59,186 bytes (201 more), `gm.mjs` 22,914 (513 more).
+After the second look (E1 to E5), on top of `02080d1` without the work of others: every client 59,186 bytes (201 more), `gm.mjs` 22,914 (513 more).
 
-Joining from the next round on (Q51), on top of `248d46d` without the work of others: every client 58,906 bytes (345 more), `gm.mjs` 23,827 (830 more). With everybody's work of that moment: 50,394 and 23,226. The dice on joining (Q54) cost every client 19 bytes more; the rest is in `gm-fights.mjs`, 8,084 bytes with everything about fights.
+Joining from the next round on (Q51), on top of `f698561` without the work of others: every client 58,906 bytes (345 more), `gm.mjs` 23,827 (830 more). With everybody's work of that moment: 50,394 and 23,226. The dice on joining (Q54) cost every client 19 bytes more; the rest is in `gm-fights.mjs`, 8,084 bytes with everything about fights.
 
 ### Verified
 
@@ -568,9 +568,9 @@ globalThis.wp016 = {
 
 ## Gate
 
-**Verdict on the code of `ee661d0`: pass with follow-ups** (lead-quality, 2026-12-22). D1 and D2 have to be settled before the package is accepted; they fit into the follow-up commit. C1 to C9 are open: nothing here was seen in Foundry. The owner's four questions are not counted, nor the two behaviours being changed after Q47 to Q50 (cards outside a fight, units with all wounds taken).
+**Verdict on the code of `7846647`: pass with follow-ups** (lead-quality, 2026-12-22). D1 and D2 have to be settled before the package is accepted; they fit into the follow-up commit. C1 to C9 are open: nothing here was seen in Foundry. The owner's four questions are not counted, nor the two behaviours being changed after Q47 to Q50 (cards outside a fight, units with all wounds taken).
 
-**Checks run**, in a scratch clone of `ee661d0`
+**Checks run**, in a scratch clone of `7846647`
 
 | Check | Result |
 | --- | --- |
@@ -594,7 +594,7 @@ globalThis.wp016 = {
 
 **Not verified:** everything in Foundry (C1 to C9, and K15 to K17 of WP-014): real permissions of the server, a second GM and page, tracker and buttons, sound, Portuguese on screen. Two GMs were only read in the code: the step refuses the later one.
 
-### Second look, at `931ce7d`
+### Second look, at `a26741d`
 
 **Verdict: pass with follow-ups** (lead-quality, 2026-12-22). D1 to D7 are settled, and Q47 to Q50 are built as the specification says. E1 is a new way around the turn order, of the kind of D1, that I missed at the first gate; it was there already. C1 to C11 are open.
 

@@ -4,7 +4,7 @@
 | --------------- | ------------------------------------------------- |
 | **Lead**        | lead-interface                                    |
 | **State**       | built, seen as a static page only, not in Foundry |
-| **Base commit** | b65dbc4                                           |
+| **Base commit** | 04aa416                                           |
 | **Branch**      | `wp/036d-denser-tracker`, in `.local/wt/036b`     |
 | **Depends on**  | WP-036c                                           |
 

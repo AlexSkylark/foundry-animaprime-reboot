@@ -109,7 +109,7 @@ Not changed, because the gate did not ask for it; the orchestrator may want them
 
 **Verified** (each line names the command run or the observation made):
 
-- After the gate's fixes: `npm run lint`: no findings. `npm run check:boundaries`: "layer boundaries ok". `npx prettier --check` on `src/data` and `tests/data`: clean. `npm run test -- tests/data`: 2 files, 148 tests passed. The full `npm run test` in the shared tree has one failing file, `tests/rules/turn-order.test.mjs` (`units.find is not a function`), while another package edits `src/rules/turn-order.mjs`; the other 9 files pass (317 tests). In a scratch copy with that one file as committed in `4eeb05e`: 10 files, 366 tests passed.
+- After the gate's fixes: `npm run lint`: no findings. `npm run check:boundaries`: "layer boundaries ok". `npx prettier --check` on `src/data` and `tests/data`: clean. `npm run test -- tests/data`: 2 files, 148 tests passed. The full `npm run test` in the shared tree has one failing file, `tests/rules/turn-order.test.mjs` (`units.find is not a function`), while another package edits `src/rules/turn-order.mjs`; the other 9 files pass (317 tests). In a scratch copy with that one file as committed in `3a528cb`: 10 files, 366 tests passed.
 - The tests bite: on a scratch copy, undoing each of 14 behaviours of `migrations.mjs` in turn made between 1 and 79 tests fail, and each of 4 kinds of damage to a card, the two of F5 included, made one fail.
 - Method for "on Foundry's `common`": `common/server.mjs` of the installed 14.371 imported in plain Node, with this repository's models and strict validation. Script in scratch, not committed. Rerun after the fixes: 453 assertions, 0 failures:
   - 36 legacy shapes, covering every row of WP-003 §2 and the texts of the table above, with the stray keys added: accepted, expected values, only declared keys left, and reloading the result changes nothing;
@@ -142,7 +142,7 @@ The orchestrator has applied the first four. For WP-053, in addition: the conver
 
 ## Gate
 
-**Verdict:** **pass with follow-ups** (lead-quality, 2026-12-22, working tree on `4eeb05e`). Every surveyed shape loads as intended and the 13 cards kept their content. The follow-ups are about values the survey did _not_ find: three repairs replace them silently, two with a meaning the legacy did not give them (F1, F2).
+**Verdict:** **pass with follow-ups** (lead-quality, 2026-12-22, working tree on `3a528cb`). Every surveyed shape loads as intended and the 13 cards kept their content. The follow-ups are about values the survey did _not_ find: three repairs replace them silently, two with a meaning the legacy did not give them (F1, F2).
 
 **Checks run**
 

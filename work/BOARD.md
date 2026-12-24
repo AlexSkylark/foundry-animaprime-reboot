@@ -15,9 +15,9 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | O3 | Visual proofs | yes | 2026-12-22: received, a PDF in `.local/provas/` (stays out of git) |
 | O4 | Keep id `animaprime`? (ADR-0002) | yes | 2026-12-22: no. New id `animaprime-reboot`; legacy worlds need a converter (WP-053) |
 | O5 | Script language (ADR-0005) | yes | 2026-12-22: visual blocks with control flow, GM only |
-| O6 | Rule questions Q1–Q28 | yes | 2026-12-22: Q13–Q16, Q18–Q22, Q24, Q28 answered; Q26 and Q27 left as they are. Q1–Q6, Q10–Q12, Q25 and Q29 answered; Not brought: Q7, Q9, Q17, Q23 |
-| O7 | Icon source / licence | yes | 2026-12-22: the owner supplied 13 icons for the basic actions, made with ChatGPT (`assets/actions/`). Open: the source of the 18 condition icons |
-| O8 | Hosting for releases | yes | 2026-12-22: GitHub, `FoundryVTT-AnimaPrimeReboot`; private; first push 2026-12-22 (`03f0f6b`), full history. Releases, public visibility and force pushes are still asked |
+| O6 | Rule questions Q1–Q28 | yes | 2026-12-22: Q13–Q16, Q18–Q22, Q24, Q28 answered; Q26 and Q27 left as they are. Q1–Q6, Q10–Q12, Q25 and Q29 answered; Q8, Q17 and Q23 confirmed 2026-12-24. Not brought: Q7, Q9 |
+| O7 | Icon source / licence | yes | 2026-12-22: the owner supplied 13 icons for the basic actions, made with ChatGPT (`assets/actions/`). The 18 condition icons were made with GPT too; no credits needed (owner, 2026-12-24) |
+| O8 | Hosting for releases | yes | 2026-12-22: GitHub, `FoundryVTT-AnimaPrimeReboot`; private; first push 2026-12-22 (`be52bba`), full history. The repository will become public (owner, 2026-12-24); the step itself, releases and force pushes are still asked |
 | O10 | Conversion questions from WP-003 and WP-053 | in part | 2026-12-22: several sets of basic cards become one present set; pictures on The Forge are not fetched. The others as built, not brought: they concern no case the owner has to settle now |
 | O9 | Standing permission to commit | yes | 2026-12-22: yes, each accepted package, and pushing it to the private repository |
 
@@ -39,14 +39,14 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 013 | Query layer | engine | done | [WP-013](packages/WP-013-query-layer.md) |
 | 014 | Action pipeline, reroll, commit | engine | done | [WP-014](packages/WP-014-action-pipeline.md); K1–K17 pass in Foundry but K7, which waits for WP-044 |
 | 015 | Chat message sub-types | engine | done | [WP-015](packages/WP-015-chat-message-types.md); J1–J5 observed |
-| 016 | Combat and Combatant documents | engine | gate | [WP-016](packages/WP-016-combat-documents.md); all of the owner's answers built (`7b4416f`), gate of the additions running; C1 and C3–C14 observed; C2 needs a second GM user |
-| 017 | Actor and token lifecycle | engine | gate | [WP-017](packages/WP-017-actor-token-lifecycle.md); built (`7b4416f`), gate of the additions running; L1–L8 left |
+| 016 | Combat and Combatant documents | engine | gate | [WP-016](packages/WP-016-combat-documents.md); all of the owner's answers built (`53fecf4`), gate of the additions running; C1 and C3–C14 observed; C2 needs a second GM user |
+| 017 | Actor and token lifecycle | engine | gate | [WP-017](packages/WP-017-actor-token-lifecycle.md); built (`53fecf4`), gate of the additions running; L1–L8 left |
 | 018 | Script blocks: format, interpreter, converter | engine | done | [WP-018](packages/WP-018-script-blocks.md) |
 | 019 | Boosts and condition effects | engine | gate | [WP-019](packages/WP-019-boosts.md); built, N10–N14 observed |
 | 019b | A sign for a unit that has a boost armed | interface | gate | approved by the owner from pictures; in the owner's Foundry since 2026-12-24, no smoke round of ours |
 | 020 | Apply the owner's turn-order decisions | engine | done | [WP-020](packages/WP-020-owner-turn-order-decisions.md) |
 | 021 | Apply the owner's strike decisions | engine | done | [WP-021](packages/WP-021-owner-strike-decisions.md) |
-| 022 | Scripts in the action pipeline | engine | gate | [WP-022](packages/WP-022-scripts-in-the-pipeline.md); built (`7b4416f`); N1–N9 left |
+| 022 | Scripts in the action pipeline | engine | gate | [WP-022](packages/WP-022-scripts-in-the-pipeline.md); built (`53fecf4`); N1–N9 left |
 | 022b | GM-only fields on unlinked tokens | engine | gate | [WP-022b](packages/WP-022b-gm-only-fields-on-tokens.md); built; the attack is to be repeated in Foundry. |
 | 022c | First change of an unlinked token | engine | done | [WP-022c](packages/WP-022c-first-change-on-tokens.md); built; passes in Foundry (N18b) |
 | 023 | Apply the owner's rule decisions, round 3 | engine | done | [WP-023](packages/WP-023-rule-decisions.md); not run in Foundry |
@@ -159,5 +159,5 @@ _Add here anything a gate or a lead reports that is not yet a package._
 - Markdown, JSON and Handlebars files are not covered by Prettier (`format` only targets `.mjs` and `.css`).
 - `.github/workflows/*.yml` are drafts that have never run (no remote exists yet) — WP-052.
 - `npm run test` failed or passed depending on how the shell spelled the drive letter; fixed by `tools/test.mjs`. Calling `npx vitest` directly from `e:\` still fails.
-- Before any public push (O8): the compendium sources in the first commits carry user ids and a world name of the owner. The same data is already in the public legacy repository.
+- The private values in the compendium sources of the first nine commits were taken out of the history on 2026-12-24, as the owner asked. Every commit id changed; those cited in this repository were corrected. GitHub may still serve the old commits to who knows their ids: before the repository becomes public, make it anew from this history or have GitHub clear them.
 - Turn order: three small behaviours lack a test (F4 of the WP-020 gate). Add them when WP-016 opens the test file.

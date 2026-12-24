@@ -3,8 +3,8 @@
 |  |  |
 | --- | --- |
 | **Lead** | lead-engine |
-| **State** | committed (`cf96d13`), gate passed; its follow-ups F1 to F4 and F6, the luck roll and the owner's answers built; run in Foundry (K1 to K14). Its findings D1 to D3 fixed, K15 to K17 pass. **Accepted 2026-12-22** |
-| **Base commit** | `5d552d1` |
+| **State** | committed (`cd2c471`), gate passed; its follow-ups F1 to F4 and F6, the luck roll and the owner's answers built; run in Foundry (K1 to K14). Its findings D1 to D3 fixed, K15 to K17 pass. **Accepted 2026-12-22** |
+| **Base commit** | `21bf978` |
 | **Branch** | shared working tree on `main`; the orchestrator commits |
 | **Depends on** | WP-010, 013, 023, 024 (done); WP-015, 025 (code in, Foundry part open) · **Blocks** WP-016 (partly), 019, 022, 032, 037, 039, 040 |
 
@@ -461,7 +461,7 @@ globalThis.wp014 = {
 
 ## Gate
 
-**Verdict: pass with follow-ups, for the code without Foundry** (lead-quality, 2026-12-22, uncommitted files on `19d3518`). **Nothing has to be fixed before the commit.** Before the package is accepted: F1, the entry's size (F2), and K1 to K6 in Foundry, which stay open.
+**Verdict: pass with follow-ups, for the code without Foundry** (lead-quality, 2026-12-22, uncommitted files on `131a7fd`). **Nothing has to be fixed before the commit.** Before the package is accepted: F1, the entry's size (F2), and K1 to K6 in Foundry, which stay open.
 
 **Checks run**
 
@@ -510,7 +510,7 @@ globalThis.wp014 = {
 
 **Verdict: pass with follow-ups** (lead-quality, 2026-12-22, Foundry 14.371, world `animaprime-reboot-test`). K1 to K6 and K8 to K14 pass; K7 waits for WP-044. D1 should be fixed before people play with it; it need not hold the package.
 
-**What ran on what.** GM, player and a second player (created for this, removed) in three browser origins. K1 to K14 on a development build of `2368b18`. While they ran, `db6e61d` was committed, which changes the condition K8 tests, so K8 was repeated on a development build of `db6e61d`. The production build was made after that commit too: K1 as the player, K10, sizes. `npm run check` passes on both commits (1944 and 1945 tests).
+**What ran on what.** GM, player and a second player (created for this, removed) in three browser origins. K1 to K14 on a development build of `63c7c8f`. While they ran, `b6fc5a9` was committed, which changes the condition K8 tests, so K8 was repeated on a development build of `b6fc5a9`. The production build was made after that commit too: K1 as the player, K10, sizes. `npm run check` passes on both commits (1944 and 1945 tests).
 
 | Step | Observed |
 | --- | --- |
@@ -520,7 +520,7 @@ globalThis.wp014 = {
 | K4 | Two buttons for player and GM, none for the second player. _Roll again_ and _Accept_ pressed by mouse, by the player as double clicks: one reroll, one commit, one update and one message each. The last reroll, pressed by the GM, commits. Repeats answer without a write, before and after the GM's reload; so does a repeated _extra_. The wound takes strike dice, threat, counter and condition of A2, and strike dice, threat and condition of the hero |
 | K5 | `NotOwner` for a foreign unit (act, reroll, commit), `NotFound` for a copy under the player's own name, drawn as "not shown". Nothing written |
 | K6 | The three notices as described. After the deletion of both tokens and a reload the player still had both buttons, and the hero got the dice |
-| K8 | Refused, refused, refused, committed while viewed, refused again after leaving, committed with permission; both scenes at once refused for the player and committed for the GM. On `db6e61d` the same, and a token without an actor in the cellar gives the player nothing, though Foundry calls them its owner |
+| K8 | Refused, refused, refused, committed while viewed, refused again after leaving, committed with permission; both scenes at once refused for the player and committed for the GM. On `b6fc5a9` the same, and a token without an actor in the cellar gives the player nothing, though Foundry calls them its owner |
 | K9 | As player and as GM as described. The blind strike was rerolled and committed by the GM and stayed blind; the private one by the player, and the second player saw it neither before nor after |
 | K10 | Development and production build: loaded once by the GM, never by the players. Without the file: refused after about 10 ms, charge as before; back in place it works without a reload, as `gm.mjs?attempt=2` |
 | K11 | 3 "Negative", 4 "Positive", as player and as GM, with rerolls left and in a fight on A1's turn; one message, no buttons; `NotOwner` for A1; a goal is refused |
@@ -530,7 +530,7 @@ globalThis.wp014 = {
 
 **Besides the steps:** an answer that gets lost: the question "Ask again?" comes after the time limit, _Yes_ gives the same card and the charge is paid once. A target deleted while the dialog is open, and no GM connected: refused with a text, nothing written. Dialog, cards and refusals read in Portuguese. The three fonts are served from `dist` (200, `font/woff2`) and load with their `@font-face` rules; nothing on the page used them before they were asked for.
 
-**Sizes, production build of `db6e61d`:** 53,983 bytes for every client (limit 60 kB), `gm.mjs` 11,753 (25 kB), CSS 6,043 (40 kB). One strike at five targets: 2,022 characters for the whole message, so the 2 kB of architecture §6 are just used up.
+**Sizes, production build of `b6fc5a9`:** 53,983 bytes for every client (limit 60 kB), `gm.mjs` 11,753 (25 kB), CSS 6,043 (40 kB). One strike at five targets: 2,022 characters for the whole message, so the 2 kB of architecture §6 are just used up.
 
 **Findings**
 
@@ -566,7 +566,7 @@ globalThis.wp014 = {
 
 #### Outcome of K15 to K17
 
-**All three pass; nothing of WP-014 is open but K7, which waits for WP-044. The package can be closed.** (lead-quality, 2026-12-22, Foundry 14.371, world `animaprime-reboot-test`, development build of a clean copy of `7389f89`, English, _Token Vision_ off and both pages reloaded first.)
+**All three pass; nothing of WP-014 is open but K7, which waits for WP-044. The package can be closed.** (lead-quality, 2026-12-22, Foundry 14.371, world `animaprime-reboot-test`, development build of a clean copy of `884a326`, English, _Token Vision_ off and both pages reloaded first.)
 
 | Step | Observed |
 | --- | --- |

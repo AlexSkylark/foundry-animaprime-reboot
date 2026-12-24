@@ -4,7 +4,7 @@
 | --------------- | --------------------------------------------------------------------- |
 | **Lead**        | lead-engine                                                           |
 | **State**       | built, gate                                                           |
-| **Base commit** | `bb0f1b7`                                                             |
+| **Base commit** | `432abdf`                                                             |
 | **Branch**      | `wp/022b-delta-fields`, in a working copy of its own                  |
 | **Depends on**  | WP-017, 022b; found on the real server. WP-053 does it for old worlds |
 

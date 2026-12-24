@@ -4,7 +4,7 @@
 | --------------- | ------------------------------------------------------- |
 | **Lead**        | lead-engine                                             |
 | **State**       | done, waiting for the gate                              |
-| **Base commit** | `6fa6fb5`                                               |
+| **Base commit** | `3bff96f`                                               |
 | **Branch**      | shared working tree on `main`; the orchestrator commits |
 | **Depends on**  | WP-012 (done) · **Blocks** WP-014                       |
 
@@ -144,7 +144,7 @@ Nothing else there depends on this package: it reads `progressDice`, `loomingTur
 ### Verified
 
 - `npm run lint`, `format:check`, `check:boundaries`, `check:i18n` (243 keys × 2): clean. `npx vitest run`: 25 files, 1428 tests pass, on a tree that also holds the unfinished work of WP-026.
-- Against the code of `6fa6fb5`, scratch, before Q37: 321,360 strikes, of which 3,621 differ, all from 0 to 1 threat, below the target's scale, without a hit and with an unvoided natural success. 6,750 achievements identical. 18,720 maneuvers, 888 differ; all of them equal a second implementation written from the text of §3. By the lead, so not an independent reading.
+- Against the code of `3bff96f`, scratch, before Q37: 321,360 strikes, of which 3,621 differ, all from 0 to 1 threat, below the target's scale, without a hit and with an unvoided natural success. 6,750 achievements identical. 18,720 maneuvers, 888 differ; all of them equal a second implementation written from the text of §3. By the lead, so not an independent reading.
 - Models in the real `common` of 14.371, in Node: ranges 0, 1, 3, "0", "1", empty, null, "melee", "far", "long" and none load as described; partial updates too; an object is refused. An old goal loads as described. The 13 cards load unchanged.
 - Extract tool, by tests that compile and extract in a temporary folder: invented private values are gone from a card, its effect, and a scene's token with its `delta` and an item in it; same names, names without Latin letters, renamed and swapped cards, cards gone from the pack, a file that cannot be read, files beside the pack's own. The 13 shipped cards come back byte for byte.
 - The order of an action: 20 cases in a scratch simulation, 17 right. Wrong: supported ending on commit (2 cases) and the goal completed meanwhile. Guard dice were run only as used up at the roll, which is right; at the commit is reasoned, not run.
@@ -163,7 +163,7 @@ Nothing else there depends on this package: it reads `progressDice`, `loomingTur
 
 ## Gate
 
-**Verdict:** **pass with follow-ups** (lead-quality, 2026-12-22, uncommitted tree on `6fa6fb5`, with the edge and guard dice of 16:16). The rules, data, texts and spec do what the owner decided and nothing else. I found no defect in `src/`. **The order for WP-014 has counterexamples (F1, F2) and is not ready to build on**; it is a proposal on paper, so it does not hold back this package. F3 to F5 are the pack tool.
+**Verdict:** **pass with follow-ups** (lead-quality, 2026-12-22, uncommitted tree on `3bff96f`, with the edge and guard dice of 16:16). The rules, data, texts and spec do what the owner decided and nothing else. I found no defect in `src/`. **The order for WP-014 has counterexamples (F1, F2) and is not ready to build on**; it is a proposal on paper, so it does not hold back this package. F3 to F5 are the pack tool.
 
 **Checks run**
 
@@ -172,7 +172,7 @@ Nothing else there depends on this package: it reads `progressDice`, `loomingTur
 | `npm run lint` · `format:check` · `check:boundaries` · `check:i18n` | clean, 243 keys × 2 |
 | `npx vitest run` | 25 files, 1403 passed, on the shared tree (with WP-026's files) |
 | Second implementation of mine from the text of the spec, 3 seeds | 900,000 strikes with what they do to the pools, 600,000 maneuvers, 450,000 achievements with their goal, 180,000 target lists: all equal. The pools with edge and guard dice in the last seed |
-| New against `6fa6fb5`, same inputs | Strikes: every difference is 0 → 1 threat, lower scale, no hit, an unvoided natural success. Maneuvers: only where dazed or defensive voids a bonus die. Achievements: none. Targets: only completed goals |
+| New against `3bff96f`, same inputs | Strikes: every difference is 0 → 1 threat, lower scale, no hit, an unvoided natural success. Maneuvers: only where dazed or defensive voids a bonus die. Achievements: none. Targets: only completed goals |
 | Range and goals in the real `common` of 14.371, in Node | 33 range values, each loaded, loaded twice and as three partial updates; 7 old goals, 5 updates: as described. Unreadable text and damaged values load as short; an update with a boolean, object or list is refused; an update of another field leaves the range |
 | Mutations of mine | all 31 caught |
 | Compile, then extract, in temporary folders | the 13 cards come back equal (package test); invented private values: F3, F4 |
@@ -191,7 +191,7 @@ Nothing else there depends on this package: it reads `progressDice`, `loomingTur
 - **F3, `packs:extract` does not go into a single contained document** (`forgetWorld` follows lists only). A scene token's `delta` keeps `ownership` and all four `_stats` fields. No pack holds scenes today. Items inside actors and effects inside those items are cleaned.
 - **F4, `packs:extract` leaves other fields that can name a world:** `flags.core.sourceId`, flags of modules, and `origin` of an effect. `packs.test.mjs` refuses flags on the card itself, but not `flags` or `origin` of a contained effect. Also: when a file is there already and only volatile fields differ, the old file stays, its `lastModifiedBy` included.
 - **F5, `packs:extract` loses a card when two have the same name** (older than this package). Two cards "Movement" give one file; a name without Latin letters gives `.json`. A renamed card leaves its old file behind, with the same id. The file name needs the id when it is empty or taken.
-- **F6, private values in the history.** None in the files of today. Every commit from `3fd24c0` to `6f55b8f` holds them in `packs-src`: `_stats.lastModifiedBy`, `_stats.compendiumSource`, `_stats.exportSource.worldId` and a key of `ownership`. `03f0f6b` removed them. They are on `origin/main`, which is private. Clean the history before the repository becomes public, as the package says.
+- **F6, private values in the history.** None in the files of today. Every commit from `bf59eba` to `1967092` holds them in `packs-src`: `_stats.lastModifiedBy`, `_stats.compendiumSource`, `_stats.exportSource.worldId` and a key of `ownership`. `be52bba` removed them. They are on `origin/main`, which is private. Clean the history before the repository becomes public, as the package says.
 
 **The lead's points for the owner:** I agree with all three proposals. For WP-014, add that `wounds` can be `Infinity` against a defense of 0, so health needs a limit at its maximum there, as scripts have.
 

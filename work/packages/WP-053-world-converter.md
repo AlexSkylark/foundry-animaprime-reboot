@@ -89,7 +89,7 @@ What it does to each kind of document:
 | Check | Result |
 | --- | --- |
 | `node tools/test.mjs tests/convert-world` | 147 pass |
-| The same against `main` at `ed82ba0`, with WP-022's cards and scripts | 129 pass |
+| The same against `main` at `2bf1f5e`, with WP-022's cards and scripts | 129 pass |
 | 54 safeguards, notes and conversions broken on purpose, one at a time, between two green runs | 47 noticed by the tests; for the other 7 six tests were added, and all 7 are noticed now |
 | `npm run check` in this copy | passes, 3,366 tests, build included |
 | The original, file by file, before and after a conversion | the same (test), write-protected too |

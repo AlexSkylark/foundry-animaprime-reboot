@@ -4,7 +4,7 @@
 | --------------- | ---------------------------------------- |
 | **Lead**        | lead-interface                           |
 | **State**       | built, checked without Foundry           |
-| **Base commit** | 13efd0a                                  |
+| **Base commit** | 421deaa                                  |
 | **Branch**      | `wp/036k-portraits`, in `.local/wt/036b` |
 | **Depends on**  | WP-036j                                  |
 

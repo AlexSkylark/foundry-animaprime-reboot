@@ -4,7 +4,7 @@
 | --------------- | --------------------------------------------------------------------------------------------- |
 | **Lead**        | lead-engine                                                                                   |
 | **State**       | built, to test                                                                                |
-| **Base commit** | 226a482                                                                                       |
+| **Base commit** | 5839961                                                                                       |
 | **Branch**      | `wp/029e-undo-redo`, in the working copy `.local/wt/027`                                      |
 | **Depends on**  | WP-029 (merged). Replaces WP-029b and 029c; WP-029d was never merged. The buttons are WP-036o |
 

@@ -84,7 +84,7 @@ Cancelling a turn leaves no trace of the cards used in it, and nobody gets bette
 - 91 small changes made to the new code one at a time, against an unchanged control that passes: 81 were caught at once. Six more are caught since by tests added for them; one line did nothing and is gone. The other three change nothing that can be seen: a second write of equal lists, a turn taken up again whose log is empty anyway, and a card that was refused before.
 - `wp029.run()` and the rest of the script below ran on the client classes of the installed 14.371 in Node, with an imitated server. The output below is from that run. It does not settle the server, permissions, several clients or the screen.
 
-Merged with main at bfa0957 (WP-022b, 027 step 3, 035b, 037, 038, 042):
+Merged with main at 29afef6 (WP-022b, 027 step 3, 035b, 037, 038, 042):
 
 | Production build, bytes | Main   | With this | Limit  |
 | ----------------------- | ------ | --------- | ------ |

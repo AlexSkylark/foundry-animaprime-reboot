@@ -128,7 +128,7 @@ In the four cases with the player's tab in view, the value the GM changed meanwh
 
 ## Gate
 
-**Verdict: pass with follow-ups** (lead-quality, 2026-12-22, working tree on `f0584dc`, gated together with WP-013's third round). The watchdog does what the acceptance list asks, and nothing found makes a page worse off than with Foundry alone. But two states remain in which a page never recovers without F5 (K1, K2). They are rare, share one cause and probably one small fix. Fix both before the system is played on The Forge: they are the owner's complaint in another form.
+**Verdict: pass with follow-ups** (lead-quality, 2026-12-22, working tree on `ec528b2`, gated together with WP-013's third round). The watchdog does what the acceptance list asks, and nothing found makes a page worse off than with Foundry alone. But two states remain in which a page never recovers without F5 (K1, K2). They are rare, share one cause and probably one small fix. Fix both before the system is played on The Forge: they are the owner's complaint in another form.
 
 **Checks run**
 
@@ -224,9 +224,9 @@ A server that computes for long looks silent. Creating a journal entry of 30 MB 
 
 ### Second gate (2026-12-22, after the second round)
 
-**Verdict: fail, narrowly.** K1 to K7 are fixed. One new case (L1) leaves a page that does not recover without F5, which this package was told to remove, and the committed version `e011f4d` does recover there. Everything else is better than what is committed.
+**Verdict: fail, narrowly.** K1 to K7 are fixed. One new case (L1) leaves a page that does not recover without F5, which this package was told to remove, and the committed version `21e53ec` does recover there. Everything else is better than what is committed.
 
-**Build:** a scratch copy of `e011f4d` with only this package's changes (`connection.mjs`, `logic.mjs`, its test, README, `lang/`), so nothing of WP-015 or WP-024 is in it. Checks there: lint, format, boundaries and i18n pass, 1,428 tests in 25 files. Nine mutations of `createHeartbeat`, all caught. Minified: 27.4 kB of 60, CSS 1.4 kB of 40.
+**Build:** a scratch copy of `21e53ec` with only this package's changes (`connection.mjs`, `logic.mjs`, its test, README, `lang/`), so nothing of WP-015 or WP-024 is in it. Checks there: lint, format, boundaries and i18n pass, 1,428 tests in 25 files. Nine mutations of `createHeartbeat`, all caught. Minified: 27.4 kB of 60, CSS 1.4 kB of 40.
 
 **How faults were made.** Not in the page this time: the browser reached Foundry through a small TCP proxy on this machine, which really cut, silenced or slowed the connection.
 
@@ -299,7 +299,7 @@ A server that computes for long looks silent. Creating a journal entry of 30 MB 
 | Another world is running when the page returns | Login page of that world, or its game if this browser is logged in there (read) |
 | World still launching | Counts as not running, so the page waits. A reload at that moment would have ended the login (read in `views/join.mjs`) |
 
-**Observed in Foundry 14.371** with real cuts by a small TCP proxy. Build: `e011f4d` plus only this package's files. Seconds after the cut. (1) = seen only on this round's first build, before the check in front of the reload was added; the decision is the same in both.
+**Observed in Foundry 14.371** with real cuts by a small TCP proxy. Build: `21e53ec` plus only this package's files. Seconds after the cut. (1) = seen only on this round's first build, before the check in front of the reload was added; the decision is the same in both.
 
 | Case | Player | GM |
 | --- | --- | --- |
@@ -326,7 +326,7 @@ Clean build, fresh load: no warning or error in either console.
 
 **Verdict: pass.** L1 no longer reproduces, with or without unsaved text, and nothing fixed before came back.
 
-**Build:** a scratch copy of HEAD (`2e8ea10`) plus only this package's files; from `lang/` only `Connection`. Lint, format, boundaries and i18n pass, 1,561 tests in 30 files. Eight mutations of `whatToDoWithoutLogin`, all caught. Minified: 39.2 kB of 60, CSS 1.5 kB of 40. Faults again by a TCP proxy, which also logged every page and `api/status` request.
+**Build:** a scratch copy of HEAD (`f037ffc`) plus only this package's files; from `lang/` only `Connection`. Lint, format, boundaries and i18n pass, 1,561 tests in 30 files. Eight mutations of `whatToDoWithoutLogin`, all caught. Minified: 39.2 kB of 60, CSS 1.5 kB of 40. Faults again by a TCP proxy, which also logged every page and `api/status` request.
 
 | Case (seconds after the cut) | Page | Observed |
 | --- | --- | --- |

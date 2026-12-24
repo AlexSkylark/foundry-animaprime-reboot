@@ -4,7 +4,7 @@
 | --------------- | ------------------------------------------------------- |
 | **Lead**        | lead-interface                                          |
 | **State**       | accepted 2026-12-22                                     |
-| **Base commit** | `dd01aaf`                                               |
+| **Base commit** | `c17294f`                                               |
 | **Branch**      | shared working tree on `main`; the orchestrator commits |
 | **Depends on**  | WP-030 (done) · **Blocks** WP-032 to 040                |
 
@@ -55,7 +55,7 @@ The owner pre-approved the gap proposals and adjusts later. No art from the proo
 
 **Asked by the owner on the way:** card colours from the legacy cards; die outline and lower edge in darker tones of the face, 3 px on a success; card icons of 44 px.
 
-**Verified.** `npm run check` passes in a copy of HEAD (`6d124de`) with only the files of this package. Observed in Foundry 14.371, in that copy: every component and state in the gallery, in Portuguese and English (after the last fixes in Portuguese; in English conditions, cards, dice, chat and controls); both colour schemes of Foundry; 420, 1024 and 1240 px wide; popped out (step buttons work, fonts load; read by script, not on a picture); Tab, Enter and the focus ring; GM and player; no errors in the console. The gallery is a file of its own and was not loaded before it was called. Pictures in `.local/wp-031/`.
+**Verified.** `npm run check` passes in a copy of HEAD (`0667344`) with only the files of this package. Observed in Foundry 14.371, in that copy: every component and state in the gallery, in Portuguese and English (after the last fixes in Portuguese; in English conditions, cards, dice, chat and controls); both colour schemes of Foundry; 420, 1024 and 1240 px wide; popped out (step buttons work, fonts load; read by script, not on a picture); Tab, Enter and the focus ring; GM and player; no errors in the console. The gallery is a file of its own and was not loaded before it was called. Pictures in `.local/wp-031/`.
 
 **Sizes** (production build, bytes): entry for everyone 59,745 of 60,000 (142 of them from this package) · `gm.mjs` 19,271 · `animaprime.css` 37,278 of 40,000 · gallery 13,124 on demand.
 
@@ -79,7 +79,7 @@ The owner pre-approved the gap proposals and adjusts later. No art from the proo
 
 ## Gate
 
-**Verdict: pass with follow-ups** (lead-quality, 2026-12-22, commit `7389f89`, Foundry 14.371, world `animaprime-reboot-test`). Nothing blocks the packages that build on it. D1 has to be fixed with or before the character sheet (WP-032), whose acceptance asks for play by keyboard.
+**Verdict: pass with follow-ups** (lead-quality, 2026-12-22, commit `884a326`, Foundry 14.371, world `animaprime-reboot-test`). Nothing blocks the packages that build on it. D1 has to be fixed with or before the character sheet (WP-032), whose acceptance asks for play by keyboard.
 
 **Checks run**, all on a clean copy of the commit:
 

@@ -4,7 +4,7 @@
 | --------------- | ------------------------------------------------------------- |
 | **Lead**        | lead-engine                                                   |
 | **State**       | done; nothing shows it yet (WP-035, 042)                      |
-| **Base commit** | `5557e3f`                                                     |
+| **Base commit** | `d32819a`                                                     |
 | **Branch**      | shared working tree on `main`; the orchestrator commits       |
 | **Depends on**  | WP-024 (done) · **Blocks** the cost part of WP-035 and WP-042 |
 

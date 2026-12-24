@@ -4,7 +4,7 @@
 | --------------- | ------------------------------------------------------------ |
 | **Lead**        | lead-engine                                                  |
 | **State**       | in progress                                                  |
-| **Base commit** | `15411ea`                                                    |
+| **Base commit** | `4c3d3e4`                                                    |
 | **Branch**      | shared working tree on `main`; the orchestrator commits      |
 | **Depends on**  | WP-012, 014, 025 · **Blocks** WP-032 (partly), 033, 034, 053 |
 
@@ -110,7 +110,7 @@ The ticks above mean: shown by tests and by the installed client classes in Node
 - **F2:** accepted, written down below.
 - **F3:** the comment says now that only the cards are asked for again; the warning in the console no longer says "yet".
 - **F4:** `tests/net/gm-start.test.mjs` runs the entry's own `ready` on a GM's page and on a player's: both watches start once, and not for a player. `basic-actions.test.mjs` has a compendium that never answers: refused within the time limit, the next request is not held up, and the cards come later.
-- Checks: 17 mutations of these changes and of the start in `src/animaprime.mjs`, none survives, the control passes before and after. The runs with the installed client classes give the same as before. Commit `6574d72` with only these files: 2180 tests pass; two test files that need npm packages the copy lacks pass in the shared tree. `gm.mjs` grows by 109 bytes. In the shared tree lint, boundaries, i18n and format pass, and so did all 2320 tests; a test of WP-022 that was being written then failed.
+- Checks: 17 mutations of these changes and of the start in `src/animaprime.mjs`, none survives, the control passes before and after. The runs with the installed client classes give the same as before. Commit `b922d31` with only these files: 2180 tests pass; two test files that need npm packages the copy lacks pass in the shared tree. `gm.mjs` grows by 109 bytes. In the shared tree lint, boundaries, i18n and format pass, and so did all 2320 tests; a test of WP-022 that was being written then failed.
 
 ### After the owner's answers
 
@@ -119,7 +119,7 @@ The ticks above mean: shown by tests and by the installed client classes in Node
 - **Names:** each token, combatant and prototype is asked whether it is linked to the actor. Linked, it takes the new name whole, a name of its own included ("Ana (hurt)" too). Unlinked, everything is as before.
 - **Notice:** `src/net/number-notice.mjs`, started by `watchActors`, so in the file that only a GM's page loads. "Ana changed Goblin (2): Charge Dice 5, Counter 2". One notice for a player and a unit, a second after the last click, with the last value of every number changed meanwhile. The counter has the name the GM gave it. Foundry escapes what goes into the text. The numbers are those of the package, and the maximum charge of a vehicle.
 - It does not ask whether the padlock is open. An owner can change numbers on a locked sheet past the sheet, on the token's bars or in the console, and the GM hears of that too.
-- Checks: 30 mutations of this code, none survives, the control passes before and after. With the installed client classes: a player's changes of a world actor and of an unlinked copy arrive as expected, with two watches one notice; renaming an actor with linked, unlinked and masked tokens in a fight; the earlier runs differ only where a linked token had a name of its own. Commit `abd7cad` with only these files: 2216 tests pass (two test files need npm packages the copy lacks; they pass in the shared tree). In the shared tree all 2476 tests, lint, boundaries, i18n and format pass. This adds 1.3 kB to what a GM's page loads on demand and nothing to what every client loads.
+- Checks: 30 mutations of this code, none survives, the control passes before and after. With the installed client classes: a player's changes of a world actor and of an unlinked copy arrive as expected, with two watches one notice; renaming an actor with linked, unlinked and masked tokens in a fight; the earlier runs differ only where a linked token had a name of its own. Commit `fa9e402` with only these files: 2216 tests pass (two test files need npm packages the copy lacks; they pass in the shared tree). In the shared tree all 2476 tests, lint, boundaries, i18n and format pass. This adds 1.3 kB to what a GM's page loads on demand and nothing to what every client loads.
 - That a GM's file loaded twice gives one notice depends on `src/gm-actors.mjs` of WP-022. In a commit without that file there would be two.
 
 ### Not verified
@@ -229,9 +229,9 @@ globalThis.wp017 = {
 
 ## Gate
 
-**Verdict on the code of `931ce7d`: pass with follow-ups** (lead-quality, 2026-12-22). F1 has to be settled before the package is accepted. L1 to L7 are open: nothing here was seen in Foundry. The owner's two questions are not counted.
+**Verdict on the code of `a26741d`: pass with follow-ups** (lead-quality, 2026-12-22). F1 has to be settled before the package is accepted. L1 to L7 are open: nothing here was seen in Foundry. The owner's two questions are not counted.
 
-**Checks run**, in a scratch clone of `931ce7d`
+**Checks run**, in a scratch clone of `a26741d`
 
 | Check | Result |
 | --- | --- |

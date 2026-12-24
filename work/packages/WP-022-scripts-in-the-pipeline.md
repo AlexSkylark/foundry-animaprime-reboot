@@ -4,7 +4,7 @@
 | --------------- | ----------------------------------------------------------------- |
 | **Lead**        | lead-engine                                                       |
 | **State**       | built; not yet reviewed, nothing of it seen in Foundry            |
-| **Base commit** | `ba91f4c`                                                         |
+| **Base commit** | `3848dcb`                                                         |
 | **Branch**      | shared working tree on `main`; the orchestrator commits           |
 | **Depends on**  | WP-014, 016, 018, 024 · **Blocks** WP-019 (partly), 027, 035, 042 |
 
@@ -50,7 +50,7 @@ What a card says in its script happens when it is used: once, on the GM's client
 - Nothing is blocked for balance. Only the GM writes scripts. Texts of cards are not translated.
 - A rule the documents leave open is not yours to decide: build the plainest reading, pin it with a test, list it for the owner.
 - If `gm.mjs` gets too full, the actor queries and their watch (about 4 kB, WP-017) may move to a file of their own; nobody waits for them.
-- The quality lead is reviewing `931ce7d` in the same folders. Its findings on WP-016 and WP-017 may reach you through the orchestrator while you work.
+- The quality lead is reviewing `a26741d` in the same folders. Its findings on WP-016 and WP-017 may reach you through the orchestrator while you work.
 - Foundry, the browser and `dist/` belong to WP-032 now. Write the steps for Foundry into the Result.
 - The scratchpad is shared: use a subfolder of your own and delete only what is yours.
 

@@ -1,6 +1,6 @@
 ---
 name: big-foundry-round
-description: Method and traps of the long round over C, N, L, O, WP-035 and WP-036 in Foundry 14.371 (build db59a64); read before planning the next one
+description: Method and traps of the long round over C, N, L, O, WP-035 and WP-036 in Foundry 14.371 (build c00934e); read before planning the next one
 metadata:
   type: reference
 ---
@@ -34,7 +34,7 @@ What found defects on 2026-12-22, and what faked results. Basics are in [[drivin
 - Tokens outside the fight keep their threat, so strikes at them roll more dice.
 - The round ends by itself after the last turn; "nobody can act" shows only when the last unit falls or is hidden while its side chooses (Q27).
 
-**Second round (build bd24c14, the same day)**
+**Second round (build 797152b, the same day)**
 
 - A new field that only a GM may write is safe only if every place that _reads_ it asks for trust: forge it on an unlinked token and play, do not stop at the refusal of the actor write.
 - `game.time.serverTime` counts from the launch of the world. Look at the age shown on messages the GM's client writes, not only at their content.
@@ -45,14 +45,14 @@ What found defects on 2026-12-22, and what faked results. Basics are in [[drivin
 - `window.resizeTo` does nothing on a popped-out window here; rules under `@media (width < 440px)` stay unverified.
 - To see one page of dialogs in a popped-out window, read `element.ownerDocument`; it cannot be photographed.
 
-**Third round (build 786ccb0)**
+**Third round (build a18d9dd)**
 
 - Press every control in every state it is drawn in, the locked sheet included: "+" for conditions was shown there and did nothing, although the list itself worked.
 - `await window.close()` on a card with unsaved text waits for the question and freezes the tab for 45 s: do not await it.
 - To see a file fail to load, rename it in `dist/`, reload, rename it back; compare `dist/` with checksums taken before.
 - `main` moves on while `dist/` stays: read line numbers with `git show <build>:<file>`, and look at what was merged since before reporting.
 
-**Fourth round (builds 5e89466 and 4decd8d)**
+**Fourth round (builds f23b7d3 and d088b63)**
 
 - Foundry's `button > * { pointer-events: none }`: whatever hangs on a pointer event of something inside a button never runs. A test that calls the handler, or a headless page without `foundry2.css`, passes. Point with the real mouse.
 - Styles of a window are loaded into all open browser windows. Open one that was never opened within a second of closing a popped-out one: this race showed only by accident, so test the first opening after each such change.
@@ -63,7 +63,7 @@ What found defects on 2026-12-22, and what faked results. Basics are in [[drivin
 
 **Pictures:** `computer zoom` with `save_to_disk`; a 1024 × 736 window at left 60, top 10 is region [34, 5, 618, 426] on a 2752 px wide page.
 
-**Round five (2026-12-23, build 26548c3)**
+**Round five (2026-12-23, build 37a229b)**
 
 - **Somebody else's fight in the world:** creating a Combat with `active: true` makes the server set the other one to inactive. Create mine with `active: false` and look at it with `ui.combat.render({combat})`, again after each reload. Keep hashes of the owner's documents from before the first change and compare them at the end.
 - **Somebody at the real mouse of my page** shows as clicks and pointer moves that I did not send: log `pointerdown` with coordinates from the start. Then stop and tell the coordinator.
@@ -73,7 +73,7 @@ What found defects on 2026-12-22, and what faked results. Basics are in [[drivin
 - Deleting a scene also deletes its fight, so a waiting card of a linked character is cancelled as "the fight is over"; "the unit no longer exists" needs an unlinked token.
 - A film of the player's tracker (a MutationObserver that stores the rows, bands and the status line at each change) finds leaks of a hidden unit between two states, which pictures miss.
 
-**Round seven (2026-12-23, build 237b7ec)**
+**Round seven (2026-12-23, build e3ef267)**
 
 - The browser with the extension is the owner's Brave, and it must be running. "Extension not connected" means it is closed: start it, not Chrome.
 - **Focus after a modal dialog:** the page is inert until the dialog is closed, about 250 ms after the answer. A `focus()` right after the answer is refused in silence. Look at `document.activeElement` a second later, with real keys.
@@ -97,7 +97,7 @@ What found defects on 2026-12-22, and what faked results. Basics are in [[drivin
 - A picture in a row: draw it into a small canvas and read the colour. The film of a red and a blue clip tells which one won; file names do not, for the still is a data URL.
 - `useC` waits for the dialog: never `await` it in a page call, or the call hangs for 45 seconds.
 
-**Round ten (2026-12-23, build ee30b28)**
+**Round ten (2026-12-23, build c50357b)**
 
 - **A form with a field named `style`** hides `form.style`: Foundry then neither places the window nor animates its closing. Read `Object.prototype.toString.call(element.style)` of each dialog; the same goes for fields named `action`, `children` or `id`.
 - To test "nothing changes after the hiding", store the whole `outerHTML` every 30 ms and list the times at which it differs. Start the GM's changes by a signal from the player's page: its `targetToken` reaches the GM, as long as both look at the same scene.
@@ -105,7 +105,7 @@ What found defects on 2026-12-22, and what faked results. Basics are in [[drivin
 - On another scene the player's tracker turns to the owner's fight and stays there afterwards. Helpers that use `game.combat` then ask about that fight: set the view back first and check the id.
 - Changing the tab: end one message with a wait and a screenshot of the other tab, then send one call in the next.
 
-**Round eleven (2026-12-23, release build of fb7ebe9)**
+**Round eleven (2026-12-23, release build of 11ff1c0)**
 
 - **"First thing after F5", thirty times:** a popup window driven from a plain page of the same origin (`system.json`) reloads itself for each step. The entries of `performance.getEntriesByType("resource")` show what was loaded and what failed.
 - A release build renames the classes: find windows by the classes of their elements.

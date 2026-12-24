@@ -4,7 +4,7 @@
 | --------------- | --------------------------------------------------------- |
 | **Lead**        | lead-engine                                               |
 | **State**       | built, gate                                               |
-| **Base commit** | `34091db`                                                 |
+| **Base commit** | `f2a01db`                                                 |
 | **Branch**      | `wp/022d-hidden-target`                                   |
 | **Depends on**  | WP-022, WP-027, WP-036t; found in the tenth Foundry round |
 
