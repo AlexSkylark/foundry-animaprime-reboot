@@ -65,7 +65,7 @@ export async function rollOpened({ uuid, item, unit, targets, known = [], choice
   };
   const describe = () => ({
     // The charge is paid.
-    card: { ...describeCard(item, once), cost: 0 },
+    card: { ...describeCard(item, once), cost: 0, isPaid: true },
     owner: describeBeing(latestOf(unit)),
     targets: left.map(seen),
   });

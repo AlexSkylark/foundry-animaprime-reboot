@@ -196,7 +196,7 @@ describe("a waiting card and a target that was hidden meanwhile (Q58)", () => {
     const opened = await open(addItem(hero, "Feint", "maneuver", { slots: { before } }), [tokens.a1]);
     hide(tokens.a1);
     const choose = (style) => ask("useAction", { message: opened.message, style, targets: [] });
-    await expectRefusal(choose("cunning"), "Target.none");
+    await expectRefusal(choose("cunning"), "Target.noNew");
     expect(await choose("regular")).toMatchObject({ state: "committed", notices: [{ data: { name: "foe a1" } }] });
     expect(cardOf(opened).system).toMatchObject({ target: null, aimed: [] });
     expect(textOf(opened)).not.toMatch(/37|a1/);

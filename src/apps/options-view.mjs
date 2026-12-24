@@ -149,10 +149,10 @@ function addedText({ type, added, gifts, targets }, choices, say) {
   return parts.length ? say(`${KEY}Added`, { list: listed(parts, say) }) : "";
 }
 
-function stylesOf({ styles }, choices, say) {
+function stylesOf({ styles, isPaid }, choices, say) {
   return styles.map(({ id, refusal }) => {
-    // Who to mark says more than what is wrong, unless too many are marked.
-    const isAboutWhom = id in STYLE_TARGETS && /\.(none|wrongType)$/.test(refusal?.key ?? "");
+    // Who to mark says more than what is wrong, unless too many are marked or the card takes no other target.
+    const isAboutWhom = !isPaid && id in STYLE_TARGETS && /\.(none|wrongType)$/.test(refusal?.key ?? "");
     const hint = isAboutWhom ? say(`${KEY}Mark.${id}`) : "";
     return {
       id,
