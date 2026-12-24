@@ -82,7 +82,14 @@ function controlsPart(view, say) {
     // No rounds: it does not count down.
     return { pool: kind, label, value: kind === "rounds" && !value ? "—" : String(value), isPlain: true, ...steps };
   });
-  return { isShown: true, counts, side: sidePart({ ...view, isGM: true }, say), isOpen: true, repeatable, finish };
+  return {
+    isShown: true,
+    counts,
+    side: sidePart({ ...view, isGM: true, isEditing: true }, say),
+    isOpen: true,
+    repeatable,
+    finish,
+  };
 }
 
 /** What draws each part, by its name in the PARTS of the window. */

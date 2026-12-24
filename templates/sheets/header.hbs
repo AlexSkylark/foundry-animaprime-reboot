@@ -15,14 +15,13 @@
     {{#if kind}}
     <div class="unit-sheet__origin">
       <span class="unit-sheet__label">{{kind}}</span>
-      {{#if side.text}}<span>{{side.text}}</span>{{/if}}
+      {{#if side.text}}<span class="unit-sheet__label">{{side.text}}</span>{{/if}}
       {{#if side.choice}}<div>{{> ap-choice side.choice}}</div>{{/if}}
       {{#if side.hint}}<span>{{side.hint}}</span>{{/if}}
-      {{#if category.options}}<div><span class="ap-field ap-cut"><select name="system.category" aria-label="{{localize "ANIMAPRIME.Sheet.Category"}}">{{#each category.options}}<option value="{{value}}"{{#if isChosen}} selected{{/if}}>{{label}}</option>{{/each}}</select></span></div>{{/if}}
+      {{#if category.options}}<div><span class="ap-field ap-cut"><select name="system.category" aria-label="{{localize "ANIMAPRIME.Sheet.Category"}}">{{#each category.options}}<option value="{{value}}"{{#if isChosen}} selected{{/if}}>{{label}}</option>{{/each}}</select></span></div>{{else if category}}<span class="unit-sheet__label" data-tooltip="ANIMAPRIME.Sheet.Category">{{category.name}}</span>{{/if}}
     </div>
     {{/if}}
   </div>
-  {{#if category}}{{#unless category.options}}<span class="unit-sheet__label" data-tooltip="ANIMAPRIME.Sheet.Category">{{category.name}}</span>{{/unless}}{{/if}}
   {{#if scale}}<span class="unit-sheet__label">{{scale}}</span>{{/if}}
   {{#if pencil}}
   <button type="button" class="ap-bare unit-sheet__lock ap-cut" data-action="toggleEditing" aria-pressed="{{#if pencil.isPressed}}true{{else}}false{{/if}}" aria-label="{{localize "ANIMAPRIME.Sheet.EditSheet"}}" data-tooltip><i class="fa-solid fa-pencil" aria-hidden="true"></i></button>

@@ -85,11 +85,12 @@ export function scaleText({ powerScale }, say) {
 }
 
 /**
- * The side of a unit or a goal: in words, or for the GM as the choice between them. Only an NPC may be neutral.
- * @param {{ type?: string, side: import("../rules/sides.mjs").Stand|null, isGM: boolean, isInPack: boolean }} view
+ * The side of a unit or a goal: in words, or for the GM who edits the sheet as the choice between them. Only an NPC may be neutral.
+ * @param {{ type?: string, side: import("../rules/sides.mjs").Stand|null, isGM: boolean, isInPack: boolean, isEditing: boolean }} view
  */
-export function sidePart({ type, side, isGM, isInPack }, say) {
-  if (!isGM || isInPack) return { text: side ? say(`${KEY}Side.Of.${side}`) : "" };
+export function sidePart({ type, side, isGM, isInPack, isEditing }, say) {
+  const hint = isGM && !isInPack && !side ? say(`${KEY}Side.Undecided`) : "";
+  if (!isGM || isInPack || !isEditing) return { text: side ? say(`${KEY}Side.${side}`) : "", hint };
   const options = ["friendly", ...(type === "npc" ? ["neutral"] : []), "hostile"].map((value) => ({
     value,
     label: say(`${KEY}Side.${value}`),
@@ -97,7 +98,7 @@ export function sidePart({ type, side, isGM, isInPack }, say) {
   }));
   return {
     choice: { action: "changeSide", label: say(`${KEY}Side.Label`), options },
-    hint: side ? "" : say(`${KEY}Side.Undecided`),
+    hint,
   };
 }
 

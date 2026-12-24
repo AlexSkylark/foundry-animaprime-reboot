@@ -8,6 +8,8 @@ Asked by the owner on 2026-12-24: units may change sides, so "adversity" and "al
 - Existing adversities and allies become NPCs by themselves on the GM's page, and a notice tells how many. The converter of old worlds writes NPCs.
 - "Is of type" in a script offers character, NPC, vehicle and goal. A script that asked for one of the old types asks for the side now: on the user's side, or not (owner, 2026-12-24).
 
+The side stands on a sheet as a label after "NPC", then the category, and is a choice only while the GM edits the sheet (045b, owner).
+
 ## Result
 
 Lint, format, i18n, boundaries and tests pass. The change of type was tried with Foundry 14.371's own document classes in Node: cards, stored values and the prototype token are the same after it. Two limits of architecture.md §6 were raised, with the reasons there. Windows drawn offline with the real templates and styles. **Not run in Foundry**: section S of the smoke checklist, on a copy of a world first. The server reads the types when it starts, so Foundry has to be closed and opened after the update.

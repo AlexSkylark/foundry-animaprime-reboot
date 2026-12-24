@@ -335,7 +335,7 @@ describe("offered is accepted", () => {
     const page = JSON.stringify(described);
     const mayChange = isGM || (who === "owner" && isOpen);
     for (const action of ['"stepPool"', '"stepWound.']) expect(page.includes(action)).toBe(mayChange);
-    expect(page.includes('"changeSide"')).toBe(isGM);
+    expect(page.includes('"changeSide"')).toBe(isGM && isOpen);
     expect(page.includes('"isEditing":true')).toBe(isOpen && mayChange);
     expect(page.includes('"restoreBasics"')).toBe(isOpen && mayChange);
     expect(described.header.lock.isGM).toBe(isGM);
@@ -384,10 +384,10 @@ describe("the side", () => {
     expect(request).toHaveBeenCalledOnce();
   });
 
-  it("is a choice for the GM, and neither pressed while the tokens disagree", async () => {
+  it("is a choice for the GM who edits the sheet, and none is pressed while the tokens disagree", async () => {
     stubGame({ isGM: true });
-    const sideOf = async (tokens) => {
-      const sheet = new SHEETS.npc({ document: makeActor({ type: "npc", tokens }) });
+    const sideOf = async (tokens, enableEdit = true) => {
+      const sheet = new SHEETS.npc({ document: makeActor({ type: "npc", tokens, system: { enableEdit } }) });
       return (await sheet._prepareContext({})).described.header.side;
     };
     const one = await sideOf("linked");
@@ -396,6 +396,9 @@ describe("the side", () => {
     const both = await sideOf("split");
     expect(both.choice.options.map(({ isPressed }) => isPressed)).toEqual([false, false, false]);
     expect(both.hint).not.toBe("");
+    // Else it is told in words.
+    expect(await sideOf("linked", false)).toEqual({ text: "Friendly", hint: "" });
+    expect(await sideOf("split", false)).toEqual({ text: "", hint: both.hint });
   });
 });
 

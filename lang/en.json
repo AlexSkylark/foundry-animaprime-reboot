@@ -43,12 +43,7 @@
         "neutral": "Neutral",
         "hostile": "Hostile",
         "Undecided": "Its tokens are on different sides. Choose one.",
-        "Held": "An active effect keeps a token on its side, so not all of them have changed.",
-        "Of": {
-          "friendly": "Friendly side",
-          "neutral": "Neutral",
-          "hostile": "Hostile side"
-        }
+        "Held": "An active effect keeps a token on its side, so not all of them have changed."
       },
       "State": "Conditions",
       "NoTraits": "A vehicle has no traits or abilities.",
