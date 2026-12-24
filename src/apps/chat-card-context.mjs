@@ -307,11 +307,13 @@ export function cardContext(type, system, texts, reader, may = {}) {
     sections.push({ result: resultOf("cancelled", say(`${KEY}State.cancelled`)) });
   }
   const kind = say(type === "action" ? `TYPES.Item.${system.actionType}` : `TYPES.ChatMessage.${type}`);
-  const name = system.name || (type === "skill" ? say(`${KEY}Untrained`) : "");
+  const name =
+    system.name || (type === "skill" ? say(system.unit === null ? "ANIMAPRIME.FreeRoll.Name" : `${KEY}Untrained`) : "");
   // As the GM wrote them. The template escapes them.
   const cardTexts = [description, effect, additionalEffect].filter(Boolean);
   const details = [
     ...(system.fired ? [say(`${KEY}Fired.${system.fired}`)] : []),
+    ...(system.once ? [say("ANIMAPRIME.Once.OnCard")] : []),
     ...(system.boost ? [say(`${KEY}Boosted`, system.boost)] : []),
     ...(system.rerolls ? [say(`${KEY}Rerolled`, { count: system.rerolls })] : []),
   ];

@@ -34,6 +34,8 @@ Goals have `progressDice` against `difficulty` in the role threat plays against 
 - Outcome: 0 successes failure · 1 partial · 2+ success · **three or more sixes** critical (see Q1).
 - No turn, combat or resource requirement.
 
+**Roll without a sheet** ✅ `src/net/check-logic.mjs` (owner, 2026-12-24; WP-040): a GM names who rolls, for what, 1 to 50 dice and the difficulty. The outcome is that of a check; it changes nothing and cannot be rolled again.
+
 **Luck roll** ✅ `luck.mjs` (owner, 2026-12-22; new, the old system had none; Q41): for events that come purely from chance. One die: **1 to 3 is negative, 4 to 6 positive**. It costs nothing and changes nothing on any sheet; nothing adds dice to it, it cannot be rolled again, and it needs no turn. Units roll it, goals do not.
 
 ## 3. Maneuvers ✅ `maneuver.mjs`
@@ -129,6 +131,8 @@ Nothing is refused after a die, whatever the reason, the dice of scripts include
 A choice that a card asks for (`src/scripting/README.md`) never comes after dice of a script that fall in the same step, for the same reason. In one script validation sees to it. An armed boost that rolls dice of its own cannot be used with an action that would ask after them; that is refused before anything is rolled, and the boost stays armed. Dice of a step before, such as those of `before` or of the roll itself, are on the card already and stay. A choice that is missing is never left out: the card waits for it. ✅ `scripted-action.mjs`
 
 A card that waits for its choice can no longer be rolled once its unit or its item is gone. A GM can end it. The basic actions of an actor are not restored while one of them waits.
+
+**A card changed for one use** ✅ `src/documents/once.mjs`, `src/net/change-logic.mjs` (owner, 2026-12-24; WP-040). A GM may give a card another cost, roll, strike dice limit or number of targets for its next use alone, as far as its type has them, while its unit is in a running fight. The sheet keeps its values and shows both, the old one struck out. The change goes with the use, also when the roll then comes to nothing, or with the fight; going back a turn brings back what stood before that turn. A card that fires by itself cannot be changed, and takes no notice of a change.
 
 **An enemy's defense is always secret** (owner, 2026-12-22). No player ever sees the defense of a hostile unit, nor the total needed to hit it: not in dialogs, chat cards, tooltips, the tracker or a sheet, and it is not stored in the chat message. The GM may see both. It goes by the side alone (Q34): an adversity that turned friendly shows its defense, an ally or vehicle that turned hostile hides it. While a defense is secret, threat stays a coarse readout too: exact threat next to it would give the defense away. Of the wounds a player reads the number suffered, never the maximum (Q69). One exception (owner, 2026-12-22): a strike card shows every die rolled, the target's threat dice among them, though they can be counted. Chat cards also go on telling the threat a unit gains, from a strike or a condition, and the dice its guard or resistance removed, for enemies too. Known limit: a player's browser still receives the number, and the console can show it (ADR-0008).
 

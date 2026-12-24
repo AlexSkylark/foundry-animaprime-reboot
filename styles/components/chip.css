@@ -4,6 +4,7 @@
     .ap-chips {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       gap: var(--ap-space-2);
     }
 
@@ -11,7 +12,6 @@
       --cut: var(--ap-cut-step);
       --line: var(--ap-wound-line);
       --fill: var(--ap-surface-base);
-      --step: var(--ap-accent);
       --step-size: calc(var(--ap-box-chip) - var(--ap-space-1));
       --ap-ring: var(--ap-focus-on-dark);
 
@@ -20,7 +20,7 @@
       gap: var(--ap-space-1);
       max-inline-size: 100%;
       min-block-size: var(--ap-box-chip);
-      padding: var(--ap-line-width-glyph) var(--ap-space-2);
+      padding: var(--ap-line-width) var(--ap-space-2);
       color: var(--ap-text-on-dark);
       font-size: var(--ap-size-note);
 
@@ -28,8 +28,11 @@
         --line: var(--ap-accent);
       }
 
+      /* 4 px from edge to edge on every side, the corners too: the cut is larger than that of the step by 0.586 * 4. */
       &:has(.ap-step) {
-        padding-inline: var(--ap-line-width-glyph);
+        --cut: var(--ap-cut-button);
+
+        padding: calc(var(--ap-space-1) - var(--ap-line-width));
       }
 
       /* The names are the user's. */

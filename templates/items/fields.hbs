@@ -25,7 +25,11 @@
         {{else if is.choice}}
         <select class="office__box" name="{{path}}">{{#each options}}<option value="{{value}}">{{label}}</option>{{/each}}</select>
         {{else}}
-        <input class="office__box" type="text" name="{{path}}"{{#if is.number}} inputmode="numeric"{{/if}} autocomplete="off" aria-describedby="{{../../id}}-{{id}}">
+        {{#if is.number}}
+        <span class="office__number" data-number data-least="{{least}}">{{> ap-spin by="-1"}}<input class="office__box" type="text" name="{{path}}" inputmode="numeric" autocomplete="off" aria-describedby="{{../../id}}-{{id}}">{{> ap-spin by="1"}}</span>
+        {{else}}
+        <input class="office__box" type="text" name="{{path}}" autocomplete="off" aria-describedby="{{../../id}}-{{id}}">
+        {{/if}}
         {{/if}}
       </label>
       {{/if}}

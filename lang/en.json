@@ -2511,6 +2511,50 @@
         "Description": "The character admires courage, and strives to demonstrate it when facing danger.",
         "Trigger": "Gain 3 charge dice at the beginning of a conflict in which your group does not outnumber the hostile units, or 1 if it does."
       }
+    },
+    "Once": {
+      "Change": "Change for the next use",
+      "Undo": "Take the change back",
+      "Open": "Open the card",
+      "Title": "Change for one use",
+      "Text": "Only the next use of the card changes. The values of the sheet, in brackets, stay as they are.",
+      "Submit": "Change this use",
+      "Wrong": "This cannot be read: {fields}.",
+      "NoFight": "A card can only be changed for one use while its unit is in a running fight.",
+      "OnCard": "Changed by the Gamemaster for this use",
+      "Field": {
+        "cost": "Cost",
+        "roll": "Dice",
+        "sdl": "Limit",
+        "targets": "Targets"
+      },
+      "All": "99 targets mean all."
+    },
+    "FreeRoll": {
+      "Title": "Quick roll",
+      "Name": "Roll",
+      "Who": "Who rolls (optional)",
+      "What": "What for (optional)",
+      "Dice": "Dice",
+      "Secret": "Only the Gamemaster sees it",
+      "Submit": "Roll",
+      "Wrong": "The number of dice must be between 1 and {most}."
+    },
+    "TraitNames": {
+      "base": "Base trait",
+      "physicalTraits": "Physical trait",
+      "mental": "Mental trait",
+      "physical": "Physical ability",
+      "social": "Social",
+      "professional": "Professional / Academics",
+      "supernatural": "Supernatural",
+      "knowledge": "Knowledge",
+      "world": "Already in this world",
+      "Label": "Known traits and abilities"
+    },
+    "Theme": {
+      "Name": "Base colour",
+      "Hint": "The colour the windows, buttons and bars of the system are made of, for you alone. It gives its hue and its strength; how light each part is stays the same, so that the text stays readable. Colours that say something do not change: types of cards, dice, wounds, threat levels and sides."
     }
   }
 }

@@ -87,7 +87,7 @@ beforeEach(() => {
   vi.stubGlobal("CONFIG", { specialStatusEffects: { DEFEATED: "dead" } });
   const turn = { acting: hero.uuid, acted: [hero.uuid], joined: [] };
   const fight = {
-    system: { hasBegun: true, turn, uses: [], actions: [], boosts: [], members: [hero.uuid] },
+    system: { hasBegun: true, turn, uses: [], actions: [], boosts: [], once: [], members: [hero.uuid] },
     actingUnit: { id: hero.uuid },
   };
   vi.stubGlobal("game", {

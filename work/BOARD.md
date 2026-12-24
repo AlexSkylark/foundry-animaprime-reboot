@@ -106,7 +106,10 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 038g | A card that cannot be used keeps the colour of its type, weaker | interface | gate | wish of the owner of 2026-12-24; not run in Foundry |
 | 038h | Pictures of the trait and luck rolls | interface | gate | supplied by the owner on 2026-12-24; not run in Foundry |
 | 039 | Cards on the hotbar, row of basic actions | interface | done | [WP-039](packages/WP-039-hotbar-actions.md); M1–M10 observed in Foundry; not seen: a second player, a cancelled turn of a character |
-| 040 | GM tools | interface | blocked: 014 |  |
+| 040 | GM tools: a card changed for one use, a roll without a sheet | interface | gate | [WP-040](packages/WP-040-gm-tools.md); not run in Foundry |
+| 040b | Names to choose from while a trait is named | interface | gate | the owner's list and the names in the world; same brief; not run in Foundry |
+| 040c | A base colour for each user | interface | gate | same brief; not run in Foundry |
+| 040d | − and + beside typed numbers, one size for the window of a card, counters in line | interface | gate | wishes of the owner of 2026-12-24; clicks and keys tried in Chrome with the script editor alone; not run in Foundry |
 | 041 | Settings and localization completion | interface | blocked: Phase 3 |  |
 | 042 | Visual script editor | interface | gate | built, doubts of the reading gate fixed; section Q of the smoke checklist left |
 | 042d | Turns and warnings in the script editor | interface | done | [WP-042d](packages/WP-042d-turns-and-warnings.md); built; the editor has 340 B left; passes in Foundry |

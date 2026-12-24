@@ -30,10 +30,14 @@ const onFights = onDemand(
     "endFight",
     "settleFight",
     "retractBoost",
+    "changeCard",
   ],
   loadFights,
 );
-const onActors = onDemand(["checkSkill", "rollLuck", "settleActor", "restoreBasics", "renameTokens"], loadActors);
+const onActors = onDemand(
+  ["checkSkill", "rollLuck", "rollFree", "settleActor", "restoreBasics", "renameTokens"],
+  loadActors,
+);
 
 /** Without a watch, what is left to do is done when a GM's page is loaded the next time. */
 async function start(watch, load) {

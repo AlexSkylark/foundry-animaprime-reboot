@@ -1,6 +1,17 @@
 /* Step button, buttons, choice and tabs (docs/visual-identity.md, section 3; G22, G37). */
 @layer animaprime.components {
   .animaprime {
+    /* Lines that are borders, not cut layers: a border keeps to the pixels of the screen, wherever the thing stands, and is as
+       wide on every side. Where a browser has no `corner-shape`, the corners are round. */
+    .ap-step,
+    .ap-button,
+    .ap-chip {
+      border: var(--ap-line-width) solid var(--line);
+      border-radius: var(--cut);
+      corner-shape: bevel;
+      background: var(--fill);
+    }
+
     /* What holds the step sets --step (the colour of what it changes) and may set --step-size. */
     .ap-step {
       --cut: var(--ap-cut-step);
@@ -39,8 +50,6 @@
         linear-gradient(currentColor, currentColor) center / var(--ap-line-width-glyph) 100% no-repeat;
     }
 
-    /* Its lines are borders, not cut layers: a border keeps to the pixels of the screen, wherever the button stands, and is as
-       wide on every side. Where a browser has no `corner-shape`, the corners are round. */
     .ap-button {
       --cut: var(--ap-cut-button);
       --line: var(--ap-surface-base);
@@ -52,10 +61,6 @@
       min-inline-size: 124px;
       min-block-size: var(--ap-box-button);
       align-items: stretch;
-      border: var(--ap-line-width) solid var(--line);
-      border-radius: var(--cut);
-      corner-shape: bevel;
-      background: var(--fill);
       color: var(--ap-text-on-dark);
       font: 700 var(--ap-size-body) / var(--ap-leading-body) var(--ap-font-body);
 

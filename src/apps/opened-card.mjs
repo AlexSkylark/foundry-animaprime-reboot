@@ -54,6 +54,8 @@ function givenBy(uuid, targets) {
  * @returns {Promise<import("./request.mjs").ActionAnswer|null>} null when nothing came of it; the user knows why
  */
 export async function rollOpened({ uuid, item, unit, targets, known = [], choices }) {
+  // What the GM changed for this use went into the card with it. It may be here a moment later than the answer.
+  const once = foundry.utils.fromUuidSync(uuid)?.system.once ?? {};
   // Who is gone while the dialog is open keeps its place in it; the GM's client leaves it out.
   const left = targets.filter(Boolean);
   const seen = (target) => {
@@ -63,7 +65,7 @@ export async function rollOpened({ uuid, item, unit, targets, known = [], choice
   };
   const describe = () => ({
     // The charge is paid.
-    card: { ...describeCard(item), cost: 0 },
+    card: { ...describeCard(item, once), cost: 0 },
     owner: describeBeing(latestOf(unit)),
     targets: left.map(seen),
   });

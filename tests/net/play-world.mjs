@@ -187,6 +187,7 @@ export function addFight(id, tokens) {
         uses: [],
         actions: [],
         boosts: [],
+        once: [],
         states: {},
         cards: [],
         dice: {},

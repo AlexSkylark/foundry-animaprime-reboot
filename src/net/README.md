@@ -14,10 +14,10 @@ The one channel through which a client asks the GM's client to act (ADR-0004, AD
 | `action-logic.mjs` | What an action costs and does, from plain numbers and faces. No Foundry; the place for every such decision. GM's client only |
 | `scripted-action.mjs` | What a card's script does in an action, with the interpreter: requirements, before, after, and a card that is opened before its roll. Loaded by `use-action.mjs` when it is needed. No Foundry; dice through a function it is given |
 | `boosts.mjs` | Armed boosts: what one adds to an action, and what is written when it is armed, used, lost or given back. Loaded with `scripted-action.mjs` and with `fight.mjs`. GM's client only |
-| `checks.mjs`, `check-logic.mjs` | The queries `checkSkill` and `rollLuck`, and their logic. GM's client only |
+| `checks.mjs`, `check-logic.mjs` | The queries `checkSkill`, `rollLuck` and `rollFree` (a GM's roll without a sheet), and their logic. GM's client only |
 | `ledger.mjs` | The numbers and conditions of everybody in an action while it is worked out. No Foundry |
 | `action-checks.mjs` | What speaks against an action before anything is chosen; asked on both clients. No Foundry |
-| `fight.mjs` | The queries `startFight`, `takeTurn`, `endTurn`, `cancelTurn`, `goBack`, `goForward`, `nextRound`, `endFight`, `settleFight`: one step of the turn order each, with all that follows from it. And `retractBoost`, which moves nothing. GM's client only |
+| `fight.mjs` | The queries `startFight`, `takeTurn`, `endTurn`, `cancelTurn`, `goBack`, `goForward`, `nextRound`, `endFight`, `settleFight`: one step of the turn order each, with all that follows from it. And `retractBoost` and `changeCard` (a GM changes a card for one use), which move nothing. GM's client only |
 | `turn-log.mjs` | That a card was used: for its use limit, as the action of the turn, and with its dice, which come again after its turn was cancelled. Loaded by `use-action.mjs` with the first card, and with `waiting-cards.mjs` and `fight.mjs`. GM's client only |
 | `turn-states.mjs` | What everything in a fight was like after each turn of the round, and the step from one of these states to the next. Loaded with `turn-log.mjs`. GM's client only |
 | `turn-gate.mjs` | Whether a unit may use a card now: in a fight, standing, by turn, use limit, action of the turn and armed boost; asked on both clients |

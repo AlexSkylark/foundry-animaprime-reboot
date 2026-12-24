@@ -136,6 +136,16 @@ class ActionCardModel extends PlayedCardModel {
         { ...played(), scripted: new BooleanField({ required: false, initial: undefined }) },
         { nullable: true, initial: null },
       ),
+      /** What the GM changed on the card for this use: src/documents/once.mjs. Missing when nothing was. */
+      once: new SchemaField(
+        {
+          cost: optional({ min: 0 }),
+          roll: new StringField({ required: false, blank: false, initial: undefined }),
+          sdl: optional({ min: 0 }),
+          targets: optional({ min: 1 }),
+        },
+        { required: false, initial: undefined },
+      ),
       /** The script has something to do once the result is applied. Missing when it has not. */
       scripted: new BooleanField({ required: false, initial: undefined }),
       /**

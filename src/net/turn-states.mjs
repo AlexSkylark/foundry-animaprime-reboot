@@ -15,7 +15,7 @@ import { POOL_PATHS } from "./pools.mjs";
 
 const TURN = "system.turn";
 /** Of the fight only what play changes. Who takes part, and since when, stays. */
-const FIGHT_PATHS = [TURN, "system.uses", "system.actions", "system.boosts"];
+const FIGHT_PATHS = [TURN, "system.uses", "system.actions", "system.boosts", "system.once"];
 const ACTOR_PATHS = Object.values(POOL_PATHS).map((path) => `system.${path}`);
 
 const DICE = "dice ";

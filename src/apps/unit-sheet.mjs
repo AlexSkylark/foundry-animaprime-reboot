@@ -7,6 +7,7 @@
  * That is `isEditable`, which Foundry asks as well before a drop or a form. Cards and rolls are any owner's.
  */
 import { ACTION_TYPES, SYSTEM_ID, templatePath } from "../config/constants.mjs";
+import { changeOf } from "../documents/once.mjs";
 import { isSure } from "../documents/sure.mjs";
 import { sideOnSheet } from "../documents/units.mjs";
 import { ActorWindow, FIGHT_EVENTS, unitView } from "./actor-window.mjs";
@@ -118,6 +119,7 @@ export class UnitSheet extends ActorWindow {
       ...unitView(actor),
       items: actor.items.contents.toSorted((a, b) => a.sort - b.sort),
       refusalOf: cardCheck(actor),
+      changedOf: changeOf,
       asking: this.#asking,
       isOwner: actor.isOwner,
       mayChange: this.isEditable,
@@ -145,6 +147,36 @@ export class UnitSheet extends ActorWindow {
     system.textContent = game.system.title;
     frame.querySelector(".window-title").before(system);
     return frame;
+  }
+
+  /** @inheritDoc */
+  async _onFirstRender(context, options) {
+    await super._onFirstRender(context, options);
+    if (!game.user.isGM || this.actor.pack) return;
+    this._createContextMenu(() => this.#cardMenu(), ".unit-sheet__cards [data-item-id]", { fixed: true });
+  }
+
+  /** What a GM may do with a card besides using it. */
+  #cardMenu() {
+    const at = (target) => this.#itemOf(target);
+    const open = async (item, name) => (await openWindow("change-card", "options-dialog"))?.[name](item);
+    // Nobody uses a card that fires by itself, so none of its uses is the next one.
+    return [
+      {
+        ...{ label: "ANIMAPRIME.Once.Change", icon: "fa-solid fa-wand-magic-sparkles" },
+        visible: (target) => !at(target)?.system.fires,
+        onClick: (_event, target) => open(at(target), "changeCard"),
+      },
+      {
+        ...{ label: "ANIMAPRIME.Once.Undo", icon: "fa-solid fa-rotate-left" },
+        visible: (target) => Boolean(changeOf(at(target))),
+        onClick: (_event, target) => request("changeCard", { item: at(target).uuid, change: null }),
+      },
+      {
+        ...{ label: "ANIMAPRIME.Once.Open", icon: "fa-solid fa-pen" },
+        onClick: (event, target) => UnitSheet.#editItem.call(this, event, target),
+      },
+    ];
   }
 
   /** @inheritDoc */

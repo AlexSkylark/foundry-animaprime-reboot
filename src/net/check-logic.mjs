@@ -8,7 +8,7 @@
 import { MAX_POOL_DICE } from "../rules/dice.mjs";
 import { resolveLuck } from "../rules/luck.mjs";
 import { mayReroll } from "../rules/rerolls.mjs";
-import { SKILL_DIFFICULTIES, resolveSkillCheck, skillPoolSize } from "../rules/skill.mjs";
+import { MOST_FREE_DICE, SKILL_DIFFICULTIES, resolveSkillCheck, skillPoolSize } from "../rules/skill.mjs";
 import { refusal } from "./action-checks.mjs";
 import { actedBy } from "./action-logic.mjs";
 
@@ -43,6 +43,32 @@ export function prepareSkillCheck({ owner, skill, difficulty, help = false }) {
           help,
           difficulty,
           faces,
+          outcome: resolveSkillCheck(faces, difficulty).outcome,
+        },
+        changes: [],
+        notices: [],
+      }),
+    },
+  };
+}
+
+/**
+ * A roll of the GM for somebody without a sheet. It is written like a check without a trait, and nobody rolls it again.
+ * @param {{ name: unknown, dice: unknown, difficulty: unknown }} free
+ * @returns {{ refused: Notice } | { roll: Roll }}
+ */
+export function prepareFreeRoll({ name, dice, difficulty }) {
+  const isPool = Number.isInteger(dice) && dice >= 1 && dice <= MOST_FREE_DICE;
+  if (!isPool || typeof name !== "string" || !Object.values(SKILL_DIFFICULTIES).includes(difficulty))
+    return { refused: refusal("BadChoice") };
+  return {
+    roll: {
+      dice: [dice],
+      cut: 0,
+      finish: ([faces]) => ({
+        type: "skill",
+        system: {
+          ...{ state: "committed", unit: null, item: null, name, img: null, help: false, difficulty, faces },
           outcome: resolveSkillCheck(faces, difficulty).outcome,
         },
         changes: [],

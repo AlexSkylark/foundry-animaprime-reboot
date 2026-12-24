@@ -1141,16 +1141,24 @@ it("scrolls the queue and each side by itself, and leaves the goals their place"
 
 it("cuts the inner line of a button from the corner of that button, whatever its size is", () => {
   // The lines are borders, which keep to the pixels of the screen. The layers of `ap-cut` do not, so no button has it.
-  const [, button] = read("styles/components/controls.css").match(/\n {4}\.ap-button \{(.*?)\n {4}\}/s);
-  expect(button).toMatch(/border-radius: var\(--cut\);\s+corner-shape: bevel;/);
+  expect(read("styles/components/controls.css")).toMatch(
+    /\.ap-step,\s+\.ap-button,\s+\.ap-chip \{\s+border: [^}]*border-radius: var\(--cut\);\s+corner-shape: bevel;/,
+  );
   const [, face] = read("styles/components/controls.css").match(/\n {4}\.ap-button__face \{(.*?)\n {4}\}/s);
   expect(face).toMatch(
     /border-radius: calc\(var\(--cut\) - 0\.586 \* var\(--between\) - 0\.6px\);\s+corner-shape: bevel;/,
   );
   // A cut or a distance set here again would not follow that of the tracker.
   expect(face).not.toMatch(/--cut:|--between:/);
-  for (const file of ["components/button", "combat/row", "items/cost", "items/foot"])
-    expect(read(`templates/${file}.hbs`)).not.toMatch(/class="ap-button[^"]*\bap-cut\b/);
+  for (const file of [
+    "components/button",
+    "combat/row",
+    "items/cost",
+    "items/foot",
+    "components/step",
+    "components/chip",
+  ])
+    expect(read(`templates/${file}.hbs`)).not.toMatch(/class="ap-(button|step|chip)[^"]*\bap-cut\b/);
 });
 
 it("never takes the word of the threat away", () => {

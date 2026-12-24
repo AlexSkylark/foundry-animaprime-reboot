@@ -208,11 +208,94 @@
       }
     }
 
+    /* A number with − and + in one box with it: number-steps.mjs. The lines between them are shared. */
+    .office__number {
+      --step-size: 32px;
+
+      display: flex;
+      /* For two digits. */
+      inline-size: 112px;
+
+      > .ap-step {
+        --step: var(--ap-field-line);
+        --fill: var(--ap-field-fill);
+
+        border-radius: 3px 0 0 3px;
+        corner-shape: round;
+
+        &:last-child {
+          border-radius: 0 3px 3px 0;
+        }
+
+        &:hover {
+          --fill: var(--ap-hover);
+        }
+      }
+
+      > input {
+        flex: 1;
+        /* Its ring lies over both. */
+        position: relative;
+        min-inline-size: 0;
+        margin: 0 -1px;
+        padding-inline: var(--ap-line-width-glyph);
+        border-radius: 0;
+        text-align: center;
+        appearance: textfield;
+      }
+    }
+
+    /* As wide as its label. What is said below it takes that width and does not make it. */
+    .office__field:has(.office__number) {
+      flex: 0 1 auto;
+
+      > div,
+      .office__problem {
+        inline-size: 0;
+        min-inline-size: 100%;
+      }
+    }
+
+    .office__field[data-field="system.roll"] {
+      flex: 0 1 112px;
+    }
+
     /* As high as its text, where the browser can. */
     textarea.office__box {
       resize: vertical;
       field-sizing: content;
       max-block-size: 240px;
+    }
+
+    /* Below the field that opened it: suggest.mjs. */
+    .office__suggestions {
+      position-anchor: auto;
+      inset: anchor(bottom) auto auto anchor(left);
+      box-sizing: border-box;
+      inline-size: anchor-size(width);
+      max-block-size: 260px;
+      overflow-y: auto;
+      border: var(--ap-line-width) solid var(--ap-field-line);
+      background: var(--ap-field-fill);
+      color: var(--ap-text-on-paper);
+      position-try-fallbacks: flip-block;
+
+      > li {
+        padding: var(--ap-space-1) var(--ap-space-2);
+        font-size: var(--ap-size-value);
+        cursor: pointer;
+
+        &:hover,
+        &[aria-selected] {
+          background: var(--ap-hover);
+        }
+
+        > small {
+          display: block;
+          color: var(--ap-muted);
+          font-size: var(--ap-size-note);
+        }
+      }
     }
 
     select.office__box > option {

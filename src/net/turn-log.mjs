@@ -4,6 +4,7 @@
  *
  * @typedef {{ document: Document, update: object }[]} Changes  As `applyChanges` takes them, like `others`.
  */
+import { fightsChanging } from "../documents/once.mjs";
 import { fightsOf } from "../documents/units.mjs";
 import { draw, packDice, readDice, rollsFor, withRolls } from "../rules/known-dice.mjs";
 import { takesTurn } from "../rules/turn-actions.mjs";
@@ -88,6 +89,13 @@ export const recordUse = (unit, item, card) =>
         : []),
     ];
   });
+
+/** What to write so that what the GM changed for one use of a card goes with that use. @param {Item} item */
+export const spendChange = (item) =>
+  fightsChanging(item).map((fight) => ({
+    document: fight,
+    update: { "system.once": fight.system.once.filter((one) => one.item !== item.uuid) },
+  }));
 
 /**
  * What to write when a card that took the action of a turn did nothing after all, so that the turn has it again.

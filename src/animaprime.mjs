@@ -47,8 +47,9 @@ const onGM = onDemand(
       "endFight",
       "settleFight",
       "retractBoost",
+      "changeCard",
     ],
-    ...["checkSkill", "rollLuck", "settleActor", "restoreBasics", "renameTokens"],
+    ...["checkSkill", "rollLuck", "rollFree", "settleActor", "restoreBasics", "renameTokens"],
   ],
   loadGmQueries,
 );
@@ -62,6 +63,19 @@ const playing = (name) => [
   async (...card) => (await openWindow("playing", "options-dialog"))?.[name](...card) ?? null,
 ];
 
+/** For somebody without a sheet: the GM names who rolls, how many dice and how hard it is. */
+const rollFree = async () => (await openWindow("free-roll", "options-dialog"))?.rollFree() ?? null;
+
+/** The colour our windows are made of, unless a user chooses another: the middle of the band on top of a sheet. */
+const USUAL = "#173e4b";
+let isPainted = false;
+async function paint(color) {
+  const { css } = foundry.utils.Color.from(color);
+  if (css === USUAL && !isPainted) return;
+  isPainted = true;
+  (await loadWindow("theme", "options-dialog")).paint(css, USUAL);
+}
+
 /** Code and styles of the windows of actors. */
 const UNIT_SHEETS = ["unit-sheets", "unit-sheet"];
 const SMALL_SHEETS = ["small-sheets", "small-sheet"];
@@ -72,6 +86,7 @@ Hooks.once("init", () => {
     ...Object.fromEntries(
       ["useItem", "checkSkill", "rollLuck", "finishCard", "rerollCard", "commitCard", "retractBoost"].map(playing),
     ),
+    rollFree,
     gallery: async () => {
       const module = await openWindow("gallery");
       return module && new module.Gallery().render({ force: true });
@@ -99,6 +114,18 @@ Hooks.once("init", () => {
   connectTracker();
   connectTokens();
   connectHotbar();
+  // Foundry has made the user by the time it asks for the tools beside the scene.
+  Hooks.on("getSceneControlButtons", ({ tokens }) => {
+    if (!tokens || !game.user.isGM) return;
+    const name = "animaprimeRoll";
+    const look = { title: "ANIMAPRIME.FreeRoll.Title", icon: "fa-solid fa-dice-d6" };
+    tokens.tools[name] = { name, order: Object.keys(tokens.tools).length, ...look, button: true, onChange: rollFree };
+  });
+
+  game.settings.register(SYSTEM_ID, "color", {
+    ...{ name: "ANIMAPRIME.Theme.Name", hint: "ANIMAPRIME.Theme.Hint", scope: "user", config: true, onChange: paint },
+    type: new foundry.data.fields.ColorField({ nullable: false, initial: USUAL }),
+  });
 
   registerStatusEffects();
   registerQueries({ changeSide, ...onGM.handlers });
@@ -125,6 +152,7 @@ Hooks.once("ready", () => {
   explainReload();
   startAnswering();
   if (game.user.isGM) onGM.preload();
+  paint(game.settings.get(SYSTEM_ID, "color")).catch(() => {});
   // Everybody will open one. A failure is told when somebody does.
   loadWindow(...UNIT_SHEETS).catch(() => {});
 });

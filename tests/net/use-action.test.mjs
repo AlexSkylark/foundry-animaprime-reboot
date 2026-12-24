@@ -173,6 +173,7 @@ function addFight(tokens, { round = 1 } = {}) {
     round,
     uses: [],
     boosts: [],
+    once: [],
     actions: [],
     states: {},
     cards: [],

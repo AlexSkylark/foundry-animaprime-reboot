@@ -19,7 +19,10 @@ import { actionCard, loadComponents, say } from "./components.mjs";
 import { DrawsChanges } from "./draw-changes.mjs";
 import { Draft, read, textOf } from "./item-draft.mjs";
 import { faceView, factsOf, fieldRows, firesField, nextGain } from "./item-fields.mjs";
+import { watchNumbers } from "./number-steps.mjs";
 import { watchPress } from "./press.mjs";
+import { suggest } from "./suggest.mjs";
+import { gapOf, isFresh, knownNames, matching } from "./trait-names.mjs";
 import { openWindow } from "./windows.mjs";
 
 const { DialogV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -31,8 +34,8 @@ const FIRES = "system.fires";
 const RATING = "system.rating";
 /** The field of a trait: the draft holds its level, the item its dice. The owner wants no level below 1. */
 const LEVEL = { integer: true, min: 1 };
-/** The script editor needs more room than a card. */
-const SCRIPT_SIZE = { width: 1120, height: 800 };
+/** The script editor needs more room than a card, and the window keeps one size, whatever tab is open. */
+const SIZE_FOR_GM = { width: 1120, height: 800 };
 const FACES = [1, 2, 3, 4, 5, 6].map((face) => `system.gain.r${face}`);
 /** Longer than this, what somebody else wrote meanwhile is not repeated below the field. */
 const SHORT = 80;
@@ -219,6 +222,7 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
   async _onFirstRender(context, options) {
     await super._onFirstRender(context, options);
     this.#afterPress = watchPress(this.element);
+    watchNumbers(this.element);
     this.element.addEventListener("input", (event) => this.#onInput(event));
     this.element.addEventListener("change", (event) => this.#onChange(event));
     // The padlock is the actor's: this window is drawn again when that changes.
@@ -501,8 +505,6 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
           this.#drawSoon();
         },
       });
-      const { width, height } = this.position;
-      this.setPosition({ width: Math.max(width, SCRIPT_SIZE.width), height: Math.max(height, SCRIPT_SIZE.height) });
     }
     await this.render();
   }
@@ -642,6 +644,10 @@ export class CardSheet extends ItemWindow {
 
   static DEFAULT_OPTIONS = { position: { width: 860, height: 720 } };
 
+  constructor(options) {
+    super(game.user.isGM ? { ...options, position: { ...SIZE_FOR_GM, ...options.position } } : options);
+  }
+
   static PARTS = {
     layout: { ...part("layout"), root: true },
     head: part("head"),
@@ -668,6 +674,36 @@ export class TraitSheet extends ItemWindow {
     fields: part("fields"),
     foot: part("foot"),
   };
+
+  /** The name of a trait can be chosen from those that are known. One that nobody has named yet is to be written over. @inheritDoc */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    if (this.document.type !== "skill" || !this.isEditable) return;
+    const box = this.element.querySelector('input[name="name"]');
+    if (!box || box.role === "combobox") return;
+    const known = knownNames(usedNames(), say("TYPES.Item.skill"));
+    const find = (text) =>
+      matching(known, text).map(({ name, group }) => ({ name, note: say(`ANIMAPRIME.TraitNames.${group}`) }));
+    suggest(box, { find, take: takeName, label: say("ANIMAPRIME.TraitNames.Label") });
+    if (!options.isFirstRender || !isFresh(box.value, say("TYPES.Item.skill"))) return;
+    box.focus();
+    box.select();
+  }
+}
+
+/** The names of all traits in the world that this user may read. Everybody knows what the characters can do. */
+function usedNames() {
+  const mayRead = (one) => one.type === "character" || one.testUserPermission(game.user, "OBSERVER");
+  const items = [...game.actors.filter(mayRead).flatMap(({ items: own }) => [...own]), ...game.items.filter(mayRead)];
+  return items.filter(({ type }) => type === "skill").map(({ name }) => name);
+}
+
+/** As if it had been typed. What a name leaves open is marked, to be written over. */
+function takeName(box, name) {
+  box.value = name;
+  for (const event of ["input", "change"]) box.dispatchEvent(new Event(event, { bubbles: true }));
+  const gap = gapOf(name);
+  if (gap) box.setSelectionRange(...gap);
 }
 
 /* -------------------------------------------- */
