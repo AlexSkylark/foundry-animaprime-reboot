@@ -122,18 +122,32 @@ describe("every action", () => {
 });
 
 describe("tests for a type of actor (ADR-0011)", () => {
-  const script = (actorType) => ({
-    version: 1,
-    before: [{ type: "if", branches: [{ test: { type: "not", test: { type: "isType", who: "target", actorType } } }] }],
+  const script = (test) => ({ version: 1, before: [{ type: "if", branches: [{ test, blocks: [] }] }] });
+  const isType = (actorType, who = "target") => ({ type: "isType", who, actorType });
+  const not = (test) => ({ type: "not", test });
+  const isOnSide = { type: "isOnSide", who: "target" };
+
+  it.each([
+    ["ally", isType("ally"), isOnSide],
+    ["adversity", isType("adversity"), not(isOnSide)],
+    ["no ally", not(isType("ally")), not(isOnSide)],
+    ["no adversity", not(isType("adversity")), isOnSide],
+    [
+      "one of two",
+      { type: "any", tests: [isType("character"), isType("ally")] },
+      { type: "any", tests: [isType("character"), isOnSide] },
+    ],
+    ["a user", isType("adversity", "self"), isType("npc", "self")],
+  ])("ask for the side where they asked for %s", (_what, before, after) => {
+    const { script: now } = migrateAction({ script: script(before) });
+    expect(now).toEqual(script(after));
+    expect(migrateAction({ script: now }).script).toBe(now);
   });
 
-  it("ask for an NPC where they asked for one of its two old types", () => {
-    for (const old of ["adversity", "ally"])
-      expect(migrateAction({ script: script(old) })).toEqual({ script: script("npc") });
-    for (const other of ["npc", "vehicle"]) {
-      const source = { script: script(other) };
-      const { script: before } = source;
-      expect(migrateAction(source).script).toBe(before);
+  it("stay as they are for the other types", () => {
+    for (const type of ["npc", "vehicle", "character", "goal"]) {
+      const before = script(isType(type));
+      expect(migrateAction({ script: before }).script).toBe(before);
     }
   });
 });

@@ -6,7 +6,7 @@ Asked by the owner on 2026-12-24: units may change sides, so "adversity" and "al
 - A new NPC is neutral, its tokens are copies. In a fight neutral and secret count as hostile, numbers hidden.
 - A GM who puts neutral NPCs into a fight is asked for their side, all in one window. It may be closed.
 - Existing adversities and allies become NPCs by themselves on the GM's page, and a notice tells how many. The converter of old worlds writes NPCs.
-- "Is of type" in a script offers character, NPC, vehicle and goal. A script that asked for one of the old types asks for NPC now, so it holds for both.
+- "Is of type" in a script offers character, NPC, vehicle and goal. A script that asked for one of the old types asks for the side now: on the user's side, or not (owner, 2026-12-24).
 
 ## Result
 

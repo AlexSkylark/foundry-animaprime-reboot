@@ -446,4 +446,4 @@ On a copy of a world, or after a backup. Close Foundry and open it again after t
 | S4 | On the sheet press each of the three sides; look as a player | The token's border follows; the player reads numbers only while it is of the party | WP-045 |
 | S5 | Put one neutral NPC into a fight, then four at once, then a hostile one | One window each for the first two, with a line for all when there are four; none for the hostile one. Those chosen change their list in the tracker; closed, all stay among the adversaries | WP-045 |
 | S6 | A player strikes a neutral NPC | Its defense is not told in dialog, card or tooltip | WP-045 |
-| S7 | A card with "é do tipo" that asked for an adversity | It asks for an NPC | WP-045 |
+| S7 | Cards with "é do tipo" that asked whether the target is an adversity, and an ally | They ask whether it is not on the side of the user, and whether it is; the text says "hostil" and "amigável" | WP-045 |

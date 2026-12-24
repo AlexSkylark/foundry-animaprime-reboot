@@ -14,7 +14,7 @@ The old system had the actor types adversity and ally. Since a unit may change s
 - **Vehicles stay a type.** They have fields and basic cards that others do not.
 - **The old types stay in `system.json` as retired ones**, with the same model and sheet, or Foundry would refuse the documents. They are not offered for new actors. When a GM's page is ready it changes every such actor of the world with the update that already settled actors: the type, with `system` replaced by itself, as Foundry demands for a change of type. Cards, pictures, category and tokens stay. An ally whose token was neutral or secret becomes friendly, since that is where it fought.
 - The converter of old worlds writes `npc` at once.
-- Scripts that ask for the type adversity or ally ask for `npc` after the update. **They then also hold for the other of the two.** A script that means the side has a condition of its own for that.
+- **Scripts that asked for the type adversity or ally ask for the side** (owner, 2026-12-24): an ally is who is on the side of the card's user, an adversity who is not. So they hold for every unit of that side, characters and vehicles too, and on a card of an enemy the sides are seen from there. Asked of the user, who is always on their own side, the question becomes whether it is an NPC.
 
 ## Consequences
 
