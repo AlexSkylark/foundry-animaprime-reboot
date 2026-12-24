@@ -424,7 +424,7 @@ In the tab "Automação" of a card's window. GM and player in two browsers, Port
 
 | Step | Do | Expect | From |
 | --- | --- | --- | --- |
-| R1 | GM, running fight: right-click a card, "Mudar só no próximo uso", other cost, dice and targets; look as its player too; use it; look again | Both see the new values and the old struck out; the use has the new ones; then the card is as before | WP-040 |
+| R1 | GM, running fight: right-click a card, "Mudar só no próximo uso", other cost, dice, targets, damage and side; of a maneuver another gain; look as its player too; use it; look again | Both see the new values and the old struck out; the use has the new ones; then the card is as before | WP-040 |
 | R2 | Change a card, then "Desfazer a mudança"; change one, take and cancel a turn; the same menu outside a fight and as a player | Gone; back; a notice; no menu | WP-040 |
 | R3 | Change a card with a script before the roll and use it; close the dialog, go on from the chat | The changed roll and limit hold; the chat card says that the GM changed it | WP-040 |
 | R4 | Button with the die beside the scene: a roll for all, one with "Só o Mestre vê"; dice "0" | A card in the chat with the name given, no buttons; players miss the second; the window says why | WP-040 |

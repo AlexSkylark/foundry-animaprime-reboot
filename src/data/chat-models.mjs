@@ -15,6 +15,7 @@ import { LUCK_OUTCOMES } from "../rules/luck.mjs";
 import { GAIN, MANEUVER_DICE, MANEUVER_STYLES } from "../rules/maneuver.mjs";
 import { SKILL_DIFFICULTIES } from "../rules/skill.mjs";
 import { TRIGGER_IDS } from "../rules/triggers.mjs";
+import { changeFields } from "./combat-models.mjs";
 import {
   ACHIEVEMENT_DICE,
   GIVEN,
@@ -137,15 +138,7 @@ class ActionCardModel extends PlayedCardModel {
         { nullable: true, initial: null },
       ),
       /** What the GM changed on the card for this use: src/documents/once.mjs. Missing when nothing was. */
-      once: new SchemaField(
-        {
-          cost: optional({ min: 0 }),
-          roll: new StringField({ required: false, blank: false, initial: undefined }),
-          sdl: optional({ min: 0 }),
-          targets: optional({ min: 1 }),
-        },
-        { required: false, initial: undefined },
-      ),
+      once: new SchemaField(changeFields(), { required: false, initial: undefined }),
       /** The script has something to do once the result is applied. Missing when it has not. */
       scripted: new BooleanField({ required: false, initial: undefined }),
       /**

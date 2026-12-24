@@ -2527,7 +2527,17 @@
         "cost": "Cost",
         "roll": "Dice",
         "sdl": "Limit",
-        "targets": "Targets"
+        "targets": "Targets",
+        "damage": "Damage",
+        "range": "Range",
+        "targetSide": "The target is",
+        "gain": "Gain by face",
+        "raisesFallen": "Reaching the knocked out"
+      },
+      "Face": "Face {face}",
+      "Reach": {
+        "true": "Can target the knocked out",
+        "false": "Cannot target the knocked out"
       },
       "All": "99 targets mean all."
     },

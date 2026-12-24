@@ -62,18 +62,18 @@ export function describeCard(item, change = changeOf(item) ?? {}) {
     cost: change.cost ?? cost,
     strikeDiceLimit: change.sdl ?? strikeDiceLimit,
     maxTargets: change.targets ?? maxTargets,
-    damage,
-    gain,
+    damage: change.damage ?? damage,
+    gain: change.gain ? Object.fromEntries(Array.from(change.gain, (given, i) => [i + 1, Number(given)])) : gain,
     isBasicManeuver: basicManeuver,
-    raisesFallen,
-    targetSide,
+    raisesFallen: change.raisesFallen ?? raisesFallen,
+    targetSide: change.targetSide ?? targetSide,
   };
   return roll === undefined ? card : { ...card, roll: readRoll(system, change.roll) };
 }
 
 function readRoll(system, changed) {
   try {
-    return changed === undefined ? system.parsedRoll : parseRollNotation(changed);
+    return (changed ?? null) === null ? system.parsedRoll : parseRollNotation(changed);
   } catch {
     // Free text on the card, so it may be anything.
     return null;

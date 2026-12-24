@@ -43,6 +43,30 @@ it("asks for each number the card has, with what is on the sheet beside it", () 
   expect(changeQuestion({ ...slash, type: "power", system: { cost: 1 } }).body.rows[0].fields).toHaveLength(1);
 });
 
+it("asks for the words, the faces and the reach of a card that has them", () => {
+  const gain = { r1: 0, r2: 0, r3: 1, r4: 1, r5: 1, r6: 2 };
+  const words = { damage: "", range: "short", targetSide: "any", raisesFallen: false, gain };
+  const { body, read } = changeQuestion({ ...slash, system: words }, { range: "long" });
+  const [{ fields }, faces] = body.rows;
+  expect(fields.map(({ name, label }) => [name, label])).toEqual([
+    ...[
+      ["damage", "Damage (—)"],
+      ["range", "Range (Short)"],
+    ],
+    ["targetSide", expect.stringMatching(/\(.+\)$/)],
+  ]);
+  expect(fields[1].options.filter(({ isChosen }) => isChosen).map(({ value }) => value)).toEqual(["long"]);
+  expect(faces.fields).toHaveLength(6);
+  expect(body.check).toMatchObject({ name: "raisesFallen", isChosen: false });
+
+  const given = Object.fromEntries([..."001112"].map((one, i) => [`gain.${i + 1}`, one]));
+  const same = { damage: "", range: "short", targetSide: "any", ...given };
+  expect(read(same)).toEqual({ answer: {} });
+  expect(read({ ...same, damage: " Ice ", "gain.1": "2", raisesFallen: "on" })).toEqual({
+    answer: { damage: "Ice", gain: "201112", raisesFallen: true },
+  });
+});
+
 it("reads an empty field as on the card, and says which ones make no sense", () => {
   const { read } = changeQuestion(slash);
   expect(read({ cost: " ", roll: "3d", sdl: "3", targets: "4" })).toEqual({ answer: { roll: "3d", targets: 4 } });

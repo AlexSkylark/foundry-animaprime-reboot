@@ -2527,7 +2527,17 @@
         "cost": "Custo",
         "roll": "Dados",
         "sdl": "Limite",
-        "targets": "Alvos"
+        "targets": "Alvos",
+        "damage": "Dano",
+        "range": "Alcance",
+        "targetSide": "O alvo é",
+        "gain": "Ganho por face",
+        "raisesFallen": "Mirar em nocauteados"
+      },
+      "Face": "Face {face}",
+      "Reach": {
+        "true": "Pode mirar em quem está a nocaute",
+        "false": "Não pode mirar em quem está a nocaute"
       },
       "All": "99 alvos são todos."
     },
