@@ -14,7 +14,10 @@
   </section>
   {{#if isGM}}{{#if isCard}}
   <section class="item-sheet__script tab" data-group="primary" data-tab="script">
-    <div data-application-part="script"></div>
+    <div class="item-sheet__over">
+      <div data-application-part="script"></div>
+      <div data-application-part="total"></div>
+    </div>
     <div class="item-sheet__editor"></div>
   </section>
   <section class="office__middle ap-scroll tab" data-group="primary" data-tab="cost">

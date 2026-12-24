@@ -6,4 +6,5 @@
   </div>
   {{#if before}}<p>{{before}}</p>{{/if}}
   {{#each warnings}}<p class="item-sheet__guess">{{this}}</p>{{/each}}
+  {{#if use}}<button type="button" class="ap-bare office__link" data-action="useCost" data-cost="{{cost}}" name="useCost">{{use}}</button>{{/if}}
 </section>

@@ -66,8 +66,10 @@ describe("what is shown", () => {
   it("is what the calculation says, for every card of the document", () => {
     for (const card of CARDS) {
       const { cost, lines } = recommendCost(card);
-      const { summary, cost: tab } = viewOf(card);
-      expect([summary.cost, tab.cost]).toEqual([String(cost), String(cost)]);
+      const { summary, total, cost: tab } = viewOf(card);
+      expect([summary.cost, total.cost, tab.cost]).toEqual([String(cost), String(cost), String(cost)]);
+      // The box above the script offers the number as the tab does.
+      expect(total.use).toBe(tab.use);
       expect(tab.lines.map(({ id }) => id)).toEqual(lines.map(({ id }) => id));
     }
   });
