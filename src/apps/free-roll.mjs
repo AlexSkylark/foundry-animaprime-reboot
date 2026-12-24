@@ -36,7 +36,7 @@ export const freeRollQuestion = (now) => ({
       ...{ value, face: value < 6 ? `${value}+` : "6", name: say(`ANIMAPRIME.Dialog.Difficulty.${value}`) },
       isChosen: value === now.difficulty,
     })),
-    check: { label: say(`${KEY}Secret`), isChosen: now.isSecret },
+    check: { name: "isSecret", label: say(`${KEY}Secret`), isChosen: now.isSecret },
   },
   submit: say(`${KEY}Submit`),
   read(values) {

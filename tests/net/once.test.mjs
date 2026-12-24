@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ONCE } from "../../src/documents/once.mjs";
 import { readChange } from "../../src/net/change-logic.mjs";
 import * as t from "../scripting/helpers.mjs";
 import {
@@ -23,12 +24,15 @@ import {
   use,
 } from "./play-world.mjs";
 
+const { describeCard } = await import("../../src/net/beings.mjs");
+
 // The two tools of the GM (WP-040): a card changed for its next use alone, and a roll for somebody without a sheet.
 
 beforeEach(setUp);
 afterEach(() => vi.restoreAllMocks());
 
 const change = (item, values, as = GM) => ask("changeCard", { item: item.uuid, change: values }, { as });
+const byOrder = (one, other) => ONCE.indexOf(one) - ONCE.indexOf(other);
 const entry = (item, values) => ({ item: item.uuid, ...values });
 
 describe("what may be changed", () => {
@@ -39,6 +43,19 @@ describe("what may be changed", () => {
       ...{ change: { roll: "3d+1", targets: 99 }, wrong: [] },
     });
     expect(readChange({ cost: 2 }, { cost: 0, roll: "3d", targets: 2 })).toEqual({ change: { cost: 0 }, wrong: [] });
+  });
+
+  it("reads words, faces and who is reached", () => {
+    const gain = { r1: 0, r2: 0, r3: 1, r4: 1, r5: 1, r6: 2 };
+    const card = { damage: "Fire", range: "short", targetSide: "any", raisesFallen: false, gain };
+    const same = { damage: "Fire", range: "short", targetSide: "any", raisesFallen: false, gain: "001112" };
+    expect(readChange(card, same)).toEqual({ change: {}, wrong: [] });
+    const other = { damage: "Ice", range: "long", targetSide: "hostile", raisesFallen: true, gain: "222222" };
+    expect(readChange(card, other)).toEqual({ change: other, wrong: [] });
+    const wrong = { damage: 3, range: "far", targetSide: "all", raisesFallen: "yes", gain: "00111" };
+    expect(readChange(card, wrong)).toEqual({ change: {}, wrong: Object.keys(wrong).toSorted(byOrder) });
+    // Aimed at no unit, so at nobody who is knocked out.
+    expect(readChange({ cost: 1 }, { raisesFallen: true })).toEqual({ change: {}, wrong: [] });
   });
 
   it("names what makes no sense", () => {
@@ -63,6 +80,19 @@ describe("a card changed for one use", () => {
 
     const second = cardOf(await use(slash, { targets: [tokens.a1, tokens.a2] })).system;
     expect([second.charge, second.targets[0].faces.length, second.once]).toEqual([0, 2, undefined]);
+  });
+
+  it("goes by the changed damage, side, gain and reach", async () => {
+    slash.system.targetSide = "any";
+    await change(slash, { damage: "Ice", targetSide: "friendly" });
+    expect(describeCard(slash)).toMatchObject({ damage: "Ice", targetSide: "friendly" });
+    await expectRefusal(use(slash, { targets: [tokens.a1] }), "Target.only.friendly");
+    // As it is stored: null for what is as on the card.
+    const stored = { cost: null, roll: null, damage: null, targetSide: null, gain: "000002", raisesFallen: true };
+    expect(describeCard(slash, stored)).toMatchObject({
+      ...{ cost: 0, roll: { dice: 2 }, targetSide: "any", raisesFallen: true },
+      gain: { 1: 0, 5: 0, 6: 2 },
+    });
   });
 
   it("keeps the change through the wait of an opened card, whose use it was", async () => {

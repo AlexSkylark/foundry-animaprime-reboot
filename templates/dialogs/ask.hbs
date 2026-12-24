@@ -1,9 +1,9 @@
 <div class="question__body ap-on-dark ap-scroll">
   {{#if text}}<p>{{text}}</p>{{/if}}
   {{#each rows}}
-  <div class="{{#if isRow}}question__counters{{else}}question__group{{/if}}">
+  <div class="{{#if isRow}}question__counters{{else}}question__group{{/if}}"{{#if columns}} style="grid-template-columns: repeat({{columns}}, minmax(0, 1fr))"{{/if}}>
     {{#each fields}}
-    <label class="question__counter"><span class="question__label">{{label}}</span>{{#if isNumber}}<span class="question__steps" data-number data-least="{{least}}" data-most="{{most}}">{{> ap-spin by="-1"}}<span class="ap-field ap-cut"><input type="text" name="{{name}}" value="{{value}}" maxlength="100" inputmode="numeric" autocomplete="off"></span>{{> ap-spin by="1"}}</span>{{else}}<span class="ap-field ap-cut"><input type="text" name="{{name}}" value="{{value}}" maxlength="100" autocomplete="off"></span>{{/if}}</label>
+    <label class="question__counter"{{#if isWide}} style="grid-column: span 2"{{/if}}><span class="question__label">{{label}}</span>{{#if isNumber}}<span class="ap-chip question__steps" data-helpful data-number data-least="{{least}}" data-most="{{most}}">{{> ap-spin by="-1"}}<span class="ap-field ap-chip__value"><input type="text" name="{{name}}" value="{{value}}" maxlength="100" inputmode="numeric" autocomplete="off"></span>{{> ap-spin by="1"}}</span>{{else if options}}<span class="ap-field ap-cut"><select name="{{name}}">{{#each options}}<option value="{{value}}"{{#if isChosen}} selected{{/if}}>{{label}}</option>{{/each}}</select></span>{{else}}<span class="ap-field ap-cut"><input type="text" name="{{name}}" value="{{value}}" maxlength="100" autocomplete="off"></span>{{/if}}</label>
     {{/each}}
   </div>
   {{/each}}
@@ -18,6 +18,6 @@
   </div>
   {{/if}}
   {{#if check}}
-  <label class="question__check"><input type="checkbox" name="isSecret"{{#if check.isChosen}} checked{{/if}}><i class="ap-diamond" aria-hidden="true"></i><span>{{check.label}}</span></label>
+  <label class="question__check"><input type="checkbox" name="{{check.name}}"{{#if check.isChosen}} checked{{/if}}><i class="ap-diamond" aria-hidden="true"></i><span>{{check.label}}</span></label>
   {{/if}}
 </div>

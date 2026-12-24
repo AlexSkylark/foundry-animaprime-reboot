@@ -67,7 +67,7 @@ it("gives no field and no button in a template the name of a property of the for
   expect([...new Set(filled.map(({ file, value }) => `${file} ${value}`))].toSorted()).toEqual([
     ...["combat/band.hbs {{name}}", "combat/row.hbs {{name}}"],
     ...["components/button.hbs {{name}}", "components/step.hbs {{name}}", "components/wounds.hbs {{name}}"],
-    "dialogs/ask.hbs {{name}}",
+    ...["dialogs/ask.hbs {{check.name}}", "dialogs/ask.hbs {{name}}"],
     ...["items/cost.hbs {{amount.name}}", "items/cost.hbs {{as.name}}", "items/cost.hbs {{name}}"],
     ...["items/cost.hbs {{often.name}}", "items/fields.hbs {{path}}"],
   ]);

@@ -43,11 +43,11 @@ describe("the boxes", () => {
     for (const type of ["power", "extra"])
       expect(read(type, { after: blocks })).toEqual({
         effect: "Add 2 THREAT to self.",
-        also: "Add 1 EDGE die to a target, and apply the MARKED condition to the target.",
+        also: "Add 1 EDGE die to a target, then apply the MARKED condition to the target.",
       });
     expect(inPortuguese("power", { after: blocks })).toEqual({
       effect: "Adicione 2 de AMEAÇA a si mesmo.",
-      also: "Adicione 1 dado de VANTAGEM a um alvo, e aplique a condição MARCADO ao alvo.",
+      also: "Adicione 1 dado de VANTAGEM a um alvo, então aplique a condição MARCADO ao alvo.",
     });
     // In the order in which the card runs: what is before the roll comes first.
     const boost = { before: [t.changeRoll("dice", 1)], after: [pool("self", "add", 1, "threat")] };
@@ -116,14 +116,53 @@ describe("the boxes", () => {
     });
   });
 
+  it("keep blocks that change the same pool together, with what runs between them (owner, 2026-12-24)", () => {
+    const gain = (name) => pool("self", "add", 1, name);
+    const after = [gain("strike"), gain("focus"), when(has("self", "marked"), [gain("strike")]), gain("edge")];
+    expect(inPortuguese("power", { after })).toEqual({
+      effect:
+        "Adicione 1 dado de GOLPE a si mesmo, então adicione 1 dado de FOCO a si mesmo. Se você tiver a condição MARCADO, adicione 1 dado de GOLPE a si mesmo.",
+      also: "Adicione 1 dado de VANTAGEM a si mesmo.",
+    });
+    // One that came along brings its own pools with it.
+    expect(read("power", { after: [...after.slice(0, 3), gain("focus")] }).also).toBe("");
+    // Before the roll and after it.
+    const around = { before: [gain("threat")], after: [gain("strike"), gain("threat")] };
+    expect(read("achievement", around).also ?? "").toBe("");
+    // Only what is changed counts, not what an amount goes by.
+    expect(
+      read("power", { after: [gain("strike"), pool("self", "add", stat("self", "strike"), "focus")] }).also,
+    ).toMatch(/FOCUS/);
+  });
+
+  it("are joined with then the first time and with and after that (owner, 2026-12-24)", () => {
+    const gain = (name) => pool("self", "add", 1, name);
+    const three = [gain("strike"), gain("focus"), gain("edge")];
+    const also =
+      "adicione 1 dado de GOLPE a si mesmo, então adicione 1 dado de FOCO a si mesmo e adicione 1 dado de VANTAGEM a si mesmo";
+    expect(inPortuguese("maneuver", { after: three }).also).toBe(`Depois que esta MANOBRA for resolvida, ${also}.`);
+    expect(inPortuguese("strike", { after: [when(hit, three)] }).also).toBe(`Se o GOLPE acertar, ${also}.`);
+    expect(read("maneuver", { after: three }).also).toBe(
+      "After this MANEUVER resolves, add 1 STRIKE die to self, then add 1 FOCUS die to self and add 1 EDGE die to self.",
+    );
+    // A price and what it pays for are two already.
+    const paid = {
+      requirements: [has1("focus")],
+      after: [pool("self", "remove", 1, "focus"), gain("strike"), gain("focus")],
+    };
+    expect(inPortuguese("power", paid).effect).toBe(
+      "Gaste 1 dado de FOCO, então adicione 1 dado de GOLPE a si mesmo e adicione 1 dado de FOCO a si mesmo.",
+    );
+  });
+
   it("keep what a block does together with the number that is chosen or rolled for it", () => {
     const chosen = [pool("self", "add", 1, "threat"), t.chooseNumber(1, 3), pool("target", "add", t.chosen, "threat")];
     expect(read("power", { after: chosen })).toEqual({
-      effect: "Add 1 THREAT to self.",
-      also: "Add 1 to 3 THREAT to a target.",
+      effect: "Add 1 THREAT to self, then add 1 to 3 THREAT to a target.",
+      also: "",
     });
     expect(read("power", { after: [t.rollDice(1, 6), pool("target", "add", t.total, "threat")] })).toEqual({
-      effect: "Roll 1d6, and add that much THREAT to a target.",
+      effect: "Roll 1d6, then add that much THREAT to a target.",
       also: "",
     });
   });
@@ -203,7 +242,7 @@ describe("what is lost", () => {
       also: "",
       folded: "Usable only if you have at least 2 FOCUS dice.",
     });
-    expect(inPortuguese("power", spent).effect).toBe("Gaste 2 dados de FOCO e adicione 1 de AMEAÇA a um alvo.");
+    expect(inPortuguese("power", spent).effect).toBe("Gaste 2 dados de FOCO, então adicione 1 de AMEAÇA a um alvo.");
     // Less than is asked for is a price too, and what is asked is still said.
     expect(read("power", { requirements: [has2("focus")], after: [pool("self", "remove", 1, "focus")] }).effect).toBe(
       "Usable only if you have at least 2 FOCUS dice. Spend 1 FOCUS die.",
@@ -287,8 +326,8 @@ describe("what goes from one unit to another", () => {
   it("is only what the block for it does: a loss and a gain are two things", () => {
     const two = [pool("target", "remove", 2, "strike"), pool("self", "add", 2, "strike")];
     expect(read("power", { after: two }, { targetSide: "hostile" })).toEqual({
-      effect: "Remove up to 2 STRIKE dice from a hostile target.",
-      also: "Add 2 STRIKE dice to self.",
+      effect: "Remove up to 2 STRIKE dice from a hostile target, then add 2 STRIKE dice to self.",
+      also: "",
     });
     const texts = SAMPLES.filter(({ card }) => !JSON.stringify(card.script).includes("transferPool")).flatMap(
       ({ card }) => composeCardText(card, en).boxes.map(({ text }) => text),
@@ -379,7 +418,7 @@ describe("when it happens", () => {
       also: "",
     });
     expect(inPortuguese("reaction", slots, { fires: "struck" }).effect).toBe(
-      "Dispara automaticamente depois de um GOLPE contra você, mas só se você tiver pelo menos 1 dado de FOCO. Gaste 1 dado de FOCO e adicione 1 de AMEAÇA ao atacante.",
+      "Dispara automaticamente depois de um GOLPE contra você, mas só se você tiver pelo menos 1 dado de FOCO. Gaste 1 dado de FOCO, então adicione 1 de AMEAÇA ao atacante.",
     );
   });
 

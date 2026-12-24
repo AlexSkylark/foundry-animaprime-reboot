@@ -221,7 +221,7 @@ describe("a click on a shortcut", () => {
   });
 });
 
-describe("the row of basic actions", () => {
+describe("the rows of actions", () => {
   const cards = [
     { name: "Second", sort: 20 },
     { name: "Own", system: { basic: false } },
@@ -230,7 +230,9 @@ describe("the row of basic actions", () => {
     { name: "Dear", sort: 30, system: { cost: 3 } },
   ];
   let row;
-  const names = () => row.drawn.at(-1).cards.map(({ label }) => label);
+  /** The basic row is the lower one. */
+  const basic = () => row.drawn.at(-1).rows.at(-1);
+  const names = () => (basic()?.cards ?? []).map(({ label }) => label);
   const start = async (user = ada) => {
     Object.assign(globalThis.game.user, user);
     row = new module.HotbarRow();
@@ -241,9 +243,25 @@ describe("the row of basic actions", () => {
     addFight(addActor("Hero", { owners: ["ada"], items: cards }));
     await start();
     expect(names()).toEqual(["First", "Second", expect.stringMatching(/^Dear\. Not enough charge/)]);
-    expect(row.drawn[0].label).toContain("Hero");
-    expect(row.drawn[0].cards.map(({ isUsable }) => isUsable)).toEqual([true, true, false]);
-    expect(row.drawn[0].cards[0].tip).toContain("&lt;i>Hits");
+    expect(basic().label).toContain("Hero");
+    expect(basic().cards.map(({ isUsable }) => isUsable)).toEqual([true, true, false]);
+    expect(basic().cards[0].tip).toContain("&lt;i>Hits");
+  });
+
+  it("has the unit's own cards above them, and no row without a card", async () => {
+    addFight(
+      addActor("Hero", { owners: ["ada"], items: [...cards, { name: "Early", sort: -1, system: { basic: false } }] }),
+    );
+    await start();
+    const { rows } = row.drawn[0];
+    expect(rows.map(({ label }) => label)).toEqual(["Own actions of Hero", "Basic actions of Hero"]);
+    expect(rows[0].cards.map(({ label }) => label)).toEqual(["Early", "Own"]);
+  });
+
+  it("has no row without a card", async () => {
+    addFight(addActor("Plain", { owners: ["ada"], items: [cards[1]] }));
+    await start();
+    expect(row.drawn[0].rows.map(({ label }) => label)).toEqual(["Own actions of Plain"]);
   });
 
   it("is there only while this user's unit has the turn", async () => {
@@ -284,7 +302,7 @@ describe("the row of basic actions", () => {
     const fight = addFight(hero);
     await start();
     expect([hero.apps, other.apps].map((apps) => Object.values(apps))).toEqual([[row], []]);
-    hero.items.contents[1].name = "Renamed, but not shown";
+    hero.items.contents[2].name = "Renamed, but not shown";
     await row.render();
     expect(row.drawn).toHaveLength(1);
     hero.system.chargeDice = 3;

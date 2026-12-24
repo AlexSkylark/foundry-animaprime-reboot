@@ -269,6 +269,15 @@ describe("an action card", () => {
     expect(card("strike", strike).note).toBe("");
   });
 
+  it("tells what else was changed, with what stands on the card", () => {
+    const changed = { damage: "Ice", targetSide: "friendly", raisesFallen: true };
+    const { lines, note } = card("strike", { ...strike, damage: "Fire", targetSide: "any" }, { changed });
+    const texts = lines.map(({ text }) => text);
+    expect(texts).toContain("Ice (was Fire)");
+    expect(texts.filter((text) => /\(was .+\)/.test(text))).toHaveLength(2);
+    expect(note).toBe("GM: this use only");
+  });
+
   it("writes faces that give the same in a row as one range", () => {
     const gain = (faces) => {
       const table = Object.fromEntries(faces.map((given, i) => [`r${i + 1}`, given]));

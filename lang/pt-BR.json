@@ -139,6 +139,7 @@
     },
     "Hotbar": {
       "Row": "Ações básicas de {name}",
+      "Own": "Ações próprias de {name}",
       "NotYours": "Você não pode mais usar \"{name}\".",
       "Resistance": "\"{name}\" é uma resistência. Ela vale por si só, então não há o que usar.",
       "Gone": "A carta deste atalho não existe mais. Clique com o botão direito no espaço da barra para tirar o atalho."
@@ -1213,8 +1214,8 @@
       },
       "Sentence": "{text}.",
       "Join": {
-        "comma": "{left}, {right}",
-        "and": "{left}, e {right}"
+        "then": "{left}, então {right}",
+        "and": "{left} e {right}"
       },
       "List": {
         "comma": "{left}, {right}",
@@ -1843,8 +1844,8 @@
         "everything": " sem tirar mais nada"
       },
       "Spend": {
-        "then": "{spend} e {clause}",
-        "thenMany": "{spend}, e {clause}"
+        "then": "{spend}, então {clause}",
+        "thenMany": "{spend}, então {clause}"
       },
       "Transfer": {
         "move": "transfira {amount} {from} para {into}",
@@ -2526,7 +2527,17 @@
         "cost": "Custo",
         "roll": "Dados",
         "sdl": "Limite",
-        "targets": "Alvos"
+        "targets": "Alvos",
+        "damage": "Dano",
+        "range": "Alcance",
+        "targetSide": "O alvo é",
+        "gain": "Ganho por face",
+        "raisesFallen": "Mirar em nocauteados"
+      },
+      "Face": "Face {face}",
+      "Reach": {
+        "true": "Pode mirar em quem está a nocaute",
+        "false": "Não pode mirar em quem está a nocaute"
       },
       "All": "99 alvos são todos."
     },

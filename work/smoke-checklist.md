@@ -264,6 +264,7 @@ As GM and as a player, in both languages. What to measure is in `work/packages/W
 | M8 | Spend charge below the cost of a basic card; hover and click it | Grey, the reason on hover and on the click | WP-039 |
 | M9 | Tab into the row, use a card, close its dialog | Ring, name and text; focus comes back; after a click with the mouse the number keys still work | WP-039 |
 | M10 | Change pages of the bar and drop a macro while the row is there; change other actors | The row stays; it is not drawn again | WP-039 |
+| M11 | A unit with own cards takes its turn, for its player and for the GM; one with more than ten; use one, one that is too dear, one that fires by itself | Own cards in a row above the basic ones, in the order of the sheet; the eleventh goes up a row; each does what a click on the sheet does | WP-039b |
 
 ## N. Scripts and boosts (WP-022, WP-019; then WP-027)
 
@@ -423,7 +424,7 @@ In the tab "Automação" of a card's window. GM and player in two browsers, Port
 
 | Step | Do | Expect | From |
 | --- | --- | --- | --- |
-| R1 | GM, running fight: right-click a card, "Mudar só no próximo uso", other cost, dice and targets; look as its player too; use it; look again | Both see the new values and the old struck out; the use has the new ones; then the card is as before | WP-040 |
+| R1 | GM, running fight: right-click a card, "Mudar só no próximo uso", other cost, dice, targets, damage and side; of a maneuver another gain; look as its player too; use it; look again | Both see the new values and the old struck out; the use has the new ones; then the card is as before | WP-040 |
 | R2 | Change a card, then "Desfazer a mudança"; change one, take and cancel a turn; the same menu outside a fight and as a player | Gone; back; a notice; no menu | WP-040 |
 | R3 | Change a card with a script before the roll and use it; close the dialog, go on from the chat | The changed roll and limit hold; the chat card says that the GM changed it | WP-040 |
 | R4 | Button with the die beside the scene: a roll for all, one with "Só o Mestre vê"; dice "0" | A card in the chat with the name given, no buttons; players miss the second; the window says why | WP-040 |

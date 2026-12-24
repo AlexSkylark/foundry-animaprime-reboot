@@ -688,7 +688,7 @@ describe("in words", () => {
     expect(words(value, { actionType: "strike" }).parts).toEqual([
       {
         label: "",
-        text: `Depois que este GOLPE for resolvido, adicione 2 de AMEAÇA a si mesmo, e remova até 1 dado de GOLPE do alvo.`,
+        text: `Depois que este GOLPE for resolvido, adicione 2 de AMEAÇA a si mesmo, então remova até 1 dado de GOLPE do alvo.`,
       },
     ]);
     const card = { actionType: "power", hasEffect: true, targetSide: "hostile" };
@@ -709,7 +709,7 @@ describe("in words", () => {
       after: [pool("self", "remove", 1, "focus"), pool("target", "add", 1, "threat"), { type: "note", text: "x" }],
     });
     const told = words(value, { actionType: "power" });
-    expect(told.parts).toEqual([{ label: "", text: "Gaste 1 dado de FOCO e adicione 1 de AMEAÇA a um alvo." }]);
+    expect(told.parts).toEqual([{ label: "", text: "Gaste 1 dado de FOCO, então adicione 1 de AMEAÇA a um alvo." }]);
     expect(told.folded).toBe("Use somente se você tiver pelo menos 1 dado de FOCO e houver exatamente 1 alvo.");
     expect(told.leftOut).toEqual([
       "Efeitos, bloco 3: Mostrar uma nota no cartão. Uma nota aparece no cartão do chat e não é regra.",

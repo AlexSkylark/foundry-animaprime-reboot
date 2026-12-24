@@ -223,11 +223,11 @@ export function countChip({ kind, value = null, name, canEdit, isHostileToReader
   };
 }
 
-/** The words of a gain table, faces that give the same in a row as one range: "1–2 fail, 3–5 strike, 6 charge". */
+/** The words of a gain table, or of its `gainCode`: faces that give the same in a row as one range: "1–2 fail, 3–5 strike, 6 charge". */
 function gainText(gain, say) {
   const runs = [];
   for (let face = 1; face <= 6; face++) {
-    const given = gain[`r${face}`];
+    const given = Number(gain[`r${face}`] ?? gain[face - 1]);
     if (runs.at(-1)?.given === given) runs.at(-1).to = face;
     else runs.push({ given, from: face, to: face });
   }
@@ -238,16 +238,27 @@ function gainText(gain, say) {
   return listed(parts, say);
 }
 
-function linesOf(system, say) {
-  const word = (key) => say(`${KEY}Card.${key}`);
+function linesOf(system, changed, say) {
+  const word = (key, data) => say(`${KEY}Card.${key}`, data);
+  /** What a GM changed for one use, with what the card says. */
+  const both = (key, show = String) => {
+    const [now, was] = [changed, system].map((from) => from[key] && show(from[key]));
+    return now ? `${now} (${word("Was", { value: was || "—" })})` : was;
+  };
   const types = system.actionTypes && [...system.actionTypes].map((type) => say(`TYPES.Item.${type}`));
   return [
     ["", system.description],
     [word("Fires"), system.fires && say(`ANIMAPRIME.Fires.${system.fires}`)],
     [word("Trigger"), system.trigger],
     [word("For"), types && (types.length ? listed(types, say) : word("AnyAction"))],
-    [say("ANIMAPRIME.Action.Damage"), system.damage],
-    [word("Gain"), system.gain && gainText(system.gain, say)],
+    [say("ANIMAPRIME.Action.Damage"), both("damage")],
+    [word("Gain"), both("gain", (gain) => gainText(gain, say))],
+    // The card says these two only when they are changed.
+    [
+      say("ANIMAPRIME.Once.Field.targetSide"),
+      changed.targetSide && both("targetSide", (side) => say(`ANIMAPRIME.TargetSide.${side}`)),
+    ],
+    ["", "raisesFallen" in changed && say(`ANIMAPRIME.Once.Reach.${changed.raisesFallen}`)],
     [word("Effect"), system.effect],
     [word("Also"), system.additionalEffect],
   ]
@@ -290,8 +301,8 @@ function cellsOf(system, changed, isCostShort, say) {
  * @param {boolean} [card.isUsable]
  * @param {string} [card.reason]    Why it cannot be used, in words.
  * @param {boolean} [card.isCostShort]  The reason is the cost: its cell is marked.
- * @param {{ cost?: number, roll?: string, sdl?: number, targets?: number, range?: string }} [card.changed]  What the
- *   GM changed for this use; `system` keeps the old values.
+ * @param {import("../documents/once.mjs").Change} [card.changed]  What the GM changed for this use; `system` keeps the old
+ *   values.
  * @param {Say} say
  */
 export function actionCard(card, say) {
@@ -307,10 +318,10 @@ export function actionCard(card, say) {
     gearLabel: say(`${KEY}Card.Open`, { name }),
     isUsable,
     reason: isUsable ? "" : (card.reason ?? ""),
-    lines: linesOf(system, say),
+    lines: linesOf(system, changed, say),
     cells,
     isStacked: cells.length > 4,
-    note: cells.some(({ old }) => old) ? say(`${KEY}Card.OnceOnly`) : "",
+    note: Object.keys(changed).length ? say(`${KEY}Card.OnceOnly`) : "",
   };
 }
 

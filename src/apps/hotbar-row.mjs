@@ -1,6 +1,6 @@
 /**
- * Cards on Foundry's hotbar: shortcuts in its slots, and above them a second row with the basic actions of the unit whose
- * turn it is. The row stands inside Foundry's bar, so it moves, fades and changes size with it.
+ * Cards on Foundry's hotbar: shortcuts in its slots, and above them the actions of the unit whose turn it is: its
+ * basic ones in a second row, its own in a third. They stand inside Foundry's bar, so they move, fade and change size with it.
  */
 import { SYSTEM_ID, templatePath } from "../config/constants.mjs";
 import { changeOf } from "../documents/once.mjs";
@@ -66,7 +66,7 @@ export async function addShortcut(item, slot) {
 }
 
 /* -------------------------------------------- */
-/*  The row of basic actions                    */
+/*  The rows of actions                         */
 /* -------------------------------------------- */
 
 /** The units that have the turn, in any fight. With turns in two fights, the one in the tracker comes first. */
@@ -97,21 +97,25 @@ function tipOf({ name, typeLabel, cells, lines }, reason) {
 }
 
 /** @param {import("../documents/units.mjs").Unit|null} unit */
-function rowOf(unit) {
-  if (!unit) return { cards: [] };
+function rowsOf(unit) {
+  if (!unit) return { rows: [] };
   const { actor } = unit;
   const refusalOf = cardCheck(actor);
   const cards = actor.items.contents
-    .filter(({ isAction, system }) => isAction && system.basic)
+    .filter(({ isAction }) => isAction)
     .sort((a, b) => a.sort - b.sort)
     .map((item) => {
       const { id, name, img, type, system } = item;
       const refused = refusalOf(item);
       const reason = refused ? say(refused.key, refused.data) : "";
       const tip = tipOf(actionCard({ name, img, type, system, changed: changeOf(item) }, say), reason);
-      return { id, img, label: reason ? `${name}. ${reason}` : name, isUsable: !refused, tip };
+      return { id, img, isBasic: system.basic, label: reason ? `${name}. ${reason}` : name, isUsable: !refused, tip };
     });
-  return { label: say("ANIMAPRIME.Hotbar.Row", { name: nameOf(unit) }), cards };
+  const row = (key, isBasic) => ({
+    label: say(`ANIMAPRIME.Hotbar.${key}`, { name: nameOf(unit) }),
+    cards: cards.filter((card) => card.isBasic === isBasic),
+  });
+  return { rows: [row("Own", false), row("Row", true)].filter(({ cards: { length } }) => length) };
 }
 
 /** Besides the changes of the acting unit itself, which tell it by `actor.apps`. */
@@ -181,7 +185,7 @@ export class HotbarRow extends DrawsChanges(HandlebarsApplicationMixin(Applicati
     const units = actingUnits();
     this.#watch(new Set(units.map(({ actor }) => actor)));
     this.#unit = units.find(isForThisUser) ?? null;
-    return { row: rowOf(this.#unit) };
+    return { row: rowsOf(this.#unit) };
   }
 
   #watch(actors) {

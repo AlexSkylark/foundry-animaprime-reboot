@@ -24,7 +24,7 @@ const FIRST = {
 const LEADS = ["chooseNumber", "rollDice"];
 /** Blocks that leave what a requirement has made sure of as it is. */
 const HARMLESS = ["changeCondition", "addDice", "rollDice", "chooseNumber", "note", "disarmBoost", "changeTurns"];
-/** Sentences joined with commas, and how long they may get together. */
+/** Clauses joined to one sentence, and how long they may get together. */
 const JOINED = 3;
 const LENGTH = 170;
 
@@ -185,6 +185,24 @@ const isOneClause = (one, next) =>
   one.guards.length === next.guards.length &&
   one.guards.every((test, i) => test === next.guards[i]);
 
+/** The pools that a block changes, with what is inside it. */
+const poolsOf = (block) => [
+  ...(["changePool", "transferPool"].includes(block.type) ? [block.pool] : []),
+  ...innerOf(block).flatMap(({ blocks }) => blocks.flatMap(poolsOf)),
+];
+
+/**
+ * How many units, blocks that are said together, go into the first box: the first one, and all up to the last that changes
+ * a pool which one before it in that box changes too. In the order in which they run, so what stands between them comes along.
+ */
+function firstBoxOf(units) {
+  const pools = units.map((unit) => unit.flatMap(({ block, untold }) => (untold ? [] : poolsOf(block))));
+  let count = Math.min(1, units.length);
+  for (let end = 0; end < count; end++)
+    count = Math.max(count, pools.findLastIndex((own) => own.some((pool) => pools[end].includes(pool))) + 1);
+  return count;
+}
+
 /**
  * The texts for the boxes of a card. Null for a script that would not run: such a card has no text.
  * @param {Card} card
@@ -308,24 +326,29 @@ function write(card, slots, read, format, isFolding) {
     /** Plain clauses that follow one another on the same side of the roll: they are joined. */
     const run = [];
     let when = "";
+    /** Whether the first of them is several clauses already. */
+    let areSeveral = false;
     const close = () => {
       while (run.length) {
         let count = Math.min(run.length, JOINED);
         while (count > 1 && run.slice(0, count).join().length > LENGTH) count--;
         const taken = run.splice(0, count);
-        const head = taken.slice(0, -1).reduce((left, right) => (left ? t("Join.comma", { left, right }) : right), "");
-        const clause = head ? t("Join.and", { left: head, right: taken.at(-1) }) : taken[0];
+        const isJoined = areSeveral;
+        const clause = speaker.joined(taken, isJoined);
         // At the end of one clause; before several, so that it is the time of them all.
-        texts.push(when ? t(head ? "Timing.first" : "Timing.last", { clause, when }) : clause);
+        const place = taken.length > 1 || isJoined ? "Timing.first" : "Timing.last";
+        texts.push(when ? t(place, { clause, when }) : clause);
         when = "";
+        areSeveral = false;
       }
     };
     let slot = "";
     for (const sentence of sentences) {
       const whole = speaker.sentence(sentence);
-      if (sentence.when || sentence.slot !== slot || !isPlain(sentence)) close();
+      if (sentence.when || sentence.slot !== slot || sentence.isJoined || !isPlain(sentence)) close();
       slot = sentence.slot;
       if (isPlain(sentence)) {
+        if (!run.length) areSeveral = Boolean(sentence.isJoined);
         run.push(whole);
         when ||= sentence.when ?? "";
       } else texts.push(sentence.when ? t("Timing.first", { clause: whole, when: sentence.when }) : whole);
@@ -346,7 +369,10 @@ function write(card, slots, read, format, isFolding) {
     isOpen =
       LEADS.includes(block.type) || (block.type === "changePool" && read.prices.has(block)) || Boolean(entry.untold);
   }
-  const boxes = hasEffect ? { effect: units.slice(0, 1).flat(), also: units.slice(1).flat() } : { also: entries };
+  const count = firstBoxOf(units);
+  const boxes = hasEffect
+    ? { effect: units.slice(0, count).flat(), also: units.slice(count).flat() }
+    : { also: entries };
   const [firstBox] = Object.keys(boxes);
   speaker.box = firstBox;
 

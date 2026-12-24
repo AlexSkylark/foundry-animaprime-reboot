@@ -1,6 +1,6 @@
 /*
- * The basic actions of the acting unit, as a second row of Foundry's hotbar. It looks like a part of that bar (G29), so it
- * takes Foundry's variables, not ours. It is a child of the list of slots: size, place, fading and theme are the bar's.
+ * The actions of the acting unit, as more rows of Foundry's hotbar: the basic ones, and its own above them. They look like a
+ * part of that bar (G29), so they take Foundry's variables, not ours. What holds them is a child of the list of slots: size, place, fading and theme are the bar's.
  */
 @layer system.animaprime.apps {
   #action-bar:has(> .hotbar-row) {
@@ -26,7 +26,7 @@
     pointer-events: none;
   }
 
-  .hotbar-row__list:not([hidden]) {
+  .hotbar-row__list {
     display: flex;
     flex-wrap: wrap;
     gap: var(--gap);
