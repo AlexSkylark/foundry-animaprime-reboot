@@ -113,6 +113,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 042f | The text of a card, made from its automation | interface | gate | [WP-042f](packages/WP-042f-card-text.md); approved by the owner, who says it seems to work |
 | 042g | A block that transfers a pool | engine | gate | approved by the owner; in the owner's Foundry since 2026-12-24, no smoke round of ours |
 | 042h | Cards define whose side their target is on | engine | gate | approved by the owner, others are refused; in the owner's Foundry since 2026-12-24, no smoke round of ours |
+| 042i | The recommended cost in the tab of the automation | interface | gate | wish of the owner of 2026-12-24; not run in Foundry |
 | 043 | Multi-language support | interface | blocked: 015, 041 | Owner's request, 2026-12-22 |
 
 ## Phase 4 — Release
