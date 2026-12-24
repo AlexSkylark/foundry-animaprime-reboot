@@ -1214,8 +1214,8 @@
       },
       "Sentence": "{text}.",
       "Join": {
-        "comma": "{left}, {right}",
-        "and": "{left}, e {right}"
+        "then": "{left}, então {right}",
+        "and": "{left} e {right}"
       },
       "List": {
         "comma": "{left}, {right}",
@@ -1844,8 +1844,8 @@
         "everything": " sem tirar mais nada"
       },
       "Spend": {
-        "then": "{spend} e {clause}",
-        "thenMany": "{spend}, e {clause}"
+        "then": "{spend}, então {clause}",
+        "thenMany": "{spend}, então {clause}"
       },
       "Transfer": {
         "move": "transfira {amount} {from} para {into}",

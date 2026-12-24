@@ -1214,8 +1214,8 @@
       },
       "Sentence": "{text}.",
       "Join": {
-        "comma": "{left}, {right}",
-        "and": "{left}, and {right}"
+        "then": "{left}, then {right}",
+        "and": "{left} and {right}"
       },
       "List": {
         "comma": "{left}, {right}",

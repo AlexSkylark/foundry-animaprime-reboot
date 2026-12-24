@@ -25,6 +25,7 @@ export class Untold extends Error {
  * @property {string[]} [each]      "For each …" before it.
  * @property {Items} [tests]        "If …" before it.
  * @property {boolean} [isLong]     It is never joined to another one.
+ * @property {boolean} [isJoined]   It is several clauses already, so what follows goes on with "and".
  * @property {boolean} [isTimed]    It says by itself whether it comes before or after the roll.
  * @property {string[]} [price]     It only pays these amounts: the next one says what for.
  * @property {Items} [needs]        Of a requirement: what it asks, to be joined with the others.
@@ -177,6 +178,11 @@ export class Speaker {
     if (texts.length < 2) return texts[0] ?? "";
     const head = texts.slice(0, -1).reduce((left, right) => this.t("List.comma", { left, right }));
     return this.t(`List.${word}`, { left: head, right: texts.at(-1) });
+  }
+
+  /** Clauses of blocks that run one after another: "a, then b and c". `isJoined`: the first is several clauses already. */
+  joined([first, ...others], isJoined = false) {
+    return others.reduce((left, right, i) => this.t(i || isJoined ? "Join.and" : "Join.then", { left, right }), first);
   }
 
   condition(id) {
@@ -658,7 +664,8 @@ export class Speaker {
         out.splice(-1, 1, { ...before, body: this.t("Pool.spend", { amount: this.list(price, "and") }), price });
       } else if (before?.price && isPlain(sentence)) {
         const key = before.price.length > 1 ? "Spend.thenMany" : "Spend.then";
-        out.splice(-1, 1, { ...sentence, body: this.t(key, { spend: before.body, clause: sentence.body }) });
+        const body = this.t(key, { spend: before.body, clause: sentence.body });
+        out.splice(-1, 1, { ...sentence, body, isJoined: true });
       } else out.push(sentence);
     }
     return out;
@@ -752,7 +759,8 @@ export class Speaker {
       const tests = [...items, ...(sentence.tests ?? [])];
       // What cannot be said is found here, where the block can still be left out.
       this.tests(tests);
-      return { ...sentence, body: parts ? this.list(parts, "and") : sentence.body, isElse, tests };
+      const body = parts ? this.joined(parts, sentence.isJoined) : sentence.body;
+      return { ...sentence, body, isJoined: Boolean(parts || sentence.isJoined), isElse, tests };
     });
   }
 

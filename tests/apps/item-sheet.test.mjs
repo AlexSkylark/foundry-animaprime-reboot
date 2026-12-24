@@ -934,7 +934,7 @@ describe("the text of the automation", () => {
     await open("strike", { script: both });
     expect(Object.keys(boxes)).toEqual(["additionalEffect"]);
     const text = boxes.additionalEffect.parts.text.textContent;
-    expect(text).toBe("After this STRIKE resolves, add 2 THREAT to self, and add 1 EDGE die to the target.");
+    expect(text).toBe("After this STRIKE resolves, add 2 THREAT to self, then add 1 EDGE die to the target.");
   });
 
   it("is not there while the automation has a problem, which is said once", async () => {
