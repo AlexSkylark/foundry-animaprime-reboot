@@ -2539,6 +2539,18 @@
       "Secret": "Só o Mestre vê",
       "Submit": "Rolar",
       "Wrong": "O número de dados precisa ficar entre 1 e {most}."
+    },
+    "TraitNames": {
+      "base": "Traço de base",
+      "physicalTraits": "Traço físico",
+      "mental": "Traço mental",
+      "physical": "Habilidade física",
+      "social": "Social",
+      "professional": "Profissional / Acadêmica",
+      "supernatural": "Sobrenatural",
+      "knowledge": "Conhecimento",
+      "world": "Já usado neste mundo",
+      "Label": "Traços e habilidades conhecidos"
     }
   }
 }

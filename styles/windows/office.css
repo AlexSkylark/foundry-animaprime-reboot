@@ -215,6 +215,36 @@
       max-block-size: 240px;
     }
 
+    /* Below the field that opened it: suggest.mjs. */
+    .office__suggestions {
+      inset: anchor(bottom) auto auto anchor(left);
+      box-sizing: border-box;
+      inline-size: anchor-size(width);
+      max-block-size: 260px;
+      overflow-y: auto;
+      border: var(--ap-line-width) solid var(--ap-field-line);
+      background: var(--ap-field-fill);
+      color: var(--ap-text-on-paper);
+      position-try-fallbacks: flip-block;
+
+      > li {
+        padding: var(--ap-space-1) var(--ap-space-2);
+        font-size: var(--ap-size-value);
+        cursor: pointer;
+
+        &:hover,
+        &[aria-selected] {
+          background: var(--ap-hover);
+        }
+
+        > small {
+          display: block;
+          color: var(--ap-muted);
+          font-size: var(--ap-size-note);
+        }
+      }
+    }
+
     select.office__box > option {
       background: var(--ap-field-fill);
       color: var(--ap-text-on-paper);

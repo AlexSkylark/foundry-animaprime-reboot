@@ -20,6 +20,8 @@ import { DrawsChanges } from "./draw-changes.mjs";
 import { Draft, read, textOf } from "./item-draft.mjs";
 import { faceView, factsOf, fieldRows, firesField, nextGain } from "./item-fields.mjs";
 import { watchPress } from "./press.mjs";
+import { suggest } from "./suggest.mjs";
+import { gapOf, isFresh, knownNames, matching } from "./trait-names.mjs";
 import { openWindow } from "./windows.mjs";
 
 const { DialogV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -668,6 +670,36 @@ export class TraitSheet extends ItemWindow {
     fields: part("fields"),
     foot: part("foot"),
   };
+
+  /** The name of a trait can be chosen from those that are known. One that nobody has named yet is to be written over. @inheritDoc */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    if (this.document.type !== "skill" || !this.isEditable) return;
+    const box = this.element.querySelector('input[name="name"]');
+    if (!box || box.role === "combobox") return;
+    const known = knownNames(usedNames(), say("TYPES.Item.skill"));
+    const find = (text) =>
+      matching(known, text).map(({ name, group }) => ({ name, note: say(`ANIMAPRIME.TraitNames.${group}`) }));
+    suggest(box, { find, take: takeName, label: say("ANIMAPRIME.TraitNames.Label") });
+    if (!options.isFirstRender || !isFresh(box.value, say("TYPES.Item.skill"))) return;
+    box.focus();
+    box.select();
+  }
+}
+
+/** The names of all traits in the world that this user may read. Everybody knows what the characters can do. */
+function usedNames() {
+  const mayRead = (one) => one.type === "character" || one.testUserPermission(game.user, "OBSERVER");
+  const items = [...game.actors.filter(mayRead).flatMap(({ items: own }) => [...own]), ...game.items.filter(mayRead)];
+  return items.filter(({ type }) => type === "skill").map(({ name }) => name);
+}
+
+/** As if it had been typed. What a name leaves open is marked, to be written over. */
+function takeName(box, name) {
+  box.value = name;
+  for (const event of ["input", "change"]) box.dispatchEvent(new Event(event, { bubbles: true }));
+  const gap = gapOf(name);
+  if (gap) box.setSelectionRange(...gap);
 }
 
 /* -------------------------------------------- */

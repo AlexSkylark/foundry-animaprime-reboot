@@ -2539,6 +2539,18 @@
       "Secret": "Only the Gamemaster sees it",
       "Submit": "Roll",
       "Wrong": "The number of dice must be between 1 and {most}."
+    },
+    "TraitNames": {
+      "base": "Base trait",
+      "physicalTraits": "Physical trait",
+      "mental": "Mental trait",
+      "physical": "Physical ability",
+      "social": "Social",
+      "professional": "Professional / Academics",
+      "supernatural": "Supernatural",
+      "knowledge": "Knowledge",
+      "world": "Already in this world",
+      "Label": "Known traits and abilities"
     }
   }
 }
