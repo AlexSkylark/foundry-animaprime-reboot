@@ -71,7 +71,6 @@
     --ap-card-achievement: linear-gradient(90deg, #1b5443, #2c6f58);
     --ap-card-boost: linear-gradient(90deg, #7f4419, #9f5a26);
     --ap-card-reaction: linear-gradient(90deg, #16586a, #287386);
-    --ap-card-unusable: var(--ap-wound-empty);
 
     /* Pools: the bright line, then the fill from top to middle; all end in pool-end. Drawn, pages 1 and 3; the blue of charge and the
        orange of threat by the owner. */
