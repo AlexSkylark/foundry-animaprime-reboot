@@ -104,6 +104,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 038e | Dice that give threat, lines between maneuver styles, level of traits | interface | gate | wishes of the owner; in the owner's Foundry since 2026-12-24, no smoke round of ours |
 | 038f | The trait window takes the level | interface | gate | wish of the owner; the dice are still what is stored; in the owner's Foundry since 2026-12-24, no smoke round of ours |
 | 038g | A card that cannot be used keeps the colour of its type, weaker | interface | gate | wish of the owner of 2026-12-24; not run in Foundry |
+| 038h | Pictures of the trait and luck rolls | interface | gate | supplied by the owner on 2026-12-24; not run in Foundry |
 | 039 | Cards on the hotbar, row of basic actions | interface | done | [WP-039](packages/WP-039-hotbar-actions.md); M1–M10 observed in Foundry; not seen: a second player, a cancelled turn of a character |
 | 040 | GM tools | interface | blocked: 014 |  |
 | 041 | Settings and localization completion | interface | blocked: Phase 3 |  |

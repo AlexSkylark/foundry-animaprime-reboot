@@ -2,7 +2,7 @@
  * The component gallery, for whoever builds a screen: every shared component in its states. Loaded only when asked for,
  * with `game["animaprime-reboot"].gallery()`. −, +, wound circles and tabs change the sample; nothing is stored.
  */
-import { DEFAULT_ITEM_ICONS, assetPath, templatePath } from "../config/constants.mjs";
+import { DEFAULT_ITEM_ICONS, assetPath, rollPicture, templatePath } from "../config/constants.mjs";
 import { CONDITIONS } from "../rules/conditions.mjs";
 import * as parts from "./components.mjs";
 import { loadWindow } from "./windows.mjs";
@@ -198,7 +198,7 @@ export function samples(say, changes, open) {
     parts.chatFrame({
       speaker,
       when: "2 min",
-      img: DEFAULT_ITEM_ICONS[type] ?? DEFAULT_ITEM_ICONS.skill,
+      img: rollPicture(type, DEFAULT_ITEM_ICONS[type]),
       kind: say(`TYPES.ChatMessage.${type}`),
       name,
       sections,

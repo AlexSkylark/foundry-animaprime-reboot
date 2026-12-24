@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_ITEM_ICONS } from "../../src/config/constants.mjs";
 import { firstChoices } from "../../src/apps/options-view.mjs";
 import { isToAsk, optionsOf, readOptions, skillOptions } from "../../src/apps/action-options.mjs";
 import { PREPARE, prepareAction } from "../../src/net/action-logic.mjs";
@@ -268,6 +269,12 @@ describe("readOptions", () => {
       [3, 4],
       [2, 3],
     ]);
+  });
+
+  it("of a skill check has the picture of these rolls, unless its trait was given one of its own", () => {
+    const pictures = ["", DEFAULT_ITEM_ICONS.skill, "mine.webp"].map((img) => skillOptions("Stealth", { img }).img);
+    const own = "systems/animaprime-reboot/assets/rolls/trait.webp";
+    expect([skillOptions("Untrained").img, ...pictures]).toEqual([own, own, own, "mine.webp"]);
   });
 
   it("of a skill check gives difficulty and help", () => {

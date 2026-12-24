@@ -62,3 +62,13 @@ export const templatePath = (relative) => `systems/${SYSTEM_ID}/templates/${rela
 
 /** @param {string} relative path under assets/ */
 export const assetPath = (relative) => `systems/${SYSTEM_ID}/assets/${relative}`;
+
+/**
+ * The picture of a roll, in its dialog and on its chat card. A trait that was given a picture of its own shows that one.
+ * @param {string} type  Of the roll.
+ * @param {string|null} [img]  Of the item it was made with.
+ */
+export function rollPicture(type, img) {
+  if (type === "luck") return assetPath("rolls/luck.webp");
+  return type === "skill" && (!img || img === DEFAULT_ITEM_ICONS.skill) ? assetPath("rolls/trait.webp") : img;
+}

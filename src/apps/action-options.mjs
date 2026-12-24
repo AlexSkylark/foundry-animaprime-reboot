@@ -44,6 +44,7 @@
  *   completed, only where there is one to reach. `factor`, only for a strike, is what the two power scales alone
  *   make of every success, with no part of a condition, a boost or a script in it, so it may be told to everybody.
  */
+import { rollPicture } from "../config/constants.mjs";
 import { budgetOf, checkStyle } from "../net/action-checks.mjs";
 import { chargeCost } from "../rules/conditions.mjs";
 import { availableStyles, maneuverPool } from "../rules/maneuver.mjs";
@@ -196,7 +197,7 @@ export const isToAsk = ({ type, styles }, scriptAsks = false) =>
  * @returns {Options}
  */
 export const skillOptions = (name, { img = "", rating = null } = {}) => ({
-  ...{ name, img, type: "skill", cost: 0, isPaid: false },
+  ...{ name, img: rollPicture("skill", img), type: "skill", cost: 0, isPaid: false },
   ...{ dice: skillPoolSize({ rating }), diceWithHelp: skillPoolSize({ rating, help: true }) },
   ...{ styles: [], budget: null, added: {}, gifts: [], targets: [] },
 });

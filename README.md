@@ -33,4 +33,4 @@ The project is developed with Claude Code by a team of agents defined in `.claud
 
 ## Licence
 
-MIT — see [LICENSE](LICENSE). The icons of the basic actions were made with ChatGPT for the owner ([details](assets/actions/README.md)). The other icon credits will be listed here before the first release.
+MIT — see [LICENSE](LICENSE). The icons of the basic actions were made with ChatGPT for the owner ([details](assets/actions/README.md)); those of the trait and luck rolls were supplied by the owner too ([details](assets/rolls/README.md)). The other icon credits will be listed here before the first release.
