@@ -17,6 +17,7 @@
  * @property {Record<string, import("./lasting.mjs").Time>} times  Of the conditions that end by themselves.
  * @property {{ id: string, icon: string }[]} allConditions  Icons as paths.
  * @property {(item: object) => { key: string, data?: object }|null} refusalOf  Why a card cannot be used now.
+ * @property {(item: object) => object|undefined} [changedOf]  What the GM changed on a card for its next use alone.
  * @property {Set<string>} asking       Ids of the items whose roll is being asked for.
  * @property {boolean} isOwner          Uses cards and rolls. The sheet switches the buttons off for everybody else.
  * @property {boolean} mayChange        Uses − and +, and edits: the GM, or an owner while the padlock is open.
@@ -261,7 +262,7 @@ export const listOf = ({ type, system }) => {
  * @param {"own"|"basic"} list
  * @param {SheetView} view
  */
-export function cardsPart(list, { items, refusalOf, isOwner, mayChange, isEditing, isInPack }, say) {
+export function cardsPart(list, { items, refusalOf, changedOf, isOwner, mayChange, isEditing, isInPack }, say) {
   const cards = items
     .filter((item) => listOf(item) === list)
     .map((item) => {
@@ -269,6 +270,7 @@ export function cardsPart(list, { items, refusalOf, isOwner, mayChange, isEditin
       const card = actionCard(
         {
           ...{ name: item.name, img: item.img, type: item.type, system: item.system },
+          changed: changedOf?.(item),
           isScripted: item.system.hasScripts,
           canOpen: mayChange,
           isUsable: !refused,

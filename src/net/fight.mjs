@@ -24,6 +24,7 @@ import {
   unitOfCombatant,
   waitingIn,
 } from "../documents/units.mjs";
+import { trustedValue } from "../documents/trust.mjs";
 import { resolveTurnStart, turnStartDice } from "../rules/conditions.mjs";
 import { afterRound, afterTurn } from "../rules/durations.mjs";
 import { POOLS_AT_END, poolsAtStart } from "../rules/fight.mjs";
@@ -32,6 +33,7 @@ import { updateRoster } from "../rules/roster.mjs";
 import { endTurn, join, nextRound, settle, start, takeTurn } from "../rules/turn-order.mjs";
 import { describeBeing } from "./beings.mjs";
 import { boostsAfter, disarmElsewhere, endBoosts, endCard, findArmed, giveAllBack, giveBack } from "./boosts.mjs";
+import { readChange } from "./change-logic.mjs";
 import { applyChanges, findDocument, mayActFor, requireOwner } from "./documents.mjs";
 import { countDown } from "./durations.mjs";
 import { turnsAfter, withTurns } from "./given-turns.mjs";
@@ -429,6 +431,30 @@ export const fightQueries = {
     // Its fight was deleted, and not by `endFight`. The card must not go on saying that it is armed.
     await applyChanges(endCard(card.id, "cancelled"));
     return { notices: [{ key }] };
+  },
+
+  /**
+   * Changes a card for its next use alone, for a GM. The card itself stays as it is.
+   * @param {{ item: string, change: import("../documents/once.mjs").Change|null }} data  null takes the change back.
+   */
+  async changeCard(data, context) {
+    requireGM(context);
+    const item = findDocument(data?.item, "Item");
+    if (!item.isAction || !item.parent || trustedValue(item, "fires"))
+      throw new QueryRefusal("ANIMAPRIME.Query.NotFound");
+    const { change, wrong } = readChange(item.system._source ?? item.system, data.change ?? {});
+    if (wrong.length) throw new QueryRefusal("ANIMAPRIME.Refusal.BadChoice");
+    // A unit has the id of its actor.
+    const fights = fightsOf({ id: item.parent.uuid });
+    if (!fights.length) throw new QueryRefusal("ANIMAPRIME.Once.NoFight");
+    const own = Object.keys(change).length ? [{ item: item.uuid, ...change }] : [];
+    await applyChanges(
+      fights.map((fight) => {
+        const others = fight.system.once.filter((one) => one.item !== item.uuid);
+        return { document: fight, update: { "system.once": [...others, ...own] } };
+      }),
+    );
+    return DONE;
   },
 
   /** Closes the round, whoever has or has not acted. @param {AtStep} data */

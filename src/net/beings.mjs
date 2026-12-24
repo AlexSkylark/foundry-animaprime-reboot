@@ -1,7 +1,9 @@
 /** Units and cards as the plain values src/net/action-logic.mjs works with. Its answer goes back through writes.mjs. */
 import { SYSTEM_ID } from "../config/constants.mjs";
 import { conditionsOf } from "../data/actor-models.mjs";
+import { changeOf } from "../documents/once.mjs";
 import { isFallen, nameOf, uuidOfUnit, worldActorOf } from "../documents/units.mjs";
+import { parseRollNotation } from "../rules/dice.mjs";
 import { POOL_PATHS } from "./pools.mjs";
 
 /**
@@ -43,9 +45,10 @@ export function describeBeing(unit) {
 /**
  * An action card as plain values. The GM's client asks `requireTrustedCards` or `isTrusted` before it goes by one.
  * @param {Item} item
+ * @param {import("../documents/once.mjs").Change} [change]  What the GM changed for this use, by default for the next one.
  * @returns {import("./action-checks.mjs").Card}
  */
-export function describeCard(item) {
+export function describeCard(item, change = changeOf(item) ?? {}) {
   const { uuid, name, img, type, system } = item;
   /* eslint-disable no-restricted-syntax -- see above */
   const { cost, roll, sdl: strikeDiceLimit, targets: maxTargets, damage, gainTable: gain, basicManeuver } = system;
@@ -56,21 +59,21 @@ export function describeCard(item) {
     name,
     img,
     type,
-    cost,
-    strikeDiceLimit,
-    maxTargets,
+    cost: change.cost ?? cost,
+    strikeDiceLimit: change.sdl ?? strikeDiceLimit,
+    maxTargets: change.targets ?? maxTargets,
     damage,
     gain,
     isBasicManeuver: basicManeuver,
     raisesFallen,
     targetSide,
   };
-  return roll === undefined ? card : { ...card, roll: readRoll(system) };
+  return roll === undefined ? card : { ...card, roll: readRoll(system, change.roll) };
 }
 
-function readRoll(system) {
+function readRoll(system, changed) {
   try {
-    return system.parsedRoll;
+    return changed === undefined ? system.parsedRoll : parseRollNotation(changed);
   } catch {
     // Free text on the card, so it may be anything.
     return null;

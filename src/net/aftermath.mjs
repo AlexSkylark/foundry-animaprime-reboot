@@ -177,7 +177,7 @@ function passivesOf(unit, now) {
     const useIn = ({ round, turn }) => ({ item: item.uuid, round, turn });
     return {
       // eslint-disable-next-line no-restricted-syntax -- as above
-      ...{ owner: unit.id, fires, card: describeCard(item), script: item._source.system.script },
+      ...{ owner: unit.id, fires, card: describeCard(item, {}), script: item._source.system.script },
       isUsedUp: () => own.some((one) => isUsedUp(useLimit, one.uses, useIn(one))),
       use() {
         if (useLimit.times !== null) for (const one of own) one.uses = [...one.uses, useIn(one)];

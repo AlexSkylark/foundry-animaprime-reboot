@@ -12,6 +12,9 @@ import { SKILL_DIFFICULTIES, resolveSkillCheck, skillPoolSize } from "../rules/s
 import { refusal } from "./action-checks.mjs";
 import { actedBy } from "./action-logic.mjs";
 
+/** Of a roll without a sheet. Traits hardly go beyond ten. */
+export const MOST_FREE_DICE = 50;
+
 /**
  * A skill check: no turn, no cost, and nothing to apply. It may be rerolled like any other roll.
  * @param {object} check
@@ -43,6 +46,32 @@ export function prepareSkillCheck({ owner, skill, difficulty, help = false }) {
           help,
           difficulty,
           faces,
+          outcome: resolveSkillCheck(faces, difficulty).outcome,
+        },
+        changes: [],
+        notices: [],
+      }),
+    },
+  };
+}
+
+/**
+ * A roll of the GM for somebody without a sheet. It is written like a check without a trait, and nobody rolls it again.
+ * @param {{ name: unknown, dice: unknown, difficulty: unknown }} free
+ * @returns {{ refused: Notice } | { roll: Roll }}
+ */
+export function prepareFreeRoll({ name, dice, difficulty }) {
+  const isPool = Number.isInteger(dice) && dice >= 1 && dice <= MOST_FREE_DICE;
+  if (!isPool || typeof name !== "string" || !Object.values(SKILL_DIFFICULTIES).includes(difficulty))
+    return { refused: refusal("BadChoice") };
+  return {
+    roll: {
+      dice: [dice],
+      cut: 0,
+      finish: ([faces]) => ({
+        type: "skill",
+        system: {
+          ...{ state: "committed", unit: null, item: null, name, img: null, help: false, difficulty, faces },
           outcome: resolveSkillCheck(faces, difficulty).outcome,
         },
         changes: [],

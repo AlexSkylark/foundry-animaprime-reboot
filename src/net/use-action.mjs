@@ -18,6 +18,7 @@
  */
 import { SYSTEM_ID } from "../config/constants.mjs";
 import { MOST_TARGETS } from "../data/roll-record.mjs";
+import { changeOf } from "../documents/once.mjs";
 import { distinctUnits, findActingUnit, findUnit, hasFiringCards, nameOf } from "../documents/units.mjs";
 import { checkUse, mustOpen, prepareAction } from "./action-logic.mjs";
 import { describeBeing, describeCard } from "./beings.mjs";
@@ -72,17 +73,19 @@ export function actionQueries({ mayActNow = () => null, recordUse = (...use) => 
       const card = { card: context.requestId, unit, item: item.uuid };
       const followed = turnLog.followCard({ ...card, isNew: true, roll: rollDice });
       const { scripts, fighters, boost = null } = scriptsOf(item, unit, armed, data.answers, followed);
+      const once = changeOf(item);
       const action = {
-        card: describeCard(item),
+        card: describeCard(item, once),
         owner: describeBeing(unit),
         targets: targets.map(describeBeing),
         scripts,
       };
       const units = [unit, ...targets, ...fighters];
       // Once it is paid, a boost waits for the next action.
-      const extra = item.type === "boost" ? { state: "pending" } : { boost };
+      const extra = { ...(item.type === "boost" ? { state: "pending" } : { boost }), ...(once && { once }) };
       const alongside = (result) => [
         ...recordUse(unit, item, context.requestId),
+        ...turnLog.spendChange(item),
         ...(scripting?.boostsAndTurnsAfter(result, armed, { unit, item, id: context.requestId }) ?? []),
       ];
       if (data.open === true) {
@@ -267,7 +270,7 @@ export function answerIfKnown({ user, requestId }) {
  * @param {string} [mode]  A key of `CONFIG.ChatMessage.modes`. In character is public, as for Foundry's own rolls. One
  *   that a module has added is not known here, so it is shown to no more than the asker and the GMs.
  */
-function audienceOf(user, mode = "public") {
+export function audienceOf(user, mode = "public") {
   if (mode === "public" || mode === "ic") return { whisper: [], blind: false };
   if (mode === "self") return { whisper: [user.id], blind: false };
   const gms = game.users.filter(({ isGM }) => isGM).map(({ id }) => id);

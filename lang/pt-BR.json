@@ -2511,6 +2511,27 @@
         "Description": "O personagem admira a coragem e se esforça para demonstrá-la diante do perigo.",
         "Trigger": "Ganhe 3 dados de carga no início de um conflito em que seu grupo não esteja em maior número que as unidades hostis, ou 1 se estiver."
       }
+    },
+    "Once": {
+      "Change": "Mudar só no próximo uso",
+      "Undo": "Desfazer a mudança",
+      "Open": "Abrir a carta",
+      "Title": "Mudar para um único uso",
+      "Text": "Só o próximo uso da carta muda. Os valores da ficha, entre parênteses, continuam como estão.",
+      "Submit": "Mudar este uso",
+      "Wrong": "Não dá para entender: {fields}.",
+      "NoFight": "Só dá para mudar uma carta para um único uso enquanto a unidade dela está em um combate em andamento.",
+      "OnCard": "Mudada pelo Mestre para este uso"
+    },
+    "FreeRoll": {
+      "Title": "Rolagem avulsa",
+      "Name": "Rolagem",
+      "Who": "Quem rola (opcional)",
+      "What": "Para quê (opcional)",
+      "Dice": "Dados",
+      "Secret": "Só o Mestre vê",
+      "Submit": "Rolar",
+      "Wrong": "O número de dados precisa ficar entre 1 e {most}."
     }
   }
 }

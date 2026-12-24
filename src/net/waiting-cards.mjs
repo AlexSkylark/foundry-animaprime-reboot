@@ -85,7 +85,7 @@ export async function rollOpened(data, { user }) {
   }
   if (!item) throw new QueryRefusal("ANIMAPRIME.Refusal.CardGone");
   const targets = Array.isArray(data.targets) ? data.targets : [];
-  const chosen = { card: describeCard(item), choices: { style: data.style, targets } };
+  const chosen = { card: describeCard(item, waiting.system.once ?? {}), choices: { style: data.style, targets } };
   const rolled = roll(prepareChosen(waiting, chosen), waiting.system.name, followed.dice);
   // Nobody was left to roll against, so the card did nothing and its charge is back (Q58): so is the action of its turn.
   const freed = rolled.system.state === "cancelled" ? freeAction(message.id) : [];

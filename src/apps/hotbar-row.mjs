@@ -3,6 +3,7 @@
  * turn it is. The row stands inside Foundry's bar, so it moves, fades and changes size with it.
  */
 import { SYSTEM_ID, templatePath } from "../config/constants.mjs";
+import { changeOf } from "../documents/once.mjs";
 import { distinctUnits, nameOf } from "../documents/units.mjs";
 import { cardCheck } from "./card-check.mjs";
 import { actionCard, say } from "./components.mjs";
@@ -107,7 +108,7 @@ function rowOf(unit) {
       const { id, name, img, type, system } = item;
       const refused = refusalOf(item);
       const reason = refused ? say(refused.key, refused.data) : "";
-      const tip = tipOf(actionCard({ name, img, type, system }, say), reason);
+      const tip = tipOf(actionCard({ name, img, type, system, changed: changeOf(item) }, say), reason);
       return { id, img, label: reason ? `${name}. ${reason}` : name, isUsable: !refused, tip };
     });
   return { label: say("ANIMAPRIME.Hotbar.Row", { name: nameOf(unit) }), cards };

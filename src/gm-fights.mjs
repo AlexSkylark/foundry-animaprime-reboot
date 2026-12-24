@@ -14,6 +14,7 @@ export const {
   nextRound,
   endFight,
   retractBoost,
+  changeCard,
   settleFight,
 } = fightQueries;
 export { watchTurns } from "./net/turn-watch.mjs";

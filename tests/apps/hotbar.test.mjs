@@ -102,7 +102,7 @@ const unitOf = (actor) => ({ id: actor.uuid, actor, token: null, side: "friendly
 function addFight(actor) {
   const members = actor ? [actor.uuid] : [];
   const turn = { acting: members[0] ?? null, acted: [...members], joined: [] };
-  const system = { hasBegun: true, round: 1, turn, uses: [], actions: [], boosts: [], members };
+  const system = { hasBegun: true, round: 1, turn, uses: [], actions: [], boosts: [], once: [], members };
   const fight = { system, combatants: [], actingUnit: actor && unitOf(actor) };
   fights.push(fight);
   return fight;

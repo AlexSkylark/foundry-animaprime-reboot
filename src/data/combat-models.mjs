@@ -12,6 +12,7 @@ const count = () => new NumberField({ required: true, nullable: false, integer: 
 /** Text, for Foundry would take the paths and numbers in it for its own. */
 const json = () => new StringField({ required: true, blank: false, initial: "{}" });
 const id = () => new StringField({ required: true, blank: false });
+const changed = (options) => new NumberField({ required: true, nullable: true, initial: null, ...options });
 const keyed = (keys, entry) => new TypedObjectField(new SchemaField(entry), { validateKey: (key) => keys.test(key) });
 
 export class FightModel extends TypeDataModel {
@@ -38,6 +39,16 @@ export class FightModel extends TypeDataModel {
       actions: new ArrayField(new SchemaField({ turn: id(), card: id() })),
       /** One for each unit that has a boost armed: `ArmedBoost` in src/net/turn-gate.mjs. */
       boosts: new ArrayField(new SchemaField({ id: id(), unit: id(), item: id(), charge: count(), round: count() })),
+      /** What a GM changed on cards for their next use alone: src/documents/once.mjs. Null for what is as on the card. */
+      once: new ArrayField(
+        new SchemaField({
+          item: id(),
+          cost: changed({ integer: true, min: 0 }),
+          roll: new StringField({ required: true, nullable: true, blank: false, initial: null }),
+          sdl: changed({ integer: true, min: 0 }),
+          targets: changed({ integer: true, min: 1 }),
+        }),
+      ),
       /**
        * The round as it was after each number of turns, to go back and forward: `StoredState` in rules/turn-states.mjs. Then
        * the ids of the cards made since the last of them, and the dice of the round, which come again when a turn is
