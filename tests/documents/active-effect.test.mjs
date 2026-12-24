@@ -8,6 +8,25 @@ const applied = [];
 vi.stubGlobal("foundry", {
   documents: {
     ActiveEffect: class {
+      constructor(source) {
+        this._source = { flags: {}, ...source };
+        this.name = source.name;
+        this.statuses = new Set(source.statuses);
+      }
+
+      async _preCreate(data) {
+        return data.isRefused ? false : undefined;
+      }
+
+      updateSource(changes) {
+        for (const [key, value] of Object.entries(changes)) {
+          const [, scope, name] = key.split(".");
+          this._source.flags[scope] = { ...this._source.flags[scope], [name]: value };
+        }
+      }
+
+      prepareBaseData() {}
+
       static applyChange(target, change, options) {
         applied.push([target, change, options]);
         return { [change.key]: change.value };
@@ -78,5 +97,50 @@ describe("an effect", () => {
   it("of a token knows no system", () => {
     const token = { documentName: "Token", type: "base", getFieldForProperty: () => ({}) };
     expect([mayChange(token, "system.x"), mayChange(token, "light.dim")]).toEqual([false, true]);
+  });
+});
+
+describe("the name of a condition", () => {
+  const NAMES = { en: { dazed: "Dazed" }, "pt-BR": { dazed: "Atordoado" } };
+  const speak = (language) =>
+    vi.stubGlobal("game", { i18n: { localize: (key) => NAMES[language][key.split(".").pop()] ?? key } });
+  const read = (language, source) => {
+    speak(language);
+    const effect = new AnimaPrimeActiveEffect(source);
+    effect.prepareBaseData();
+    return effect.name;
+  };
+  const apply = async (language, given) => {
+    speak(language);
+    const effect = new AnimaPrimeActiveEffect({ statuses: ["dazed"], ...given });
+    await effect._preCreate({}, {}, {});
+    return effect._source;
+  };
+
+  beforeEach(() => {
+    vi.stubGlobal("CONFIG", { statusEffects: { dazed: { name: "ANIMAPRIME.Condition.dazed" } } });
+  });
+
+  it("is read by everybody in their own language", async () => {
+    const source = await apply("pt-BR", { name: "Atordoado" });
+    expect(source.name).toBe("Atordoado");
+    expect([read("en", source), read("pt-BR", source)]).toEqual(["Dazed", "Atordoado"]);
+  });
+
+  it("stays as somebody wrote it, from the start or later", async () => {
+    expect(read("en", await apply("pt-BR", { name: "Tonto" }))).toBe("Tonto");
+    expect(read("en", { ...(await apply("pt-BR", { name: "Atordoado" })), name: "Tonto" })).toBe("Tonto");
+  });
+
+  it("is that of the effect when it gives more than the condition, or an unknown one", async () => {
+    for (const statuses of [["dazed", "hexed"], ["other"], []])
+      expect(read("en", await apply("pt-BR", { name: "Atordoado", statuses }))).toBe("Atordoado");
+  });
+
+  it("is not looked at when Foundry refuses the effect", async () => {
+    speak("en");
+    const effect = new AnimaPrimeActiveEffect({ name: "Dazed", statuses: ["dazed"] });
+    expect(await effect._preCreate({ isRefused: true }, {}, {})).toBe(false);
+    expect(effect._source.flags).toEqual({});
   });
 });

@@ -19,7 +19,33 @@ export function mayChange(target, key) {
   return !FIXED.includes(root) && Boolean(target.getFieldForProperty(key));
 }
 
+/** The text for the name of a condition, when that is all an effect gives. */
+function nameOfCondition({ statuses }) {
+  const [id, ...others] = statuses;
+  return others.length ? null : (CONFIG.statusEffects[id]?.name ?? null);
+}
+
 export class AnimaPrimeActiveEffect extends foundry.documents.ActiveEffect {
+  /**
+   * A condition gets its name in the language of whoever applies it. That it is the usual name is noted with it, so that
+   * everybody reads their own, until somebody gives the effect another name.
+   * @inheritDoc
+   */
+  async _preCreate(data, options, user) {
+    if ((await super._preCreate(data, options, user)) === false) return false;
+    const name = nameOfCondition(this);
+    if (name && game.i18n.localize(name) === this._source.name)
+      this.updateSource({ [`flags.${SYSTEM_ID}.usualName`]: this._source.name });
+  }
+
+  /** @inheritDoc */
+  prepareBaseData() {
+    super.prepareBaseData();
+    const { name, flags } = this._source;
+    const usual = flags[SYSTEM_ID]?.usualName === name && nameOfCondition(this);
+    if (usual) this.name = game.i18n.localize(usual);
+  }
+
   /** @override */
   static applyChange(target, change, options) {
     return mayChange(target, change.key) ? super.applyChange(target, change, options) : {};
