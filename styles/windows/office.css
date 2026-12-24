@@ -113,7 +113,7 @@
       border-block-start: var(--office-line);
 
       > p {
-        flex: 1 1 120px;
+        flex: 1 1 90px;
         color: var(--ap-muted);
       }
 
