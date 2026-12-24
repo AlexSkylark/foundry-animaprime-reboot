@@ -433,6 +433,7 @@ Asked by the owner on 2026-12-23: "there is no division between the sidebar and 
 - **Boosted** (owner, 2026-12-23) says that the unit has a boost armed: the chip of a helpful condition with the icon of _supported_, on the sheets, in the tracker (first, as only a few fit) and on the token. It is no condition of the rules: it is read from the armed boost and goes with it, when an action uses it, when it is taken back and when the turn ends. Nobody gives or takes it by hand.
 - **On an enemy, for players: icon, name and how long it lasts** (Q67), never the strength, nor the number of edge, guard or counter.
 - 8 px between, wraps. The same shape carries edge, guard, counter and armed boost, with their number.
+- **With − and + it is 28 high, cut 7** (owner, 2026-12-24): the steps, 20 with cut 5, stand 4 px inside its edge on every side, so all lines run parallel. Chip and step are drawn with borders, which keep to the pixels of the screen.
 
 ### Tracker row (G23)
 
