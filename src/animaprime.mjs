@@ -5,6 +5,7 @@
 import { cardRenderers, connectCards } from "./apps/chat-cards.mjs";
 import { connectHotbar } from "./apps/hotbar.mjs";
 import { request } from "./apps/request.mjs";
+import { connectTokens } from "./apps/boosted.mjs";
 import { connectTracker } from "./apps/tracker.mjs";
 import { loadWindow, openWindow, sheetOnDemand } from "./apps/windows.mjs";
 import { ACTION_TYPES, ACTOR_TYPES, SYSTEM_ID } from "./config/constants.mjs";
@@ -96,6 +97,7 @@ Hooks.once("init", () => {
   connectCards();
   AnimaPrimeCombat.ask = request;
   connectTracker();
+  connectTokens();
   connectHotbar();
 
   registerStatusEffects();

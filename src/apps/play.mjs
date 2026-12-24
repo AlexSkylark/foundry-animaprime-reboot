@@ -5,10 +5,10 @@
  * Except by a card whose script does something before the roll: that is done and paid when the card is used, and the card
  * waits in the chat until the player has chosen, however long that takes: see opened-card.mjs.
  */
-import { actingUnitOf, distinctUnits, unitOfToken, uuidOfUnit } from "../documents/units.mjs";
+import { armedBoostOf, actingUnitOf, distinctUnits, unitOfToken, uuidOfUnit } from "../documents/units.mjs";
 import { checkAction, checkChoices } from "../net/action-checks.mjs";
 import { describeBeing, describeCard } from "../net/beings.mjs";
-import { armedBoostOf, mayActNow } from "../net/turn-gate.mjs";
+import { mayActNow } from "../net/turn-gate.mjs";
 import { isToAsk, optionsOf, skillOptions } from "./action-options.mjs";
 import { asksAtOnce } from "./first-question.mjs";
 import { latestOf, readerOf } from "./target-reader.mjs";

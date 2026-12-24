@@ -212,7 +212,7 @@ export function poolPart(pool, { stored, mayChange }, say) {
  * @param {SheetView} view
  */
 export function chipsPart(view, say) {
-  const { stored, conditions, times, allConditions, mayChange, isEditing, isGM, isChoosingConditions } = view;
+  const { stored, conditions, boosted, times, allConditions, mayChange, isEditing, isGM, isChoosingConditions } = view;
   const isHostileToReader = Boolean(view.isSecret);
   const known = allConditions.filter(({ id }) => id in conditions);
   const { name: counterName } = stored.counter;
@@ -235,6 +235,8 @@ export function chipsPart(view, say) {
       if (chip.less) chip.less.isDisabled = value <= least;
       return chip;
     });
+  // With the counts: it stands there also while the GM chooses among the conditions.
+  if (boosted) counts.push(conditionChip(boosted, say));
   // Only the GM gives and takes conditions by hand, at any time: no padlock and no pencil stands before it.
   const mayChoose = Boolean(isGM && mayChange);
   return {
