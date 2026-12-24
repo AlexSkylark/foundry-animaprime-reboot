@@ -134,8 +134,8 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | --- | --- | --- | --- | --- |
 | 050 | Smoke suite and playtest script | quality | done | smoke rounds of 2026-12-24; [script for the owner's session](playtest.pt-BR.md). Of the checklist, the steps without a mark have not been run one by one |
 | 051 | Budget and API-hygiene audit | quality | done | 2026-12-24, release build: everyone 58.6 / 40.0 kB, GM's queries 26.3, scripting 32.9, windows of a player 87.2 / 33.0, back office 75.7 / 15.8, cost 27.1: all within the limits. No deprecation warning in browser or server, no address outside of the system, no `eval`, two uses of HTML that are escaped, no known weakness in the packages. Rights of the queries read once more and tried as a player (N6, L7) |
-| 052 | CI and release pipeline | quality | in progress | a rehearsal of the release ran on GitHub without publishing; [how to release](../docs/releasing.md); a tag and the public repository are the owner's |
-| 053 | World converter | engine | in gate | [WP-053](packages/WP-053-world-converter.md); packaged for GMs, runs on Foundry's own program; left: the owner's world through the package |
+| 052 | CI and release pipeline | quality | done | 0.9.0 released on 2026-12-24 from the public repository; installed on The Forge by the owner. [How to release](../docs/releasing.md) |
+| 053 | World converter | engine | done | [WP-053](packages/WP-053-world-converter.md); the owner converted a world with the packaged tool on 2026-12-24 and reports that it went well |
 | 054 | User documentation | interface | done | README and guide in both languages, changelog, credits, guide for the converter |
 
 ## Gates
