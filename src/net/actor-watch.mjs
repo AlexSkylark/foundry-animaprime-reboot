@@ -6,7 +6,8 @@
  */
 import { SYSTEM_ID } from "../config/constants.mjs";
 import { watchGMOnly } from "./gm-only-watch.mjs";
-import { mayLackMark, needsSettling } from "./basic-actions.mjs";
+import { isRetired, mayLackMark, needsSettling } from "./basic-actions.mjs";
+import { watchNeutral } from "./neutral-watch.mjs";
 import { watchNumbers } from "./number-notice.mjs";
 import { askGM } from "./queries.mjs";
 import { watchDeltas } from "./token-deltas.mjs";
@@ -32,7 +33,11 @@ const copies = () =>
 
 /** One after the other: many requests at once would run into their deadline while they wait for each other. */
 async function settleAll() {
+  const retired = game.actors.filter(isRetired);
   for (const actor of game.actors.filter(needsSettling)) await settle(actor);
+  const count = retired.filter((actor) => !isRetired(actor)).length;
+  if (count && game.user.isActiveGM)
+    ui.notifications.info("ANIMAPRIME.NpcsMade", { format: { count }, console: false });
   // The stored data tells which copies have such a card of their own, and spares Foundry building the actor of each one.
   for (const token of copies()) if (token._source.delta?.items?.some(mayLackMark)) await settle(token.actor);
 }
@@ -62,8 +67,9 @@ function watchNames() {
   });
 }
 
-/** Call once `src/gm.mjs` is loaded. */
-export function watchActors() {
+/** Call once `src/gm.mjs` is loaded. @param {Function} open  Opens a window by name. */
+export function watchActors(open) {
+  watchNeutral(open);
   watchDeltas();
   watchNames();
   watchNumbers();

@@ -335,6 +335,10 @@ Asked for by the owner on 2026-12-22. English and Brazilian Portuguese interface
 
 ---
 
+### WP-045 · One type for NPCs
+
+**Lead** orchestrator · **ADR** 0011 · Asked for by the owner, 2026-12-24 · Adversity and ally become the type NPC, which may be neutral; existing worlds and the converter follow.
+
 ## Phase 4 — Release
 
 ### WP-050 · Smoke suite and playtest script

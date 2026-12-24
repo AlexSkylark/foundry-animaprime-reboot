@@ -9,6 +9,8 @@ vi.mock("../../src/net/queries.mjs", () => ({ askGM: (...query) => askGM(...quer
 const { changeCard, changeQuestion } = await import("../../src/apps/change-card.mjs");
 const { rollFree } = await import("../../src/apps/free-roll.mjs");
 
+const { chooseSides, sidesQuestion } = await import("../../src/apps/neutral-sides.mjs");
+
 const system = { cost: 2, roll: "2d", sdl: 3, targets: 1 };
 const slash = { name: "Slash", img: "s.webp", type: "strike", system };
 let typed;
@@ -108,4 +110,25 @@ it("rolls for whom the GM names, and remembers it", async () => {
   expect(FakeWindow.last.drawn.body.rows.flatMap(({ fields }) => fields.map(({ value }) => value))).toEqual([
     ...["Guard", "Listen", "3"],
   ]);
+});
+
+it("asks on which side neutral NPCs are, and moves only who is given one", async () => {
+  const units = ["Guard", "Dog", "Cook"].map((name) => ({
+    token: { name },
+    actor: { uuid: `Actor.${name}`, img: "g.webp" },
+  }));
+  chooseSides(units);
+  await settled();
+  typed = { "side.all": "neutral", "side.0": "friendly", "side.1": "neutral", "side.2": "hostile" };
+  await FakeWindow.last.submit();
+  await settled();
+  expect(askGM.mock.calls.map(([query, data]) => [query, data])).toEqual([
+    ["changeSide", { actor: "Actor.Guard", side: "friendly" }],
+    ["changeSide", { actor: "Actor.Cook", side: "hostile" }],
+  ]);
+  // Who has a side of their own keeps it.
+  const { read, body } = sidesQuestion(units.map(({ token }) => ({ name: token.name, img: "" })));
+  expect(read({ ...typed, "side.all": "hostile" }).answer).toEqual(["friendly", "hostile", "hostile"]);
+  expect(body.rows).toHaveLength(2);
+  expect(sidesQuestion([{ name: "Guard", img: "" }]).body.rows).toHaveLength(1);
 });

@@ -8,7 +8,7 @@ import { request } from "./apps/request.mjs";
 import { connectTokens } from "./apps/boosted.mjs";
 import { connectTracker } from "./apps/tracker.mjs";
 import { loadWindow, openWindow, sheetOnDemand } from "./apps/windows.mjs";
-import { ACTION_TYPES, ACTOR_TYPES, SYSTEM_ID } from "./config/constants.mjs";
+import { ACTION_TYPES, ACTOR_TYPES, RETIRED_ACTOR_TYPES, SYSTEM_ID } from "./config/constants.mjs";
 import { registerStatusEffects } from "./config/status-effects.mjs";
 import { actorModels, trackableAttributes } from "./data/actor-models.mjs";
 import { chatModels } from "./data/chat-models.mjs";
@@ -23,13 +23,12 @@ import { AnimaPrimeItem } from "./documents/item.mjs";
 import { explainReload, watchConnection } from "./net/connection.mjs";
 import { onDemand } from "./net/on-demand.mjs";
 import { registerQueries, startAnswering } from "./net/queries.mjs";
-import { changeSide } from "./net/sides.mjs";
 
 /** src/gm.mjs, which has the same place next to this file in the build. */
 async function loadGmQueries(attempt) {
   const file = new URL(attempt ? `./gm.mjs?attempt=${attempt}` : "./gm.mjs", import.meta.url);
   const { gmQueries, watchActors, watchTurns } = await import(file.href);
-  watchActors();
+  watchActors(openWindow);
   watchTurns();
   return gmQueries();
 }
@@ -49,7 +48,7 @@ const onGM = onDemand(
       "retractBoost",
       "changeCard",
     ],
-    ...["checkSkill", "rollLuck", "rollFree", "settleActor", "restoreBasics", "renameTokens"],
+    ...["checkSkill", "rollLuck", "rollFree", "changeSide", "settleActor", "restoreBasics", "renameTokens"],
   ],
   loadGmQueries,
 );
@@ -128,7 +127,7 @@ Hooks.once("init", () => {
   });
 
   registerStatusEffects();
-  registerQueries({ changeSide, ...onGM.handlers });
+  registerQueries(onGM.handlers);
   watchConnection();
 
   const { Actors, Items } = foundry.documents.collections;
@@ -136,7 +135,8 @@ Hooks.once("init", () => {
     const name = `${type[0].toUpperCase()}${type.slice(1)}Sheet`;
     const Sheet = sheetOnDemand(name, ...(type === "goal" ? SMALL_SHEETS : UNIT_SHEETS));
     // Our windows look the same in both themes of Foundry, so there is none to choose.
-    const options = { types: [type], makeDefault: true, label: `ANIMAPRIME.Sheet.Of.${type}`, themes: null };
+    const types = type === "npc" ? [type, ...RETIRED_ACTOR_TYPES] : [type];
+    const options = { types, makeDefault: true, label: `ANIMAPRIME.Sheet.Of.${type}`, themes: null };
     Actors.registerSheet(SYSTEM_ID, Sheet, options);
   }
   for (const [id, types] of Object.entries({ CardSheet: [...ACTION_TYPES], TraitSheet: ["skill", "resistance"] }))

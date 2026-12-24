@@ -2,7 +2,7 @@
  * The basic action cards of an actor: given to a new one, restored when asked. GM's client only, because the mark on the
  * basic maneuver (`basicManeuver`) can be written by a GM alone.
  */
-import { SYSTEM_ID } from "../config/constants.mjs";
+import { RETIRED_ACTOR_TYPES, SYSTEM_ID } from "../config/constants.mjs";
 import { applyChanges, findDocument, requireOwner } from "./documents.mjs";
 import { requireTrusted } from "./gm-only.mjs";
 import { withDeadline } from "./logic.mjs";
@@ -15,6 +15,13 @@ const LOAD_TIMEOUT_MS = 5_000;
 /*  What an actor lacks                         */
 /* -------------------------------------------- */
 
+/**
+ * Is it of a type that became the NPC? A copy goes with the actor it was made from. A server that is still running since
+ * before the update does not know the new type, and would refuse it.
+ */
+export const isRetired = ({ type, isToken }) =>
+  !isToken && RETIRED_ACTOR_TYPES.includes(type) && "npc" in game.model.Actor;
+
 const isNew = (actor) => actor.flags[SYSTEM_ID]?.isNew === true;
 
 /**
@@ -26,7 +33,7 @@ export const mayLackMark = ({ type, system }) =>
   type === "maneuver" && system?.basic === true && system.basicManeuver !== true;
 
 /** Is there anything for `settleActor` to do? It may still find that there is not. */
-export const needsSettling = (actor) => isNew(actor) || actor.items.some(mayLackMark);
+export const needsSettling = (actor) => isRetired(actor) || isNew(actor) || actor.items.some(mayLackMark);
 
 /* -------------------------------------------- */
 /*  The cards of the compendium                 */
@@ -70,7 +77,24 @@ function findActor(uuid, user) {
 }
 
 /**
- * Gives an actor what its creator's client could not: a new one its basic cards, a copy of the basic maneuver its mark.
+ * What makes an adversity or ally an NPC (ADR-0011). It keeps all it has, and its side: a neutral or secret token of an
+ * ally was with the players, which that of an NPC is not.
+ */
+function npcChanges(actor) {
+  const system = foundry.data.operators.ForcedReplacement.create(foundry.utils.deepClone(actor._source.system));
+  const changes = [{ document: actor, update: { type: "npc", system } }];
+  if (actor.type !== "ally") return changes;
+  /* eslint-disable no-restricted-syntax -- not a side, but what stood in for one, of every token by itself */
+  const isOpen = ({ disposition }) => Math.abs(disposition) !== 1;
+  if (isOpen(actor._source.prototypeToken)) changes[0].update["prototypeToken.disposition"] = 1;
+  const tokens = actor.getDependentTokens({ concreteOnly: true }).filter((token) => isOpen(token._source));
+  return [...changes, ...tokens.map((document) => ({ document, update: { disposition: 1 } }))];
+  /* eslint-enable no-restricted-syntax */
+}
+
+/**
+ * Gives an actor what its creator's client could not: a new one its basic cards, a copy of the basic maneuver its mark, and
+ * one of a retired type that of an NPC.
  * Asked by the GM's client itself (`actor-watch.mjs`). A repeat finds nothing left to do.
  * @param {{ actor: string }} data
  * @param {{ user: User }} context
@@ -86,6 +110,7 @@ export async function settleActor(data, { user }) {
     .filter((item) => mayLackMark(item) && marked.some((card) => isCopyOf(item, card)))
     .map((item) => ({ document: item, update: { "system.basicManeuver": true } }));
   const others = [];
+  if (isRetired(actor)) changes.push(...npcChanges(actor));
   if (isNew(actor)) {
     const noLongerNew = { [`flags.${SYSTEM_ID}.isNew`]: new foundry.data.operators.ForcedDeletion() };
     changes.push({ document: actor, update: noLongerNew });

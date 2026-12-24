@@ -130,7 +130,7 @@ afterEach(() => {
 });
 
 describe("changing sides", () => {
-  it.each(["adversity", "ally", "vehicle", "goal"])(
+  it.each(["npc", "vehicle", "goal"])(
     "moves a linked %s, there and back, with its prototype and all its tokens, each time in one request",
     async (type) => {
       const actor = addActor("x", type);
@@ -145,8 +145,16 @@ describe("changing sides", () => {
     },
   );
 
+  it("puts an NPC on no side, where it counts as hostile, and nobody else", async () => {
+    const npc = addActor("x", "npc");
+    const token = addToken(one, "a", npc);
+    expect(await ask(npc.uuid, "neutral")).toEqual({ side: "neutral" });
+    expect([npc.prototypeToken.disposition, token.disposition]).toEqual([0, 0]);
+    await expect(ask(addActor("van", "vehicle").uuid, "neutral")).rejects.toMatchObject({ code: "refused" });
+  });
+
   it("moves one copy alone, by the uuid of its own actor", async () => {
-    const goblin = addActor("goblin", "adversity");
+    const goblin = addActor("goblin", "npc");
     const [a, b] = ["a", "b"].map((id) => addToken(one, id, goblin, { actorLink: false }));
     expect(await ask(a.actor.uuid, "friendly")).toEqual({ side: "friendly" });
     expect([goblin.prototypeToken.disposition, ...dispositions(a, b)]).toEqual([-1, 1, -1]);
@@ -183,7 +191,7 @@ describe("refusing to change sides", () => {
   let goblin;
   let token;
   beforeEach(() => {
-    goblin = addActor("goblin", "adversity");
+    goblin = addActor("goblin", "npc");
     token = addToken(one, "a", goblin, { actorLink: false });
   });
 
@@ -211,7 +219,7 @@ describe("refusing to change sides", () => {
   });
 
   it("an actor in a compendium, though the world has one with the same id", async () => {
-    const shelved = addActor("goblin", "adversity", {
+    const shelved = addActor("goblin", "npc", {
       uuid: "Compendium.world.shelf.Actor.goblin",
       pack: "world.shelf",
     });
@@ -223,7 +231,7 @@ describe("refusing to change sides", () => {
     await expectRefusal(ask(token.actor.uuid, "friendly"), TEXTS.NotFound);
   });
 
-  it.each(["neutral", "", undefined, null, 1, ["friendly"]])("what is not a side: %j", async (side) => {
+  it.each(["secret", "", undefined, null, 1, ["friendly"]])("what is not a side: %j", async (side) => {
     await expectRefusal(ask(goblin.uuid, side), TEXTS.WrongSide);
   });
 

@@ -39,11 +39,50 @@ async function expectRefusal(request, key) {
   expect(world.requests).toEqual([]);
 }
 
+describe("an actor of a type that became the NPC (ADR-0011)", () => {
+  const open = { name: "x", disposition: 0 };
+
+  it("is one, with all it has, on the side it was", async () => {
+    const scene = addScene("s");
+    const system = { enableEdit: true, defense: 4 };
+    const friend = addActor("friend", { type: "ally", system, items: [claw, trait], prototypeToken: { ...open } });
+    const tokens = [0, -1, 1, -2].map((disposition, i) => {
+      const token = addToken(scene, `t${i}`, friend, { actorLink: i < 2 });
+      return Object.assign(token, { disposition });
+    });
+    expect(needsSettling(friend)).toBe(true);
+    await settle(friend);
+    expect([friend.type, friend.system, friend.items.map(({ name }) => name)]).toEqual([
+      ...["npc", system],
+      ["Claw", "Agile"],
+    ]);
+    expect([friend.prototypeToken.disposition, ...tokens.map(({ disposition }) => disposition)]).toEqual([
+      1, 1, -1, 1, 1,
+    ]);
+    expect(world.requests).toHaveLength(1);
+    expect(needsSettling(friend)).toBe(false);
+  });
+
+  it("stays neutral where it was one of the adversaries: it still counts as such", async () => {
+    const foe = addActor("foe", { type: "adversity", prototypeToken: { ...open } });
+    await settle(foe);
+    expect([foe.type, foe.prototypeToken.disposition]).toEqual(["npc", 0]);
+  });
+
+  it("is left alone by a server that does not know the new type yet, and as a copy", () => {
+    const foe = addActor("foe", { type: "adversity" });
+    expect(needsSettling(addToken(addScene("s"), "a", foe, { actorLink: false, delta: { items: [] } }).actor)).toBe(
+      false,
+    );
+    globalThis.game.model.Actor = {};
+    expect(needsSettling(foe)).toBe(false);
+  });
+});
+
 describe("a new actor", () => {
   it.each([
     ["character", BASICS],
-    ["adversity", BASICS],
-    ["ally", BASICS],
+    ["npc", BASICS],
     ["vehicle", VEHICLE_BASICS],
   ])("%s: gets its basic cards in order, one of them marked, in one write", async (type, names) => {
     const actor = addActor("x", { type, isNew: true });
@@ -177,7 +216,7 @@ describe("the mark of the basic maneuver", () => {
   });
 
   it("is put on the card of an unlinked copy alone", async () => {
-    const goblin = addActor("goblin", { type: "adversity", items: [claw] });
+    const goblin = addActor("goblin", { type: "npc", items: [claw] });
     const token = addToken(addScene("s"), "a", goblin, {
       actorLink: false,
       delta: { items: [maneuver("Basic Maneuver")] },
@@ -301,7 +340,7 @@ describe("restoring the basic cards", () => {
 
 describe("refusing what is no actor of the world", () => {
   it.each(["settleActor", "restoreBasics"])("%s", async (query) => {
-    const goblin = addActor("goblin", { type: "adversity" });
+    const goblin = addActor("goblin", { type: "npc" });
     const token = addToken(addScene("s"), "a", goblin, { actorLink: false });
     addActor("shelved", { uuid: "Compendium.world.shelf.Actor.shelved", pack: "world.shelf", isNew: true });
     for (const actor of ["Actor.nobody", token.uuid, "Compendium.world.shelf.Actor.shelved", 5, null, undefined])

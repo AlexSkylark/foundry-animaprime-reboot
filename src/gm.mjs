@@ -35,21 +35,22 @@ const onFights = onDemand(
   loadFights,
 );
 const onActors = onDemand(
-  ["checkSkill", "rollLuck", "rollFree", "settleActor", "restoreBasics", "renameTokens"],
+  ["checkSkill", "rollLuck", "rollFree", "changeSide", "settleActor", "restoreBasics", "renameTokens"],
   loadActors,
 );
 
 /** Without a watch, what is left to do is done when a GM's page is loaded the next time. */
-async function start(watch, load) {
+async function start(watch, load, ...rest) {
   try {
-    (await load())[watch]();
+    (await load())[watch](...rest);
   } catch (error) {
     console.error(`${SYSTEM_ID} | ${watch} could not be loaded.`, error);
   }
 }
-export const watchActors = () => {
+/** @param {Function} open  `openWindow` of src/apps/windows.mjs, which nothing here may import. */
+export const watchActors = (open) => {
   askServerTime();
-  return start("watchActors", loadActors);
+  return start("watchActors", loadActors, open);
 };
 export const watchTurns = () => start("watchTurns", loadFights);
 

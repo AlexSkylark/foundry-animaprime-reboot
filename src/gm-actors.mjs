@@ -8,3 +8,4 @@ export const { checkSkill, rollLuck, rollFree } = checkQueries;
 export { renameTokens } from "./net/actor-names.mjs";
 export { watchActors } from "./net/actor-watch.mjs";
 export { restoreBasics, settleActor } from "./net/basic-actions.mjs";
+export { changeSide } from "./net/sides.mjs";

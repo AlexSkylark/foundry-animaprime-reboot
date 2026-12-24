@@ -61,6 +61,10 @@ export function migrateAction(source) {
   for (const key of ["description", "effect", "trigger", "key"]) {
     if (source[key] === EMPTY_PLACEHOLDER) source[key] = "";
   }
+  // Two types of actor became one (ADR-0011).
+  const script = JSON.stringify(source.script) ?? "";
+  const type = /"actorType":"(adversity|ally)"/g;
+  if (type.test(script)) source.script = JSON.parse(script.replace(type, '"actorType":"npc"'));
   return migrateNumbers(source, { cost: 0 });
 }
 

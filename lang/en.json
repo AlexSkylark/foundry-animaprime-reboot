@@ -2,6 +2,7 @@
   "TYPES": {
     "Actor": {
       "character": "Character",
+      "npc": "NPC",
       "adversity": "Adversity",
       "ally": "Ally",
       "vehicle": "Vehicle",
@@ -32,19 +33,20 @@
     "Sheet": {
       "Of": {
         "character": "Anima Prime character sheet",
-        "adversity": "Anima Prime adversity sheet",
-        "ally": "Anima Prime ally sheet",
+        "npc": "Anima Prime NPC sheet",
         "vehicle": "Anima Prime vehicle sheet",
         "goal": "Anima Prime goal sheet"
       },
       "Side": {
         "Label": "Side",
         "friendly": "Friendly",
+        "neutral": "Neutral",
         "hostile": "Hostile",
         "Undecided": "Its tokens are on different sides. Choose one.",
         "Held": "An active effect keeps a token on its side, so not all of them have changed.",
         "Of": {
           "friendly": "Friendly side",
+          "neutral": "Neutral",
           "hostile": "Hostile side"
         }
       },
@@ -1807,8 +1809,7 @@
       },
       "ActorType": {
         "character": "a character",
-        "adversity": "an adversity",
-        "ally": "a unit of the ally type",
+        "npc": "an NPC",
         "vehicle": "a vehicle",
         "goal": "a goal"
       },
@@ -2118,7 +2119,7 @@
         "test": {
           "compare": "Compares two numbers: equal, more, at least and so on.",
           "hasCondition": "Whether somebody has a condition now.",
-          "isType": "Whether somebody is a character, adversity, ally, vehicle or goal.",
+          "isType": "Whether somebody is a character, NPC, vehicle or goal.",
           "isOnSide": "Whether somebody fights on the same side as whoever uses the card.",
           "threatReads": "What the players read of somebody's threat, from guarded to fatal opening. True for everything worse as well.",
           "roll": "Whether the strike hit or the goal was completed.",
@@ -2512,6 +2513,18 @@
         "Description": "The character admires courage, and strives to demonstrate it when facing danger.",
         "Trigger": "Gain 3 charge dice at the beginning of a conflict in which your group does not outnumber the hostile units, or 1 if it does."
       }
+    },
+    "NpcsMade": "Adversities and allies are NPCs now, with their cards, tokens and sides as before: {count}.",
+    "Neutral": {
+      "Title": "Neutral in a fight",
+      "Text": "A fight has two sides. Whoever stays neutral counts as an adversary, and their numbers stay hidden.",
+      "All": "All",
+      "As": {
+        "neutral": "Neutral",
+        "friendly": "Friendly",
+        "hostile": "Hostile"
+      },
+      "Submit": "Set sides"
     },
     "Once": {
       "Change": "Change for the next use",

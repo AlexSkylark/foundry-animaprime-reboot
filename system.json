@@ -31,11 +31,14 @@
       "character": {
         "gmOnlyFields": ["enableEdit"]
       },
+      "npc": {
+        "gmOnlyFields": ["enableEdit", "category"]
+      },
       "adversity": {
         "gmOnlyFields": ["enableEdit", "category"]
       },
       "ally": {
-        "gmOnlyFields": ["enableEdit"]
+        "gmOnlyFields": ["enableEdit", "category"]
       },
       "vehicle": {
         "gmOnlyFields": ["enableEdit"]

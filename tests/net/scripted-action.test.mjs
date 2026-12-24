@@ -64,8 +64,8 @@ const poolsOf = (result, id) => changeOf(result, id)?.pools ?? {};
 
 describe("every block, value and test", () => {
   const foe = (threatDice) =>
-    unit("foe", { type: "adversity", defense: 5, pools: { threatDice }, conditions: { marked: true } });
-  const fighters = [unit("hero"), foe(0), unit("ally", { type: "ally" })];
+    unit("foe", { type: "npc", defense: 5, pools: { threatDice }, conditions: { marked: true } });
+  const fighters = [unit("hero"), foe(0), unit("ally", { type: "npc", side: "friendly" })];
   const gain = (value) => ({ before: [pool("self", "add", value, "guard")] });
   const later = (value) => ({ after: [pool("self", "add", value, "guard")] });
   const asks = (test) => ({ after: [when(test, [pool("self", "add", 7, "guard")])] });
@@ -111,7 +111,7 @@ describe("every block, value and test", () => {
 
     compare: [asks(t.compare(stat("self", "strike"), "equal", n(5))), 7],
     hasCondition: [asks(t.has("target", "marked")), 7],
-    isType: [asks({ type: "isType", who: "target", actorType: "adversity" }), 7],
+    isType: [asks({ type: "isType", who: "target", actorType: "npc" }), 7],
     isOnSide: [asks(not({ type: "isOnSide", who: "target" })), 7],
     // It gains 2 of the strike.
     threatReads: [asks(t.lookAt("target", "cautious")), 7],
@@ -165,7 +165,7 @@ describe("requirements", () => {
     const slots = { after: [{ type: "explode" }] };
     for (const card of [otherCard("reaction", { cost: 1 }), strikeCard(), maneuverCard()]) {
       const name = `The ${card.type}`;
-      const { refused, forGM } = play(card, slots, { targets: [unit("foe", { type: "adversity" })] });
+      const { refused, forGM } = play(card, slots, { targets: [unit("foe", { type: "npc" })] });
       expect(refused).toEqual({ key: "ANIMAPRIME.Refusal.BrokenScript", data: { name } });
       const slot = card.type === "reaction" ? "effects" : "after";
       const place = { key: `ANIMAPRIME.Script.Slot.${slot}.label` };
@@ -180,7 +180,7 @@ describe("requirements", () => {
 
   it("do not let a maneuver with a script be aimed at who takes nothing", () => {
     const slots = { after: [forEach(pool("target", "add", 1, "strike"))] };
-    const fallen = unit("foe", { type: "adversity", isFallen: true });
+    const fallen = unit("foe", { type: "npc", isFallen: true });
     const done = goal("ritual", { pools: { completed: true } });
     const refusedFor = (target) => play(maneuverCard(), slots, { targets: [target] }).refused.key;
     expect([fallen, done].map(refusedFor)).toEqual(["ANIMAPRIME.Target.fallen", "ANIMAPRIME.Target.completed"]);
@@ -188,7 +188,7 @@ describe("requirements", () => {
 });
 
 describe("before the roll", () => {
-  const foe = unit("foe", { type: "adversity", defense: 9 });
+  const foe = unit("foe", { type: "npc", defense: 9 });
 
   it("the charge is paid first, then the script runs, and the dice are chosen from what it left", () => {
     const slots = { before: [pool("self", "add", stat("self", "charge"), "strike")] };
@@ -213,7 +213,7 @@ describe("before the roll", () => {
   });
 
   it("everything for the roll of a strike reaches it, each target its own", () => {
-    const second = unit("second", { type: "adversity", defense: 1, resistances: [{ name: "Physical", rating: 3 }] });
+    const second = unit("second", { type: "npc", defense: 1, resistances: [{ name: "Physical", rating: 3 }] });
     const forSecond = [
       ...[changeRoll("ignoredResistance", 2), changeRoll("extraWounds", 1)],
       ...[changeRoll("modifier", 4), changeRoll("dice", 2)],
@@ -292,7 +292,7 @@ describe("between before and the choice", () => {
     after: [forEach(note("Hit"))],
   };
   const [one, two, three] = [1, 2, 3].map((threatDice) =>
-    unit(`foe${threatDice}`, { type: "adversity", defense: 90, pools: { threatDice } }),
+    unit(`foe${threatDice}`, { type: "npc", defense: 90, pools: { threatDice } }),
   );
   const card = strikeCard({ maxTargets: 3 });
   const scripts = scriptsFor([{ type: "strike", slots }]);
@@ -356,7 +356,7 @@ describe("between before and the choice", () => {
 });
 
 describe("after the roll", () => {
-  const foe = unit("foe", { type: "adversity", defense: 1, conditions: { burning: true }, pools: { strikeDice: 3 } });
+  const foe = unit("foe", { type: "npc", defense: 1, conditions: { burning: true }, pools: { strikeDice: 3 } });
   const hit = { type: "roll", result: "hit" };
 
   it("sees everything as the outcome has left it, and what it gives to who was wounded stays", () => {
@@ -417,7 +417,7 @@ describe("after the roll", () => {
   it("gives nothing to who was gone or fell before the commit, and each of the others by its own roll", () => {
     const successes = { type: "roll", result: "successes" };
     const slots = { after: [forEach(pool("target", "add", successes, "counter"), note("Struck"))] };
-    const targets = ["a", "b", "c"].map((id) => unit(id, { type: "adversity", defense: 90 }));
+    const targets = ["a", "b", "c"].map((id) => unit(id, { type: "npc", defense: 90 }));
     const owner = unit("hero", { pools: { reroll: 1 } });
     const faces = [[1, 5], [5, 5], [5, 1]]; // prettier-ignore
     const { system, scripts } = play(strikeCard({ maxTargets: 3 }), slots, { owner, targets, faces });
@@ -429,7 +429,7 @@ describe("after the roll", () => {
 
   it("of a maneuver reaches all it was aimed at, not only the target of its style", () => {
     const slots = { after: [forEach(pool("target", "add", { type: "roll", result: "strike" }, "guard"))] };
-    const targets = ["a", "b"].map((id) => unit(id, { type: "ally" }));
+    const targets = ["a", "b"].map((id) => unit(id, { type: "npc", side: "friendly" }));
     const owner = unit("hero", { pools: { reroll: 1 } });
     const { system, scripts } = play(maneuverCard(), slots, { owner, targets });
     expect(system).toMatchObject({ target: null, aimed: [{ unit: "Token.a" }, { unit: "Token.b" }] });
@@ -599,7 +599,7 @@ describe("what the card keeps", () => {
   });
 
   it("nothing of a hidden unit but where it stands in the card", () => {
-    const hidden = unit("x", { type: "adversity", name: "Secret", isHidden: true, defense: 90 });
+    const hidden = unit("x", { type: "npc", name: "Secret", isHidden: true, defense: 90 });
     const slots = { before: [forEach(changeRoll("dice", 1), note("Aim"))], after: [forEach(note("Struck"))] };
     const { opened, system, changes, notices } = play(strikeCard(), slots, { targets: [hidden] });
     expect(JSON.stringify([opened.system, system, changes, notices])).not.toContain("Secret");
@@ -610,8 +610,8 @@ describe("what the card keeps", () => {
 describe("the shipped cards", () => {
   const read = (path) => JSON.parse(readFileSync(new URL(`../../packs-src/${path}.json`, import.meta.url), "utf8"));
   const use = (path, card, more) => play(card, read(path).system.script, more);
-  const friend = unit("friend", { type: "ally" });
-  const foe = unit("foe", { type: "adversity" });
+  const friend = unit("friend", { type: "npc", side: "friendly" });
+  const foe = unit("foe", { type: "npc" });
 
   it("Focus Mind fills the focus pool, unless it is full", () => {
     const focusMind = (actionDice) =>
@@ -640,7 +640,7 @@ describe("the shipped cards", () => {
   it("Power Strike gives every target of a strike 2 bonus dice, once boosts are armed (WP-019)", () => {
     const { script: slots } = read("basic-actions/power-strike").system;
     const boost = { type: "boost", boosted: "strike", slots };
-    const second = unit("second", { type: "adversity" });
+    const second = unit("second", { type: "npc" });
     const { system } = play(strikeCard({ maxTargets: 2 }), {}, { targets: [foe, second], before: [boost] });
     expect(system.targets.map(({ pool: dice }) => dice)).toEqual(Array(2).fill({ ability: 2, bonus: 2 }));
     expect(play(otherCard("boost", { cost: 2 }), slots).changes[0].pools).toEqual({ chargeDice: 2 });

@@ -6,9 +6,9 @@
  * Foundry 14 updates them when it opens the world, and tells by `_stats` which ones still need it.
  */
 import { isBackground } from "../../src/apps/unit-parts.mjs";
-import { ACTION_TYPES, PASSIONS, SYSTEM_ID } from "../../src/config/constants.mjs";
+import { ACTION_TYPES, PASSIONS, RETIRED_ACTOR_TYPES, SYSTEM_ID } from "../../src/config/constants.mjs";
 import { CONDITIONS } from "../../src/rules/conditions.mjs";
-import { sideOf } from "../../src/rules/sides.mjs";
+import { dispositionOf, sideOf } from "../../src/rules/sides.mjs";
 import { convertLegacyScripts } from "../../src/scripting/convert.mjs";
 import { giveDelta } from "./deltas.mjs";
 import { fit, mergeFields } from "./models.mjs";
@@ -162,6 +162,7 @@ function convertActor(doc, place) {
   if (isObject(doc.system)) doc.system = convertUnit(doc.system, model.fields, [model], place);
   if (doc.type === "goal") notes.count("goals");
   if (isObject(doc.prototypeToken)) checkSide(doc.type, doc.prototypeToken, "prototype", place);
+  if (RETIRED_ACTOR_TYPES.includes(doc.type)) doc.type = "npc";
 }
 
 /** Before the maximum of the focus dice had its present place it was in here. */
@@ -234,9 +235,11 @@ function convertToken(doc, place) {
 }
 
 /** The old system took the side from the type in a fight. Now the token says it, for all but characters (Q34). */
-function checkSide(type, { disposition }, kind, { where, context: { notes } }) {
-  if (type !== "adversity" && type !== "ally") return;
-  const [was, is] = [sideOf(type, undefined), sideOf(type, disposition)];
+function checkSide(type, token, kind, { where, context: { notes } }) {
+  if (!RETIRED_ACTOR_TYPES.includes(type)) return;
+  const [was, is] = [sideOf(type, undefined), sideOf(type, token.disposition)];
+  // An NPC is with the players only when its token says so (ADR-0011).
+  if (is === "friendly") token.disposition = dispositionOf(is);
   if (was !== is) notes.add(kind === "token" ? "sideOfToken" : "sideOfPrototype", { where, side: is });
 }
 

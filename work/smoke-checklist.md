@@ -433,3 +433,17 @@ In the tab "Automação" of a card's window. GM and player in two browsers, Port
 | R7 | Settings: another base colour, save; a popped-out sheet, tracker, chat, dialogs; reload; back to the usual one | Changes at once everywhere, types of cards and threat stay; there after the reload; as before | WP-040c |
 | R8 | − and + beside a number: level of a trait, cost of a card, "Quantidade" in the cost tab, a number in the script, both GM dialogs; hold at the least; arrows up and down in the field; Save | The number, the card beside it and the words follow; never below the least; saved as shown | WP-040d |
 | R9 | Counters under the pools (edge, guard, the GM's own) at 100% and 125% zoom | − and + stand evenly inside the edge | WP-040d |
+
+## S. One type for NPCs (WP-045)
+
+On a copy of a world, or after a backup. Close Foundry and open it again after the update; F5 is not enough.
+
+| Step | Do | Expect | From |
+| --- | --- | --- | --- |
+| S1 | Before the update: an adversity and an ally with cards, a category, conditions and tokens, linked and not, one ally with a neutral token. Update, press F5 only | Everything works as before, no error; nothing converted | WP-045 |
+| S2 | Close and open Foundry, enter as GM | A notice tells how many became NPCs; each has its cards, picture, category, conditions and tokens; adversities hostile, allies friendly, also the one with the neutral token. After another reload no notice | WP-045 |
+| S3 | Create an actor | Character, NPC, vehicle and goal are offered; the NPC is neutral, has its basic cards, and its token is a copy | WP-045 |
+| S4 | On the sheet press each of the three sides; look as a player | The token's border follows; the player reads numbers only while it is of the party | WP-045 |
+| S5 | Put one neutral NPC into a fight, then four at once, then a hostile one | One window each for the first two, with a line for all when there are four; none for the hostile one. Those chosen change their list in the tracker; closed, all stay among the adversaries | WP-045 |
+| S6 | A player strikes a neutral NPC | Its defense is not told in dialog, card or tooltip | WP-045 |
+| S7 | A card with "é do tipo" that asked for an adversity | It asks for an NPC | WP-045 |

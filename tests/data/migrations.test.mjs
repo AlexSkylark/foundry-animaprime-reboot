@@ -121,6 +121,23 @@ describe("every action", () => {
   });
 });
 
+describe("tests for a type of actor (ADR-0011)", () => {
+  const script = (actorType) => ({
+    version: 1,
+    before: [{ type: "if", branches: [{ test: { type: "not", test: { type: "isType", who: "target", actorType } } }] }],
+  });
+
+  it("ask for an NPC where they asked for one of its two old types", () => {
+    for (const old of ["adversity", "ally"])
+      expect(migrateAction({ script: script(old) })).toEqual({ script: script("npc") });
+    for (const other of ["npc", "vehicle"]) {
+      const source = { script: script(other) };
+      const { script: before } = source;
+      expect(migrateAction(source).script).toBe(before);
+    }
+  });
+});
+
 describe("maneuvers", () => {
   it.each([
     [gain("0", "2", "2", "2", "2", "2"), gain(0, 2, 2, 2, 2, 2)], // seen

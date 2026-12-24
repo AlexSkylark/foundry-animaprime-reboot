@@ -387,8 +387,8 @@ describe("addDice", () => {
       before([forEach(addDice(stat("target", "threat")))], { targets: [unit("a"), unit("b", { threatDice: 1 })] }).dice,
     ).toEqual([3, 1]);
     expect(
-      before([addDice(1), forEach(when({ type: "isType", who: "target", actorType: "ally" }, [addDice(2)]))], {
-        targets: [unit("a"), unit("b", {}, { type: "ally" })],
+      before([addDice(1), forEach(when({ type: "isType", who: "target", actorType: "npc" }, [addDice(2)]))], {
+        targets: [unit("a"), unit("b", {}, { type: "npc" })],
       }).dice,
     ).toEqual([1, 3]);
   });
@@ -683,8 +683,8 @@ describe("require", () => {
     }
   });
   it("works inside control flow", () => {
-    const isAlly = { type: "isType", who: "target", actorType: "ally" };
-    const allies = { targets: [unit("a", {}, { type: "ally" }), unit("b", {}, { type: "ally" })] };
+    const isAlly = { type: "isType", who: "target", actorType: "npc" };
+    const allies = { targets: [unit("a", {}, { type: "npc" }), unit("b", {}, { type: "npc" })] };
     expect(require([forEach(need(isAlly, "Allies only"))], allies).status).toBe("done");
     expect(require([forEach(need(isAlly, "Allies only"))])).toMatchObject({ path: ["requirements", 0, "blocks", 0] });
     expect(require([stop, need(never)]).status).toBe("done");

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { STYLE_TARGETS } from "../../src/rules/maneuver.mjs";
-import { dispositionOf, hasSecretDefense, isHampering, roleOf, sideOf } from "../../src/rules/sides.mjs";
+import { dispositionOf, hasSecretDefense, isHampering, roleOf, sideOf, standOf } from "../../src/rules/sides.mjs";
 
 /** The four values of CONST.TOKEN_DISPOSITIONS: secret, hostile, neutral, friendly. */
 const DISPOSITIONS = [-2, -1, 0, 1];
@@ -11,6 +11,7 @@ const EXPECTED = {
   character: { "-2": "friendly", "-1": "friendly", 0: "friendly", 1: "friendly" },
   ally: { "-2": "friendly", "-1": "hostile", 0: "friendly", 1: "friendly" },
   adversity: { "-2": "hostile", "-1": "hostile", 0: "hostile", 1: "friendly" },
+  npc: { "-2": "hostile", "-1": "hostile", 0: "hostile", 1: "friendly" },
   vehicle: { "-2": "hostile", "-1": "hostile", 0: "hostile", 1: "friendly" },
   goal: { "-2": "hostile", "-1": "hostile", 0: "hostile", 1: "friendly" },
 };
@@ -27,9 +28,16 @@ describe("sideOf (rules-spec Q34)", () => {
 describe("dispositionOf", () => {
   it("gives the disposition that reads back as the side", () => {
     expect(SIDES.map(dispositionOf)).toEqual([1, -1]);
-    for (const type of ["ally", "adversity", "vehicle", "goal"]) {
+    for (const type of ["npc", "ally", "adversity", "vehicle", "goal"]) {
       for (const side of SIDES) expect(sideOf(type, dispositionOf(side))).toBe(side);
     }
+  });
+
+  it("knows neutral, which only an NPC can be", () => {
+    expect(dispositionOf("neutral")).toBe(0);
+    expect(DISPOSITIONS.map((one) => standOf("npc", one))).toEqual(["neutral", "hostile", "neutral", "friendly"]);
+    for (const type of ["character", "vehicle", "goal"])
+      for (const one of DISPOSITIONS) expect(standOf(type, one)).toBe(sideOf(type, one));
   });
 
   it("refuses anything that is not a side", () => {
@@ -41,6 +49,8 @@ describe("dispositionOf", () => {
 describe("roleOf (rules-spec Q34)", () => {
   it.each([
     ["character", "friendly", "character"],
+    ["npc", "friendly", "ally"],
+    ["npc", "hostile", "adversity"],
     ["ally", "friendly", "ally"],
     ["ally", "hostile", "adversity"],
     ["adversity", "friendly", "ally"],
@@ -53,7 +63,7 @@ describe("roleOf (rules-spec Q34)", () => {
     expect(roleOf(type, side)).toBe(role);
   });
 
-  it.each(["ally", "adversity"])("lets %s be supported while friendly and outwitted while hostile", (type) => {
+  it.each(["npc", "ally", "adversity"])("lets %s be supported while friendly and outwitted while hostile", (type) => {
     const fits = (style) => SIDES.map((side) => STYLE_TARGETS[style].includes(roleOf(type, side)));
     expect(fits("supportive")).toEqual([true, false]);
     expect(fits("cunning")).toEqual([false, true]);

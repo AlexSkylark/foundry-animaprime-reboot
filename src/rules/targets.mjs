@@ -5,7 +5,7 @@ export const STRIKE_TARGET_GROUPS = /** @type {const} */ ([["character", "ally"]
 
 /**
  * @typedef {object} Target
- * @property {string} role  From `roleOf`, not the bare actor type: a friendly adversity is an "ally" here.
+ * @property {string} role  From `roleOf`, not the actor type: a friendly NPC is an "ally" here.
  * @property {boolean} [completed]  Of a goal, always: whether it is completed.
  * @property {boolean} [isSelf]     Whether it is the unit that acts. Only the styles ask.
  *
