@@ -387,6 +387,10 @@
       font-weight: 400;
     }
 
+    [data-guest]:not(:empty) {
+      margin-block-end: var(--ap-space-3);
+    }
+
     .script-aside h3:not(:first-child),
     .script-aside h4,
     .script-keys {

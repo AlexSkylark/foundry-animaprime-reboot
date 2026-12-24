@@ -86,6 +86,19 @@ it("draws only after the click by which a field was left, and that click may und
   expect(root.field.value).toBe("1");
 });
 
+it("leaves a click on what is not its own to whoever holds it", () => {
+  const stopPropagation = vi.fn();
+  const click = (action) =>
+    root.listeners.click({
+      target: { closest: () => ({ dataset: { action }, getAttribute: () => null }) },
+      stopPropagation,
+    });
+  for (const action of ["openCost", "useCost", "loadCost"]) click(action);
+  expect(stopPropagation).not.toHaveBeenCalled();
+  click("undo");
+  expect(stopPropagation).toHaveBeenCalledOnce();
+});
+
 it("goes from problem to problem as they are read, also within one block, and to warnings by the same way", async () => {
   const control = (path) => {
     const it = { dataset: { path }, focus: () => (root.ownerDocument.activeElement = it) };

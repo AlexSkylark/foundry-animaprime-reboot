@@ -497,6 +497,7 @@ describe("the script", () => {
   /** The editor without a page: the same promises, kept by the same draft. */
   class FakeEditor extends ScriptDraft {
     mount = vi.fn();
+    receiveGuest = vi.fn();
     constructor(options) {
       super(options.script);
       Object.assign(this, { options, canEdit: options.canEdit });
@@ -739,6 +740,15 @@ describe("the script", () => {
       selector.startsWith(".item-sheet__editor") ? [search, field] : querySelectorAll(selector);
     await drawn();
     expect([search, field, other].map(({ disabled }) => disabled)).toEqual([false, true, true]);
+  });
+
+  it("has the recommended cost in its column, also when that was drawn again", async () => {
+    await open();
+    for (const total of [{ id: "first" }, { id: "second" }]) {
+      sheet.element.querySelector = (selector) => (selector === '[data-application-part="total"]' ? total : null);
+      await drawn();
+      expect(editor.receiveGuest).toHaveBeenLastCalledWith(total);
+    }
   });
 
   it("starts anew when the window is opened again", async () => {
