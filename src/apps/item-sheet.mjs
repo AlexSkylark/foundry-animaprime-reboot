@@ -120,7 +120,7 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
   /** What only the Gamemaster sees is not there at all for anybody else. @inheritDoc */
   _configureRenderParts(options) {
     const parts = super._configureRenderParts(options);
-    if (!game.user.isGM) for (const id of ["tabs", "summary", "script", "cost"]) delete parts[id];
+    if (!game.user.isGM) for (const id of ["tabs", "summary", "script", "total", "cost"]) delete parts[id];
     return parts;
   }
 
@@ -172,7 +172,11 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
         ...{ id: this.id, hasOld: old.some((key) => system[key]), hasFailed: this.#hasNoEditor },
         ...this.#describeFires(system, canEdit),
       },
-      ...(this.#cost?.costView({ type, system }, owner, view, say) ?? { summary: missing, cost: missing }),
+      ...(this.#cost?.costView({ type, system }, owner, view, say) ?? {
+        summary: missing,
+        total: missing,
+        cost: missing,
+      }),
     };
   }
 
@@ -378,18 +382,19 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
 
   static #openCost() {
     this.changeTab("cost", "primary");
-    this.#focusCostTab();
+    this.#focusTab();
   }
 
-  #focusCostTab() {
-    this.element.querySelector('.tabs [data-tab="cost"]')?.focus();
+  /** The name of the tab that is open. */
+  #focusTab() {
+    this.element.querySelector(`.tabs [data-tab="${this.tabGroups.primary}"]`)?.focus();
   }
 
   static #useCost(_event, target) {
     if (!this.isEditable) return;
     this.#draft.type("system.cost", target.dataset.cost);
     // The button goes away.
-    this.#focusCostTab();
+    this.#focusTab();
     this.#drawSoon();
   }
 
@@ -642,6 +647,8 @@ export class CardSheet extends ItemWindow {
     preview: part("preview"),
     summary: part("summary"),
     script: part("script"),
+    // The same box, above the script.
+    total: part("summary"),
     cost: part("cost"),
     foot: part("foot"),
   };

@@ -449,7 +449,8 @@ describe("the cost", () => {
 
   it("keeps the keyboard in the window when its button goes away", () => {
     const tab = { focus: vi.fn() };
-    sheet.element.querySelector = (selector) => (selector === '.tabs [data-tab="cost"]' ? tab : null);
+    sheet.element.querySelector = (selector) => (selector === '.tabs [data-tab="script"]' ? tab : null);
+    sheet.tabGroups.primary = "script";
     click("useCost", { cost: "3" });
     expect(tab.focus).toHaveBeenCalledOnce();
   });
