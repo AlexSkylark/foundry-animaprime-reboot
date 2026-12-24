@@ -215,7 +215,7 @@ describe("what goes by the type", () => {
   it("is the origin of characters, and the kind and side of all others", () => {
     expect(headerPart(viewOf(), say)).toMatchObject({ hasOrigin: true, kind: "", side: null });
     const ally = headerPart(viewOf({ type: "npc", side: "hostile" }), say);
-    expect(ally).toMatchObject({ hasOrigin: false, side: { text: say("ANIMAPRIME.Sheet.Side.Of.hostile") } });
+    expect(ally).toMatchObject({ hasOrigin: false, side: { text: say("ANIMAPRIME.Sheet.Side.hostile") } });
     expect(ally.kind).toBe(say("TYPES.Actor.npc"));
   });
 

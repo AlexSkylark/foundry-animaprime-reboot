@@ -43,12 +43,7 @@
         "neutral": "Neutro",
         "hostile": "Dos inimigos",
         "Undecided": "Há tokens dos dois lados. Escolha um.",
-        "Held": "Um efeito ativo prende um token ao lado em que está, então nem todos mudaram.",
-        "Of": {
-          "friendly": "Lado do grupo",
-          "neutral": "Neutro",
-          "hostile": "Lado inimigo"
-        }
+        "Held": "Um efeito ativo prende um token ao lado em que está, então nem todos mudaram."
       },
       "State": "Condições",
       "NoTraits": "Veículos não têm traços nem habilidades.",
