@@ -234,6 +234,9 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
     this.element.classList.toggle("item-sheet--read", !isEditable);
     if (this.#editor) {
       await this.#editor.mount(this.element.querySelector(".item-sheet__editor"));
+      // A part of this window, wherever it stands: Foundry draws it there.
+      const total = this.element.querySelector('[data-application-part="total"]');
+      if (total) this.#editor.receiveGuest(total);
       this.#editor.canEdit = isEditable;
       this.#editor.card = this.#card;
       await this.#editor.receive(this.#storedScript);
@@ -647,7 +650,7 @@ export class CardSheet extends ItemWindow {
     preview: part("preview"),
     summary: part("summary"),
     script: part("script"),
-    // The same box, above the script.
+    // The same box, in the column beside the script.
     total: part("summary"),
     cost: part("cost"),
     foot: part("foot"),

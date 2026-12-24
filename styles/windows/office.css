@@ -431,18 +431,9 @@
       min-block-size: 0;
     }
 
-    /* What sets the card off, and beside it the recommended cost. */
-    .item-sheet__over {
+    .item-sheet__notes:not(:empty) {
       flex: none;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-start;
-      gap: var(--ap-space-3);
       padding: var(--ap-space-3) var(--office-side);
-
-      > * {
-        flex: 1 1 260px;
-      }
     }
 
     .item-sheet__editor {
@@ -451,7 +442,7 @@
       min-block-size: 0;
     }
 
-    /* The recommended cost, beside the card, above its script and in its tab. */
+    /* The recommended cost, beside the card, beside its script and in its tab. */
     .item-sheet__total {
       display: flex;
       flex-wrap: wrap;

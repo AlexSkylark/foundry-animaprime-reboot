@@ -1,5 +1,5 @@
 /**
- * The recommended cost in the window of a card: what the box beside the card, the one above its script and the tab show, and what the Gamemaster
+ * The recommended cost in the window of a card: what the box beside the card, the one beside its script and the tab show, and what the Gamemaster
  * says about a line. The calculation is in here, so this is a file of its own that only a GM's client loads. It is advice:
  * nothing refuses or changes a card. No Foundry and no DOM; words come through `say(key, data)`.
  *
@@ -137,7 +137,7 @@ function ticksOf(type, ticked, say) {
  * @param {ReadonlySet<string>} view.open  Ids of the lines that are being corrected.
  * @param {ReadonlyMap<string, string>} view.wrong  Numbers that make no sense, by the name of their control.
  * @param {(key: string, data?: object) => string} say
- * @returns {{ summary: object, total: object, cost: object }}  What the box beside the card, the one above its script
+ * @returns {{ summary: object, total: object, cost: object }}  What the box beside the card, the one beside its script
  *   and the tab are drawn from.
  */
 export function costView({ type, system }, owner, { canEdit, canKeep, open, wrong }, say) {

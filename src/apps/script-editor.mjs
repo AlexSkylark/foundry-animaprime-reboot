@@ -195,6 +195,12 @@ export class ScriptEditor {
     this.#draw();
   }
 
+  /** @param {HTMLElement} guest  Of whoever holds the editor: stands at the top of the column at the right. */
+  receiveGuest(guest) {
+    const place = this.#root.querySelector("[data-guest]");
+    if (!place.contains(guest)) place.replaceChildren(guest);
+  }
+
   /** @param {HTMLElement} host  Gets the editor as its only content. Nothing happens when it stands there already. */
   async mount(host) {
     if (this.#root && host.contains(this.#root)) return;
@@ -556,6 +562,8 @@ export class ScriptEditor {
   #onClick(event) {
     const target = event.target.closest("[data-action]");
     if (target) {
+      // Of a guest.
+      if (!(target.dataset.action in this.#actions)) return;
       event.stopPropagation();
       this.#act(target);
     } else if (!event.target.closest("select, input, textarea")) {
