@@ -6,6 +6,7 @@ Asked by the owner on 2026-12-24: the text that the automation makes is what a c
 - With words of one's own: what the automation says below the box, and "Back to the automatic text". Until the window is saved or closed, "Put back my text" undoes that.
 - The text is stored with the card, in the language of the GM who saves it, so that players need no script and no dictionary. `system.ownText` holds for each box whose words it has.
 - **Words that stand on a card already stay** and count as somebody's own, unless they are those of the automation. Empty boxes are automatic; they are filled when the card is next saved.
+- The names of the fields on a card end in a colon ("Effect: ...").
 - A player who writes into an automatic box makes it their own. While the automation has a problem, the last text stays.
 
 ## Result
