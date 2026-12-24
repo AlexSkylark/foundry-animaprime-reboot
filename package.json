@@ -14,6 +14,7 @@
     "build:prod": "node tools/build.mjs --prod",
     "dev": "node tools/build.mjs --watch",
     "link": "node tools/link.mjs",
+    "converter:package": "node tools/package-converter.mjs",
     "packs:compile": "node tools/packs.mjs compile",
     "packs:extract": "node tools/packs.mjs extract",
     "test": "node tools/test.mjs",

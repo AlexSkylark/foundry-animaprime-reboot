@@ -34,7 +34,7 @@ const WATCH = args.has("--watch");
 const PACKS = !args.has("--no-packs");
 
 const STATIC_DIRS = ["templates", "lang", "assets"];
-const STATIC_FILES = ["LICENSE"];
+const STATIC_FILES = ["LICENSE", "CREDITS.md"];
 
 const rel = (p) => path.relative(ROOT, p).replaceAll("\\", "/");
 

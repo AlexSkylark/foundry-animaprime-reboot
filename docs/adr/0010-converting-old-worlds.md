@@ -41,7 +41,7 @@ The new folder is then moved into `Data/worlds`. The old world stays where it wa
 
 ## Consequences
 
-- A GM needs Node and the project's files, which is too much to ask. To be packaged before a release: one archive with the tool, the parts of `src`, `lang`, `packs-src` and the list of `assets` it reads, and `classic-level`. Foundry's own program contains Node and `classic-level`, so it may be able to run the tool with `ELECTRON_RUN_AS_NODE=1`. Nobody has tried that.
+- A GM needs neither Node nor the project (WP-053, 2026-12-24): `npm run converter:package` puts the tool, what it reads and `classic-level` into one folder, with a file to start it. It runs on the Node inside of Foundry's own program (`ELECTRON_RUN_AS_NODE=1`), tried on Windows with 14.371; on macOS and Linux it has not been tried. A release has it as `animaprime-world-converter.zip`.
 - A world hosted on The Forge has to be downloaded, converted and uploaded again. Not tried either. Pictures its GM uploaded there stay there.
 - A new field in `src/data` is known to the converter at once. A new kind of field stops it with a message until `models.mjs` has a rule for it.
 - `classic-level` comes with `@foundryvtt/foundryvtt-cli`, a development dependency; the system itself ships nothing new.
