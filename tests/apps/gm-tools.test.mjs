@@ -3,7 +3,7 @@ import { FakeWindow, fakeFoundry, settled } from "./fake-window.mjs";
 import { sayIn } from "./language.mjs";
 
 vi.stubGlobal("foundry", fakeFoundry());
-Object.assign((foundry.utils ??= {}), { randomID: () => "r" });
+Object.assign((globalThis.foundry.utils ??= {}), { randomID: () => "r" });
 const askGM = vi.fn(async () => ({ notices: [] }));
 vi.mock("../../src/net/queries.mjs", () => ({ askGM: (...query) => askGM(...query), QueryError: class {} }));
 const { changeCard, changeQuestion } = await import("../../src/apps/change-card.mjs");

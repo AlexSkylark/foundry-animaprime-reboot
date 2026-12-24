@@ -8,12 +8,9 @@
 import { MAX_POOL_DICE } from "../rules/dice.mjs";
 import { resolveLuck } from "../rules/luck.mjs";
 import { mayReroll } from "../rules/rerolls.mjs";
-import { SKILL_DIFFICULTIES, resolveSkillCheck, skillPoolSize } from "../rules/skill.mjs";
+import { MOST_FREE_DICE, SKILL_DIFFICULTIES, resolveSkillCheck, skillPoolSize } from "../rules/skill.mjs";
 import { refusal } from "./action-checks.mjs";
 import { actedBy } from "./action-logic.mjs";
-
-/** Of a roll without a sheet. Traits hardly go beyond ten. */
-export const MOST_FREE_DICE = 50;
 
 /**
  * A skill check: no turn, no cost, and nothing to apply. It may be rerolled like any other roll.

@@ -27,3 +27,6 @@ export function resolveSkillCheck(faces, difficulty) {
   else if (successes === 1) outcome = "partial";
   return { successes, sixes, outcome };
 }
+
+/** Most dice of a roll that the GM makes without a sheet. Traits hardly go beyond ten. */
+export const MOST_FREE_DICE = 50;

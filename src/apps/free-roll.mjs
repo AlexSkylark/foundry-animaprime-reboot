@@ -1,6 +1,5 @@
 /** The GM rolls for somebody without a sheet: a passer-by, a trap, the weather. */
-import { MOST_FREE_DICE } from "../net/check-logic.mjs";
-import { SKILL_DIFFICULTIES } from "../rules/skill.mjs";
+import { MOST_FREE_DICE, SKILL_DIFFICULTIES } from "../rules/skill.mjs";
 import { ValuesDialog, numberIn } from "./ask-values.mjs";
 import { say } from "./components.mjs";
 import { rollPicture } from "../config/constants.mjs";
