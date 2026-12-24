@@ -7,7 +7,7 @@ import { listed, say } from "./components.mjs";
 import { request, tell } from "./request.mjs";
 
 const KEY = "ANIMAPRIME.Once.";
-const nameOf = (key) => say(`ANIMAPRIME.Component.CellName.${key}`);
+const nameOf = (key) => say(`${KEY}Field.${key}`);
 
 /**
  * What the window asks for a card.
@@ -26,7 +26,10 @@ export function changeQuestion({ name, img, type, system }, change = {}) {
   return {
     title: `${KEY}Title`,
     head: { type, name, img, facts: [], aside: "" },
-    body: { text: say(`${KEY}Text`), rows: [{ isRow: true, fields }] },
+    body: {
+      text: say(`${KEY}Text`) + (system.targets === undefined ? "" : ` ${say(`${KEY}All`)}`),
+      rows: [{ isRow: true, fields }],
+    },
     submit: say(`${KEY}Submit`),
     /** An empty field is as on the card. */
     read(values) {

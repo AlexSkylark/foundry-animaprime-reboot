@@ -46,7 +46,7 @@ it("asks for each number the card has, with what is on the sheet beside it", () 
 it("reads an empty field as on the card, and says which ones make no sense", () => {
   const { read } = changeQuestion(slash);
   expect(read({ cost: " ", roll: "3d", sdl: "3", targets: "4" })).toEqual({ answer: { roll: "3d", targets: 4 } });
-  expect(read({ cost: "-1", roll: "3", sdl: "3", targets: "1" }).refusal).toMatch(/cost.*roll/i);
+  expect(read({ cost: "-1", roll: "3", sdl: "3", targets: "1" }).refusal).toMatch(/cost.*dice/i);
 });
 
 const item = { ...slash, uuid: "Actor.a.Item.s", actor: { uuid: "Actor.a" }, _source: { system } };

@@ -2521,7 +2521,14 @@
       "Submit": "Mudar este uso",
       "Wrong": "Não dá para entender: {fields}.",
       "NoFight": "Só dá para mudar uma carta para um único uso enquanto a unidade dela está em um combate em andamento.",
-      "OnCard": "Mudada pelo Mestre para este uso"
+      "OnCard": "Mudada pelo Mestre para este uso",
+      "Field": {
+        "cost": "Custo",
+        "roll": "Dados",
+        "sdl": "Limite",
+        "targets": "Alvos"
+      },
+      "All": "99 alvos são todos."
     },
     "FreeRoll": {
       "Title": "Rolagem avulsa",
