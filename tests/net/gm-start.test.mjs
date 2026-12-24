@@ -13,6 +13,7 @@ const anything = new Proxy(function () {}, {
   apply: () => anything,
 });
 const once = {};
+const settings = { get: () => "#173e4b" };
 for (const name of ["Actor", "ChatMessage", "Combat", "Combatant", "Item"]) vi.stubGlobal(name, class {});
 vi.stubGlobal("foundry", anything);
 vi.stubGlobal("Hooks", { once: (name, hook) => (once[name] = hook), on: () => {} });
@@ -22,14 +23,14 @@ await import("../../src/gm.mjs");
 
 // The player first: the page keeps what it has loaded.
 it("a player's page loads none of the GM's queries and starts no watch", async () => {
-  vi.stubGlobal("game", { user: { isGM: false } });
+  vi.stubGlobal("game", { user: { isGM: false }, settings });
   once.ready();
   await new Promise((resolve) => setTimeout(resolve, 50));
   for (const spy of Object.values(gm)) expect(spy).not.toHaveBeenCalled();
 });
 
 it("a GM's page loads them and starts both watches, once each", async () => {
-  vi.stubGlobal("game", { user: { isGM: true } });
+  vi.stubGlobal("game", { user: { isGM: true }, settings });
   once.ready();
   // Loading takes its time while all the other tests run.
   await vi.waitFor(() => expect(gm.gmQueries).toHaveBeenCalledOnce(), { timeout: 4_500 });

@@ -69,8 +69,8 @@ const rollFree = async () => (await openWindow("free-roll", "options-dialog"))?.
 /** The colour our windows are made of, unless a user chooses another: the middle of the band on top of a sheet. */
 const USUAL = "#173e4b";
 let isPainted = false;
-/** @param {Color} color */
-async function paint({ css }) {
+async function paint(color) {
+  const { css } = foundry.utils.Color.from(color);
   if (css === USUAL && !isPainted) return;
   isPainted = true;
   (await loadWindow("theme", "options-dialog")).paint(css, USUAL);
