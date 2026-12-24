@@ -2551,6 +2551,10 @@
       "knowledge": "Conhecimento",
       "world": "Já usado neste mundo",
       "Label": "Traços e habilidades conhecidos"
+    },
+    "Theme": {
+      "Name": "Cor base",
+      "Hint": "A cor de que são feitas as janelas, os botões e as barras do sistema, só para você. Dela vêm o tom e a intensidade; o quanto cada parte é clara ou escura não muda, para o texto continuar legível. As cores que têm significado não mudam: tipos de carta, dados, ferimentos, níveis de ameaça e lados."
     }
   }
 }

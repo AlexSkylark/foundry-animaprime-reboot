@@ -66,6 +66,16 @@ const playing = (name) => [
 /** For somebody without a sheet: the GM names who rolls, how many dice and how hard it is. */
 const rollFree = async () => (await openWindow("free-roll", "options-dialog"))?.rollFree() ?? null;
 
+/** The colour our windows are made of, unless a user chooses another: the middle of the band on top of a sheet. */
+const USUAL = "#173e4b";
+let isPainted = false;
+/** @param {Color} color */
+async function paint({ css }) {
+  if (css === USUAL && !isPainted) return;
+  isPainted = true;
+  (await loadWindow("theme", "options-dialog")).paint(css, USUAL);
+}
+
 /** Code and styles of the windows of actors. */
 const UNIT_SHEETS = ["unit-sheets", "unit-sheet"];
 const SMALL_SHEETS = ["small-sheets", "small-sheet"];
@@ -112,6 +122,11 @@ Hooks.once("init", () => {
     tokens.tools[name] = { name, order: Object.keys(tokens.tools).length, ...look, button: true, onChange: rollFree };
   });
 
+  game.settings.register(SYSTEM_ID, "color", {
+    ...{ name: "ANIMAPRIME.Theme.Name", hint: "ANIMAPRIME.Theme.Hint", scope: "user", config: true, onChange: paint },
+    type: new foundry.data.fields.ColorField({ nullable: false, initial: USUAL }),
+  });
+
   registerStatusEffects();
   registerQueries({ changeSide, ...onGM.handlers });
   watchConnection();
@@ -137,6 +152,7 @@ Hooks.once("ready", () => {
   explainReload();
   startAnswering();
   if (game.user.isGM) onGM.preload();
+  paint(game.settings.get(SYSTEM_ID, "color")).catch(() => {});
   // Everybody will open one. A failure is told when somebody does.
   loadWindow(...UNIT_SHEETS).catch(() => {});
 });

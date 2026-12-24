@@ -17,7 +17,7 @@ export const WINDOWS = {
     styles: ["unit-sheet", "small-sheet", "chat-card", "combat-tracker", "hotbar-row", "options-dialog"],
   },
   office: {
-    code: ["gallery", "item-sheet", "card-cost", "card-text", "script-editor", "change-card", "free-roll"],
+    code: ["gallery", "item-sheet", "card-cost", "card-text", "script-editor", "change-card", "free-roll", "theme"],
     styles: ["gallery", "office", "script-editor"],
   },
 };

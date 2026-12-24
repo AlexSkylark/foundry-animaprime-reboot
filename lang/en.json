@@ -2551,6 +2551,10 @@
       "knowledge": "Knowledge",
       "world": "Already in this world",
       "Label": "Known traits and abilities"
+    },
+    "Theme": {
+      "Name": "Base colour",
+      "Hint": "The colour the windows, buttons and bars of the system are made of, for you alone. It gives its hue and its strength; how light each part is stays the same, so that the text stays readable. Colours that say something do not change: types of cards, dice, wounds, threat levels and sides."
     }
   }
 }
