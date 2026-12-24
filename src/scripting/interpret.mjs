@@ -75,8 +75,7 @@ import { validateScript } from "./validate.mjs";
  * @property {number[]} extraWounds     Wounds to add if the strike hits.
  * @property {number[]} abilityFactor   What to multiply the ability dice by; a weakness makes it 2 anyway.
  * @property {string[]} disarmed        Units whose armed boost is lost.
- * @property {{ unit: string, extra: number, lost: number, more: number }[]} turns  Turns that units get in this round, next turns
- *   they lose, and more actions in the turn in progress.
+ * @property {{ unit: string, lost: number, more: number }[]} turns  Next turns that units lose, and more actions in the turn in progress.
  * @property {string[]} raised          Units brought back: the GM's defeat mark on them has to go, wherever it is.
  * @property {{ text: string, target: number|null }[]} notes  `target` is an index, for a note inside `forEachTarget`.
  * @property {{ path: (string|number)[], unit: string }[]} skipped  Pool changes left out because the unit does not
@@ -251,7 +250,7 @@ class Run {
     this.lacksTarget = false;
     this.disarmed = new Set();
     this.raised = new Set();
-    /** Turns given and lost, by unit id. */
+    /** Turns lost and actions given, by unit id. */
     this.turns = new Map();
   }
 
@@ -467,7 +466,7 @@ class Run {
     const isOutOfTurn = change === "more" && this.turn?.unit !== unit.id;
     if (amount === null || unit.type === "goal" || isOutOfTurn) return this.skip(unit, path);
     if (amount < 1) return;
-    const turns = this.turns.get(unit.id) ?? { unit: unit.id, extra: 0, lost: 0, more: 0 };
+    const turns = this.turns.get(unit.id) ?? { unit: unit.id, lost: 0, more: 0 };
     this.turns.set(unit.id, { ...turns, [change]: turns[change] + amount });
   }
 

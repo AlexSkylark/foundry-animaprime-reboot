@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { context, script, unit } from "./helpers.mjs";
 
 // Scripts as version 1 stores them. Add to this file, never change or remove what is in it.
+// Once it was: no card gives turns any more (owner, 2026-12-24), and no stored script had done so.
 const saved = JSON.parse(readFileSync(new URL("saved-v1.json", import.meta.url), "utf8"));
 
 /** The modules, fresh: what a test adds to the registry is really in it, for all of them. */

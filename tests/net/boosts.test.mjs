@@ -796,7 +796,7 @@ describe("in two fights at once", () => {
 describe("withoutUse", () => {
   const use1 = { item: "a", round: 1, turn: "u" };
   it("takes the last one of the card in the round, and leaves a list without one as it is", () => {
-    const uses = [use1, { ...use1, round: 2 }, { ...use1, turn: "u#2" }, { ...use1, item: "b" }];
+    const uses = [use1, { ...use1, round: 2 }, { ...use1, turn: "v" }, { ...use1, item: "b" }];
     expect(withoutUse(uses, use1)).toEqual([uses[0], uses[1], uses[3]]);
     expect(uses).toHaveLength(4);
     expect(withoutUse(uses, { ...use1, round: 9 })).toBe(uses);

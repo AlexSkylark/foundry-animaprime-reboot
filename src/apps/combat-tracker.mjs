@@ -10,7 +10,7 @@ import { assetPath, SYSTEM_ID, templatePath } from "../config/constants.mjs";
 import { conditionsOf } from "../data/actor-models.mjs";
 import { goalTokensInFight, nameOf, turnUnits, unitOfCombatant } from "../documents/units.mjs";
 import { CONDITIONS } from "../rules/conditions.mjs";
-import { actionsAllowed, turnsOf } from "../rules/turn-order.mjs";
+import { actionsAllowed, turnsLost } from "../rules/turn-order.mjs";
 import { boostedSign } from "./boosted.mjs";
 import { loadComponents, say } from "./components.mjs";
 import { DrawsChanges, changesOf, focusIn, isShown, selectorOf } from "./draw-changes.mjs";
@@ -44,8 +44,8 @@ const ARRIVAL_MS = 3_000;
 /**
  * Where the units stand in the round. Nothing else in the tracker asks the record of the fight about a unit.
  * @param {Combat} fight
- * @returns {(id: string, combatants: Combatant[]) => { states: string[], turns: import("./tracker-parts.mjs").Turns|null, places: number[] }}  For a
- *   unit, keys of `ANIMAPRIME.Tracker.State`, its turns if it has any, and the places in the round of those it took.
+ * @returns {(id: string, combatants: Combatant[]) => { states: string[], turns: import("./tracker-parts.mjs").Turns|null, place: number|null }}  For a
+ *   unit, keys of `ANIMAPRIME.Tracker.State`, what cards did to its turns, and the place in the round of the one it took.
  */
 function standingsIn(fight) {
   const { hasBegun, turn } = fight.system;
@@ -54,18 +54,18 @@ function standingsIn(fight) {
   const free = new Set(fight.unitsToGo);
   return (id, combatants) => {
     const unit = known.get(id);
-    if (!unit) return { states: combatants.some((one) => arriving.has(one)) ? [] : ["out"], turns: null, places: [] };
+    if (!unit) return { states: combatants.some((one) => arriving.has(one)) ? [] : ["out"], turns: null, place: null };
     const states = [unit.hidden && "hidden", unit.defeated && "fallen"].filter(Boolean);
-    if (!hasBegun) return { states, turns: null, places: [] };
-    const { left, extra, lost } = turnsOf(turn, unit);
-    const places = turn.acted.flatMap((one, place) => (one === id ? place : []));
+    if (!hasBegun) return { states, turns: null, place: null };
+    const hasActed = turn.acted.includes(id);
+    const place = hasActed ? turn.acted.indexOf(id) : null;
     const isActing = id === acting;
     if (isActing) states.push("acting");
     else if (free.has(id)) states.push("free");
-    else if (places.length) states.push(left ? "again" : "acted");
+    else if (hasActed) states.push("acted");
     // Rules-spec Q51.
     else if (turn.joined.includes(id)) states.push("joined");
-    return { states, places, turns: { left, extra, lost, more: isActing ? actionsAllowed(turn) - 1 : 0 } };
+    return { states, place, turns: { lost: turnsLost(turn, id), more: isActing ? actionsAllowed(turn) - 1 : 0 } };
   };
 }
 

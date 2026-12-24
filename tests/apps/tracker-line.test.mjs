@@ -94,12 +94,8 @@ const parts = ({ numbers: { wounds, threat }, below, take }, language) => ({
 });
 
 function* lines(reader, language) {
-  const none = { left: 0, extra: 0, lost: 0, more: 0 };
-  const turns = [
-    none,
-    ...["left", "extra", "lost", "more"].map((key) => ({ ...none, [key]: 3 })),
-    { ...none, lost: 2, more: 2 },
-  ];
+  const none = { lost: 0, more: 0 };
+  const turns = [none, ...["lost", "more"].map((key) => ({ ...none, [key]: 3 })), { ...none, lost: 2, more: 2 }];
   for (const side of ["friendly", "hostile"])
     for (const maxWounds of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 24])
       for (let wounds = 0; wounds < maxWounds; wounds++)
@@ -108,7 +104,7 @@ function* lines(reader, language) {
             for (const turn of turns)
               for (const states of [[], ["acting"], ["free"]]) {
                 const entry = { id: "a", name: "A", img: "", side, wounds, maxWounds, threat, defense, states };
-                const more = { scale: 2, turns: turn, conditions: [], places: [], isAlly: false, isOnScene: true };
+                const more = { scale: 2, turns: turn, conditions: [], place: null, isAlly: false, isOnScene: true };
                 const isOwner = states[0] === "free";
                 yield [entry, unitRow({ ...entry, ...more, isOwner }, reader, sayIn(language))];
               }
@@ -159,17 +155,17 @@ describe.each(Object.keys(languages))("the first line of a turn in the queue, in
   const SQUARE = 24;
   /** With what stands in it beside the name: at rest, and while the row is used. */
   function* firstLines(reader) {
-    const none = { left: 0, extra: 0, lost: 0, more: 0 };
+    const none = { lost: 0, more: 0 };
     for (const count of [0, 1, 2, 3, 4, 24])
-      for (const turns of [none, ...["left", "extra", "more"].map((key) => ({ ...none, [key]: 3 }))])
+      for (const turns of [none, ...["lost", "more"].map((key) => ({ ...none, [key]: 3 }))])
         for (const [wounds, threat] of [
           [0, 0],
           [9, 28],
         ])
-          for (const states of [["acting"], ["acted"], ["again"], ["hidden", "acted"]]) {
+          for (const states of [["acting"], ["acted"], ["hidden", "acted"]]) {
             const entry = {
               ...{ id: "a", name: "A", img: "", side: "friendly", isAlly: false, isOwner: false, isOnScene: true },
-              ...{ wounds, maxWounds: 12, threat, defense: 5, scale: 2, states, turns, places: [0] },
+              ...{ wounds, maxWounds: 12, threat, defense: 5, scale: 2, states, turns, place: 0 },
               conditions: Array.from({ length: count }, () => ({ id: "dazed", icon: "" })),
             };
             const [row] = lists([entry], [], reader, say).turns;

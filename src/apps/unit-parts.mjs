@@ -59,8 +59,6 @@ export const COUNTS = {
   woundsMax: { path: "health.max", isSetup: true },
   defense: { path: "defense", isSetup: true },
   scale: { path: "powerScale", isSetup: true, least: -Infinity },
-  // Also in play when it is not the usual one. Foundry takes it from a GM only (system.json).
-  turns: { path: "turns", isGMOnly: true, least: 1 },
 };
 
 /** Follows a path like "counter.value". */
@@ -218,20 +216,15 @@ export function chipsPart(view, say) {
   const { name: counterName } = stored.counter;
 
   const counts = Object.entries(COUNTS)
-    .map(([kind, { path, isSetup, isGMOnly, least = 0 }]) => ({
-      ...{ kind, value: read(stored, path), isSetup, isGMOnly, least },
+    .map(([kind, { path, isSetup, least = 0 }]) => ({
+      ...{ kind, value: read(stored, path), isSetup, least },
     }))
     // Only characters have focus, only vehicles a maximum of charge.
     .filter(({ value }) => value !== undefined)
-    .filter(({ kind, value, isSetup, isGMOnly, least }) => {
-      // Even its name alone would tell that an enemy has more than one turn.
-      if (isGMOnly) return (isEditing && isGM) || (value !== least && !isHostileToReader);
-      return isEditing || (!isSetup && (value || (kind === "counter" && counterName)));
-    })
-    .map(({ kind, value, isSetup, isGMOnly, least }) => {
+    .filter(({ kind, value, isSetup }) => isEditing || (!isSetup && (value || (kind === "counter" && counterName))))
+    .map(({ kind, value, isSetup, least }) => {
       const name = kind === "counter" ? counterName : isSetup ? say(`${KEY}Setup.${kind}`) : undefined;
-      const canEdit = mayChange && (isGM || !isGMOnly);
-      const chip = countChip({ kind, value, name, canEdit, isHostileToReader }, say);
+      const chip = countChip({ kind, value, name, canEdit: mayChange, isHostileToReader }, say);
       if (chip.less) chip.less.isDisabled = value <= least;
       return chip;
     });

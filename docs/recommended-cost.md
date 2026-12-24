@@ -110,7 +110,7 @@ Price of one. "Own side" means the user or an ally; **R** marks a resource the t
 | Heal 1 wound | 4 | T |
 | Bring back a unit that is knocked out, per wound healed; all healing of wounds on a card with `raisesFallen` | 6 | J. The tool says 2, less than a heal; I read that as a slip |
 | 1 wound with no roll | 10 | J, from C: a wound is 7 team actions, and takes about 2 strike dice from the victim (Q37) |
-| A lost turn; an extra turn, or one more action in the turn (**R** when it goes to the own side) | 6 | J |
+| A lost turn; one more action in the turn (**R** when it goes to the own side) | 6 | J |
 | 1 point on a counter | 1 | J: it becomes a die later |
 | Removes one named condition; a list of them | 1.5; 3 | J |
 | Ignores resistance; counts the target as weak | 1; 2 | J; T (weakness 2) |
@@ -271,7 +271,7 @@ How each of the 47 effects of `card-effects.md` is read, and what it comes to at
 | F1 Rising Tempo | Bonus dice at a typical round (3); Enrage Timer × 0.5 | 2; 1 |
 | F2 Swarm | Bonus dice at the typical count (2) | 2 |
 | F3 Gather the Storm, Unleash | The strike's numbers and dice × all targets × 0.4 | 9; 5 with a use limit of once per fight |
-| F4 Act Again | An extra turn for an ally (**R**) | Baton Pass 3 |
+| F4 Act Again | One more action in the turn (**R**) | 3 |
 | G1 Tribute or Wrath | X strike dice lost: the dearer of its two branches | 2 |
 | G2 Tall Poppies | X threat × targets × 0.75 for its test | 3 |
 | G3 Dilemma | The cheaper branch, since the opponent chooses | 2 |
@@ -331,9 +331,7 @@ An adversity carries a category. It takes a flat number of charge off the recomm
 
 **The floor.** A card that takes the turn (maneuver, strike, achievement, power) may reach 0. A free card (extra, boost, reaction) stops at 1, unless it has a use limit: then it may reach 0 as well. A free card at 0 with no use limit can be played without end in one turn; with "once per round" it is one more thing the unit does each round, which is what the discount is for. Like everything here it is advice: the GM may write 0 anyway.
 
-**Several turns a round.** The number is on the unit (`turns`). A unit with two turns a round takes the discount of the category below (a major boss −2, a boss −1, a sub-boss none); with three turns, two below. Each turn brings its own charge and the action that the free cards stood in for.
-
-**Easy to tune.** Three numbers, one floor and one step per extra turn, kept together as constants.
+**Easy to tune.** Three numbers, and one floor, kept together as constants.
 
 **Why a discount at all (C).** Charge comes from maneuvers: one a turn on average from the Basic Maneuver, and a unit that alternates maneuvers and strikes earns about half a charge per turn. A party of four earns 2 charge a round; a unit alone earns 0.5, and acts once while the party acts four times.
 
@@ -354,7 +352,7 @@ An adversity carries a category. It takes a flat number of charge off the recomm
 
 **What no discount can balance.**
 
-- **Actions.** In the model, a defense-6, six-wound solo with one turn loses to three basic characters 79% of the time; with two turns it almost never loses. The number of turns decides more than any card.
+- **Actions.** In the model, a defense-6, six-wound solo with one turn loses to three basic characters 79% of the time; with two turns it almost never loses. The number of turns decides more than any card, and since 2026-12-24 every unit has one in a round (rules-spec Q72).
 - **Staying power.** Wounds and defense are set on the sheet: about 1.5 team actions per point of defense, for each wound. A unit alone also loses its strike dice at each of its many wounds (Q37): a seventh wound makes that model fight even.
 - **Power scale.** A category is not a small step of scale. A boss meant to be hard but fair stays at the party's scale.
 
@@ -433,7 +431,7 @@ The two methods agree with each other far better than either agrees with my firs
 | Matter | Decision |
 | --- | --- |
 | Flat modifier | 1.5 a point (2.1) |
-| Enemy categories | A flat discount, −1 / −2 / −3, taken last, with the floor and the rule for several turns of section 4 |
+| Enemy categories | A flat discount, −1 / −2 / −3, taken last, with the floor of section 4 |
 | Reactions | Priced as a power, without the free 3 points. "Sometimes" × 0.75 and "rarely" × 0.5 stay, as limitations; the tool's × 0.9 is gone (2.7) |
 | Basic actions | Those that take the turn cost nothing and are balanced against each other: they are the zero of this method. _Ramming_ was changed to fit (5.1). _Power Strike_, _Supercharge Engine_ and _Attack Support_ take no turn and keep their cost |
 | "Action dice" in the tool | They are focus dice: the program had kept the old name |

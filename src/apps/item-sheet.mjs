@@ -163,10 +163,7 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
   #describeForGM(type, system, canEdit) {
     const { actor } = this.document;
     const old = ["scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"];
-    const owner =
-      actor?.type === "adversity"
-        ? { category: trustedValue(actor, "category"), turns: trustedValue(actor, "turns") }
-        : null;
+    const owner = actor?.type === "adversity" ? { category: trustedValue(actor, "category") } : null;
     const view = { canEdit, canKeep: Boolean(this.#fieldAt(COSTING)), open: this.#open, wrong: this.#wrong };
     const missing = { isMissing: true, hasFailed: this.#hasNoCost };
     return {

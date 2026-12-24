@@ -15,7 +15,6 @@
  * @property {string} role  What it counts as where sides matter, see `roleOf`.
  */
 import { dispositionOf, roleOf, sideOf } from "../rules/sides.mjs";
-import { trustedValue } from "./trust.mjs";
 
 function makeUnit(actor, token) {
   if (!actor) return null;
@@ -229,7 +228,6 @@ export function turnUnits(combat) {
         isAlly: role === "ally",
         defeated: isDefeated,
         hidden,
-        turns: trustedValue(unit.actor, "turns"),
       });
   }
   return [...byId.values()];

@@ -88,7 +88,7 @@ function effectText({ who, kind, name, amount, conditions }, format) {
     case "boost":
       return format(BLOCKS.disarmBoost.summary, { who: unit });
     case "hand": {
-      const turns = { lostTurn: "lost", extraTurn: "extra", extraAction: "more" }[name];
+      const turns = { lostTurn: "lost", extraAction: "more" }[name];
       if (!turns) break;
       const data = { who: unit, change: format(`${SCRIPT}TurnChange.${turns}`), amount: count };
       return format(BLOCKS.changeTurns.summary, data);

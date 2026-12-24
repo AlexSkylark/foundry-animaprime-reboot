@@ -135,8 +135,7 @@ describe("every block, value and test", () => {
     expect(result.refused).toBeUndefined();
     expect(poolsOf(result, "hero").guardDice ?? poolsOf(result.opened, "hero").guardDice).toBe(guard);
     if (name === "disarmBoost") expect(changeOf(result, "foe")).toMatchObject({ disarmed: true });
-    if (name === "changeTurns")
-      expect(changeOf(result, "foe")).toMatchObject({ turns: { extra: 0, lost: 1, more: 0 } });
+    if (name === "changeTurns") expect(changeOf(result, "foe")).toMatchObject({ turns: { lost: 1, more: 0 } });
     if (name === "note") expect(result.system.notes).toEqual([{ text: "Well struck", target: null }]);
     if (name === "changeCondition") expect(changeOf(result, "hero").given).toEqual([{ id: "shielded" }]);
   });

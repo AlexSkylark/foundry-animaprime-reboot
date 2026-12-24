@@ -218,7 +218,7 @@ Cancelling a turn takes back all that the cards used in it did. The same card us
 
 **Lead** lead-engine · **Depends** WP-016, 022, 024 · **Source** `docs/card-effects.md` §3.1 items 5, 11, 12, 13
 
-Triggers after an event, conditions with a duration, a choice when the card is used, and turns lost, gained or per round. Turn effects are built too, since the owner wants nothing withheld; the guide says why they are dangerous. Not planned, for technical reasons and not for balance: interrupting another player's roll, creating tokens, zones on the map.
+Triggers after an event, conditions with a duration, a choice when the card is used, turns lost and one more action. Extra turns and several turns a round were built too, and taken out by the owner on 2026-12-24 (WP-027d). Not planned, for technical reasons and not for balance: interrupting another player's roll, creating tokens, zones on the map.
 
 **Accept:** set when opened.
 

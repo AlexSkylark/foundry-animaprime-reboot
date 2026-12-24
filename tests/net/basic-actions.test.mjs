@@ -255,7 +255,7 @@ describe("restoring the basic cards", () => {
     const { actor: copy } = addToken(addScene("s"), "t", actor, { actorLink: false });
     Object.assign(copy, { owner: PLAYER.id, _source: { system: { enableEdit: false } } });
     Object.assign(globalThis.game, {
-      system: { documentTypes: { Actor: { character: { gmOnlyFields: ["enableEdit", "turns"] } } } },
+      system: { documentTypes: { Actor: { character: { gmOnlyFields: ["enableEdit", "category"] } } } },
     });
     Object.assign(globalThis.game.users, { some: () => false });
     globalThis.game.scenes.contents[0].flags = {};
@@ -269,7 +269,7 @@ describe("restoring the basic cards", () => {
     expect(globalThis.Hooks.callAll).toHaveBeenCalledOnce();
     actor.system.enableEdit = true;
     // In doubt too, but no matter here.
-    copy._source.system.turns = 5;
+    copy._source.system.category = "boss";
     await expect(restore(copy)).resolves.toMatchObject({ replaced: [] });
     actor.system.enableEdit = false;
     world.asker = GM;

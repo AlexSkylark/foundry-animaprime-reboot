@@ -1,9 +1,9 @@
-/** Turns that cards give and take (rules-spec §8), in the turn order of a fight. Loaded with what runs scripts, and with fights. */
+/** Turns that cards take, and actions that they give (rules-spec §8), in the turn order of a fight. Loaded with what runs scripts, and with fights. */
 import { fightsOf } from "../documents/units.mjs";
 import { giveTurns } from "../rules/turn-order.mjs";
 
 /**
- * The turn order of a fight with the turns that its units get and lose.
+ * The turn order of a fight with the turns that its units lose and the actions they get.
  * @param {Combat} fight
  * @param {import("./ledger.mjs").BeingChange[]} changes
  * @param {import("../rules/turn-order.mjs").TurnState} [turn]  Of this fight.
@@ -15,7 +15,7 @@ export const withTurns = ({ system }, changes, turn = system.turn) =>
   );
 
 /**
- * Turns that units get and lose, in every running fight they are in.
+ * Turns that units lose and actions they get, in every running fight they are in.
  * @param {import("./ledger.mjs").BeingChange[]} changes
  * @param {Combat} [moved]  A fight whose turn order is written anyway, by `withTurns`.
  * @returns {{ document: Combat, update: object }[]}  For `applyChanges`.

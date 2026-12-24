@@ -90,7 +90,6 @@ export const DISARM = 2;
 export const BY_HAND = {
   revive: { price: 6 },
   lostTurn: { price: 6 },
-  extraTurn: { price: 6, isResource: true },
   extraAction: { price: 6, isResource: true },
   weakness: { price: 2 },
   resistance: { price: 2 },
@@ -176,8 +175,6 @@ export const TYPICAL = {
 
 /** 4 Taken off at the very end, for each category of adversity from the weakest to the strongest. */
 export const CATEGORIES = { common: 0, subBoss: 1, boss: 2, majorBoss: 3 };
-/** 4 Each turn a round after the first makes the category this much lower. */
-export const CATEGORY_STEP_FOR_TURN = 1;
 /** 4 The discount stops here on a card that takes no turn and has no use limit. */
 export const LEAST_FREE_CARD = 1;
 /** 4 and 1 Cards that take no turn. */

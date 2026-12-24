@@ -1022,7 +1022,7 @@
         {
           "type": "changeTurns",
           "who": "self",
-          "change": "extra",
+          "change": "more",
           "amount": {
             "type": "number",
             "number": 1

@@ -45,7 +45,7 @@ function makeCard(actor, id, system, { name = "Card", type = "strike" } = {}) {
 }
 function makeActor(uuid, more) {
   const actor = readable({ documentName: "Actor", type: "adversity", uuid, items: new Items(), ...more }, "a", "Foe");
-  actor._source = { name: "Foe", type: "adversity", items: [], system: { enableEdit: false, turns: 1 } };
+  actor._source = { name: "Foe", type: "adversity", items: [], system: { enableEdit: false, category: "common" } };
   return actor;
 }
 /** A token with an actor of its own, and with a card of its own that is still like that of the world actor. */
@@ -107,7 +107,7 @@ beforeEach(async () => {
     system: {
       documentTypes: {
         Item: { strike: { gmOnlyFields: ["raisesFallen", "script"] }, skill: {} },
-        Actor: { adversity: { gmOnlyFields: ["enableEdit", "turns"] } },
+        Actor: { adversity: { gmOnlyFields: ["enableEdit", "category"] } },
       },
     },
   });
@@ -191,19 +191,19 @@ describe("what a GM writes on a token", () => {
     expect(doubted(scene.tokens[1].actor)).toBe("enableEdit");
   });
 
-  it("holds for the turns of a unit, after a reload and on a copy of the token", async () => {
-    await write(token.actor, { turns: 3 });
+  it("holds for the category of a unit, after a reload and on a copy of the token", async () => {
+    await write(token.actor, { category: "boss" });
     vi.resetModules();
     trust = await import("../../src/documents/trust.mjs");
-    expect([doubted(token.actor), trust.trustedValue(token.actor, "turns")]).toEqual(["", 3]);
+    expect([doubted(token.actor), trust.trustedValue(token.actor, "category")]).toEqual(["", "boss"]);
     const copy = makeToken("t2");
-    copy.actor._source.system.turns = 3;
-    expect(trust.trustedValue(copy.actor, "turns")).toBe(1);
+    copy.actor._source.system.category = "boss";
+    expect(trust.trustedValue(copy.actor, "category")).toBe("common");
     call("createToken", copy, {}, GM.id);
     await settled();
-    expect(trust.trustedValue(copy.actor, "turns")).toBe(3);
-    await write(token.actor, { turns: 4 }, PLAYER);
-    expect(trust.trustedValue(token.actor, "turns")).toBe(1);
+    expect(trust.trustedValue(copy.actor, "category")).toBe("boss");
+    await write(token.actor, { category: "subBoss" }, PLAYER);
+    expect(trust.trustedValue(token.actor, "category")).toBe("common");
   });
 
   it("is good when it is a new card; one of a player is not", async () => {
@@ -302,13 +302,16 @@ it("an actor in doubt is not copied by a GM either", async () => {
   const { actor } = makeToken("t1");
   const create = () => call("preCreateActor", { documentName: "Actor", _source: structuredClone(actor._source) })[0];
   expect(create()).toBeUndefined();
-  await write(actor, { turns: 5 }, PLAYER);
+  await write(actor, { category: "majorBoss" }, PLAYER);
   expect(create()).toBe(false);
   expect(shown.find(Array.isArray)).toEqual(["ANIMAPRIME.GMOnly.NotCopied", "Foe"]);
   expect(shown.find(({ content }) => content).content).toContain("GMOnly.DecideActor");
   // A GM who makes the same actor by other means has set the value.
   expect(
-    call("preCreateActor", { documentName: "Actor", _source: { ...actor._source, system: { turns: 4 } } })[0],
+    call("preCreateActor", {
+      documentName: "Actor",
+      _source: { ...actor._source, system: { category: "subBoss" } },
+    })[0],
   ).toBeUndefined();
 });
 

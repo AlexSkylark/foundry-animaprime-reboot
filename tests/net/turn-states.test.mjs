@@ -561,7 +561,6 @@ describe("random rounds", () => {
     table.hasOneAction = random(2) > 0;
     await back();
     const units = [tokens.h1, tokens.m1, tokens.a1, tokens.a2];
-    hero.system.turns = 2;
     const cards = new Map();
     const equip = (token) => {
       const { actor, id } = token;

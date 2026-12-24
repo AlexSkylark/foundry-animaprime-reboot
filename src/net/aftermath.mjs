@@ -59,7 +59,7 @@ export function afterCard(result, units, alongside, { cause, ...context }) {
     const acting = fight.turnOf();
     const own = counted.find(({ document, update }) => document === fight && "system.uses" in update);
     return {
-      ...{ fight, round, turn: acting?.key ?? NO_TURN, acting, joined: turn.joined },
+      ...{ fight, round, turn: acting?.unit ?? NO_TURN, acting, joined: turn.joined },
       uses: own?.update["system.uses"] ?? uses,
     };
   });

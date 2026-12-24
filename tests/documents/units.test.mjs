@@ -31,7 +31,7 @@ function addScene(id) {
   return scene;
 }
 
-const addActor = (id, type, disposition = -1, system = type === "goal" ? {} : { turns: 1 }) => ({
+const addActor = (id, type, disposition = -1, system = {}) => ({
   id,
   documentName: "Actor",
   uuid: `Actor.${id}`,
@@ -85,8 +85,7 @@ const combatantOf = (token, { hidden = false, isDefeated = false } = {}) => ({
 
 beforeEach(() => {
   scenes = [];
-  const Actor = { adversity: { gmOnlyFields: ["turns"] }, ally: { gmOnlyFields: ["turns"] } };
-  vi.stubGlobal("game", { system: { documentTypes: { Actor } }, users: [{ id: "player", isGM: false }] });
+  vi.stubGlobal("game", { users: [{ id: "player", isGM: false }] });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -226,24 +225,16 @@ describe("turnUnits", () => {
       addToken(scene, "goal", addActor("escape", "goal")),
     ];
     const gone = { tokenId: "gone", token: null, actor: goblin, hidden: false, isDefeated: false };
-    const able = { hidden: false, defeated: false, turns: 1 };
-    hero.system.turns = 2;
+    const able = { hidden: false, defeated: false };
     expect(
       turnUnits({ system: { hasBegun: false }, combatants: [...tokens.map((token) => combatantOf(token)), gone] }),
     ).toEqual([
-      { id: "Actor.hero", faction: "friendly", isAlly: false, ...able, turns: 2 },
+      { id: "Actor.hero", faction: "friendly", isAlly: false, ...able },
       { id: "Actor.friend", faction: "friendly", isAlly: true, ...able },
       { id: "Scene.s.Token.deserter.Actor.friend", faction: "hostile", isAlly: false, ...able },
       { id: "Scene.s.Token.g.Actor.goblin", faction: "hostile", isAlly: false, ...able },
       { id: "Scene.s.Token.traitor.Actor.goblin", faction: "friendly", isAlly: true, ...able },
     ]);
-  });
-
-  it("counts the turns that are stored, not what an effect makes of them", () => {
-    hero._source = { system: { turns: 2 } };
-    hero.system.turns = 5;
-    const combatants = [combatantOf(addToken(scene, "h", hero, linked(1)))];
-    expect(turnUnits({ system: { hasBegun: false }, combatants })).toMatchObject([{ turns: 2 }]);
   });
 
   it.each([

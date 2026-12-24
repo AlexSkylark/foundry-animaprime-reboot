@@ -24,7 +24,7 @@ The one channel through which a client asks the GM's client to act (ADR-0004, AD
 | `turn-watch.mjs` | Asks for `settleFight` after a change that touches the turn order: a unit that joins, is hidden, deleted, on another side. GM's client only |
 | `beings.mjs`, `pools.mjs` | Units and cards as plain values; where each number is stored |
 | `ask-back.mjs` | The answer to a request when a script asks its user. Loaded with scripts |
-| `given-turns.mjs` | Turns that cards give and take, in the turn order of the fights. Loaded with scripts and with fights |
+| `given-turns.mjs` | Turns that cards take and actions that they give, in the turn order of the fights. Loaded with scripts and with fights |
 | `writes.mjs` | What was worked out as updates, effects given and taken, and defeat marks. GM's client only |
 | `sides.mjs` | The query `changeSide` |
 | `basic-actions.mjs` | The queries `settleActor` (basic cards for a new actor, the mark for a copy of the basic maneuver) and `restoreBasics`. GM's client only |
@@ -123,10 +123,10 @@ async function requestWithChoices(name, data, choose) {
 
 ## Turns, times and cards that fire
 
-- `system.turn` of a combat is written by `fight.mjs`, and by `turnsAfter` of `given-turns.mjs` for turns that a card gave or took. Nothing else may write it. One write holds one record: a step that moves the fight merges what its cards gave (`move`).
+- `system.turn` of a combat is written by `fight.mjs`, and by `turnsAfter` of `given-turns.mjs` for turns that a card took and actions that it gave. Nothing else may write it. One write holds one record: a step that moves the fight merges what its cards gave (`move`).
 - A card with `system.fires` is refused when somebody uses it (`Turn.FiresAlone`): do not offer it for use. Its card in the chat has `system.fired`, the trigger. It comes in the same write as what set it off, after it.
 - How long a condition lasts, for display: `lastingOf` of `rules/durations.mjs`, with the applied effects as `{ statuses, lasts: flags["animaprime-reboot"]?.lasts }`.
-- Whether a unit can still go, how many turns it has left and whether it loses the next one follows from the whole record. Ask `takeTurnBlocker`; `acted.includes(id)` is wrong for who has several turns.
+- Whether a unit can still go, and whether it loses its next turn, follows from the whole record. Ask `takeTurnBlocker`, not `acted`. No unit has more than one turn in a round (rules-spec Q72).
 
 ## An armed boost
 

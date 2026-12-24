@@ -60,7 +60,7 @@ import { POOL_PATHS } from "./pools.mjs";
 export { askBack } from "./ask-back.mjs";
 
 /**
- * What is written besides, with what an action did to units: boosts, and the turns it gave and took.
+ * What is written besides, with what an action did to units: boosts, the turns it took and the actions it gave.
  * @param {Parameters<typeof boostsAfter>} action
  */
 export const boostsAndTurnsAfter = (...action) => [...boostsAfter(...action), ...turnsAfter(action[0].changes)];

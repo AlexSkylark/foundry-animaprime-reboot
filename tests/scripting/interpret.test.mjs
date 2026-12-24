@@ -618,16 +618,16 @@ describe("transferPool", () => {
 describe("changeTurns", () => {
   const { changeTurns } = t;
 
-  it("adds up what each unit gets and loses, and changes nothing else", () => {
+  it("adds up what each unit loses, and changes nothing else", () => {
     const blocks = [
-      ...[changeTurns("self", "extra"), forEach(changeTurns("target", "lost", 2)), changeTurns("target", "lost")],
+      ...[forEach(changeTurns("target", "lost", 2)), changeTurns("target", "lost")],
       changeTurns("self", "lost"),
     ];
     const result = after(blocks);
     expect(result.turns).toEqual([
-      { unit: "self", extra: 1, lost: 1, more: 0 },
-      { unit: "a", extra: 0, lost: 3, more: 0 },
-      { unit: "b", extra: 0, lost: 2, more: 0 },
+      { unit: "a", lost: 3, more: 0 },
+      { unit: "b", lost: 2, more: 0 },
+      { unit: "self", lost: 1, more: 0 },
     ]);
     expect([result.changes, result.skipped]).toEqual([[], []]);
   });
@@ -635,18 +635,18 @@ describe("changeTurns", () => {
   it("gives more actions to who has the turn, and to nobody else", () => {
     const blocks = [changeTurns("self", "more", 2), changeTurns("target", "more")];
     const { turns, skipped } = after(blocks, { turn: { unit: "self", mark: "now" } });
-    expect(turns).toEqual([{ unit: "self", extra: 0, lost: 0, more: 2 }]);
+    expect(turns).toEqual([{ unit: "self", lost: 0, more: 2 }]);
     expect(skipped).toEqual([{ path: ["after", 1], unit: "a" }]);
     expect(after(blocks).turns).toEqual([]);
   });
 
   it("has nothing to give below 1", () => {
-    expect(after([changeTurns("self", "extra", 0), changeTurns("self", "lost", -2)]).turns).toEqual([]);
+    expect(after([changeTurns("self", "more", 0), changeTurns("self", "lost", -2)]).turns).toEqual([]);
   });
 
   it("leaves out a goal, and a number that is not there", () => {
     const targets = [{ ...unit("g"), type: "goal" }];
-    const blocks = [changeTurns("target", "lost"), changeTurns("self", "extra", stat("self", "difficulty"))];
+    const blocks = [changeTurns("target", "lost"), changeTurns("self", "lost", stat("self", "difficulty"))];
     const { turns, skipped } = after(blocks, { targets });
     expect([turns, skipped]).toEqual([
       [],

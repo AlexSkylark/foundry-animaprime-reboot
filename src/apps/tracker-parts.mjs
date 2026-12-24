@@ -8,9 +8,8 @@
  *
  * @typedef {(key: string, data?: object) => string} Say
  *
- * @typedef {{ left: number, extra: number, lost: number, more: number }} Turns  Of a unit in this round: those it may still
- *   take besides one in progress, how many of those a card gave it, those it will lose, and actions that the turn in
- *   progress has beyond the usual one.
+ * @typedef {{ lost: number, more: number }} Turns  Of a unit: those it will lose, and actions that the turn in progress has
+ *   beyond the usual one.
  *
  * @typedef {object} UnitEntry  A unit of the fight that the reader may know of.
  * @property {string} id          Of the combatant that stands for the unit.
@@ -22,8 +21,8 @@
  * @property {boolean} isOnScene  Its token is on the scene that is looked at.
  * @property {string[]} states    Keys of `ANIMAPRIME.Tracker.State`.
  * @property {Turns|null} [turns]  Null before the fight and for who takes no part.
- * @property {number[]} places    Of each turn it took in this round, the one in progress included: how many came before it. Not for
- *   the page of a player, as a number left out would tell of a hidden unit.
+ * @property {number|null} place  How many turns of this round came before its own, once it has taken that. Not for the page of a
+ *   player, as a number left out would tell of a hidden unit.
  * @property {boolean} isHidden   It takes no turn. Only the GM and its owner know.
  * @property {boolean} isMarked   A GM has marked it as knocked out, whatever its wounds.
  * @property {number} wounds      Taken.
@@ -62,12 +61,8 @@ const SIGNS = { friendly: "shield", hostile: "sword" };
 
 const isSecretTo = ({ isGM }, { side }) => hasSecretDefense(side) && !isGM;
 
-/**
- * Whether the reader knows that the unit has a turn ahead in this round, or it had none yet. Those have a place in the list of
- * their team. That an enemy will have another turn, a player learns when it may take it.
- */
-const isWaiting = (reader, unit) =>
-  !unit.places.length || unit.states.includes("free") || (!isSecretTo(reader, unit) && unit.turns.left > 0);
+/** Who has not taken its turn in this round has a place in the list of its team. */
+const isWaiting = ({ place }) => place === null;
 
 /** @param {string} action  A method of the fight. */
 const stepButton = (say, action, { isMain = false, label = action } = {}) => ({
@@ -132,7 +127,7 @@ export function nowPart(fight, units, reader, say) {
 
 /** The heading of the units of a side. When allies are all there is, it is their own lower heading, without a sign. */
 export function bandPart(side, units, reader, say) {
-  const tints = new Set(units.filter((unit) => unit.side === side && isWaiting(reader, unit)).map(tintOf));
+  const tints = new Set(units.filter((unit) => unit.side === side && isWaiting(unit)).map(tintOf));
   const tint = tints.has("allies") && tints.size === 1 ? "allies" : side;
   const own = units.filter((unit) => unit.side === side && (tint !== "friendly" || !unit.isAlly));
   const sign = tint === "allies" ? "" : SIGNS[side];
@@ -225,24 +220,10 @@ function joined(briefs) {
   return briefs.length ? brief(all("value"), all("label")) : null;
 }
 
-/**
- * What is out of the ordinary with the turns of a unit, as keys and counts. What cards give and take is played openly. How many turns
- * an enemy has by itself is a number of the enemy, so the count of those left is not for players.
- */
-function turnNotes({ states, turns }, isSecret) {
-  if (!turns) return [];
-  const { left, extra, lost, more } = turns;
-  const isActing = states.includes("acting");
-  return [
-    ["left", !isSecret && !isActing && left > 1 && left],
-    ["after", !isSecret && isActing && left],
-    ["extra", extra],
-    ["more", more],
-    ["lost", lost],
-  ].filter(([, count]) => count);
-}
+/** What is out of the ordinary with the turns of a unit, as keys and counts. What cards give and take is played openly. */
+const turnNotes = ({ turns }) => ["more", "lost"].map((key) => [key, turns?.[key]]).filter(([, count]) => count);
 
-const SIGN_OF = { extra: "+", more: "+", lost: "−" };
+const SIGN_OF = { more: "+", lost: "−" };
 
 /** So many icons stand beside a name. Of more, the last place says how many. */
 const MOST_ICONS = 3;
@@ -265,15 +246,6 @@ function headOf(unit, say) {
   };
 }
 
-/** One line for a turn of a unit whose own row stands elsewhere: one that it took, or as its 0th those ahead of it. */
-function turnRow(unit, nth, say) {
-  const word = (kind, state) => say(`${KEY}${kind}.${state}`);
-  return {
-    ...{ key: `${unit.id}#${nth}`, isShort: true, ...headOf(unit, say) },
-    ...(nth ? { spare: word("State", "acted") } : { standing: brief(word("Short", "again"), word("State", "again")) }),
-  };
-}
-
 /**
  * @param {UnitEntry} unit
  * @param {Reader} reader
@@ -282,14 +254,14 @@ function turnRow(unit, nth, say) {
 export function unitRow(unit, reader, say) {
   const { name, isOwner, conditions } = unit;
   const isSecret = isSecretTo(reader, unit);
-  const states = unit.states.map((state) => (isSecret && state === "again" ? "acted" : state));
+  const { states } = unit;
   const head = headOf(unit, say);
   const { isFallen, band } = head;
   const canTake = isOwner && states.includes("free");
-  const turns = turnNotes(unit, isSecret).map(([key, count]) => ({
+  const turns = turnNotes(unit).map(([key, count]) => ({
     ...brief(counted(`${KEY}Short.${key}`, count, say), say(`${KEY}Turns.${key}`, { count })),
     // Where the words have no room.
-    sign: (SIGN_OF[key] ?? "") + count,
+    sign: SIGN_OF[key] + count,
     icon: key === "more" ? "bolt" : "rotate-right",
   }));
   // In the second line the turns have the room that the button, the circles, and numbers or word leave.
@@ -364,23 +336,8 @@ export function goalRow(goal, reader, say) {
 }
 
 /**
- * The turns of the round, in the order in which they were taken. The row of a unit stands at its last one, unless it may take
- * another: then that is in the list of its team, where its button is.
- */
-function queueOf(units, reader, rowOf, say) {
-  const turns = units.flatMap((unit) => {
-    const isElsewhere = isWaiting(reader, unit) && !unit.states.includes("acting");
-    return unit.places.map((place, i, { length }) => {
-      const isOwnRow = i === length - 1 && !isElsewhere;
-      return { place, row: isOwnRow ? rowOf(unit) : turnRow(unit, i + 1, say) };
-    });
-  });
-  return turns.sort((a, b) => a.place - b.place).map(({ row }) => row);
-}
-
-/**
  * The rows of each list, in their order, each with a `key` that stays the same. A unit that takes its turn goes from the list of
- * its team to the queue, and stands in both while it has turns left.
+ * its team to the queue, which has the turns of the round in the order in which they were taken.
  * @param {UnitEntry[]} units
  * @param {GoalEntry[]} goals
  * @param {Reader} reader
@@ -388,9 +345,8 @@ function queueOf(units, reader, rowOf, say) {
  */
 export function lists(units, goals, reader, say) {
   const rowOf = (unit) => ({ key: unit.id, ...unitRow(unit, reader, say) });
-  const waiting = units.filter((unit) => isWaiting(reader, unit));
-  const rowsOf = (chosen) =>
-    chosen.map((unit) => (unit.states.includes("acting") ? turnRow(unit, 0, say) : rowOf(unit)));
+  const waiting = units.filter(isWaiting);
+  const taken = units.filter((unit) => !isWaiting(unit)).sort((a, b) => a.place - b.place);
   const friends = waiting.filter(({ side }) => side === "friendly");
   const allies = friends.filter(({ isAlly }) => isAlly);
   const main = friends.filter(({ isAlly }) => !isAlly);
@@ -399,9 +355,9 @@ export function lists(units, goals, reader, say) {
     note: choice(allies, say),
   };
   return {
-    turns: queueOf(units, reader, rowOf, say),
-    friendly: [...rowsOf(main), ...(main.length && allies.length ? [heading] : []), ...rowsOf(allies)],
-    hostile: rowsOf(waiting.filter(({ side }) => side === "hostile")),
+    turns: taken.map(rowOf),
+    friendly: [...main.map(rowOf), ...(main.length && allies.length ? [heading] : []), ...allies.map(rowOf)],
+    hostile: waiting.filter(({ side }) => side === "hostile").map(rowOf),
     goals: goals.map((goal) => ({ key: goal.id, ...goalRow(goal, reader, say) })),
   };
 }
