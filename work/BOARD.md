@@ -16,7 +16,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | O4 | Keep id `animaprime`? (ADR-0002) | yes | 2026-12-22: no. New id `animaprime-reboot`; legacy worlds need a converter (WP-053) |
 | O5 | Script language (ADR-0005) | yes | 2026-12-22: visual blocks with control flow, GM only |
 | O6 | Rule questions Q1–Q28 | yes | 2026-12-22: Q13–Q16, Q18–Q22, Q24, Q28 answered; Q26 and Q27 left as they are. Q1–Q6, Q10–Q12, Q25 and Q29 answered; Q8, Q17 and Q23 confirmed 2026-12-24. Not brought: Q7, Q9 |
-| O7 | Icon source / licence | yes | 2026-12-22: the owner supplied 13 icons for the basic actions, made with ChatGPT (`assets/actions/`). The 18 condition icons were made with GPT too; no credits needed (owner, 2026-12-24) |
+| O7 | Icon source / licence | yes | 2026-12-22: the owner supplied 13 icons for the basic actions, made with ChatGPT (`assets/actions/`). The 18 condition icons were thought to be made with GPT too (owner, 2026-12-24), but are drawings of game-icons.net under CC BY 3.0, compared on 2026-12-24; they are credited in `CREDITS.md` |
 | O8 | Hosting for releases | yes | 2026-12-22: GitHub, `FoundryVTT-AnimaPrimeReboot`; private; first push 2026-12-22 (`be52bba`), full history. The repository will become public (owner, 2026-12-24); the step itself, releases and force pushes are still asked |
 | O10 | Conversion questions from WP-003 and WP-053 | in part | 2026-12-22: several sets of basic cards become one present set; pictures on The Forge are not fetched. The others as built, not brought: they concern no case the owner has to settle now |
 | O9 | Standing permission to commit | yes | 2026-12-22: yes, each accepted package, and pushing it to the private repository |
@@ -132,9 +132,9 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 
 | WP | Title | Lead | State | Notes |
 | --- | --- | --- | --- | --- |
-| 050 | Smoke suite and playtest script | quality | in progress | smoke rounds of 2026-12-24 done; the script for the owner's session is left |
-| 051 | Budget and API-hygiene audit | quality | ready |  |
-| 052 | CI and release pipeline | quality | in progress | workflows made real, [how to release](../docs/releasing.md); a tag and the public repository are the owner's |
+| 050 | Smoke suite and playtest script | quality | done | smoke rounds of 2026-12-24; [script for the owner's session](playtest.pt-BR.md). Of the checklist, the steps without a mark have not been run one by one |
+| 051 | Budget and API-hygiene audit | quality | done | 2026-12-24, release build: everyone 58.6 / 40.0 kB, GM's queries 26.3, scripting 32.9, windows of a player 87.2 / 33.0, back office 75.7 / 15.8, cost 27.1: all within the limits. No deprecation warning in browser or server, no address outside of the system, no `eval`, two uses of HTML that are escaped, no known weakness in the packages. Rights of the queries read once more and tried as a player (N6, L7) |
+| 052 | CI and release pipeline | quality | in progress | a rehearsal of the release ran on GitHub without publishing; [how to release](../docs/releasing.md); a tag and the public repository are the owner's |
 | 053 | World converter | engine | in gate | [WP-053](packages/WP-053-world-converter.md); packaged for GMs, runs on Foundry's own program; left: the owner's world through the package |
 | 054 | User documentation | interface | done | README and guide in both languages, changelog, credits, guide for the converter |
 
