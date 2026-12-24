@@ -16,8 +16,8 @@ const ROWS = [
   [{ path: "system.trigger", as: "long" }],
   [{ path: "system.actionTypes", hasHint: true }],
   [{ path: "system.description", as: "long" }],
-  [{ path: "system.effect", as: "long" }],
-  [{ path: "system.additionalEffect", as: "long" }],
+  [{ path: "system.effect", as: "long", isComposed: true }],
+  [{ path: "system.additionalEffect", as: "long", isComposed: true }],
   [
     { path: "system.roll", hasHint: true },
     { path: "system.sdl", isWide: true },
@@ -61,6 +61,7 @@ function optionsOf(choices, say) {
  * @property {string} hint     "" when the label says enough.
  * @property {boolean} isWide
  * @property {{ [kind: string]: true }} is  One of long, tick, faces, choice, set, number, text.
+ * @property {boolean} hasProposal  A text of the automation may stand below it, for the GM: see card-text.mjs.
  * @property {{ value: string, label: string }[]} [options]
  * @property {number[]} [faces]
  */
@@ -76,7 +77,7 @@ export function fieldRows(fieldAt, isGM, say, type) {
   return ROWS.map((row) => ({
     fields: row
       .filter(({ path, isForGM }) => fieldAt(path) && (isGM || !isForGM))
-      .map((one) => viewOf(one, fieldAt(one.path), say))
+      .map((one) => ({ ...viewOf(one, fieldAt(one.path), say), hasProposal: isGM && Boolean(one.isComposed) }))
       .map((view) =>
         type === "skill" && view.id === "rating"
           ? { ...view, label: say(`${KEY}Field.level`), hint: say(`${KEY}Hint.level`) }

@@ -853,20 +853,16 @@
     "Script": {
       "Slot": {
         "requirements": {
-          "label": "Requirements",
-          "summary": "Before using the action: {blocks}"
+          "label": "Requirements"
         },
         "before": {
-          "label": "Before the roll",
-          "summary": "Before the roll: {blocks}"
+          "label": "Before the roll"
         },
         "after": {
-          "label": "After the roll",
-          "summary": "After the roll: {blocks}"
+          "label": "After the roll"
         },
         "effects": {
-          "label": "Effects",
-          "summary": "Effects: {blocks}"
+          "label": "Effects"
         }
       },
       "Block": {
@@ -1168,13 +1164,9 @@
         "tooManyChoices": "This action's script asks too many times, so it was not applied."
       },
       "Phrase": {
-        "nothing": "do nothing",
-        "sequence": "{left}; {right}",
-        "group": "({blocks})",
         "branch": "if {test}: {blocks}",
         "nextBranch": "otherwise, if {test}: {blocks}",
-        "withCondition": " (only those with {condition})",
-        "option": "[{name}] {blocks}"
+        "withCondition": " (only those with {condition})"
       },
       "Group": {
         "enemies": "enemies",
@@ -1221,6 +1213,786 @@
         "tellsSecret": "The question shows this number to the player who uses the card. Of an enemy it is secret."
       }
     },
+    "CardText": {
+      "Term": {
+        "strike": "STRIKE",
+        "charge": "CHARGE",
+        "threat": "THREAT",
+        "focus": "FOCUS",
+        "progress": "PROGRESS",
+        "edge": "EDGE",
+        "guard": "GUARD",
+        "action": "ACTION",
+        "maneuver": "MANEUVER",
+        "achievement": "ACHIEVEMENT",
+        "power": "POWER",
+        "boost": "BOOST",
+        "reaction": "REACTION",
+        "extra": "EXTRA"
+      },
+      "Sentence": "{text}.",
+      "Join": {
+        "comma": "{left}, {right}",
+        "and": "{left}, and {right}"
+      },
+      "List": {
+        "comma": "{left}, {right}",
+        "and": "{left} and {right}",
+        "or": "{left} or {right}"
+      },
+      "Lead": {
+        "else": "otherwise",
+        "if": "if {tests}",
+        "join": "{lead}, {clause}"
+      },
+      "Timing": {
+        "last": "{clause} {when}",
+        "first": "{when}, {clause}"
+      },
+      "When": {
+        "before": {
+          "maneuver": "before attempting this MANEUVER",
+          "strike": "before attempting this STRIKE",
+          "achievement": "before attempting this ACHIEVEMENT",
+          "boost": "before the boosted ACTION is rolled"
+        },
+        "after": {
+          "maneuver": "after this MANEUVER resolves",
+          "strike": "after this STRIKE resolves",
+          "achievement": "after this ACHIEVEMENT resolves",
+          "boost": "after the boosted ACTION resolves"
+        }
+      },
+      "Fires": {
+        "turnStart": "fires by itself at the start of your turn",
+        "roundEnd": "fires by itself at the end of each round",
+        "struck": "fires by itself after a STRIKE against you",
+        "wounded": "fires by itself when you take a wound",
+        "defeated": "fires by itself when you are knocked out by wounds",
+        "allyWounded": "fires by itself when an ally takes a wound",
+        "allyDefeated": "fires by itself when an ally is knocked out by wounds",
+        "onlyIf": "{fires}, but only if {tests}"
+      },
+      "Require": {
+        "use": "usable only if {tests}",
+        "fires": "fires only if {tests}",
+        "never": "this card can never be used"
+      },
+      "Who": {
+        "with": "{unit} with the {condition} condition",
+        "self": {
+          "subj": "you",
+          "to": "to self",
+          "from": "from self"
+        },
+        "cause": {
+          "subj": "the unit that caused it",
+          "to": "to the unit that caused it",
+          "from": "from the unit that caused it"
+        },
+        "attacker": {
+          "subj": "the attacker",
+          "to": "to the attacker",
+          "from": "from the attacker"
+        },
+        "again": {
+          "subj": "each of them",
+          "to": "to each of them",
+          "from": "from each of them"
+        },
+        "target": {
+          "subj": "the target",
+          "to": "to the target",
+          "from": "from the target"
+        },
+        "goal": {
+          "subj": "the goal",
+          "to": "to the goal",
+          "from": "from the goal"
+        },
+        "targetA": {
+          "subj": "a target",
+          "to": "to a target",
+          "from": "from a target"
+        },
+        "hostileA": {
+          "subj": "a hostile target",
+          "to": "to a hostile target",
+          "from": "from a hostile target"
+        },
+        "friendlyA": {
+          "subj": "a friendly target",
+          "to": "to a friendly target",
+          "from": "from a friendly target"
+        },
+        "goalA": {
+          "subj": "a goal",
+          "to": "to a goal",
+          "from": "from a goal"
+        },
+        "boostedA": {
+          "subj": "a target of the boosted ACTION",
+          "to": "to a target of the boosted ACTION",
+          "from": "from a target of the boosted ACTION"
+        },
+        "enemyA": {
+          "subj": "an enemy",
+          "to": "to an enemy",
+          "from": "from an enemy"
+        },
+        "allyA": {
+          "subj": "an ally",
+          "to": "to an ally",
+          "from": "from an ally"
+        },
+        "sideA": {
+          "subj": "a unit on your side",
+          "to": "to a unit on your side",
+          "from": "from a unit on your side"
+        },
+        "anyoneA": {
+          "subj": "a unit in the fight",
+          "to": "to a unit in the fight",
+          "from": "from a unit in the fight"
+        },
+        "hostileThe": {
+          "subj": "the hostile target",
+          "to": "to the hostile target",
+          "from": "from the hostile target"
+        },
+        "friendlyThe": {
+          "subj": "the friendly target",
+          "to": "to the friendly target",
+          "from": "from the friendly target"
+        },
+        "boostedThe": {
+          "subj": "the target of the boosted ACTION",
+          "to": "to the target of the boosted ACTION",
+          "from": "from the target of the boosted ACTION"
+        },
+        "targetEach": {
+          "subj": "each target",
+          "to": "to each target",
+          "from": "from each target"
+        },
+        "hostileEach": {
+          "subj": "each hostile target",
+          "to": "to each hostile target",
+          "from": "from each hostile target"
+        },
+        "friendlyEach": {
+          "subj": "each friendly target",
+          "to": "to each friendly target",
+          "from": "from each friendly target"
+        },
+        "goalEach": {
+          "subj": "each goal",
+          "to": "to each goal",
+          "from": "from each goal"
+        },
+        "boostedEach": {
+          "subj": "each target of the boosted ACTION",
+          "to": "to each target of the boosted ACTION",
+          "from": "from each target of the boosted ACTION"
+        },
+        "enemyEach": {
+          "subj": "each enemy",
+          "to": "to each enemy",
+          "from": "from each enemy"
+        },
+        "allyEach": {
+          "subj": "each ally",
+          "to": "to each ally",
+          "from": "from each ally"
+        },
+        "sideEach": {
+          "subj": "each unit on your side",
+          "to": "to each unit on your side",
+          "from": "from each unit on your side"
+        },
+        "anyoneEach": {
+          "subj": "each unit in the fight",
+          "to": "to each unit in the fight",
+          "from": "from each unit in the fight"
+        },
+        "targetThat": {
+          "subj": "that target",
+          "to": "to that target",
+          "from": "from that target"
+        },
+        "goalThat": {
+          "subj": "that goal",
+          "to": "to that goal",
+          "from": "from that goal"
+        },
+        "enemyThat": {
+          "subj": "that enemy",
+          "to": "to that enemy",
+          "from": "from that enemy"
+        },
+        "allyThat": {
+          "subj": "that ally",
+          "to": "to that ally",
+          "from": "from that ally"
+        },
+        "sideThat": {
+          "subj": "that unit",
+          "to": "to that unit",
+          "from": "from that unit"
+        },
+        "anyoneThat": {
+          "subj": "that unit",
+          "to": "to that unit",
+          "from": "from that unit"
+        },
+        "targetSuch": "target",
+        "goalSuch": "goal",
+        "enemySuch": "enemy",
+        "allySuch": "ally",
+        "sideSuch": "unit",
+        "anyoneSuch": "unit"
+      },
+      "Units": {
+        "target": {
+          "one": "{n} target",
+          "other": "{n} targets",
+          "some": "targets"
+        },
+        "goal": {
+          "one": "{n} goal",
+          "other": "{n} goals",
+          "some": "goals"
+        },
+        "enemy": {
+          "one": "{n} enemy",
+          "other": "{n} enemies",
+          "some": "enemies"
+        },
+        "ally": {
+          "one": "{n} ally",
+          "other": "{n} allies",
+          "some": "allies"
+        },
+        "side": {
+          "one": "{n} unit on your side",
+          "other": "{n} units on your side",
+          "some": "units on your side"
+        },
+        "anyone": {
+          "one": "{n} unit in the fight",
+          "other": "{n} units in the fight",
+          "some": "units in the fight"
+        }
+      },
+      "Dice": {
+        "one": "{n} {term} die",
+        "other": "{n} {term} dice",
+        "some": "{term} dice",
+        "all": "all {term} dice",
+        "each": "{term} die",
+        "count": "number of {term} dice"
+      },
+      "Stat": {
+        "threat": {
+          "one": "{n} THREAT",
+          "other": "{n} THREAT",
+          "some": "THREAT",
+          "all": "all THREAT",
+          "each": "point of THREAT",
+          "count": "amount of THREAT"
+        },
+        "progress": {
+          "one": "{n} PROGRESS",
+          "other": "{n} PROGRESS",
+          "some": "PROGRESS",
+          "all": "all PROGRESS",
+          "each": "point of PROGRESS",
+          "count": "amount of PROGRESS"
+        },
+        "wounds": {
+          "one": "{n} wound",
+          "other": "{n} wounds",
+          "some": "wounds",
+          "all": "all wounds",
+          "each": "wound",
+          "count": "number of wounds"
+        },
+        "rerolls": {
+          "one": "{n} reroll",
+          "other": "{n} rerolls",
+          "some": "rerolls",
+          "all": "all rerolls",
+          "each": "reroll",
+          "count": "number of rerolls"
+        },
+        "counter": {
+          "one": "{n} counter point",
+          "other": "{n} counter points",
+          "some": "counter points",
+          "all": "all counter points",
+          "each": "counter point",
+          "count": "number of counter points"
+        },
+        "countdown": {
+          "one": "{n} countdown turn",
+          "other": "{n} countdown turns",
+          "some": "countdown turns",
+          "all": "all countdown turns",
+          "each": "countdown turn",
+          "count": "number of countdown turns"
+        },
+        "focusMax": {
+          "some": "points of maximum FOCUS",
+          "each": "point of maximum FOCUS",
+          "count": "maximum number of FOCUS dice"
+        },
+        "woundsMax": {
+          "some": "points of maximum wounds",
+          "each": "point of maximum wounds",
+          "count": "maximum number of wounds"
+        },
+        "defense": {
+          "some": "points of defense",
+          "each": "point of defense",
+          "count": "defense"
+        },
+        "difficulty": {
+          "some": "points of difficulty",
+          "each": "point of difficulty",
+          "count": "difficulty"
+        }
+      },
+      "Noun": {
+        "success": {
+          "one": "{n} success",
+          "other": "{n} successes"
+        },
+        "die": {
+          "one": "{n} die",
+          "other": "{n} dice"
+        },
+        "bonus": {
+          "one": "{n} bonus die",
+          "other": "{n} bonus dice",
+          "some": "bonus dice",
+          "each": "bonus die",
+          "count": "number of bonus dice"
+        },
+        "resistance": {
+          "one": "{n} point of resistance",
+          "other": "{n} points of resistance",
+          "some": "points of resistance"
+        },
+        "extraWound": {
+          "one": "{n} extra wound",
+          "other": "{n} extra wounds",
+          "some": "extra wounds"
+        }
+      },
+      "Amount": {
+        "tail": "{clause}{tail}",
+        "upTo": "up to {amount}",
+        "range": "{least} to {amount}",
+        "any": "any number of {some}",
+        "that": "that many {some}",
+        "thatMuch": "that much {some}",
+        "equal": "a number of {some} equal to {value}",
+        "equalMass": "an amount of {some} equal to {value}",
+        "equalTo": " equal to {value}",
+        "upToValue": ", up to {value}",
+        "each": " {each}",
+        "plus": ", plus {n} {each}",
+        "cap": ", up to a maximum of {n}",
+        "floor": ", and never fewer than {n}"
+      },
+      "Each": {
+        "unit": "for {unit}",
+        "such": "{clause}, once for each such {such}",
+        "stat": {
+          "self": "for each {each} you have",
+          "other": "for each {each} {who} has"
+        },
+        "strength": {
+          "self": "for each point of strength of your {condition} condition",
+          "other": "for each point of strength of the {condition} condition {who} has"
+        },
+        "roll": {
+          "successes": "for each success rolled",
+          "wounds": "for each wound dealt",
+          "progress": "for each point of PROGRESS made",
+          "strike": "for each STRIKE die gained from the roll",
+          "charge": "for each CHARGE die gained from the roll"
+        },
+        "rollFaces": "for each die of the roll showing {face}",
+        "round": "for each round of the fight so far",
+        "eventWounds": {
+          "struck": "for each wound that attack caused",
+          "other": "for each wound taken"
+        },
+        "removed": "for each {each} you removed",
+        "healed": "for each {each} you healed",
+        "dealt": "for each {each} you dealt",
+        "added": "for each {each} you added",
+        "moved": "for each {each} you moved",
+        "stolen": "for each {each} you stole",
+        "given": "for each {each} you handed over"
+      },
+      "Every": {
+        "unit": "for every {n} {units}",
+        "successes": "for every {n} successes rolled",
+        "stat": {
+          "self": "for every {n} {some} you have",
+          "other": "for every {n} {some} {who} has"
+        }
+      },
+      "Face": {
+        "six": "a 6",
+        "atLeast": "{n} or more"
+      },
+      "Value": {
+        "stat": {
+          "self": "your {count}",
+          "other": "{who}'s {count}"
+        },
+        "targetCount": "the number of targets",
+        "goalCount": "the number of goals",
+        "unitCount": "the number of {units}",
+        "round": "the number of the round",
+        "strength": {
+          "self": "the strength of your {condition} condition",
+          "other": "the strength of {who}'s {condition} condition"
+        },
+        "roll": {
+          "successes": "the number of successes rolled",
+          "wounds": "the number of wounds dealt",
+          "progress": "the amount of PROGRESS made",
+          "strike": "the number of STRIKE dice gained from the roll",
+          "charge": "the number of CHARGE dice gained from the roll"
+        },
+        "rollFaces": "the number of dice of the roll showing {face}",
+        "dice": "the result of those dice",
+        "diceThere": "the result of the dice rolled for the effect",
+        "chosen": "the number chosen",
+        "chosenThere": "the number chosen for the effect",
+        "removed": "the {count} you removed",
+        "added": "the {count} you added",
+        "moved": "the {count} you moved",
+        "stolen": "the {count} you stole",
+        "given": "the {count} you handed over",
+        "healed": "the {count} you healed",
+        "dealt": "the {count} you dealt",
+        "eventWounds": {
+          "struck": "the number of wounds that attack caused",
+          "other": "the number of wounds taken"
+        },
+        "add": {
+          "number": "{left} plus {right}",
+          "value": "{left} plus {right}"
+        },
+        "subtract": {
+          "number": "{left} minus {right}",
+          "value": "{left} minus {right}"
+        },
+        "multiply": {
+          "number": "{left} times {right}",
+          "value": "{left} times {right}"
+        },
+        "divide": {
+          "number": "{left} divided by {right} (rounded down)",
+          "value": "{left} divided by {right} (rounded down)"
+        },
+        "smaller": {
+          "number": "the lower of {left} and {right}",
+          "value": "the lower of {left} and {right}"
+        },
+        "larger": {
+          "number": "the higher of {left} and {right}",
+          "value": "the higher of {left} and {right}"
+        }
+      },
+      "Q": {
+        "atLeast": "at least {amount}",
+        "atMost": "at most {amount}",
+        "equal": "exactly {amount}"
+      },
+      "Test": {
+        "hasCondition": {
+          "self": "you have the {condition} condition",
+          "other": "{who} has the {condition} condition"
+        },
+        "hasConditionNot": {
+          "self": "you do not have the {condition} condition",
+          "other": "{who} does not have the {condition} condition"
+        },
+        "isType": {
+          "self": "you are {type}",
+          "other": "{who} is {type}"
+        },
+        "isTypeNot": {
+          "self": "you are not {type}",
+          "other": "{who} is not {type}"
+        },
+        "isOnSide": {
+          "self": "you are on your own side",
+          "other": "{who} is friendly"
+        },
+        "isOnSideNot": {
+          "self": "you are not on your own side",
+          "other": "{who} is hostile"
+        },
+        "threatReads": {
+          "self": "you look {readout}",
+          "other": "{who} looks {readout}"
+        },
+        "threatReadsNot": {
+          "self": "you do not look {readout}",
+          "other": "{who} does not look {readout}"
+        },
+        "completed": "the goal is completed",
+        "completedNot": "the goal is not completed",
+        "hit": "the STRIKE hits",
+        "hitNot": "the STRIKE does not hit",
+        "hitOne": "the STRIKE hits {who}",
+        "hitOneNot": "the STRIKE does not hit {who}",
+        "is": {
+          "atLeast": "{value} is at least {n}",
+          "atMost": "{value} is at most {n}",
+          "equal": "{value} is exactly {n}",
+          "notEqual": "{value} is not {n}"
+        },
+        "are": {
+          "equal": "{left} is equal to {right}",
+          "notEqual": "{left} is different from {right}",
+          "atLeast": "{left} is at least {right}",
+          "atMost": "{left} is at most {right}",
+          "more": "{left} is greater than {right}",
+          "less": "{left} is less than {right}"
+        },
+        "has": {
+          "self": "you have {q}",
+          "other": "{who} has {q}"
+        },
+        "hasNone": {
+          "self": "you have no {some}",
+          "other": "{who} has no {some}"
+        },
+        "belowMost": {
+          "self": "you have fewer {some} than your maximum",
+          "other": "{who} has fewer {some} than its maximum"
+        },
+        "there": {
+          "one": "there is {q}",
+          "other": "there are {q}"
+        },
+        "thereNone": "there are no {some}",
+        "round": {
+          "atLeast": "it is round {n} or later",
+          "atMost": "it is round {n} or earlier",
+          "equal": "it is round {n}"
+        },
+        "strength": {
+          "self": "your {condition} condition has a strength of {q}",
+          "other": "{who} has the {condition} condition at a strength of {q}"
+        },
+        "rolled": {
+          "successes": "the roll has {q}",
+          "wounds": "the STRIKE deals {q}",
+          "gain": "the roll yields {q}"
+        },
+        "rolledNone": {
+          "successes": "the roll has no successes",
+          "wounds": "the STRIKE deals no wounds",
+          "gain": "the roll yields no {some}"
+        },
+        "facesNone": "no die of the roll shows {face}",
+        "faces": {
+          "one": "{q} of the roll shows {face}",
+          "other": "{q} of the roll show {face}"
+        },
+        "result": {
+          "atLeast": "the result is {n} or more",
+          "atMost": "the result is {n} or less",
+          "equal": "the result is exactly {n}"
+        },
+        "event": {
+          "struck": "that attack caused {q}",
+          "other": "{q} were taken"
+        },
+        "eventNone": {
+          "struck": "that attack caused no wounds",
+          "other": "no wounds were taken"
+        }
+      },
+      "ActorType": {
+        "character": "a character",
+        "adversity": "an adversity",
+        "ally": "a unit of the ally type",
+        "vehicle": "a vehicle",
+        "goal": "a goal"
+      },
+      "Readout": {
+        "guarded": "guarded or worse",
+        "cautious": "cautious or worse",
+        "exposed": "exposed or worse",
+        "vulnerable": "vulnerable or worse",
+        "defenseless": "defenseless or worse",
+        "fatalOpening": "like a fatal opening"
+      },
+      "Pool": {
+        "add": "add {amount} {to}",
+        "remove": "remove {amount} {from}",
+        "removeAll": "remove {all} {from}",
+        "spend": "spend {amount}",
+        "set": "leave {subj} with {amount}",
+        "setSelf": "leave yourself with {amount}",
+        "fill": "restore all FOCUS {to}",
+        "fillSelf": "recover all your FOCUS"
+      },
+      "Wounds": {
+        "deal": "deal {amount} {to}",
+        "heal": "heal {amount} {from}",
+        "healSelf": "heal {amount} of your own",
+        "healAll": "heal all wounds {from}",
+        "healAllSelf": "heal all your wounds"
+      },
+      "Keep": {
+        "threat": " without removing THREAT",
+        "conditions": " without removing conditions",
+        "both": " without removing THREAT or conditions",
+        "everything": " without removing anything else"
+      },
+      "Spend": {
+        "then": "{spend} to {clause}",
+        "thenMany": "{spend} to {clause}"
+      },
+      "Transfer": {
+        "move": "transfer {amount} {from} {to}",
+        "steal": "steal {amount} {from}",
+        "give": "hand {amount} over {to}"
+      },
+      "Condition": {
+        "add": {
+          "one": "apply the {conditions} condition {to}",
+          "other": "apply the {conditions} conditions {to}"
+        },
+        "remove": {
+          "one": "remove the {conditions} condition {from}",
+          "other": "remove the {conditions} conditions {from}"
+        },
+        "strength": {
+          "number": " at strength {n}",
+          "value": " at a strength equal to {n}"
+        },
+        "rounds": {
+          "one": " until the end of this round",
+          "other": " for {n} rounds, counting this one",
+          "value": " for a number of rounds equal to {value}, counting this one"
+        },
+        "turns": {
+          "self": {
+            "one": " until the end of your next turn",
+            "other": " for your next {n} turns",
+            "value": " for a number of your turns equal to {value}"
+          },
+          "other": {
+            "one": " until the end of its next turn",
+            "other": " for its next {n} turns",
+            "value": " for a number of its turns equal to {value}"
+          }
+        }
+      },
+      "Boost": {
+        "disarm": "remove the armed BOOST {from}"
+      },
+      "Turns": {
+        "take": "take {amount}",
+        "give": "give {amount} {to}",
+        "extra": {
+          "one": "{n} extra turn this round",
+          "other": "{n} extra turns this round",
+          "some": "extra turns this round"
+        },
+        "more": {
+          "one": "{n} more ACTION in the current turn",
+          "other": "{n} more ACTIONS in the current turn",
+          "some": "more ACTIONS in the current turn"
+        },
+        "lose": {
+          "one": "make {who} lose its next turn",
+          "other": "make {who} lose its next {n} turns"
+        },
+        "loseSelf": {
+          "one": "lose your next turn",
+          "other": "lose your next {n} turns"
+        }
+      },
+      "Roll": {
+        "own": "roll {dice}d{sides}",
+        "ownMany": "roll a number of d{sides} equal to {value}",
+        "dice": "add {amount} {roll}",
+        "against": "{clause} against {who}",
+        "ignore": "ignore {amount}",
+        "wounds": "deal {amount}{tail} if the STRIKE hits",
+        "woundsTo": "deal {amount} {to}{tail} if the STRIKE hits",
+        "modifier": {
+          "plus": "add a +{n} modifier {roll}",
+          "minus": "apply a −{n} modifier {roll}",
+          "value": "add a modifier equal to {value} {roll}"
+        },
+        "factor": {
+          "number": "multiply the ability dice of the roll by {n}",
+          "value": "multiply the ability dice of the roll by {n}"
+        },
+        "of": {
+          "maneuver": "to this MANEUVER",
+          "strike": "to this STRIKE",
+          "achievement": "to this ACHIEVEMENT",
+          "any": "to the boosted ACTION",
+          "boost": "to {types}"
+        },
+        "boosted": {
+          "maneuver": "a MANEUVER",
+          "strike": "a STRIKE",
+          "achievement": "an ACHIEVEMENT",
+          "power": "a POWER",
+          "boost": "a BOOST",
+          "reaction": "a REACTION",
+          "extra": "an EXTRA"
+        }
+      },
+      "Repeat": {
+        "times": "{clause}, {n} times",
+        "that": "{clause}, that many times",
+        "each": "{clause}, once {each}",
+        "equal": "{clause}, a number of times equal to {value}"
+      },
+      "Choose": {
+        "one": "choose one: {options}",
+        "mayOne": "you may choose one: {options}",
+        "exactly": "choose {most}: {options}",
+        "upTo": "choose up to {most}: {options}",
+        "range": "choose {least} to {most}: {options}",
+        "next": "{left}; {right}",
+        "or": "{left}; or {right}",
+        "nothing": "do nothing",
+        "number": {
+          "number": "choose a number from {least} to {most}",
+          "value": "choose a number from {least} to {most}"
+        }
+      },
+      "Untold": {
+        "note": "A note is shown on the chat card and is no rule.",
+        "stop": "It stops the script from inside another block.",
+        "afterStop": "It comes after a block that may stop the script.",
+        "tangled": "Its tests mix “all” and “any” in a way that no sentence makes clear.",
+        "conditions": "It has too many cases inside one another.",
+        "calculation": "One of its numbers is a calculation too long to say.",
+        "negative": "One of its amounts is below zero.",
+        "depends": "It uses a number chosen or rolled by a block that the text leaves out.",
+        "repeat": "It repeats more than one simple effect.",
+        "choice": "One of its options does too much for one sentence."
+      }
+    },
     "ScriptEditor": {
       "ReadOnly": "Read only: this card is in a locked compendium.",
       "Palette": "What can be put on the card",
@@ -1233,6 +2005,7 @@
       "InWords": "In words",
       "DoesNothing": "This card does nothing by itself.",
       "NoWords": "{slot}: fix the problems to read this in words.",
+      "Folded": "What the requirements ask and the text says another way",
       "Actions": "What to do with the chosen block",
       "NoProblem": "No problems in the automation.",
       "Problems": "Problems: {count}. The card cannot be used until you fix them.",
@@ -1545,6 +2318,15 @@
       "allyDefeated": "An ally is knocked out by wounds"
     },
     "Item": {
+      "Text": {
+        "Label": "What the automation says",
+        "Use": "Copy to the box",
+        "Undo": "Put back what was there",
+        "Same": "The box says what the automation does.",
+        "NotSaid": "What this text does not say",
+        "LeftOut": "{place}. {reason}",
+        "Faulty": "The automation has problems: fix them to get a text."
+      },
       "Preview": "How it looks on the sheet",
       "EditIcon": "Change the picture",
       "OnlyGM": "Only the Gamemaster sees this tab.",

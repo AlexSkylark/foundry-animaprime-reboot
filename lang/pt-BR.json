@@ -853,20 +853,16 @@
     "Script": {
       "Slot": {
         "requirements": {
-          "label": "Requisitos",
-          "summary": "Antes de usar a ação: {blocks}"
+          "label": "Requisitos"
         },
         "before": {
-          "label": "Antes da rolagem",
-          "summary": "Antes da rolagem: {blocks}"
+          "label": "Antes da rolagem"
         },
         "after": {
-          "label": "Depois da rolagem",
-          "summary": "Depois da rolagem: {blocks}"
+          "label": "Depois da rolagem"
         },
         "effects": {
-          "label": "Efeitos",
-          "summary": "Efeitos: {blocks}"
+          "label": "Efeitos"
         }
       },
       "Block": {
@@ -1168,13 +1164,9 @@
         "tooManyChoices": "O script desta ação faz perguntas demais, então não foi aplicado."
       },
       "Phrase": {
-        "nothing": "não fazer nada",
-        "sequence": "{left}; {right}",
-        "group": "({blocks})",
         "branch": "se {test}: {blocks}",
         "nextBranch": "senão, se {test}: {blocks}",
-        "withCondition": " (só os que têm {condition})",
-        "option": "[{name}] {blocks}"
+        "withCondition": " (só os que têm {condition})"
       },
       "Group": {
         "enemies": "inimigos",
@@ -1221,6 +1213,786 @@
         "tellsSecret": "A pergunta mostra este número ao jogador que usa a carta. De um inimigo, ele é secreto."
       }
     },
+    "CardText": {
+      "Term": {
+        "strike": "GOLPE",
+        "charge": "CARGA",
+        "threat": "AMEAÇA",
+        "focus": "FOCO",
+        "progress": "PROGRESSO",
+        "edge": "VANTAGEM",
+        "guard": "GUARDA",
+        "action": "AÇÃO",
+        "maneuver": "MANOBRA",
+        "achievement": "PROEZA",
+        "power": "PODER",
+        "boost": "REFORÇO",
+        "reaction": "REAÇÃO",
+        "extra": "EXTRA"
+      },
+      "Sentence": "{text}.",
+      "Join": {
+        "comma": "{left}, {right}",
+        "and": "{left}, e {right}"
+      },
+      "List": {
+        "comma": "{left}, {right}",
+        "and": "{left} e {right}",
+        "or": "{left} ou {right}"
+      },
+      "Lead": {
+        "else": "caso contrário",
+        "if": "se {tests}",
+        "join": "{lead}, {clause}"
+      },
+      "Timing": {
+        "last": "{clause} {when}",
+        "first": "{when}, {clause}"
+      },
+      "When": {
+        "before": {
+          "maneuver": "antes de rolar esta MANOBRA",
+          "strike": "antes de rolar este GOLPE",
+          "achievement": "antes de rolar esta PROEZA",
+          "boost": "antes da rolagem da AÇÃO reforçada"
+        },
+        "after": {
+          "maneuver": "depois que esta MANOBRA for resolvida",
+          "strike": "depois que este GOLPE for resolvido",
+          "achievement": "depois que esta PROEZA for resolvida",
+          "boost": "depois que a AÇÃO reforçada for resolvida"
+        }
+      },
+      "Fires": {
+        "turnStart": "dispara automaticamente no começo do seu turno",
+        "roundEnd": "dispara automaticamente no fim de cada rodada",
+        "struck": "dispara automaticamente depois de um GOLPE contra você",
+        "wounded": "dispara automaticamente quando você sofre um ferimento",
+        "defeated": "dispara automaticamente quando você vai a nocaute por ferimentos",
+        "allyWounded": "dispara automaticamente quando um aliado sofre um ferimento",
+        "allyDefeated": "dispara automaticamente quando um aliado vai a nocaute por ferimentos",
+        "onlyIf": "{fires}, mas só se {tests}"
+      },
+      "Require": {
+        "use": "use somente se {tests}",
+        "fires": "só dispara se {tests}",
+        "never": "esta carta nunca pode ser usada"
+      },
+      "Who": {
+        "with": "{unit} com a condição {condition}",
+        "self": {
+          "subj": "você",
+          "to": "a si mesmo",
+          "from": "de si mesmo"
+        },
+        "cause": {
+          "subj": "o causador",
+          "to": "ao causador",
+          "from": "do causador"
+        },
+        "attacker": {
+          "subj": "o atacante",
+          "to": "ao atacante",
+          "from": "do atacante"
+        },
+        "again": {
+          "subj": "cada um deles",
+          "to": "a cada um deles",
+          "from": "de cada um deles"
+        },
+        "target": {
+          "subj": "o alvo",
+          "to": "ao alvo",
+          "from": "do alvo"
+        },
+        "goal": {
+          "subj": "o objetivo",
+          "to": "ao objetivo",
+          "from": "do objetivo"
+        },
+        "targetA": {
+          "subj": "um alvo",
+          "to": "a um alvo",
+          "from": "de um alvo"
+        },
+        "hostileA": {
+          "subj": "um alvo hostil",
+          "to": "a um alvo hostil",
+          "from": "de um alvo hostil"
+        },
+        "friendlyA": {
+          "subj": "um alvo amigável",
+          "to": "a um alvo amigável",
+          "from": "de um alvo amigável"
+        },
+        "goalA": {
+          "subj": "um objetivo",
+          "to": "a um objetivo",
+          "from": "de um objetivo"
+        },
+        "boostedA": {
+          "subj": "um alvo da AÇÃO reforçada",
+          "to": "a um alvo da AÇÃO reforçada",
+          "from": "de um alvo da AÇÃO reforçada"
+        },
+        "enemyA": {
+          "subj": "um inimigo",
+          "to": "a um inimigo",
+          "from": "de um inimigo"
+        },
+        "allyA": {
+          "subj": "um aliado",
+          "to": "a um aliado",
+          "from": "de um aliado"
+        },
+        "sideA": {
+          "subj": "um combatente do seu lado",
+          "to": "a um combatente do seu lado",
+          "from": "de um combatente do seu lado"
+        },
+        "anyoneA": {
+          "subj": "um combatente da luta",
+          "to": "a um combatente da luta",
+          "from": "de um combatente da luta"
+        },
+        "hostileThe": {
+          "subj": "o alvo hostil",
+          "to": "ao alvo hostil",
+          "from": "do alvo hostil"
+        },
+        "friendlyThe": {
+          "subj": "o alvo amigável",
+          "to": "ao alvo amigável",
+          "from": "do alvo amigável"
+        },
+        "boostedThe": {
+          "subj": "o alvo da AÇÃO reforçada",
+          "to": "ao alvo da AÇÃO reforçada",
+          "from": "do alvo da AÇÃO reforçada"
+        },
+        "targetEach": {
+          "subj": "cada alvo",
+          "to": "a cada alvo",
+          "from": "de cada alvo"
+        },
+        "hostileEach": {
+          "subj": "cada alvo hostil",
+          "to": "a cada alvo hostil",
+          "from": "de cada alvo hostil"
+        },
+        "friendlyEach": {
+          "subj": "cada alvo amigável",
+          "to": "a cada alvo amigável",
+          "from": "de cada alvo amigável"
+        },
+        "goalEach": {
+          "subj": "cada objetivo",
+          "to": "a cada objetivo",
+          "from": "de cada objetivo"
+        },
+        "boostedEach": {
+          "subj": "cada alvo da AÇÃO reforçada",
+          "to": "a cada alvo da AÇÃO reforçada",
+          "from": "de cada alvo da AÇÃO reforçada"
+        },
+        "enemyEach": {
+          "subj": "cada inimigo",
+          "to": "a cada inimigo",
+          "from": "de cada inimigo"
+        },
+        "allyEach": {
+          "subj": "cada aliado",
+          "to": "a cada aliado",
+          "from": "de cada aliado"
+        },
+        "sideEach": {
+          "subj": "cada combatente do seu lado",
+          "to": "a cada combatente do seu lado",
+          "from": "de cada combatente do seu lado"
+        },
+        "anyoneEach": {
+          "subj": "cada combatente da luta",
+          "to": "a cada combatente da luta",
+          "from": "de cada combatente da luta"
+        },
+        "targetThat": {
+          "subj": "esse alvo",
+          "to": "a esse alvo",
+          "from": "desse alvo"
+        },
+        "goalThat": {
+          "subj": "esse objetivo",
+          "to": "a esse objetivo",
+          "from": "desse objetivo"
+        },
+        "enemyThat": {
+          "subj": "esse inimigo",
+          "to": "a esse inimigo",
+          "from": "desse inimigo"
+        },
+        "allyThat": {
+          "subj": "esse aliado",
+          "to": "a esse aliado",
+          "from": "desse aliado"
+        },
+        "sideThat": {
+          "subj": "esse combatente",
+          "to": "a esse combatente",
+          "from": "desse combatente"
+        },
+        "anyoneThat": {
+          "subj": "esse combatente",
+          "to": "a esse combatente",
+          "from": "desse combatente"
+        },
+        "targetSuch": "alvo",
+        "goalSuch": "objetivo",
+        "enemySuch": "inimigo",
+        "allySuch": "aliado",
+        "sideSuch": "combatente",
+        "anyoneSuch": "combatente"
+      },
+      "Units": {
+        "target": {
+          "one": "{n} alvo",
+          "other": "{n} alvos",
+          "some": "alvos"
+        },
+        "goal": {
+          "one": "{n} objetivo",
+          "other": "{n} objetivos",
+          "some": "objetivos"
+        },
+        "enemy": {
+          "one": "{n} inimigo",
+          "other": "{n} inimigos",
+          "some": "inimigos"
+        },
+        "ally": {
+          "one": "{n} aliado",
+          "other": "{n} aliados",
+          "some": "aliados"
+        },
+        "side": {
+          "one": "{n} combatente do seu lado",
+          "other": "{n} combatentes do seu lado",
+          "some": "combatentes do seu lado"
+        },
+        "anyone": {
+          "one": "{n} combatente da luta",
+          "other": "{n} combatentes da luta",
+          "some": "combatentes da luta"
+        }
+      },
+      "Dice": {
+        "one": "{n} dado de {term}",
+        "other": "{n} dados de {term}",
+        "some": "dados de {term}",
+        "all": "todos os dados de {term}",
+        "each": "dado de {term}",
+        "count": "número de dados de {term}"
+      },
+      "Stat": {
+        "threat": {
+          "one": "{n} de AMEAÇA",
+          "other": "{n} de AMEAÇA",
+          "some": "AMEAÇA",
+          "all": "toda a AMEAÇA",
+          "each": "ponto de AMEAÇA",
+          "count": "total de AMEAÇA"
+        },
+        "progress": {
+          "one": "{n} de PROGRESSO",
+          "other": "{n} de PROGRESSO",
+          "some": "PROGRESSO",
+          "all": "todo o PROGRESSO",
+          "each": "ponto de PROGRESSO",
+          "count": "total de PROGRESSO"
+        },
+        "wounds": {
+          "one": "{n} ferimento",
+          "other": "{n} ferimentos",
+          "some": "ferimentos",
+          "all": "todos os ferimentos",
+          "each": "ferimento",
+          "count": "número de ferimentos"
+        },
+        "rerolls": {
+          "one": "{n} rerrolagem",
+          "other": "{n} rerrolagens",
+          "some": "rerrolagens",
+          "all": "todas as rerrolagens",
+          "each": "rerrolagem",
+          "count": "número de rerrolagens"
+        },
+        "counter": {
+          "one": "{n} ponto de contador",
+          "other": "{n} pontos de contador",
+          "some": "pontos de contador",
+          "all": "todos os pontos de contador",
+          "each": "ponto de contador",
+          "count": "número de pontos de contador"
+        },
+        "countdown": {
+          "one": "{n} turno de contagem regressiva",
+          "other": "{n} turnos de contagem regressiva",
+          "some": "turnos de contagem regressiva",
+          "all": "todos os turnos de contagem regressiva",
+          "each": "turno de contagem regressiva",
+          "count": "número de turnos de contagem regressiva"
+        },
+        "focusMax": {
+          "some": "pontos do máximo de FOCO",
+          "each": "ponto do máximo de FOCO",
+          "count": "máximo de dados de FOCO"
+        },
+        "woundsMax": {
+          "some": "pontos do máximo de ferimentos",
+          "each": "ponto do máximo de ferimentos",
+          "count": "máximo de ferimentos"
+        },
+        "defense": {
+          "some": "pontos de defesa",
+          "each": "ponto de defesa",
+          "count": "valor de defesa"
+        },
+        "difficulty": {
+          "some": "pontos de dificuldade",
+          "each": "ponto de dificuldade",
+          "count": "valor de dificuldade"
+        }
+      },
+      "Noun": {
+        "success": {
+          "one": "{n} sucesso",
+          "other": "{n} sucessos"
+        },
+        "die": {
+          "one": "{n} dado",
+          "other": "{n} dados"
+        },
+        "bonus": {
+          "one": "{n} dado de bônus",
+          "other": "{n} dados de bônus",
+          "some": "dados de bônus",
+          "each": "dado de bônus",
+          "count": "número de dados de bônus"
+        },
+        "resistance": {
+          "one": "{n} ponto de resistência",
+          "other": "{n} pontos de resistência",
+          "some": "pontos de resistência"
+        },
+        "extraWound": {
+          "one": "{n} ferimento a mais",
+          "other": "{n} ferimentos a mais",
+          "some": "ferimentos a mais"
+        }
+      },
+      "Amount": {
+        "tail": "{clause}{tail}",
+        "upTo": "até {amount}",
+        "range": "de {least} a {amount}",
+        "any": "qualquer quantidade de {some}",
+        "that": "essa quantidade de {some}",
+        "thatMuch": "essa quantidade de {some}",
+        "equal": "uma quantidade de {some} igual ao {value}",
+        "equalMass": "uma quantidade de {some} igual ao {value}",
+        "equalTo": " em quantidade igual ao {value}",
+        "upToValue": ", até o limite do {value}",
+        "each": " {each}",
+        "plus": ", mais {n} {each}",
+        "cap": ", até o máximo de {n}",
+        "floor": ", e nunca menos de {n}"
+      },
+      "Each": {
+        "unit": "para {unit}",
+        "such": "{clause}, uma vez para cada {such} assim",
+        "stat": {
+          "self": "para cada {each} que você tiver",
+          "other": "para cada {each} que {who} tiver"
+        },
+        "strength": {
+          "self": "para cada ponto de força da sua condição {condition}",
+          "other": "para cada ponto de força da condição {condition} que {who} tiver"
+        },
+        "roll": {
+          "successes": "para cada sucesso obtido",
+          "wounds": "para cada ferimento causado",
+          "progress": "para cada ponto de PROGRESSO obtido",
+          "strike": "para cada dado de GOLPE ganho na rolagem",
+          "charge": "para cada dado de CARGA ganho na rolagem"
+        },
+        "rollFaces": "para cada dado da rolagem que mostrar {face}",
+        "round": "para cada rodada da luta até agora",
+        "eventWounds": {
+          "struck": "para cada ferimento que esse ataque causou",
+          "other": "para cada ferimento sofrido"
+        },
+        "removed": "para cada {each} que você removeu",
+        "healed": "para cada {each} que você curou",
+        "dealt": "para cada {each} que você causou",
+        "added": "para cada {each} que você adicionou",
+        "moved": "para cada {each} que você transferiu",
+        "stolen": "para cada {each} que você roubou",
+        "given": "para cada {each} que você passou"
+      },
+      "Every": {
+        "unit": "para cada {n} {units}",
+        "successes": "para cada {n} sucessos obtidos",
+        "stat": {
+          "self": "para cada {n} {some} que você tiver",
+          "other": "para cada {n} {some} que {who} tiver"
+        }
+      },
+      "Face": {
+        "six": "6",
+        "atLeast": "{n} ou mais"
+      },
+      "Value": {
+        "stat": {
+          "self": "seu {count}",
+          "other": "{count} {whose}"
+        },
+        "targetCount": "número de alvos",
+        "goalCount": "número de objetivos",
+        "unitCount": "número de {units}",
+        "round": "número da rodada",
+        "strength": {
+          "self": "valor de força da sua condição {condition}",
+          "other": "valor de força da condição {condition} {whose}"
+        },
+        "roll": {
+          "successes": "número de sucessos obtidos",
+          "wounds": "número de ferimentos causados",
+          "progress": "total de PROGRESSO obtido",
+          "strike": "número de dados de GOLPE ganhos na rolagem",
+          "charge": "número de dados de CARGA ganhos na rolagem"
+        },
+        "rollFaces": "número de dados da rolagem que mostram {face}",
+        "dice": "resultado desses dados",
+        "diceThere": "resultado dos dados rolados no efeito",
+        "chosen": "número escolhido",
+        "chosenThere": "número escolhido no efeito",
+        "removed": "{count} que você removeu",
+        "added": "{count} que você adicionou",
+        "moved": "{count} que você transferiu",
+        "stolen": "{count} que você roubou",
+        "given": "{count} que você passou",
+        "healed": "{count} que você curou",
+        "dealt": "{count} que você causou",
+        "eventWounds": {
+          "struck": "número de ferimentos que esse ataque causou",
+          "other": "número de ferimentos sofridos"
+        },
+        "add": {
+          "number": "{left} mais {right}",
+          "value": "{left} mais o {right}"
+        },
+        "subtract": {
+          "number": "{left} menos {right}",
+          "value": "{left} menos o {right}"
+        },
+        "multiply": {
+          "number": "{left} vezes {right}",
+          "value": "{left} vezes o {right}"
+        },
+        "divide": {
+          "number": "{left} dividido por {right} (arredondado para baixo)",
+          "value": "{left} dividido pelo {right} (arredondado para baixo)"
+        },
+        "smaller": {
+          "number": "menor valor entre o {left} e {right}",
+          "value": "menor valor entre o {left} e o {right}"
+        },
+        "larger": {
+          "number": "maior valor entre o {left} e {right}",
+          "value": "maior valor entre o {left} e o {right}"
+        }
+      },
+      "Q": {
+        "atLeast": "pelo menos {amount}",
+        "atMost": "no máximo {amount}",
+        "equal": "exatamente {amount}"
+      },
+      "Test": {
+        "hasCondition": {
+          "self": "você tiver a condição {condition}",
+          "other": "{who} tiver a condição {condition}"
+        },
+        "hasConditionNot": {
+          "self": "você não tiver a condição {condition}",
+          "other": "{who} não tiver a condição {condition}"
+        },
+        "isType": {
+          "self": "você for {type}",
+          "other": "{who} for {type}"
+        },
+        "isTypeNot": {
+          "self": "você não for {type}",
+          "other": "{who} não for {type}"
+        },
+        "isOnSide": {
+          "self": "você estiver do seu próprio lado",
+          "other": "{who} for amigável"
+        },
+        "isOnSideNot": {
+          "self": "você não estiver do seu próprio lado",
+          "other": "{who} for hostil"
+        },
+        "threatReads": {
+          "self": "você parecer {readout}",
+          "other": "{who} parecer {readout}"
+        },
+        "threatReadsNot": {
+          "self": "você não parecer {readout}",
+          "other": "{who} não parecer {readout}"
+        },
+        "completed": "o objetivo for concluído",
+        "completedNot": "o objetivo não for concluído",
+        "hit": "o GOLPE acertar",
+        "hitNot": "o GOLPE não acertar",
+        "hitOne": "o GOLPE acertar {who}",
+        "hitOneNot": "o GOLPE não acertar {who}",
+        "is": {
+          "atLeast": "o {value} for pelo menos {n}",
+          "atMost": "o {value} for no máximo {n}",
+          "equal": "o {value} for exatamente {n}",
+          "notEqual": "o {value} não for {n}"
+        },
+        "are": {
+          "equal": "o {left} for igual ao {right}",
+          "notEqual": "o {left} for diferente do {right}",
+          "atLeast": "o {left} for pelo menos igual ao {right}",
+          "atMost": "o {left} for no máximo igual ao {right}",
+          "more": "o {left} for maior que o {right}",
+          "less": "o {left} for menor que o {right}"
+        },
+        "has": {
+          "self": "você tiver {q}",
+          "other": "{who} tiver {q}"
+        },
+        "hasNone": {
+          "self": "você não tiver {some}",
+          "other": "{who} não tiver {some}"
+        },
+        "belowMost": {
+          "self": "você tiver menos {some} do que o seu máximo",
+          "other": "{who} tiver menos {some} do que o próprio máximo"
+        },
+        "there": {
+          "one": "houver {q}",
+          "other": "houver {q}"
+        },
+        "thereNone": "não houver {some}",
+        "round": {
+          "atLeast": "a luta estiver na rodada {n} ou depois dela",
+          "atMost": "a luta estiver na rodada {n} ou antes dela",
+          "equal": "a luta estiver na rodada {n}"
+        },
+        "strength": {
+          "self": "sua condição {condition} tiver força de {q}",
+          "other": "{who} tiver a condição {condition} com força de {q}"
+        },
+        "rolled": {
+          "successes": "a rolagem tiver {q}",
+          "wounds": "o GOLPE causar {q}",
+          "gain": "a rolagem render {q}"
+        },
+        "rolledNone": {
+          "successes": "a rolagem não tiver sucessos",
+          "wounds": "o GOLPE não causar ferimentos",
+          "gain": "a rolagem não render {some}"
+        },
+        "facesNone": "nenhum dado da rolagem mostrar {face}",
+        "faces": {
+          "one": "{q} da rolagem mostrar {face}",
+          "other": "{q} da rolagem mostrarem {face}"
+        },
+        "result": {
+          "atLeast": "o resultado for {n} ou mais",
+          "atMost": "o resultado for {n} ou menos",
+          "equal": "o resultado for exatamente {n}"
+        },
+        "event": {
+          "struck": "esse ataque tiver causado {q}",
+          "other": "forem sofridos {q}"
+        },
+        "eventNone": {
+          "struck": "esse ataque não tiver causado ferimentos",
+          "other": "não for sofrido nenhum ferimento"
+        }
+      },
+      "ActorType": {
+        "character": "um personagem",
+        "adversity": "uma adversidade",
+        "ally": "uma unidade do tipo aliado",
+        "vehicle": "um veículo",
+        "goal": "um objetivo"
+      },
+      "Readout": {
+        "guarded": "resguardado ou pior",
+        "cautious": "cauteloso ou pior",
+        "exposed": "exposto ou pior",
+        "vulnerable": "vulnerável ou pior",
+        "defenseless": "indefeso ou pior",
+        "fatalOpening": "à mercê"
+      },
+      "Pool": {
+        "add": "adicione {amount} {to}",
+        "remove": "remova {amount} {from}",
+        "removeAll": "remova {all} {from}",
+        "spend": "gaste {amount}",
+        "set": "deixe {subj} com {amount}",
+        "setSelf": "fique com {amount}",
+        "fill": "devolva todo o FOCO {to}",
+        "fillSelf": "recupere todo o seu FOCO"
+      },
+      "Wounds": {
+        "deal": "cause {amount} {to}",
+        "heal": "cure {amount} {from}",
+        "healSelf": "cure {amount} em si mesmo",
+        "healAll": "cure todos os ferimentos {from}",
+        "healAllSelf": "cure todos os seus ferimentos"
+      },
+      "Keep": {
+        "threat": " sem tirar a AMEAÇA",
+        "conditions": " sem tirar as condições",
+        "both": " sem tirar a AMEAÇA nem as condições",
+        "everything": " sem tirar mais nada"
+      },
+      "Spend": {
+        "then": "{spend} e {clause}",
+        "thenMany": "{spend}, e {clause}"
+      },
+      "Transfer": {
+        "move": "transfira {amount} {from} para {into}",
+        "steal": "roube {amount} {from}",
+        "give": "passe {amount} {to}"
+      },
+      "Condition": {
+        "add": {
+          "one": "aplique a condição {conditions} {to}",
+          "other": "aplique as condições {conditions} {to}"
+        },
+        "remove": {
+          "one": "remova a condição {conditions} {from}",
+          "other": "remova as condições {conditions} {from}"
+        },
+        "strength": {
+          "number": " com força {n}",
+          "value": " com força igual ao {n}"
+        },
+        "rounds": {
+          "one": " até o fim desta rodada",
+          "other": " por {n} rodadas, contando esta",
+          "value": " por um número de rodadas igual ao {value}, contando esta"
+        },
+        "turns": {
+          "self": {
+            "one": " até o fim do seu próximo turno",
+            "other": " pelos seus próximos {n} turnos",
+            "value": " por um número de turnos seus igual ao {value}"
+          },
+          "other": {
+            "one": " até o fim do próximo turno dele",
+            "other": " pelos próximos {n} turnos dele",
+            "value": " por um número de turnos dele igual ao {value}"
+          }
+        }
+      },
+      "Boost": {
+        "disarm": "remova o REFORÇO armado {from}"
+      },
+      "Turns": {
+        "take": "ganhe {amount}",
+        "give": "dê {amount} {to}",
+        "extra": {
+          "one": "{n} turno extra nesta rodada",
+          "other": "{n} turnos extras nesta rodada",
+          "some": "turnos extras nesta rodada"
+        },
+        "more": {
+          "one": "{n} AÇÃO a mais no turno atual",
+          "other": "{n} AÇÕES a mais no turno atual",
+          "some": "AÇÕES a mais no turno atual"
+        },
+        "lose": {
+          "one": "faça {who} perder o próximo turno",
+          "other": "faça {who} perder os próximos {n} turnos"
+        },
+        "loseSelf": {
+          "one": "perca o seu próximo turno",
+          "other": "perca os seus próximos {n} turnos"
+        }
+      },
+      "Roll": {
+        "own": "role {dice}d{sides}",
+        "ownMany": "role uma quantidade de d{sides} igual ao {value}",
+        "dice": "adicione {amount} {roll}",
+        "against": "{clause} contra {who}",
+        "ignore": "ignore {amount}",
+        "wounds": "cause {amount}{tail} se o GOLPE acertar",
+        "woundsTo": "cause {amount} {to}{tail} se o GOLPE acertar",
+        "modifier": {
+          "plus": "adicione um modificador de +{n} {roll}",
+          "minus": "aplique um modificador de −{n} {roll}",
+          "value": "adicione um modificador igual ao {value} {roll}"
+        },
+        "factor": {
+          "number": "multiplique por {n} os dados de habilidade da rolagem",
+          "value": "multiplique os dados de habilidade da rolagem pelo {n}"
+        },
+        "of": {
+          "maneuver": "a esta MANOBRA",
+          "strike": "a este GOLPE",
+          "achievement": "a esta PROEZA",
+          "any": "à AÇÃO reforçada",
+          "boost": "{types}"
+        },
+        "boosted": {
+          "maneuver": "a uma MANOBRA",
+          "strike": "a um GOLPE",
+          "achievement": "a uma PROEZA",
+          "power": "a um PODER",
+          "boost": "a um REFORÇO",
+          "reaction": "a uma REAÇÃO",
+          "extra": "a um EXTRA"
+        }
+      },
+      "Repeat": {
+        "times": "{clause}, {n} vezes",
+        "that": "{clause}, essa quantidade de vezes",
+        "each": "{clause}, uma vez {each}",
+        "equal": "{clause}, um número de vezes igual ao {value}"
+      },
+      "Choose": {
+        "one": "escolha uma opção: {options}",
+        "mayOne": "você pode escolher uma opção: {options}",
+        "exactly": "escolha {most} opções: {options}",
+        "upTo": "escolha até {most} opções: {options}",
+        "range": "escolha de {least} a {most} opções: {options}",
+        "next": "{left}; {right}",
+        "or": "{left}; ou {right}",
+        "nothing": "não faça nada",
+        "number": {
+          "number": "escolha um número de {least} a {most}",
+          "value": "escolha um número de {least} até o {most}"
+        }
+      },
+      "Untold": {
+        "note": "Uma nota aparece no cartão do chat e não é regra.",
+        "stop": "Ele para o script de dentro de outro bloco.",
+        "afterStop": "Ele vem depois de um bloco que pode parar o script.",
+        "tangled": "Os testes dele misturam “todos” e “qualquer um” de um jeito que nenhuma frase deixa claro.",
+        "conditions": "Ele tem casos demais uns dentro dos outros.",
+        "calculation": "Um dos números dele é uma conta longa demais para dizer.",
+        "negative": "Uma das quantidades dele é menor que zero.",
+        "depends": "Ele usa um número escolhido ou rolado por um bloco que o texto deixa de fora.",
+        "repeat": "Ele repete mais do que um efeito simples.",
+        "choice": "Uma das opções dele faz coisas demais para uma frase."
+      }
+    },
     "ScriptEditor": {
       "ReadOnly": "Só para leitura: esta carta está num compêndio trancado.",
       "Palette": "O que dá para pôr na carta",
@@ -1233,6 +2005,7 @@
       "InWords": "Em palavras",
       "DoesNothing": "Esta carta não faz nada sozinha.",
       "NoWords": "{slot}: corrija os problemas para ler isto em palavras.",
+      "Folded": "O que os requisitos pedem e o texto diz de outro jeito",
       "Actions": "O que fazer com o bloco escolhido",
       "NoProblem": "Nenhum problema na automação.",
       "Problems": "Problemas: {count}. A carta não pode ser usada até você corrigi-los.",
@@ -1545,6 +2318,15 @@
       "allyDefeated": "Um aliado é nocauteado por ferimentos"
     },
     "Item": {
+      "Text": {
+        "Label": "O que a automação diz",
+        "Use": "Copiar para a caixa",
+        "Undo": "Voltar ao que estava",
+        "Same": "A caixa diz o que a automação faz.",
+        "NotSaid": "O que este texto não diz",
+        "LeftOut": "{place}. {reason}",
+        "Faulty": "A automação tem problemas: corrija-os para ter um texto."
+      },
       "Preview": "Como fica na ficha",
       "EditIcon": "Trocar a imagem",
       "OnlyGM": "Só o Mestre vê esta aba.",

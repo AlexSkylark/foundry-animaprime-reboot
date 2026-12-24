@@ -278,6 +278,28 @@
       }
     }
 
+    /* The text that the automation of a card makes, below the box it can be copied into. */
+    .office__proposal {
+      margin-block-start: var(--ap-space-2);
+      padding-inline-start: var(--ap-space-2);
+      border-inline-start: var(--ap-line-width-glyph) solid var(--ap-line-on-paper);
+
+      [hidden] {
+        display: none;
+      }
+    }
+
+    .office__proposal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ap-space-1) var(--ap-space-3);
+      margin-block-start: var(--ap-space-1);
+    }
+
+    .office__lines {
+      white-space: pre-line;
+    }
+
     .office__title {
       font-family: var(--ap-font-display);
       font-size: var(--ap-size-speaker);

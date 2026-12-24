@@ -108,6 +108,7 @@ function measure({ outputs }) {
     "the windows of a player": { js: sum(played), css: styles(play) },
     "the back office": { js: sum(inOffice) - scripting, css: styles(office) },
     "the recommended cost": { js: codeOf("src/scripting/cost/", outputs, inOffice) },
+    "the text of a card": { js: codeOf("src/scripting/text/", outputs, inOffice) },
   };
 }
 

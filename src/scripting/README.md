@@ -8,7 +8,7 @@ Action scripts (ADR-0005): trees of blocks the GM assembles. Pure: no Foundry gl
 | `validate.mjs` | `validateScript(script, { actionType, fires })`: every problem with its path and a localization key |
 | `interpret.mjs` | `runScript(script, slot, context)`: what should happen; `advance(context, result)`: the context after it |
 | `convert.mjs` | `convertLegacyScripts(card)`: legacy text to blocks, or what was not understood |
-| `summarize.mjs` | `summarize(script, slot, format)`: a valid script as a sentence |
+| `text/` | `composeCardText(card, format)`: the text of a card as its script makes it, for its boxes "Effect" and "Also". Below: "The text of a card" |
 | `questions.mjs` | Whether a script asks its user or rolls dice, without running it; a choice that comes too late; the id of a question |
 | `warnings.mjs` | `findWarnings(script, { actionType, fires })`: what the GM should know about a script that is valid. For the editor |
 | `operators.mjs`, `target-need.mjs` | Used by `interpret.mjs`: comparing and calculating; whether a script is certain to need a target |
@@ -70,16 +70,45 @@ Every block, value and test is `{ type, …fields }`, and `type` is its id in th
 
 ## Sentences
 
-`summarize` writes a slot out. Texts are separate for each case instead of inflected: no text agrees in number or gender with what is put into it ("dados de foco do alvo: perder 1"), so a translation must keep that up. The two `Who` words are bare nouns; the texts around them hold the article ("do {who}").
+The editor draws a block as a sentence with a control at the place of each field. Texts are separate for each case instead of inflected: no text agrees in number or gender with what is put into it ("dados de foco do alvo: perder 1"), so a translation must keep that up. The two `Who` words are bare nouns; the texts around them hold the article ("do {who}").
 
 - A node reads as its `summary`. A field with a `clause` stands at its place in it as that text, or as nothing when it is empty or does not matter: the message of a `require`, the `else` of an `if`, what a wound does. The texts bring their own space.
 - A field with `when` matters only while other fields hold certain choices (`matters`). The editor hides it otherwise; what it holds is ignored: `completeBlocks` puts the default there, and `validateScript` finds no problem in it. With `instead` the editor says why in its place.
-- Lists, under `ANIMAPRIME.Script.Phrase`: `sequence` puts two blocks or branches together, `branch` and `nextBranch` are the cases of an `if`, `nothing` stands for no blocks. Inside a block, several blocks, or one that holds blocks itself, go in a `group`.
+- `PHRASES.branch` and `nextBranch`, under `ANIMAPRIME.Script.Phrase`, begin the cases of an `if`.
 - `all` and `any` put their tests together with their own `join`.
+
+These sentences are for building a script. What a card says to its players is another text:
+
+## The text of a card
+
+`composeCardText(card, format)` in `text/compose.mjs` writes what a valid script does as a player reads it on a card: "Spend 1 FOCUS die to steal up to 2 STRIKE dice from a hostile target." The GM copies it into the boxes of the card with a button, and the script editor shows it under "In words" (`src/apps/card-text.mjs`). It never changes a card by itself, and a script with a problem has no text.
+
+| File | What |
+| --- | --- |
+| `text/compose.mjs` | Which blocks go into which box, in which order and with which timing; what is joined into one sentence; what is left out and why |
+| `text/say.mjs` | `Speaker`: a block, value or test as a clause, from the excerpts under `ANIMAPRIME.CardText` in `lang/` |
+
+**The boxes.** In the order in which the card runs (`before`, then `after`), the first block with everything inside it is "Effect" and the blocks below it are "Also"; a maneuver and a strike have only "Also". A block that only chooses or rolls a number (`chooseNumber`, `rollDice`) goes with the block after it, and so does a price. Requirements are no effect: they open the first box ("Usable only if …", or "Fires by itself …, but only if …"), unless the text says them another way: the side of the target in its name, one target, a pool that is spent in full. Those are returned as `folded`, for the editor to show.
+
+**What the owner decided** (2026-12-23), each pinned in `tests/scripting/text/compose.test.mjs`:
+
+- Names of the system are in capitals: the pools (STRIKE, CHARGE, THREAT, FOCUS, PROGRESS, EDGE, GUARD), ACTION and the seven types of card, and the conditions. They are the texts under `CardText.Term` and the names under `ANIMAPRIME.Condition` in capitals. Everything else is in lower case.
+- Whatever is lost is lost "up to" an amount, also 1 and also the user's own, because the interpreter takes what is there (`changePool` and `transferPool` in `interpret.mjs`). The exception is a price: what the user loses in the first slot that runs, when a requirement makes sure that it is there after the cost of the card in charge. That reads "Spend 2 FOCUS dice". "All", an amount that is set, gains and conditions have no "up to".
+- "Steal", "hand over" and "transfer" are only for `transferPool`. A loss and a gain in two blocks are two things.
+- The target is named with its side where it is first spoken of ("a hostile target", from `system.targetSide` or a requirement with `isOnSide`) and is "the target" after that. A strike has its target already ("the hostile target"); an achievement has "the goal"; a boost speaks of the targets of the boosted action.
+- When something happens is said on a card with a roll ("before attempting this STRIKE", "after this STRIKE resolves"), and for a boost only if it does something after the roll too.
+
+**Excerpts.** A sentence is put together from whole phrases chosen by who it is about, which pool, one or several, and a fixed number or a value: "1 STRIKE die", "for each wound you have", "to each enemy". No phrase is inflected by code. In Portuguese a value that stands for a number is a masculine singular phrase without its article ("total de AMEAÇA do alvo"); the patterns around it add "o", "ao" or "do".
+
+**What it does not say.** A block that no sentence makes clear is left out as a whole, with its place and a reason under `CardText.Untold`: a note, a way out inside another block and what follows it, tests that mix "all" and "any", a calculation too long to say. The windows tell the GM so beside the text. Nothing is ever half said.
+
+**Adding words.** A new block, value, test or option needs a case in `say.mjs` (it throws "No words for …" until then), its excerpts in both languages, and a card in `tests/scripting/text/samples.mjs`: a test fails while a part of the registry is in no sample, and every sample must make a text in both languages without a key, an open place or a doubled space or stop.
 
 ## Adding a block
 
 Describe it in `registry.mjs`, with `asks`, `rolls`, `loops` or `isOneOf` if it does so; execute it in `interpret.mjs`, add its texts to `lang/`. The tests fail until all three are done.
+
+Give it words for the text of a card: see "Adding words" above. A test fails until it has them.
 
 Then give it a price in `cost/prices.mjs` and a reader in `cost/read.mjs`, or `null` there if it cannot be priced. A test fails until one of them is done.
 

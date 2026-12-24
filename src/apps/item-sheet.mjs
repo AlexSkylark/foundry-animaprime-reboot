@@ -1,6 +1,7 @@
 /**
  * The windows of items: CardSheet for the seven types of card, TraitSheet for traits and resistances. Which fields there are
- * is in item-fields.mjs, what is typed and not stored yet in item-draft.mjs, the recommended cost in card-cost.mjs.
+ * is in item-fields.mjs, what is typed and not stored yet in item-draft.mjs, the recommended cost in card-cost.mjs, the text
+ * that the automation makes for the boxes of a card in card-text.mjs.
  *
  * Who may change what: the item of an actor goes by the padlock of its sheet, as the sheet does (visual-identity.md, G11);
  * all others go by Foundry's permissions. That is `isEditable`. Who may not change it gets no fields, and storing asks again.
@@ -55,6 +56,7 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
       loadCost: ItemWindow.#loadCost,
       loadScript: ItemWindow.#loadScript,
       useCost: ItemWindow.#useCost,
+      useText: ItemWindow.#useText,
       correctLine: ItemWindow.#correctLine,
       addLine: ItemWindow.#addLine,
       removeLine: ItemWindow.#removeLine,
@@ -75,6 +77,12 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
   /** Of the cost: the lines being corrected, and numbers that make no sense, by the name of their control. */
   #open = new Set();
   #wrong = new Map();
+
+  /** card-text.mjs, once a card with automation made it worth loading. */
+  #text = null;
+  #isTextAsked = false;
+  /** What a box held before the text of the automation was copied into it, by its path. */
+  #kept = new Map();
 
   /** The `ScriptEditor` of script-editor.mjs, once its tab was opened. */
   #editor = null;
@@ -232,6 +240,7 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
     if (!isEditable) return;
     this._toggleDisabled(false);
     this.#fill();
+    this.#wantText();
   }
 
   /** Whoever may only read still changes the tab. The script editor decides about its own controls. @inheritDoc */
@@ -267,6 +276,7 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
 
   /** Writes what is typed or stored into the fields. A field that says it already is left alone, with its cursor. */
   #fill() {
+    const text = this.#textView();
     for (const box of this.element.querySelectorAll("[data-field]")) {
       const { field: path } = box.dataset;
       const paths = path === "system.gain" ? FACES : [path];
@@ -280,6 +290,8 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
       const theirs = box.querySelector(".office__theirs");
       theirs.hidden = !states.some(({ isOverwriting }) => isOverwriting);
       write(theirs.firstElementChild, theirs.hidden ? "" : theirsText(box, states[0].stored));
+      const proposal = box.querySelector("[data-proposal]");
+      if (proposal) this.#fillProposal(proposal, path, text, textOf(states[0].typed));
     }
   }
 
@@ -406,6 +418,53 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
   }
 
   /* -------------------------------------------- */
+  /*  The text of the automation                  */
+  /* -------------------------------------------- */
+
+  #textView() {
+    return this.#text && this.isCard ? this.#text.textView(this.#draft.value(SCRIPT), this.#card, say) : null;
+  }
+
+  /** Loads card-text.mjs, once, when a GM has a card with automation open that can be changed. */
+  async #wantText() {
+    const { isCard, isEditable } = this;
+    if (this.#isTextAsked || !isCard || !isEditable || !game.user.isGM || !hasBlocks(this.#draft.value(SCRIPT))) return;
+    this.#isTextAsked = true;
+    // Its looks are those of this window.
+    this.#text = await openWindow("card-text", "office");
+    if (this.#text && this.rendered && this.isEditable) this.#fill();
+  }
+
+  /** What stands below a box: the text, what it leaves out, and the ways to take it and to give it back. */
+  #fillProposal(block, path, view, typed) {
+    const shown = this.#text?.proposalView(view, path, typed, this.#kept.has(path), say);
+    block.hidden = !shown?.isShown;
+    if (block.hidden) return;
+    const part = (name) => block.querySelector(`[data-${name}]`);
+    write(part("text"), shown.text);
+    write(part("note"), shown.note);
+    part("left-out").hidden = !shown.leftOut.length;
+    write(part("lines"), shown.leftOut.join("\n"));
+    part("copy").hidden = !shown.canCopy;
+    part("back").hidden = !shown.canUndo;
+  }
+
+  /** Copies the text into its box, or puts back what the box held before: nothing is lost without a way back. */
+  static #useText(_event, target) {
+    const box = target.closest("[data-field]");
+    const { field: path } = box.dataset;
+    const isBack = "back" in target.dataset;
+    const text = isBack ? this.#kept.get(path) : this.#textView()?.boxes.find((one) => one.path === path)?.text || null;
+    if (!this.isEditable || text == null) return;
+    if (isBack) this.#kept.delete(path);
+    else this.#kept.set(path, textOf(this.#draft.typed(path)));
+    this.#draft.type(path, text);
+    // The button that was pressed goes away.
+    box.querySelector("textarea").focus();
+    this.#drawSoon();
+  }
+
+  /* -------------------------------------------- */
   /*  The script                                  */
   /* -------------------------------------------- */
 
@@ -413,9 +472,14 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
     return read(this.document._source, SCRIPT);
   }
 
-  /** What of the card decides which blocks fit. */
+  /** What of the card decides which blocks fit, and what its text goes by. */
   get #card() {
-    return { actionType: this.document.type, fires: this.#draft.typed(FIRES) ?? "" };
+    const { type: actionType, _source: stored } = this.document;
+    const { targetSide, targets, cost, actionTypes } = this.#draft.applied(stored).system;
+    return {
+      ...{ actionType, fires: this.#draft.typed(FIRES) ?? "", hasEffect: Boolean(this.#fieldAt("system.effect")) },
+      ...{ targetSide, targets, cost, actionTypes },
+    };
   }
 
   static async #loadScript() {
@@ -521,6 +585,7 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
     this.#draft.clear();
     this.#wrong.clear();
     this.#open.clear();
+    this.#kept.clear();
   }
 
   /**
@@ -603,6 +668,8 @@ export class TraitSheet extends ItemWindow {
 /** Whether something that was sent to be stored is still to be stored, just as it was. */
 const isAnyLeft = (sent, left) =>
   Object.keys(sent).some((path) => path in left && JSON.stringify(left[path]) === JSON.stringify(sent[path]));
+
+const hasBlocks = (script) => ["requirements", "before", "after"].some((slot) => script?.[slot]?.length);
 
 /** Only when it says something else, so that nothing is spoken twice. */
 function write(element, text) {

@@ -1,7 +1,19 @@
 <div>
   <h3>{{localize "ANIMAPRIME.ScriptEditor.InWords"}}</h3>
-  {{#each words}}<p>{{this}}</p>{{/each}}
-  {{#unless words}}<p class="script-hint">{{localize "ANIMAPRIME.ScriptEditor.DoesNothing"}}</p>{{/unless}}
+  {{#each words.faulty}}<p>{{this}}</p>{{/each}}
+  {{#each words.parts}}
+  {{#if label}}<h4>{{label}}</h4>{{/if}}
+  <p>{{text}}</p>
+  {{/each}}
+  {{#if words.folded}}
+  <h4>{{localize "ANIMAPRIME.ScriptEditor.Folded"}}</h4>
+  <p>{{words.folded}}</p>
+  {{/if}}
+  {{#if words.leftOut}}
+  <h4>{{localize "ANIMAPRIME.Item.Text.NotSaid"}}</h4>
+  <ul class="script-hint">{{#each words.leftOut}}<li>{{this}}</li>{{/each}}</ul>
+  {{/if}}
+  {{#unless words.hasAny}}<p class="script-hint">{{localize "ANIMAPRIME.ScriptEditor.DoesNothing"}}</p>{{/unless}}
   {{#if chosen}}
   <h3>{{chosen.label}}</h3>
   <p>{{chosen.text}}</p>
