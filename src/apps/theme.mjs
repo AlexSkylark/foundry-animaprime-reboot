@@ -16,8 +16,6 @@ export const THEMED = [
 
 /** More than this and the dark grounds glow. */
 const STRONGEST = 1.4;
-/** The usual tones lie between green and blue. Around another colour that is too far apart: green would have olive buttons. */
-const SPREAD = 0.35;
 
 /** Hue in degrees and chroma of a colour "#rrggbb", in OKLCH. */
 export function toneOf(hex) {
@@ -36,8 +34,8 @@ export function toneOf(hex) {
 export function tinted(value, chosen, usual) {
   const [to, from] = [toneOf(chosen), toneOf(usual)];
   const strength = Math.min(STRONGEST, to.chroma / from.chroma).toFixed(3);
-  // `h` is the hue of the token.
-  const hue = `calc(${to.hue.toFixed(1)} + (h - ${((from.hue + 360) % 360).toFixed(1)}) * ${SPREAD})`;
+  // `h` is the hue of the token. It stays as far from the base as it was: that is what the gradients are made of.
+  const hue = `calc(h + ${(to.hue - from.hue).toFixed(1)})`;
   return value.replace(/#[\da-f]{6}/gi, (hex) => `oklch(from ${hex} l calc(c * ${strength}) ${hue})`);
 }
 

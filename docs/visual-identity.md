@@ -151,7 +151,7 @@
 
 ### 2.1a The base colour (owner, 2026-12-24)
 
-Each user may choose another base colour in Foundry's settings. The tokens named in `THEMED` of `src/apps/theme.mjs`, all that are made of the petrol blue, then take its hue and strength; their lightness stays, so contrast hardly moves. What has a meaning keeps its colour: types of cards, pools, wounds, threat levels, sides, results. So do paper and gold. A new token made of the petrol blue has to be named there.
+Each user may choose another base colour in Foundry's settings. The tokens named in `THEMED` of `src/apps/theme.mjs`, all that are made of the petrol blue, then take its hue and strength; their lightness stays, so contrast hardly moves, and so does their distance in hue from the base, so gradients run as in the original (owner, 2026-12-24). What has a meaning keeps its colour: types of cards, pools, wounds, threat levels, sides, results. So do paper and gold. A new token made of the petrol blue has to be named there.
 
 ### 2.2 Type
 

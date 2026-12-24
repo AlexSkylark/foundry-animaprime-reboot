@@ -14,7 +14,7 @@ it("knows hue and strength of a colour", () => {
 it("turns every colour in a value, and leaves the rest", () => {
   const value = tinted("linear-gradient(90deg, #234956, #143341)", "#ff0000", USUAL);
   expect(value).toMatch(
-    /^linear-gradient\(90deg, oklch\(from #234956 l calc\(c \* 1\.400\) calc\(29\.2 \+ \(h - 2\d\d\.\d\) \* 0\.35\)\), oklch\(from #143341 .*\)\)$/,
+    /^linear-gradient\(90deg, oklch\(from #234956 l calc\(c \* 1\.400\) calc\(h \+ 166\.2\)\), oklch\(from #143341 .*\)\)$/,
   );
   expect(tinted("#234956", "#777777", USUAL)).toContain("calc(c * 0.000)");
 });
