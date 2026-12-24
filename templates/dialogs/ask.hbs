@@ -3,7 +3,7 @@
   {{#each rows}}
   <div class="{{#if isRow}}question__counters{{else}}question__group{{/if}}">
     {{#each fields}}
-    <label class="question__counter"><span class="question__label">{{label}}</span>{{#if isNumber}}<span class="question__steps" data-number data-least="{{least}}" data-most="{{most}}">{{> ap-spin by="-1"}}<span class="ap-field ap-cut"><input type="text" name="{{name}}" value="{{value}}" maxlength="100" inputmode="numeric" autocomplete="off"></span>{{> ap-spin by="1"}}</span>{{else}}<span class="ap-field ap-cut"><input type="text" name="{{name}}" value="{{value}}" maxlength="100" autocomplete="off"></span>{{/if}}</label>
+    <label class="question__counter"><span class="question__label">{{label}}</span>{{#if isNumber}}<span class="ap-chip question__steps" data-helpful data-number data-least="{{least}}" data-most="{{most}}">{{> ap-spin by="-1"}}<span class="ap-field ap-chip__value"><input type="text" name="{{name}}" value="{{value}}" maxlength="100" inputmode="numeric" autocomplete="off"></span>{{> ap-spin by="1"}}</span>{{else}}<span class="ap-field ap-cut"><input type="text" name="{{name}}" value="{{value}}" maxlength="100" autocomplete="off"></span>{{/if}}</label>
     {{/each}}
   </div>
   {{/each}}

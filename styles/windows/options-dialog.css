@@ -104,12 +104,16 @@
   .question__aside {
     flex: none;
     color: var(--ap-accent);
+  }
+
+  .question__aside,
+  .animaprime .question__whose {
     font-size: var(--ap-size-value);
     font-weight: 700;
   }
 
   .animaprime .question__body {
-    flex: 0 1 auto;
+    flex: initial;
     display: flex;
     flex-direction: column;
     gap: var(--ap-space-3);
@@ -267,30 +271,14 @@
     }
   }
 
-  .question__target {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ap-space-2);
-
-    & + & {
-      padding-block-start: var(--ap-space-3);
-      border-block-start: var(--ap-line-width) solid var(--ap-line-on-dark);
-    }
-  }
-
   .question__who {
     display: flex;
     align-items: center;
     gap: var(--ap-space-gap);
   }
 
-  .animaprime .question__whose {
-    font-size: var(--ap-size-value);
-    font-weight: 700;
-  }
-
   .animaprime .question__need {
-    flex: 0 1 auto;
+    flex: initial;
     max-inline-size: 45%;
     color: var(--ap-accent);
     font-weight: 700;
@@ -319,6 +307,7 @@
     }
   }
 
+  .question__target,
   .question__group,
   .question__counter,
   .animaprime .question__damage {
@@ -327,6 +316,15 @@
     justify-content: space-between;
     gap: var(--ap-space-1);
     min-inline-size: 0;
+  }
+
+  .question__target {
+    gap: var(--ap-space-2);
+
+    & + & {
+      padding-block-start: var(--ap-space-3);
+      border-block-start: var(--ap-line-width) solid var(--ap-line-on-dark);
+    }
   }
 
   .animaprime .question__damage {
@@ -354,6 +352,15 @@
     > b {
       min-inline-size: 34px;
       font-size: var(--ap-size-limit);
+    }
+
+    /* A number to type, in the frame of a counter. */
+    > .ap-field {
+      min-block-size: 0;
+    }
+
+    &:has(input:focus) {
+      outline: var(--ap-line-width) solid var(--kind);
     }
   }
 
@@ -384,7 +391,7 @@
       justify-content: flex-end;
 
       > .ap-button {
-        flex: 0 1 auto;
+        flex: initial;
       }
     }
   }

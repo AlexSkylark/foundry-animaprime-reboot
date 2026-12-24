@@ -110,6 +110,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 040b | Names to choose from while a trait is named | interface | gate | the owner's list and the names in the world; same brief; not run in Foundry |
 | 040c | A base colour for each user | interface | gate | same brief; not run in Foundry |
 | 040d | − and + beside typed numbers, one size for the window of a card, counters in line | interface | gate | wishes of the owner of 2026-12-24; clicks and keys tried in Chrome with the script editor alone; not run in Foundry |
+| 040e | Numbers in the dialogs of the GM in the frame of a counter | interface | gate | wish of the owner of 2026-12-24; not run in Foundry |
 | 041 | Settings and localization completion | interface | blocked: Phase 3 |  |
 | 042 | Visual script editor | interface | gate | built, doubts of the reading gate fixed; section Q of the smoke checklist left |
 | 042d | Turns and warnings in the script editor | interface | done | [WP-042d](packages/WP-042d-turns-and-warnings.md); built; the editor has 340 B left; passes in Foundry |
