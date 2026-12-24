@@ -7,6 +7,7 @@ import { conditionsOf } from "../data/actor-models.mjs";
 import { actingUnitOf, isFallen, sideOnSheet } from "../documents/units.mjs";
 import { CONDITIONS } from "../rules/conditions.mjs";
 import { viewOf } from "./actor-view.mjs";
+import { boostedSign } from "./boosted.mjs";
 import { isOff, loadComponents, say } from "./components.mjs";
 import { DrawsChanges, changesOf, focusIn, selectorOf } from "./draw-changes.mjs";
 import { timesOf } from "./lasting.mjs";
@@ -32,6 +33,7 @@ export function unitView(actor) {
     defense: system.effectiveDefense,
     isFallen: unit ? isFallen(unit) : system.isDefeated,
     conditions: conditionsOf(actor),
+    boosted: boostedSign({ id: actor.uuid }),
     times: timesOf(actor),
   };
 }

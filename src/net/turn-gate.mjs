@@ -2,7 +2,7 @@
  * Whether a unit may use a card now: in a fight, when it still stands, in its turn, not more often than the card allows, and
  * with its armed boost (rules-spec §7 and §8). The player's client asks before its dialog, the GM's client before it rolls.
  */
-import { fightsOf, isFallen } from "../documents/units.mjs";
+import { armedBoostOf, fightsOf, isFallen } from "../documents/units.mjs";
 import { goesWithoutAction, hasActed, takesTurn } from "../rules/turn-actions.mjs";
 import { actionsAllowed, turnKey } from "../rules/turn-order.mjs";
 import { isUsedUp } from "../rules/use-limits.mjs";
@@ -50,14 +50,6 @@ function refusalIn(fight, unit, item, isInSeveral) {
     return { key: `${TURN}UsedUp.${useLimit.per}`, data: { name: item.name, times: useLimit.times } };
   return actionRefusal(fight, item);
 }
-
-/**
- * The boost a unit has armed, in whatever fight.
- * @param {{ id: string }} unit
- * @returns {ArmedBoost|null}
- */
-export const armedBoostOf = ({ id }) =>
-  game.combats.contents.flatMap(({ system }) => system.boosts).find(({ unit }) => unit === id) ?? null;
 
 const isFor = ({ system: { actionTypes } }, type) => !actionTypes.size || actionTypes.has(type);
 

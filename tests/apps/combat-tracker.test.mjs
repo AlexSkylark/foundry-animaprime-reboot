@@ -274,7 +274,7 @@ function addFight(id, tokens = []) {
   combatants.get = (one) => combatants.find((combatant) => combatant.id === one);
   const turn = { side: "friendly", acting: null, acted: [], joined: [] };
   const system = {
-    ...{ round: 0, turn, members: [], step: "now", states: {} },
+    ...{ round: 0, turn, members: [], step: "now", states: {}, boosts: [] },
     get hasBegun() {
       return this.round > 0;
     },
@@ -600,6 +600,20 @@ describe("the rows", () => {
       "Hexed. Turns of its own left: 1",
       "Marked. Rounds left, this one included: 2",
     ]);
+  });
+
+  it("say first that a unit has a boost armed, for as long as it is", async () => {
+    const id = hero.actor.uuid;
+    begin(fight, { acted: [id], acting: id });
+    hero.actor.appliedEffects = [{ statuses: new Set(["supported"]), flags: {} }];
+    fight.system.boosts = [{ id: "b1", unit: id }];
+    await open();
+    const [boosted, supported] = rows("turns")[0].conditions;
+    expect([boosted.name, supported.name]).toEqual(["Boosted", "Supported"]);
+    expect(boosted.icon).toBe(supported.icon);
+    fight.system.boosts = [];
+    await tracker.render();
+    expect(rows("turns")[0].conditions.map(({ name }) => name)).toEqual(["Supported"]);
   });
 
   it("do not say that a unit takes no part before the GM's client could let it in", async () => {

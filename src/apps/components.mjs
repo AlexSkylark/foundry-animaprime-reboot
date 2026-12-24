@@ -174,7 +174,7 @@ export function readouts({ threat, defense, wounds, isFallen }, say) {
   };
 }
 
-const HELPFUL = ["supported", "shielded", "quickened", "empowered"];
+const HELPFUL = ["boosted", "supported", "shielded", "quickened", "empowered"];
 
 /** How long a condition still lasts, in words. @param {import("./lasting.mjs").Time} time  @param {Say} say */
 export const timeText = ({ kind, count }, say) => say(`${KEY}Lasts.${kind}`, { count });

@@ -285,3 +285,11 @@ export function sideChanges(actor, side) {
   if (!actor.isToken) changes.unshift({ document: actor, update: { "prototypeToken.disposition": disposition } });
   return changes;
 }
+
+/**
+ * The boost a unit has armed, in whatever fight.
+ * @param {{ id: string }} unit
+ * @returns {import("../net/turn-gate.mjs").ArmedBoost|null}
+ */
+export const armedBoostOf = ({ id }) =>
+  game.combats.contents.flatMap(({ system }) => system.boosts).find(({ unit }) => unit === id) ?? null;

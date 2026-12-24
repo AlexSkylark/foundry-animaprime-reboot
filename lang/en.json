@@ -752,6 +752,7 @@
       "ScriptDice": "{count}d{sides}"
     },
     "Condition": {
+      "boosted": "Boosted",
       "burning": "Burning",
       "bleeding": "Bleeding",
       "poisoned": "Poisoned",

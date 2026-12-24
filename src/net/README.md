@@ -130,7 +130,7 @@ async function requestWithChoices(name, data, choose) {
 
 ## An armed boost
 
-A card of the type `boost` is used like any other, and its answer has the state `pending`: it is armed. `armedBoostOf(unit)` of `turn-gate.mjs` finds it, on every client; `armedBoostFor(unit, item)` says whether this card would use it up, which a reaction it is not for does not. It is armed for the turn in progress at most: whatever ends the turn gives it back. While it is there, ask for the next card with `open: true`, or be refused with `Refusal.CardChanged` when the boost does something before the roll. Nothing in a request names the boost: the GM's client looks.
+A card of the type `boost` is used like any other, and its answer has the state `pending`: it is armed. `armedBoostOf(unit)` of `src/documents/units.mjs` finds it, on every client; `armedBoostFor(unit, item)` of `turn-gate.mjs` says whether this card would use it up, which a reaction it is not for does not. It is armed for the turn in progress at most: whatever ends the turn gives it back. While it is there, ask for the next card with `open: true`, or be refused with `Refusal.CardChanged` when the boost does something before the roll. Nothing in a request names the boost: the GM's client looks.
 
 `retractBoost` takes `{ boost }`, the id of the armed boost, which is that of its message. The owner of the unit or a GM may ask at any time; a repeat does nothing. `game["animaprime-reboot"].retractBoost(actor, { token })` finds the id itself.
 

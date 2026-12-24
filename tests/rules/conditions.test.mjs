@@ -21,7 +21,8 @@ describe("CONDITIONS", () => {
   it("is fully localized", () => {
     for (const lang of ["en", "pt-BR"]) {
       const names = JSON.parse(fs.readFileSync(`lang/${lang}.json`, "utf8")).ANIMAPRIME.Condition;
-      expect(Object.keys(names).sort()).toEqual(CONDITIONS.map((c) => c.id).sort());
+      // The sign of an armed boost is named like one (src/apps/boosted.mjs).
+      expect(Object.keys(names).sort()).toEqual(["boosted", ...CONDITIONS.map((c) => c.id)].sort());
     }
   });
 });

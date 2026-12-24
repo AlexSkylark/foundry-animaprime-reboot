@@ -11,6 +11,7 @@ import { conditionsOf } from "../data/actor-models.mjs";
 import { goalTokensInFight, nameOf, turnUnits, unitOfCombatant } from "../documents/units.mjs";
 import { CONDITIONS } from "../rules/conditions.mjs";
 import { actionsAllowed, turnsOf } from "../rules/turn-order.mjs";
+import { boostedSign } from "./boosted.mjs";
 import { loadComponents, say } from "./components.mjs";
 import { DrawsChanges, changesOf, focusIn, isShown, selectorOf } from "./draw-changes.mjs";
 import { timesOf } from "./lasting.mjs";
@@ -111,11 +112,14 @@ function unitsIn(fight) {
       isMarked: combatants.some(({ defeated }) => defeated) || statuses.has(CONFIG.specialStatusEffects.DEFEATED),
       ...{ wounds: stored.health.value, maxWounds: system.health.max, threat: stored.threatDice },
       ...{ defense: system.effectiveDefense, scale: system.powerScale },
-      conditions: CONDITIONS.filter((one) => one.id in conditions).map((one) => ({
-        id: one.id,
-        icon: assetPath(`icons/${one.icon}`),
-        time: times[one.id] ?? null,
-      })),
+      // First, for of many only two are shown.
+      conditions: [boostedSign({ id })].filter(Boolean).concat(
+        CONDITIONS.filter((one) => one.id in conditions).map((one) => ({
+          id: one.id,
+          icon: assetPath(`icons/${one.icon}`),
+          time: times[one.id] ?? null,
+        })),
+      ),
     });
   }
   return entries;
