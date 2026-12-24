@@ -2425,9 +2425,13 @@
         "For": "For whom",
         "Note": "Note",
         "EveryTarget": "For every target",
-        "Remove": "Remove"
+        "Remove": "Remove",
+        "Automatic": "Recommended",
+        "Back": "Recommended: {cost}",
+        "BackHint": "Back to the recommended cost"
       },
-      "ByHand": "Nothing: it is used by hand"
+      "ByHand": "Nothing: it is used by hand",
+      "News": "The automatic cost or text has changed. Save to use it."
     },
     "Passion": {
       "Trigger": "Trigger: {trigger}",

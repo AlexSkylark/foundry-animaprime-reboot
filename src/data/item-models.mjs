@@ -89,7 +89,7 @@ function costingSchema() {
   };
 }
 
-const ownText = () => new BooleanField({ required: true, nullable: true, initial: null });
+const isOwn = () => new BooleanField({ required: true, nullable: true, initial: null });
 
 /** Fields every action card has. */
 function actionSchema() {
@@ -100,9 +100,14 @@ function actionSchema() {
      * Whose words a box of a card with automation holds: true for somebody's own, false for those of the automation, which
      * are stored again with each change. Null while nobody has said: see `isOwnText` in src/apps/card-text.mjs.
      */
-    ownText: new SchemaField({ effect: ownText(), additionalEffect: ownText() }),
+    ownText: new SchemaField({ effect: isOwn(), additionalEffect: isOwn() }),
     /** Charge dice spent to use the action. */
     cost: count(0),
+    /**
+     * Whether the GM has set the cost. False: it is the recommended one, stored again with each change of the card. Null, on
+     * a card from before: whichever of the two it looks like.
+     */
+    ownCost: isOwn(),
     /** Basic actions are granted to every unit and listed apart from the unit's own. */
     basic: new BooleanField({ initial: false }),
     /** How often a unit may use the card. Without a number, as often as it likes. A tool for the GM: rules-spec §7. */

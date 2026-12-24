@@ -2425,9 +2425,13 @@
         "For": "Para quem",
         "Note": "Anotação",
         "EveryTarget": "Para cada alvo",
-        "Remove": "Remover"
+        "Remove": "Remover",
+        "Automatic": "Recomendado",
+        "Back": "Recomendado: {cost}",
+        "BackHint": "Voltar ao custo recomendado"
       },
-      "ByHand": "Nada: ela é usada à mão"
+      "ByHand": "Nada: ela é usada à mão",
+      "News": "O custo ou o texto automático mudou. Salve para valer."
     },
     "Passion": {
       "Trigger": "Gatilho: {trigger}",

@@ -37,6 +37,8 @@ A card's price has a part for **what it gives** and a part for **what it costs i
 6. **Round** to hundredths, then to a whole number: .50 and above goes up, the rest down. This is the recommended cost.
 7. **Take off the category discount** of the NPC that owns the card: 1, 2 or 3 charge (section 4). Both numbers are shown.
 
+A card costs what is recommended by default (owner, 2026-12-24, WP-042k). The GM may set another cost, which then stays.
+
 What the GM sees is the list. For _Unleash_ in the hands of a boss (`card-effects.md`, example 7):
 
 | Line                                                                                             | Points |

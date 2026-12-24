@@ -40,6 +40,7 @@ export const NOT_IN_ROWS = {
   "system.scriptBeforeResolve": "the same",
   "system.scriptAfterResolve": "the same",
   "system.costing": "the tab for the cost",
+  "system.ownCost": "said by typing a cost, or by the button below it",
   "system.ownText.effect": "the buttons below the box: see card-text.mjs",
   "system.ownText.additionalEffect": "the same",
 };
@@ -64,6 +65,7 @@ function optionsOf(choices, say) {
  * @property {boolean} isWide
  * @property {{ [kind: string]: true }} is  One of long, tick, faces, choice, set, number, text.
  * @property {boolean} hasProposal  A text of the automation may stand below it, for the GM: see card-text.mjs.
+ * @property {boolean} isPriced    The recommended cost may stand in it, for the GM: see card-cost.mjs.
  * @property {{ value: string, label: string }[]} [options]
  * @property {number[]} [faces]
  * @property {number} [least]  Of a number.
@@ -80,7 +82,11 @@ export function fieldRows(fieldAt, isGM, say, type) {
   return ROWS.map((row) => ({
     fields: row
       .filter(({ path, isForGM }) => fieldAt(path) && (isGM || !isForGM))
-      .map((one) => ({ ...viewOf(one, fieldAt(one.path), say), hasProposal: isGM && Boolean(one.isComposed) }))
+      .map((one) => ({
+        ...viewOf(one, fieldAt(one.path), say),
+        hasProposal: isGM && Boolean(one.isComposed),
+        isPriced: isGM && one.path === "system.cost",
+      }))
       .map((view) =>
         type === "skill" && view.id === "rating"
           ? { ...view, label: say(`${KEY}Field.level`), hint: say(`${KEY}Hint.level`), least: 1 }

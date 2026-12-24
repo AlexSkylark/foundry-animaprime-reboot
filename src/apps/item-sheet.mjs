@@ -30,6 +30,8 @@ const { DialogV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const KEY = "ANIMAPRIME.Item.";
 const COSTING = "system.costing";
 const SCRIPT = "system.script";
+const COST = "system.cost";
+const OWN_COST = "system.ownCost";
 const FIRES = "system.fires";
 const RATING = "system.rating";
 /** The field of a trait: the draft holds its level, the item its dice. The owner wants no level below 1. */
@@ -169,9 +171,7 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
   }
 
   #describeForGM(type, system, canEdit) {
-    const { actor } = this.document;
     const old = ["scriptValidations", "scriptBeforeResolve", "scriptAfterResolve"];
-    const owner = actor?.type === "npc" ? { category: trustedValue(actor, "category") } : null;
     const view = { canEdit, canKeep: Boolean(this.#fieldAt(COSTING)), open: this.#open, wrong: this.#wrong };
     const missing = { isMissing: true, hasFailed: this.#hasNoCost };
     return {
@@ -180,12 +180,18 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
         ...{ id: this.id, hasOld: old.some((key) => system[key]), hasFailed: this.#hasNoEditor },
         ...this.#describeFires(system, canEdit),
       },
-      ...(this.#cost?.costView({ type, system }, owner, view, say) ?? {
+      ...(this.#cost?.costView({ type, system }, this.#owner, view, say) ?? {
         summary: missing,
         total: missing,
         cost: missing,
       }),
     };
+  }
+
+  /** What of the unit the recommended cost goes by. */
+  get #owner() {
+    const { actor } = this.document;
+    return actor?.type === "npc" ? { category: trustedValue(actor, "category") } : null;
   }
 
   /** What sets the card off: a field, or its words for who may only read. */
@@ -201,7 +207,7 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
   /** The line at the foot. */
   #info(canEdit) {
     if (this.#editor?.hasConflict) return word("Script.Conflict");
-    if (canEdit) return this.#hasTyped ? word("NotSaved") : "";
+    if (canEdit) return this.#hasTyped ? word("NotSaved") : this.#hasNews ? word("News") : "";
     if (this.#hasTyped) return word("LockedMeanwhile");
     const { parent, isOwner } = this.document;
     return isOwner && !game.user.isGM && parent?.system.enableEdit === false
@@ -289,11 +295,12 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
 
   /** Writes what is typed or stored into the fields. A field that says it already is left alone, with its cursor. */
   #fill() {
-    const [view, made] = [this.#textView(), this.#madeTexts()];
+    const [view, made, cost] = [this.#textView(), this.#madeTexts(), this.#madeCost];
     for (const box of this.element.querySelectorAll("[data-field]")) {
       const { field: path } = box.dataset;
       const paths = path === "system.gain" ? FACES : [path];
       const states = paths.map((one) => this.#draft.state(one));
+      if (path === COST) this.#fillCost(box, states[0], cost);
       if (path in COMPOSED) {
         states[0].typed = made.get(path) ?? states[0].typed;
         box.querySelector("textarea").readOnly = made.has(path);
@@ -334,6 +341,7 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
     const ticked = () => [...box.querySelectorAll("input:checked")].map(({ value }) => value);
     const typed = "several" in box.dataset ? ticked() : target.type === "checkbox" ? target.checked : target.value;
     this.#draft.type(field, typed);
+    if (field === COST && this.#fieldAt(OWN_COST)) this.#draft.type(OWN_COST, true);
     this.#drawSoon();
   }
 
@@ -408,10 +416,40 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
 
   static #useCost(_event, target) {
     if (!this.isEditable) return;
-    this.#draft.type("system.cost", target.dataset.cost);
+    this.#draft.type(OWN_COST, false);
+    if (this.#madeCost !== null) this.#draft.forget(COST);
+    else this.#draft.type(COST, target.dataset.cost);
     // The button goes away.
     this.#focusTab();
     this.#drawSoon();
+  }
+
+  /**
+   * The recommended cost while the card takes it by itself. Null when the cost is the GM's own, or there is no saying: then
+   * what is stored stays. Like the texts below it is no part of the draft.
+   */
+  get #madeCost() {
+    if (!this.#cost || !this.isCard || !this.isEditable) return null;
+    const { type, _source: stored } = this.document;
+    const recommended = (system) => this.#cost.recommendedFor({ type, system }, this.#owner);
+    const isOwn = this.#draft.value(OWN_COST) ?? this.#draft.value(COST) !== recommended(stored.system);
+    return isOwn ? null : recommended(this.#draft.applied(stored).system);
+  }
+
+  /** The number in its field, and below it whether it is the recommended one, or the way back to that. */
+  #fillCost(box, state, cost) {
+    const isMade = cost !== null;
+    if (isMade) state.typed = cost;
+    const below = box.querySelector("[data-priced]");
+    if (!below) return;
+    box.toggleAttribute("data-automatic", isMade);
+    const { type, _source: stored } = this.document;
+    const found = this.#cost?.recommendedFor({ type, system: this.#draft.applied(stored).system }, this.#owner) ?? null;
+    const [told, button] = below.children;
+    told.hidden = !isMade;
+    button.hidden = isMade || found === null;
+    button.dataset.cost = found ?? "";
+    write(button, button.hidden ? "" : word("Cost.Back", { cost: found }));
   }
 
   static #correctLine(_event, target) {
@@ -475,7 +513,27 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
   get #applied() {
     const item = this.#draft.applied(this.document._source);
     for (const [path, text] of this.#madeTexts()) if (text !== null) item.system[path.split(".").at(-1)] = text;
+    item.system.cost = this.#madeCost ?? item.system.cost;
     return item;
+  }
+
+  /** Adds the recommended cost to what is stored, when the card takes it by itself. */
+  #settleCost(changes) {
+    const { system } = this.document._source;
+    const cost = this.#madeCost;
+    if (cost === null) return;
+    if (cost !== system.cost) changes[COST] = cost;
+    // Said for the first time, but that alone is nothing to store.
+    if (system.ownCost !== false && Object.keys(changes).length) changes[OWN_COST] = false;
+  }
+
+  /** Whether the automatic cost or text is no longer what is stored, though nobody has typed anything. */
+  get #hasNews() {
+    if (!this.isCard) return false;
+    const changes = {};
+    this.#settleCost(changes);
+    this.#settleTexts(changes);
+    return [COST, ...Object.keys(COMPOSED)].some((path) => path in changes);
   }
 
   /** Adds the texts of the automation to what is stored, and whose words each box holds. */
@@ -541,7 +599,8 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
 
   /** What of the card decides which blocks fit, and what its text goes by. */
   get #card() {
-    return this.#cardWith(this.#draft.applied(this.document._source).system);
+    const { system } = this.#draft.applied(this.document._source);
+    return this.#cardWith({ ...system, cost: this.#madeCost ?? system.cost });
   }
 
   #cardWith({ fires, targetSide, targets, cost, actionTypes }) {
@@ -582,7 +641,10 @@ class ItemWindow extends DrawsChanges(HandlebarsApplicationMixin(foundry.applica
     // All its parts are in it, so nothing of the old one stays.
     else if (changes[SCRIPT]) changes[SCRIPT] = structuredClone(this.#editor.send());
     // While the GM has to choose between two scripts, neither may speak.
-    if (this.isCard && !this.#editor?.hasConflict) this.#settleTexts(changes);
+    if (this.isCard && !this.#editor?.hasConflict) {
+      this.#settleCost(changes);
+      this.#settleTexts(changes);
+    }
     return changes;
   }
 

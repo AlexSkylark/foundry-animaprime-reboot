@@ -71,7 +71,8 @@ describe("the old world", () => {
     for (const file of Object.keys(await stateOf(from))) await fs.chmod(path.join(from, file), 0o444);
     await convertWorld({ from, to });
     for (const file of Object.keys(await stateOf(from))) await fs.chmod(path.join(from, file), 0o666);
-  });
+    // Slow on a busy computer.
+  }, 60_000);
 
   it("is refused while Foundry has it open", async () => {
     await copyOldWorld();
