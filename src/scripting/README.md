@@ -81,7 +81,7 @@ These sentences are for building a script. What a card says to its players is an
 
 ## The text of a card
 
-`composeCardText(card, format)` in `text/compose.mjs` writes what a valid script does as a player reads it on a card: "Spend 1 FOCUS die to steal up to 2 STRIKE dice from a hostile target." The GM copies it into the boxes of the card with a button, and the script editor shows it under "In words" (`src/apps/card-text.mjs`). It never changes a card by itself, and a script with a problem has no text.
+`composeCardText(card, format)` in `text/compose.mjs` writes what a valid script does as a player reads it on a card: "Spend 1 FOCUS die to steal up to 2 STRIKE dice from a hostile target." It stands in the boxes of the card by itself and is stored with it, unless somebody writes their own words there (`system.ownText`), and the script editor shows it under "In words" (`src/apps/card-text.mjs`). It never changes a card by itself, and a script with a problem has no text.
 
 | File | What |
 | --- | --- |

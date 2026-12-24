@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { BOXES, hasBlocks, proposalView, textView } from "../../src/apps/card-text.mjs";
+import { BOXES, hasBlocks, isOwnText, proposalView, textFor, textView } from "../../src/apps/card-text.mjs";
 import { n, pool, script } from "../scripting/helpers.mjs";
 import { sayIn } from "./language.mjs";
 
@@ -66,7 +66,7 @@ describe("the view of the text", () => {
       key.startsWith("ANIMAPRIME.CardText.Pool.") ? en("ANIMAPRIME.Nowhere") : en(key, data);
     expect(textView(both, power, mute)).toBe(null);
     expect(told).toHaveBeenCalledOnce();
-    expect(proposalView(null, BOXES.effect, "", false, en).isShown).toBe(false);
+    expect(proposalView(null, BOXES.effect, { isOwn: true, typed: "", hasKept: false }, en).isShown).toBe(false);
     told.mockRestore();
   });
 
@@ -76,45 +76,57 @@ describe("the view of the text", () => {
   });
 });
 
+describe("whose words a box holds", () => {
+  it.each([
+    [true, "", "Made.", true],
+    [false, "Written.", "Made.", false],
+    [null, "", "Made.", false],
+    [undefined, " Made.\n", "Made.", false],
+    [null, "Written.", "Made.", true],
+    // A card that had words before it had an automation, and one whose automation cannot be read.
+    [null, "Written.", null, true],
+    [null, " ", null, false],
+  ])("said %o, held %o, made %o", (said, held, made, expected) => {
+    expect(isOwnText(said, held, made)).toBe(expected);
+  });
+});
+
 describe("what stands below a box", () => {
   const view = textView(both, power, en);
-  const below = (path, typed, hasKept = false, of = view) => proposalView(of, path, typed, hasKept, en);
-  const none = { text: "", note: "", leftOut: [], canCopy: false, canUndo: false, isShown: false };
+  const faulty = textView(script({ after: [pool("self", "add", 5000, "threat")] }), power, en);
+  const word = (key) => en(`ANIMAPRIME.Item.Text.${key}`);
+  const below = (path, box, of = view) =>
+    proposalView(of, path, { isOwn: false, typed: "", hasKept: false, ...box }, en);
+  const automatic = {
+    ...{ label: word("Automatic"), text: "", note: "", leftOut: [] },
+    ...{ canOwn: true, canFollow: false, canUndo: false, isShown: true },
+  };
+  const own = { ...automatic, label: word("Own"), canOwn: false, canFollow: true };
 
-  it("is the text with a way to copy it, and what the text leaves out", () => {
-    expect(below(BOXES.effect, "")).toEqual({ ...none, text: TEXTS[0], canCopy: true, isShown: true });
-    expect(below(BOXES.effect, "My words.")).toEqual({ ...none, text: TEXTS[0], canCopy: true, isShown: true });
+  it("does not repeat the text that the box holds, and says what it leaves out", () => {
+    expect(below(BOXES.effect, {})).toEqual(automatic);
     const { leftOut } = view.boxes[1];
-    expect(below(BOXES.also, "")).toEqual({ ...none, text: TEXTS[1], leftOut, canCopy: true, isShown: true });
+    expect(leftOut).toHaveLength(1);
+    expect(below(BOXES.also, {})).toEqual({ ...automatic, leftOut });
+    expect(below(BOXES.effect, { hasKept: true })).toEqual({ ...automatic, canUndo: true });
   });
 
-  it("says so, and offers nothing to copy, when the box holds that text already", () => {
-    const same = { ...none, note: en("ANIMAPRIME.Item.Text.Same"), isShown: true };
-    expect(below(BOXES.effect, TEXTS[0])).toEqual(same);
-    expect(below(BOXES.effect, ` ${TEXTS[0]}\n`)).toEqual(same);
-    expect(below(BOXES.effect, TEXTS[0], true)).toEqual({ ...same, canUndo: true });
+  it("is what the automation says while the box holds other words", () => {
+    expect(below(BOXES.effect, { isOwn: true, typed: "My words." })).toEqual({ ...own, text: TEXTS[0] });
+    expect(below(BOXES.effect, { isOwn: true, typed: ` ${TEXTS[0]}\n` })).toEqual({ ...own, note: word("Same") });
   });
 
-  it("is nothing where the automation gives the box nothing, but what was replaced can still be put back", () => {
+  it("says that the automation gives the box nothing, or has a problem", () => {
     const one = textView(script({ after: [pool("self", "add", 2, "threat")] }), power, en);
-    expect(below(BOXES.also, "", false, one)).toEqual(none);
-    expect(below(BOXES.also, "", true, one)).toEqual({ ...none, canUndo: true, isShown: true });
-    expect(below(BOXES.effect, "", false, null)).toEqual(none);
-    expect(below(BOXES.effect, "", true, null)).toEqual({ ...none, canUndo: true, isShown: true });
-    // A box that the text has no part for.
-    expect(below("system.description", "", false)).toEqual(none);
-    // Only what it leaves out.
-    const untold = textView(script({ after: [note] }), power, en);
-    expect(below(BOXES.effect, "", false, untold)).toMatchObject({ text: "", canCopy: false, isShown: true });
-    expect(below(BOXES.effect, "", false, untold).leftOut).toHaveLength(1);
+    expect(textFor(one, BOXES.also)).toBe("");
+    expect(below(BOXES.also, {}, one)).toEqual({ ...automatic, note: word("Nothing") });
+    expect(below(BOXES.also, { isOwn: true, typed: "x" }, one)).toEqual({ ...own, note: word("Nothing") });
+    expect(textFor(faulty, BOXES.effect)).toBe(null);
+    expect(below(BOXES.effect, {}, faulty)).toEqual({ ...automatic, note: word("Faulty") });
   });
 
-  it("says once that a script with a problem has no text", () => {
-    const faulty = textView(script({ after: [pool("self", "add", 5000, "threat")] }), power, en);
-    const note = en("ANIMAPRIME.Item.Text.Faulty");
-    expect(below(BOXES.effect, "", false, faulty)).toEqual({ ...none, note, isShown: true });
-    expect(below(BOXES.also, "", false, faulty)).toEqual(none);
-    const strike = textView(script({ after: [pool("self", "add", 5000, "threat")] }), { actionType: "strike" }, en);
-    expect(below(BOXES.also, "", false, strike)).toEqual({ ...none, note, isShown: true });
+  it("is not there without an automation, or for another field", () => {
+    expect(below(BOXES.effect, {}, null).isShown).toBe(false);
+    expect(below("system.description", {}).isShown).toBe(false);
   });
 });

@@ -40,6 +40,8 @@ export const NOT_IN_ROWS = {
   "system.scriptBeforeResolve": "the same",
   "system.scriptAfterResolve": "the same",
   "system.costing": "the tab for the cost",
+  "system.ownText.effect": "the buttons below the box: see card-text.mjs",
+  "system.ownText.additionalEffect": "the same",
 };
 
 /** Every path the table can show. */

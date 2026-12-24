@@ -2297,12 +2297,16 @@
     "Item": {
       "Text": {
         "Label": "What the automation says",
-        "Use": "Copy to the box",
-        "Undo": "Put back what was there",
-        "Same": "The box says what the automation does.",
+        "Use": "Back to the automatic text",
+        "Undo": "Put back my text",
+        "Same": "The same as this box.",
         "NotSaid": "What this text does not say",
         "LeftOut": "{place}. {reason}",
-        "Faulty": "The automation has problems: fix them to get a text."
+        "Faulty": "The automation has problems: fix them to get a text.",
+        "WriteOwn": "Write my own text",
+        "Automatic": "Automatic text: it follows the automation.",
+        "Own": "Your own text. The automation says:",
+        "Nothing": "Nothing for this box."
       },
       "Preview": "How it looks on the sheet",
       "EditIcon": "Change the picture",

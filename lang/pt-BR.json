@@ -2297,12 +2297,16 @@
     "Item": {
       "Text": {
         "Label": "O que a automação diz",
-        "Use": "Copiar para a caixa",
-        "Undo": "Voltar ao que estava",
-        "Same": "A caixa diz o que a automação faz.",
+        "Use": "Voltar ao texto automático",
+        "Undo": "Recuperar o meu texto",
+        "Same": "O mesmo que este campo.",
         "NotSaid": "O que este texto não diz",
         "LeftOut": "{place}. {reason}",
-        "Faulty": "A automação tem problemas: corrija-os para ter um texto."
+        "Faulty": "A automação tem problemas: corrija-os para ter um texto.",
+        "WriteOwn": "Personalizar o texto",
+        "Automatic": "Texto automático: acompanha a automação.",
+        "Own": "Texto personalizado. A automação diz:",
+        "Nothing": "Nada para este campo."
       },
       "Preview": "Como fica na ficha",
       "EditIcon": "Trocar a imagem",

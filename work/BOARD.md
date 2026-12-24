@@ -109,6 +109,7 @@ _Last updated: 2026-12-22. Ten teams at work; the state of each package is in th
 | 039b | The own actions of the acting unit in a row above the basic ones | interface | gate | wish of the owner of 2026-12-24, as in the old system; not run in Foundry |
 | 040 | GM tools: a card changed for one use, a roll without a sheet | interface | gate | [WP-040](packages/WP-040-gm-tools.md); not run in Foundry |
 | 045 | One type for NPCs: adversity and ally are roles that the side gives | engine | gate | [WP-045](packages/WP-045-npc.md); not run in Foundry |
+| 042j | The text of the automation by default, own words on request | interface | gate | [WP-042j](packages/WP-042j-own-text.md); not run in Foundry |
 | 040b | Names to choose from while a trait is named | interface | gate | the owner's list and the names in the world; same brief; not run in Foundry |
 | 040c | A base colour for each user | interface | gate | same brief; not run in Foundry |
 | 040d | − and + beside typed numbers, one size for the window of a card, counters in line | interface | gate | wishes of the owner of 2026-12-24; clicks and keys tried in Chrome with the script editor alone; not run in Foundry |

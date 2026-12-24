@@ -419,6 +419,7 @@ In the tab "Automação" of a card's window. GM and player in two browsers, Port
 | Q30 | Two options without a name in "Escolher", then in a choice within the second option; "Ir ao próximo problema" | Each line begins with "Opção 1:" or "Opção 2:" and leads to that option. The way goes down the page as it is read: both outer names, then the two within the second option | WP-036f, 038c |
 | Q31 | Close a card with changes | "Descartar" has a bin, "Continuar editando" a pencil | WP-036f |
 | Q32 | GM: a card with automation, tab of the automation; add a block, change a number, press "Usar custo", then "Ver a conta"; a window as narrow as it goes | The recommended cost stands at the top of the column at the right and follows each change; the cost of the card is taken; the tab "Custo" opens; no field loses the cursor while it is typed in | WP-042i |
+| Q33 | GM: a new power, automation "+2 GOLPE", save; look at the sheet of its unit; change it to 3, save. "Personalizar o texto", write, save; change the automation, save. "Voltar ao texto automático", "Recuperar o meu texto". An old card with words of its own and an automation. A player writes into the box of an automatic card | The text follows on the card and the sheet; the own words stay; both ways back work; opening a card never says "not saved"; the old words stay until the button; what the player wrote stays | WP-042j |
 
 ## R. GM tools, names of traits, base colour (WP-040)
 
