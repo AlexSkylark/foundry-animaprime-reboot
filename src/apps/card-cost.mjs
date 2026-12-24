@@ -74,6 +74,12 @@ export function removeLine(costing, name) {
   return next;
 }
 
+/** The recommended cost of a card. Null while its script has a problem, for then nobody knows what the card does. */
+export function recommendedFor({ type, system }, owner) {
+  const { cost, advice } = recommendCost({ type, system, script: system.script, costing: system.costing }, owner);
+  return advice.some(({ id }) => id === "badScript") ? null : cost;
+}
+
 /* -------------------------------------------- */
 /*  What is shown                               */
 /* -------------------------------------------- */

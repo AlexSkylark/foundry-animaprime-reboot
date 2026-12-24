@@ -326,7 +326,7 @@ Asked by the owner on 2026-12-23: "there is no division between the sidebar and 
 
 ### Window frame and title bar
 
-- **Size:** 1024 x 736, square corners, frame `--ap-line` at `--ap-line-width-frame`. Title bar 34 high (`--ap-box-bar`), inside the 736.
+- **Size:** 1024 x 744 (736 in the proof, 8 more for the header), square corners, frame `--ap-line` at `--ap-line-width-frame`. Title bar 34 high (`--ap-box-bar`), inside the 744.
 - **Structure:** on `--ap-surface-base`: a hollow 12 px diamond with a filled one inside, "Anima Prime: Reboot" (`--ap-size-window`, accent), the document's name (`--ap-size-control`, muted), controls at the right (`--ap-size-control`), × 9 px. A line `--ap-line` below. Body on `--ap-surface-panel`.
 - **States:** default drawn. Long name: cut with an ellipsis here only, as the full name is in the header below. Narrow: the system's name goes first.
 
@@ -355,7 +355,7 @@ Asked by the owner on 2026-12-23: "there is no division between the sidebar and 
 
 ### Name header and padlock
 
-- 73 high, `--ap-fill-header`, line `--ap-line` below. Name `--ap-size-name` 18 px from the left. Below: race as a label, a 5.6 px diamond, profession in `--ap-size-lead`.
+- 81 high (73 in the proof; 8 px between the name and the line below it, owner, 2026-12-24), `--ap-fill-header`, line `--ap-line` below. Name `--ap-size-name` 18 px from the left. Below: race as a label, a 5.6 px diamond, profession in `--ap-size-lead`.
 - **Padlock** 38 x 34, cut 6, base with `--ap-line`, 18 px from the right, centred. Icon 18 x 21 in accent.
 - **States:** locked drawn; open: G19. Only a GM can press it; others see it without hover. Long name: wraps to two lines at line height 36, the header grows by 36. Race or profession empty: its text and the diamond go away.
 

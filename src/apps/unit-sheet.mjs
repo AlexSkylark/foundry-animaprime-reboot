@@ -60,7 +60,7 @@ export class UnitSheet extends ActorWindow {
 
   static DEFAULT_OPTIONS = {
     classes: ["unit-sheet"],
-    position: { width: 1024, height: 736 },
+    position: { width: 1024, height: 744 },
     actions: {
       stepPool: UnitSheet.#stepPool,
       stepWound: UnitSheet.#stepWound,

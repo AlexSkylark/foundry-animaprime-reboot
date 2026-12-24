@@ -38,6 +38,7 @@
         <p class="office__problem" role="alert" hidden></p>
       </div>
       <p class="office__theirs" role="status" hidden><span></span> <button type="button" class="ap-bare office__link" data-action="takeStored" name="takeStored.{{path}}">{{localize "ANIMAPRIME.Item.Theirs.Take"}}</button></p>
+      {{#if isPriced}}<div class="office__hint" data-priced><span hidden>{{localize "ANIMAPRIME.Item.Cost.Automatic"}}</span><button type="button" class="ap-bare office__link" data-action="useCost" name="recommendedCost" data-tooltip="ANIMAPRIME.Item.Cost.BackHint" hidden></button></div>{{/if}}
       {{#if hasProposal}}
       <div class="office__proposal" data-proposal role="group" aria-label="{{localize "ANIMAPRIME.Item.Text.Label"}}" hidden>
         <p class="office__hint" data-label></p>

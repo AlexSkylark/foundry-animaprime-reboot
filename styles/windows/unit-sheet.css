@@ -348,7 +348,7 @@
       display: flex;
       align-items: center;
       gap: var(--ap-space-3);
-      min-block-size: 73px;
+      min-block-size: 81px;
       padding: var(--ap-line-width-glyph) 18px;
       border-block-end: var(--ap-line-width) solid var(--ap-line);
       background: var(--ap-fill-header);
@@ -358,7 +358,7 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      gap: var(--ap-line-width-glyph);
+      gap: var(--ap-space-2);
       min-inline-size: 0;
     }
 

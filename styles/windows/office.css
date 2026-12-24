@@ -260,6 +260,10 @@
       flex: 0 1 112px;
     }
 
+    [data-priced] > [hidden] {
+      display: none;
+    }
+
     /* As high as its text, where the browser can. */
     textarea.office__box {
       resize: vertical;
@@ -267,8 +271,9 @@
       max-block-size: 240px;
     }
 
-    /* The words of the automation: card-text.mjs. */
-    textarea.office__box:read-only {
+    /* What the card says and costs by itself: card-text.mjs, card-cost.mjs. */
+    textarea.office__box:read-only,
+    [data-automatic] input.office__box {
       border-style: dashed;
       background-color: transparent;
     }

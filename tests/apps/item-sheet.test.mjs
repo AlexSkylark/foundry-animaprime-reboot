@@ -158,7 +158,7 @@ describe("the padlock of the actor (E1)", () => {
     expect((await described()).foot.info).toBe(sayIn("en")("ANIMAPRIME.Item.LockedMeanwhile"));
     actor.system.enableEdit = true;
     await submit();
-    expect(item.update).toHaveBeenCalledWith({ "system.cost": 4 });
+    expect(item.update).toHaveBeenCalledWith({ "system.cost": 4, "system.ownCost": true });
   });
 
   it("does not hold for the GM", async () => {
@@ -246,7 +246,7 @@ describe("storing", () => {
     type("system.damage", "physical");
     item._source.system.roll = "3d";
     await submit();
-    expect(item.update.mock.calls).toEqual([[{ "system.cost": 4 }]]);
+    expect(item.update.mock.calls).toEqual([[{ "system.cost": 4, "system.ownCost": true }]]);
     expect(item._source.system.roll).toBe("3d");
     expect(sheet.rendered).toBe(false);
     expect(confirm).not.toHaveBeenCalled();
@@ -435,6 +435,52 @@ describe("the cost", () => {
     expect(item._source.system.cost).toBe(Number(cost));
   });
 
+  it("is what a card costs by itself, until the GM types another one, and again after a click", async () => {
+    await makeSheet("strike", { system: { ownCost: false, roll: "9d", cost: 1 } });
+    await vi.waitFor(() => expect(sheet.render).toHaveBeenCalled());
+    const seen = async () => {
+      const { preview, cost, foot } = await described();
+      const cell = preview.card.cells.find(({ label }) => label === "Cost");
+      return { shown: Number(cell.text ?? cell.value), found: Number(cost.cost), info: foot.info };
+    };
+    const { found } = await seen();
+    expect(found).toBeGreaterThan(1);
+    // Nobody has typed anything, but the stored cost is an old one.
+    expect(await seen()).toMatchObject({ shown: found, info: sayIn("en")("ANIMAPRIME.Item.News") });
+    type("system.cost", "7");
+    expect(await seen()).toMatchObject({ shown: 7 });
+    await submit();
+    expect(item.update.mock.lastCall).toEqual([{ "system.cost": 7, "system.ownCost": true }]);
+    type("system.roll", "10d");
+    expect(await seen()).toMatchObject({ shown: 7 });
+    click("useCost", { cost: "0" });
+    const last = await seen();
+    expect(last.shown).toBe(last.found);
+    await submit();
+    expect(item._source.system).toMatchObject({ cost: last.found, ownCost: false });
+  });
+
+  it("leaves the cost of an older card alone, unless it is the recommended one", async () => {
+    await makeSheet("strike", { system: { roll: "9d", cost: 0 } });
+    await vi.waitFor(() => expect(sheet.render).toHaveBeenCalled());
+    const cost = Number((await described()).cost.cost);
+    await submit();
+    expect(item.update).not.toHaveBeenCalled();
+    await makeSheet("strike", { system: { roll: "9d", cost } });
+    await vi.waitFor(() => expect(sheet.render).toHaveBeenCalled());
+    type("system.roll", "12d");
+    await submit();
+    expect(item._source.system.cost).toBeGreaterThan(cost);
+  });
+
+  it("stays what it is while the automation has a problem", async () => {
+    const script = { version: 1, requirements: [], before: [], after: [{ type: "nothing we know" }] };
+    await makeSheet("strike", { system: { roll: "9d", cost: 5, ownCost: false, script } });
+    await vi.waitFor(() => expect(sheet.render).toHaveBeenCalled());
+    await submit();
+    expect(item.update.mock.calls.every(([changes]) => !("system.cost" in changes))).toBe(true);
+  });
+
   it("is drawn only after the click by which a field was left, or that click would be lost", async () => {
     const view = Object.assign(new EventTarget(), { setTimeout, requestAnimationFrame: (draw) => draw() });
     sheet.element.ownerDocument.defaultView = view;
@@ -593,7 +639,7 @@ describe("the script", () => {
     expect((await described()).foot.info).toBe(sayIn("en")("ANIMAPRIME.Item.NotSaved"));
     type("system.cost", "4");
     await submit();
-    expect(item.update.mock.calls).toEqual([[{ "system.cost": 4, [SCRIPT]: script(stop) }]]);
+    expect(item.update.mock.calls).toEqual([[{ "system.cost": 4, "system.ownCost": true, [SCRIPT]: script(stop) }]]);
     expect(item.update.mock.calls[0][0][SCRIPT]).not.toBe(editor.script);
     expect([sheet.rendered, warn.mock.calls]).toEqual([false, []]);
   });
@@ -673,7 +719,7 @@ describe("the script", () => {
     expect((await described()).foot.info).toBe(sayIn("en")("ANIMAPRIME.Item.Script.Conflict"));
     sheet.changeTab("card", "primary");
     await submit();
-    expect(item.update.mock.calls).toEqual([[{ "system.cost": 4 }]]);
+    expect(item.update.mock.calls).toEqual([[{ "system.cost": 4, "system.ownCost": true }]]);
     expect(item._source.system.script).toEqual(script(note));
     expect([sheet.rendered, sheet.tabGroups.primary, warn.mock.calls]).toEqual([true, "script", []]);
 
@@ -791,7 +837,7 @@ describe("the script", () => {
     expect(editor.card).toMatchObject({ actionType: "reaction", fires: "struck" });
     editor.put(blame);
     await submit();
-    expect(item.update.mock.calls).toEqual([[{ "system.fires": "struck", [SCRIPT]: blame }]]);
+    expect(item.update.mock.calls).toMatchObject([[{ "system.fires": "struck", [SCRIPT]: blame }]]);
     expect([sheet.rendered, warn.mock.calls]).toEqual([false, []]);
   });
 
@@ -887,14 +933,14 @@ describe("the text of the automation", () => {
           .filter((name) => name !== "label");
   };
   const word = (key) => en(`ANIMAPRIME.Item.Text.${key}`);
-  const FOLLOWS = { "system.ownText.effect": false, "system.ownText.additionalEffect": false };
+  const FOLLOWS = { "system.ownCost": false, "system.ownText.effect": false, "system.ownText.additionalEffect": false };
   const STORED = { ...FOLLOWS, "system.effect": TEXTS.effect, "system.additionalEffect": TEXTS.also };
 
   beforeEach(() => {
     user.isGM = true;
   });
 
-  it("stands in the boxes by itself, by the card as it is typed, and opening a card changes nothing", async () => {
+  it("stands in the boxes by itself, by the card as it is typed, and is no change that somebody made", async () => {
     await open("power", { script: both, targetSide: "friendly" });
     expect(openWindow).toHaveBeenCalledWith("card-text", "office");
     const { effect, additionalEffect: also } = boxes;
@@ -905,7 +951,8 @@ describe("the text of the automation", () => {
     expect(also.parts.lines.textContent).toBe(
       `Effects, block 3: Show a note on the card. ${en("ANIMAPRIME.CardText.Untold.note")}`,
     );
-    expect((await described()).foot.info).toBe("");
+    expect((await described()).foot.info).toBe(en("ANIMAPRIME.Item.News"));
+    expect(confirm).not.toHaveBeenCalled();
     // The card beside the fields and the text follow what is typed.
     type("system.targetSide", "hostile");
     await drawn();
