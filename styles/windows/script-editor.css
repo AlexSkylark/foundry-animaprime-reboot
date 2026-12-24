@@ -25,14 +25,8 @@
         line-height: 1.2;
       }
 
+      small,
       h4 {
-        margin-block-start: var(--ap-space-2);
-        border: 0;
-        color: var(--ap-muted);
-        font: 700 var(--ap-size-note) var(--ap-font-body);
-      }
-
-      small {
         color: var(--ap-muted);
         font: 400 var(--ap-size-note) var(--ap-font-body);
       }
@@ -394,6 +388,7 @@
     }
 
     .script-aside h3:not(:first-child),
+    .script-aside h4,
     .script-keys {
       margin-block-start: var(--ap-space-3);
     }
